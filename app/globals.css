@@ -956,6 +956,21 @@ h1 em {
   }
 }
 
+@media (max-width: 360px) {
+  /* Passe 02/12 (steam-replay) — l'entrée « Steam » ajoute ~45 px : nav FR
+     mesurée à 356 px pour 320 px de viewport (overflow-x sur tout le site).
+     Pas d'overflow:auto possible (les panneaux déroulants sont ancrés sur le
+     nav) → typo 12 px, gouttières 6 px, chevron rapproché. Mesuré 320 px. */
+  html[lang] header.header nav {
+    font-size: 12px;
+    gap: 4px;
+  }
+  html[lang] header.header nav .nav-menu-trigger {
+    font-size: 12px;
+    gap: 2px;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    HOTFIX 31/10/2026 — bandeau « nouvelle version disponible »
    (components/update-banner.tsx). Apparaît en bas de page, au-dessus de tout

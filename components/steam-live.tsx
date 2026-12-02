@@ -3,7 +3,8 @@
  *  rafraîchissement léger : GET /api/steam/live toutes les 60 s UNIQUEMENT
  *  quand l'onglet est visible, + une relecture au retour de focus (au plus
  *  1 requête / 30 s). Aucune requête en arrière-plan, aucun spam. */
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "@/components/site-link";
 import { useI18n } from "@/components/i18n";
 import type { SteamSummary } from "@/lib/steam";
@@ -14,13 +15,15 @@ const MIN_GAP_MS = 30_000;
 /** Rafraîchissement live partagé (/steam et accueil) : GET /api/steam/live
  *  toutes les 60 s si l'onglet est visible, au plus 1 requête / 30 s.
  *  Réponse non-OK (503…) : on garde la dernière valeur, sans erreur. */
-export function useSteamLive(initial: SteamSummary | null) {
+export function useSteamLive(initial: SteamSummary | null, enabled = true) {
   const [summary, setSummary] = useState<SteamSummary | null>(initial);
   const [pulse, setPulse] = useState(false);
   const lastFetch = useRef(0);
   const lastTs = useRef(initial?.current?.ts ?? 0);
 
   useEffect(() => {
+    // Instance « esclave » d'un SteamLiveProvider : aucun polling propre.
+    if (!enabled) return;
     let alive = true;
     let timer: ReturnType<typeof setInterval> | null = null;
     const refresh = async () => {
@@ -66,9 +69,39 @@ export function useSteamLive(initial: SteamSummary | null) {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onVisibility);
     };
-  }, []);
+  }, [enabled]);
 
   return { summary, pulse };
+}
+
+/** Un seul polling par page : le provider porte l'unique useSteamLive et
+ *  ses consommateurs (pastille hero + pastille Explorer de l'accueil) lisent
+ *  le même état. Hors provider, chaque consommateur garde son propre hook. */
+type SteamLiveState = ReturnType<typeof useSteamLive>;
+const SteamLiveContext = createContext<SteamLiveState | null>(null);
+
+export function SteamLiveProvider({
+  initial,
+  children,
+}: {
+  initial: SteamSummary | null;
+  children: ReactNode;
+}) {
+  const state = useSteamLive(initial);
+  return <SteamLiveContext.Provider value={state}>{children}</SteamLiveContext.Provider>;
+}
+
+/** État partagé si un SteamLiveProvider englobe le composant, sinon hook
+ *  local (polling désactivé dès qu'un provider est présent). */
+function useSharedSteamLive(initial: SteamSummary | null): SteamLiveState {
+  const shared = useContext(SteamLiveContext);
+  const own = useSteamLive(initial, shared === null);
+  return shared ?? own;
+}
+
+function playersFormat(locale: string) {
+  const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : "fr-FR";
+  return new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
 }
 
 export function SteamLiveStats({ initial }: { initial: SteamSummary | null }) {
@@ -126,13 +159,12 @@ export function SteamLiveStats({ initial }: { initial: SteamSummary | null }) {
 /** Pastille « joueurs Steam en ligne » de l'accueil (section Explorer), à côté
  *  des compteurs d'archives. Valeur SSR initiale + même rafraîchissement que
  *  /steam ; aucune donnée (503 / null) → rien n'est rendu. */
-export function SteamLiveBadge({ initial }: { initial: SteamSummary | null }) {
+export function SteamLiveBadge({ initial = null }: { initial?: SteamSummary | null }) {
   const { t, locale } = useI18n();
-  const { summary, pulse } = useSteamLive(initial);
+  const { summary, pulse } = useSharedSteamLive(initial);
   const current = summary?.current ?? null;
   if (!current) return null;
-  const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : "fr-FR";
-  const n0 = new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
+  const n0 = playersFormat(locale);
   return (
     <Link
       href="/steam"
@@ -143,6 +175,36 @@ export function SteamLiveBadge({ initial }: { initial: SteamSummary | null }) {
       <span className="explore-steam-dot" aria-hidden="true" />
       <strong>{n0.format(current.players)}</strong>
       <span>{t("当前 Steam 在线玩家")}</span>
+    </Link>
+  );
+}
+
+/** Compteur live du hero de l'accueil — ÉLÉMENT DE PREMIER PLAN : cartouche
+ *  dédié (pastille verte pulsante, libellé, nombre en grand format ambre),
+ *  placé à droite du titre sur desktop, juste sous l'eyebrow en mobile.
+ *  Tout le cartouche est un lien vers /steam. Lit l'état du SteamLiveProvider
+ *  (aucun polling en plus) ; aucune donnée → rien n'est rendu. */
+export function SteamLiveHeroCounter({ initial = null }: { initial?: SteamSummary | null }) {
+  const { t, locale } = useI18n();
+  const { summary, pulse } = useSharedSteamLive(initial);
+  const current = summary?.current ?? null;
+  if (!current) return null;
+  const n0 = playersFormat(locale);
+  const label = t("当前 Steam 在线玩家");
+  const value = n0.format(current.players);
+  return (
+    <Link
+      href="/steam"
+      className={"hero-home-live" + (pulse ? " pulse" : "")}
+      data-badge="hero-steam-live"
+      aria-label={`${label} : ${value}`}
+    >
+      <span className="hero-home-live-label">
+        <span className="hero-home-live-dot" aria-hidden="true" />
+        {label}
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </span>
+      <span className="hero-home-live-value">{value}</span>
     </Link>
   );
 }
