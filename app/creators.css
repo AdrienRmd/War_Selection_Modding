@@ -51,8 +51,8 @@
 .creator-my-applications ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}
 .creator-my-applications li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);border:1px solid var(--edge,var(--border));border-radius:8px;padding:var(--space-2) var(--space-3)}
 .creator-status-pending{color:var(--warning,var(--text-muted))}
-.creator-status-published{color:var(--ok,#29d36a)}
-.creator-status-rejected{color:var(--danger,#ff5c5c)}
+.creator-status-published{color:var(--ok,var(--ws-emerald-400))}
+.creator-status-rejected{color:var(--danger,var(--ws-red-400))}
 
 /* File de modération admin */
 .creators-queue{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-3)}
@@ -81,7 +81,7 @@
 .creator-apply-anon{max-width:560px;padding:var(--space-5)}
 .creator-apply-steps{list-style:none;margin:0 0 var(--space-3);padding:0;display:flex;flex-direction:column;gap:var(--space-3)}
 .creator-apply-steps li{display:flex;gap:var(--space-2);min-width:0}
-.creator-apply-step-num{flex:none;width:28px;height:28px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;border:1px solid var(--border);background:var(--row-hover,#ffffff08)}
+.creator-apply-step-num{flex:none;width:28px;height:28px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;border:1px solid var(--border);background:var(--row-hover,color-mix(in oklab, var(--ws-neutral-50) 3.1%, transparent))}
 .creator-apply-step-body{min-width:0;overflow-wrap:break-word}
 .creator-apply-step-title{margin:2px 0 4px;font-weight:600}
 .creator-apply-moderation{display:flex;align-items:center;gap:6px;margin:0 0 var(--space-4)}

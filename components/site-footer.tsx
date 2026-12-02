@@ -34,6 +34,9 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/steam">Steam Charts</Link>
+            </li>
+            <li>
               <Link href="/submit">
                 <T text="提交作品" />
               </Link>
@@ -90,11 +93,7 @@ export function SiteFooter() {
               </a>
             </li>
             <li>
-              <a
-                href="https://discord.gg/6u4fnNB"
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a href="https://discord.gg/6u4fnNB" target="_blank" rel="noreferrer">
                 <T text="Discord 社区" /> <ArrowUpRight size={13} />
               </a>
             </li>

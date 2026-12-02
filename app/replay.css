@@ -1,28 +1,12 @@
 /* Page /replay — habillage « Field Archive » sombre (V B 02/11) : la page
-   passe du clair wsva (#f6f4ef) au thème sombre olive/sépia nuit du site,
+   passe du clair wsva (var(--ws-neutral-100)) au thème sombre olive/sépia nuit du site,
    assorti à l'enveloppe ATLAS ; le canvas résultat .rp (wsva.css) garde
    ses panneaux sombres, réchaudés en olive nuit par le générateur
    scope-wsva-css.mjs. Scopé à la page replay (main.replay-page +
    .replay-wsva) ; le reste du site ATLAS reste inchangé. */
 
 .replay-page {
-  /* Thème Field Archive local (variables ATLAS réassignées — mêmes valeurs
-   * que :root du site, la page replay rejoint l'enveloppe sombre). */
-  --background: #101413;
-  --foreground: #eeeae1;
-  --card: #1a201e;
-  --card-foreground: #eeeae1;
-  --card-raised: #1e2523;
-  --muted: #222926;
-  --muted-foreground: #a8b2a8;
-  --border: #343d38;
-  --border-soft: #2b332f;
-  --primary: #f0b264;
-  --primary-strong: #e09a44;
-  --primary-foreground: #151815;
-  --accent: #303830;
-  --destructive: #ee8e7c;
-  --success: #8fbf7a;
+  /* Palette héritée de :root (globals.css) — plus de redéclaration locale. */
   background: var(--background);
   color: var(--foreground);
 }
@@ -55,8 +39,8 @@
 .rp-hero-mark img {
   border-radius: 8px;
   box-shadow:
-    0 1px 3px rgb(6 9 8 / 0.5),
-    0 0 0 1px rgb(240 178 100 / 0.25);
+    0 1px 3px color-mix(in oklab, var(--ws-neutral-950) 50%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--ws-amber-500) 25%, transparent);
 }
 .rp-hero h1 {
   font-size: clamp(26px, 5vw, 40px);
@@ -128,9 +112,9 @@
   font-size: 14px;
 }
 .rp-status.rp-error {
-  border-color: rgb(238 142 124 / 0.45);
+  border-color: color-mix(in oklab, var(--ws-red-400) 45%, transparent);
   color: var(--destructive);
-  background: #241a19;
+  background: color-mix(in oklab, var(--ws-red-500) 5%, var(--ws-neutral-900));
 }
 
 /* ---------------------------------------------------------------- */
@@ -235,12 +219,12 @@
     background 0.15s;
 }
 .rp-feedback-btn:hover {
-  border-color: #5a665c;
+  border-color: var(--ws-neutral-600);
 }
 .rp-feedback-btn[aria-pressed="true"] {
-  border-color: #3f5c46;
-  background: #223124;
-  color: #a9d5b4;
+  border-color: color-mix(in oklab, var(--ws-emerald-500) 40%, var(--ws-neutral-800));
+  background: color-mix(in oklab, var(--ws-emerald-500) 20%, var(--ws-neutral-900));
+  color: var(--ws-emerald-300);
 }
 .rp-feedback-btn:disabled {
   opacity: 0.55;
@@ -353,7 +337,7 @@
     background 0.15s;
 }
 .rp-recent-code:hover {
-  border-color: #5a665c;
+  border-color: var(--ws-neutral-600);
   background: var(--muted);
 }
 .rp-recent-code:focus-visible {
@@ -362,7 +346,7 @@
 }
 .rp-recent-sep {
   /* Puce médiane : « code · 6v6 · MVP » — exclue de la sélection du code. */
-  color: #8b948c;
+  color: var(--ws-neutral-400);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -373,9 +357,9 @@
   padding: 2px 9px;
   font-size: 12px;
   font-weight: 600;
-  color: #a9d5b4;
-  background: #223124;
-  border: 1px solid #3f5c46;
+  color: var(--ws-emerald-300);
+  background: color-mix(in oklab, var(--ws-emerald-500) 20%, var(--ws-neutral-900));
+  border: 1px solid color-mix(in oklab, var(--ws-emerald-500) 40%, var(--ws-neutral-800));
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -405,7 +389,7 @@
 .ladder-player-link {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: rgba(125, 125, 125, 0.5);
+  text-decoration-color: color-mix(in oklab, var(--ws-neutral-500) 50%, transparent);
   text-underline-offset: 3px;
 }
 .ladder-player-link:hover {
@@ -458,7 +442,7 @@
 
 /* Badge « auto » — replays récoltés automatiquement (mission 07/11) :
    pilule discrète, même encre que les tags, jamais collée au code. */
-.rp-recent-auto{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--edge,#ffffff2e);border-radius:999px;font-size:11px;line-height:1.5;color:var(--text-muted,#aab3a0);text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}
+.rp-recent-auto{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--edge,color-mix(in oklab, var(--ws-neutral-50) 18%, transparent));border-radius:999px;font-size:11px;line-height:1.5;color:var(--text-muted,var(--ws-neutral-400));text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}
 
 /* Mention méthodologique du classement (mission 07/11) : discrète, lisible,
    lien externe distingué. */

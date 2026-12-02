@@ -22,8 +22,7 @@ const MODS_ITEMS = [
 export function AtlasNav() {
   const { t } = useI18n();
   const path = usePathname() || "/";
-  const isActive = (href: string) =>
-    href === "/" ? path === "/" : path.startsWith(href);
+  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
     <nav aria-label={t("主导航")}>
       <HeaderMenu
@@ -49,15 +48,20 @@ export function AtlasNav() {
         href="/players"
         aria-current={isActive("/players") || isActive("/season-statistics") ? "page" : undefined}
       >
-        {t("玩家排行榜")}
+        {/* Mission 5 (02/12) : libellé court en mobile (≤ 480 px) — l'entrée
+            Steam ajoutée, la rangée nowrap faisait sortir « Mods » du viewport
+            (mesuré FR 390 px : 395 px utiles requis pour 351 disponibles). */}
+        <span className="nav-label-full">{t("玩家排行榜")}</span>
+        <span className="nav-label-short">{t("排行榜")}</span>
       </Link>
       {/* Mission 07/11 : annuaire des créateurs de contenu — entre le
           classement et les mods. */}
-      <Link
-        href="/createurs"
-        aria-current={isActive("/createurs") ? "page" : undefined}
-      >
+      <Link href="/createurs" aria-current={isActive("/createurs") ? "page" : undefined}>
         {t("内容创作者")}
+      </Link>
+      {/* Mission 5 (02/12) : Steam Charts — joueurs simultanés Steam. */}
+      <Link href="/steam" aria-current={isActive("/steam") ? "page" : undefined}>
+        Steam
       </Link>
       <HeaderMenu
         ariaLabel="Mod"

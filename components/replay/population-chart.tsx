@@ -7,7 +7,7 @@
  *  - Axe X : temps MM:SS, graduation toutes les 1:30 (90 s).
  *  - Axe Y : population, cadrée 0–600 (référence du jeu), étendue par
  *    multiples de 100 si une série dépasse réellement.
- *  - Fond du panneau #111827, grille fine peu contrastée, texte gris clair.
+ *  - Fond du panneau neutral-900 (charte Pro), grille fine peu contrastée, texte gris clair.
  *  - Palette vive par joueur : la palette mesurée de chart-theme
  *    (PLAYER_COLORS, 10 teintes ΔE) CYCLÉE avec variante claire au 2e
  *    passage (populationPlayerColor) ;
@@ -35,12 +35,14 @@ import {
   populationYMax,
 } from "@/lib/replay/population";
 import { populationPlayerColor as playerColor } from "./chart-theme";
+import { CHART_ROLES } from "./chart-palette";
 
 Chart.register(...registerables);
 
-const POP_GRID = "#ffffff14"; // filets fins peu contrastés
-const POP_TEXT = "#d1d5db"; // texte gris clair
-const POP_BORDER = "#ffffff29";
+// Encres : palette partagée (miroir des tokens --ws-*, cf. chart-palette.ts).
+const POP_GRID = CHART_ROLES.gridFaint; // filets fins peu contrastés
+const POP_TEXT = CHART_ROLES.text; // neutral-300
+const POP_BORDER = CHART_ROLES.border;
 
 /** Palette joueur : la palette mesurée de chart-theme (teintes vives
  *  saturées, ΔE adjacents ≥ 20 — prouvée par tests/chart-theme.test.ts),
@@ -209,9 +211,9 @@ export function PopulationChartSection({
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: "#0b1220",
+              backgroundColor: CHART_ROLES.tooltipBg,
               titleColor: POP_TEXT,
-              bodyColor: "#f8fafc",
+              bodyColor: CHART_ROLES.textStrong,
               borderColor: POP_BORDER,
               borderWidth: 1,
               padding: 10,

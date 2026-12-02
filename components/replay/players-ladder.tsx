@@ -4,7 +4,7 @@
  *  rang, joueur, points, matchs, victoires, MVP, K/D, dernière partie.
  *  Le rang affiché est toujours celui du classement complet (pas celui du
  *  sous-ensemble filtré). */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { useBilingual } from "@/components/i18n";
 import type { PlayerStatsRow } from "@/lib/replay-stats";
@@ -14,39 +14,40 @@ const fmt = new Intl.NumberFormat("en-US");
 export function PlayersLadder({
   rows,
   hasOtherCategory = false,
+  toolbar,
 }: {
   rows: PlayerStatsRow[];
   hasOtherCategory?: boolean;
+  /** Contenu rendu sur la même ligne que la recherche (onglets de catégorie). */
+  toolbar?: ReactNode;
 }) {
   const l = useBilingual();
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
 
   const filtered = useMemo(
-    () =>
-      needle
-        ? rows.filter((r) => r.player_name.toLowerCase().includes(needle))
-        : rows,
+    () => (needle ? rows.filter((r) => r.player_name.toLowerCase().includes(needle)) : rows),
     [rows, needle],
   );
 
   return (
     <div className="ladder">
-      <div className="search-input ladder-search">
-        <Search size={16} aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={l("搜索玩家…", "Search a player…")}
-          aria-label={l("搜索玩家", "Search players")}
-        />
+      <div className="ladder-bar">
+        {toolbar}
+        <div className="search-input ladder-search">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={l("搜索玩家…", "Search a player…")}
+            aria-label={l("搜索玩家", "Search players")}
+          />
+        </div>
       </div>
       <div className="ladder-scroll">
         <table className="ladder-table">
-          <caption className="sr-only-caption">
-            {l("玩家积分榜", "Players ladder")}
-          </caption>
+          <caption className="sr-only-caption">{l("玩家积分榜", "Players ladder")}</caption>
           <thead>
             <tr>
               <th scope="col">{l("排名", "Rank")}</th>
@@ -73,7 +74,10 @@ export function PlayersLadder({
             {filtered.map((row) => {
               const rank = rows.indexOf(row) + 1;
               return (
-                <tr key={row.season + row.category + row.player_name} className={rank <= 3 ? `top top-${rank}` : undefined}>
+                <tr
+                  key={row.season + row.category + row.player_name}
+                  className={rank <= 3 ? `top top-${rank}` : undefined}
+                >
                   <td className="rank">
                     {rank <= 3 ? (
                       <span className="rank-badge" aria-label={`#${rank}`}>
