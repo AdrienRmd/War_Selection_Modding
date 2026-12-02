@@ -1,0 +1,249 @@
+// generate-sitemap.ts — régénère public/sitemap.xml depuis des sources RÉELLES
+// (audit sitemap 02/12/2026). Aucune date fantoche : chaque <lastmod> vient
+// d'une donnée vérifiable, sinon l'entrée n'en porte pas.
+//
+// USAGE : npx tsx scripts/generate-sitemap.ts [--check]
+//   --check : n'écrit rien, sort en 1 si public/sitemap.xml diffère.
+//
+// SOURCES de lastmod (par ordre de priorité, cf. table PAGES) :
+//   - "dataset"  : generatedAt des index embarqués (lib/units-index.json,
+//                  lib/researches-index.json, lib/modding-meta.json) = la
+//                  version de données réellement rendue côté serveur (badge).
+//   - "replays"  : MAX(created_at) des replays publiés (D1 local, lecture seule).
+//   - "steam"    : dernier échantillon steam_samples / steam_player_samples.
+//   - "git"      : date du dernier commit touchant les fichiers de CONTENU de
+//                  la page (texte éditorial vivant dans le code).
+//   - cartes/mods détaillés : updated_at de la graine, ou de la surcharge D1.
+// La D1 est lue via le CLI sqlite3 en mode=ro (jamais d'écriture). Si elle est
+// illisible, les entrées dépendantes n'ont pas de <lastmod> (pas d'invention).
+//
+// Hors sitemap (documenté) : /player/<nom> (milliers de profils volatils,
+// relève d'un sitemap dynamique), routes privées (/account, /admin, /submit,
+// /submissions, /maps/collection/manage, */edit), auth (/signin, /signup,
+// /signout), API, variantes ?query.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { collectedSeeds } from "../lib/collection";
+import { seedMods } from "../lib/mod-seeds";
+
+const ROOT = new URL("..", import.meta.url).pathname;
+const ORIGIN = "https://stats.warselection.fr";
+const OUT = join(ROOT, "public/sitemap.xml");
+
+const day = (iso: string | null | undefined): string | undefined =>
+  iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : undefined;
+const maxDay = (...d: (string | undefined)[]): string | undefined =>
+  d.filter(Boolean).sort().at(-1);
+
+function gitDay(paths: string[]): string | undefined {
+  const out = execFileSync("git", ["log", "-1", "--format=%cs", "--", ...paths], {
+    cwd: ROOT,
+    encoding: "utf8",
+  }).trim();
+  return day(out);
+}
+
+function d1Path(): string | undefined {
+  const dir = join(ROOT, ".wrangler/state/v3/d1/miniflare-D1DatabaseObject");
+  if (!existsSync(dir)) return undefined;
+  const f = readdirSync(dir).find((n) => n.endsWith(".sqlite") && n !== "metadata.sqlite");
+  return f ? join(dir, f) : undefined;
+}
+const DB = d1Path();
+function d1(sql: string): string[][] {
+  if (!DB) return [];
+  try {
+    const out = execFileSync(
+      "sqlite3",
+      ["-readonly", "-separator", "\t", `file:${DB}?mode=ro`, sql],
+      {
+        encoding: "utf8",
+      },
+    );
+    return out
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => l.split("\t"));
+  } catch {
+    return [];
+  }
+}
+const d1Day = (sql: string) => day(d1(sql)[0]?.[0]);
+
+const indexDay = (file: string) =>
+  day((JSON.parse(readFileSync(join(ROOT, file), "utf8")) as { generatedAt?: string }).generatedAt);
+
+const dataset = maxDay(
+  indexDay("lib/units-index.json"),
+  indexDay("lib/researches-index.json"),
+  indexDay("lib/modding-meta.json"),
+);
+const replays = d1Day("SELECT MAX(created_at) FROM replays WHERE status = 'published'");
+const steam = maxDay(
+  d1Day("SELECT MAX(captured_at) FROM steam_player_samples"),
+  d1Day("SELECT datetime(MAX(ts), 'unixepoch') FROM steam_samples"),
+);
+
+// Surcharges D1 des cartes collectées (visibilité / date d'édition admin).
+const mapOverrides = new Map<string, { updated: string | undefined; hidden: boolean }>();
+for (const [id, body, updated] of d1(
+  "SELECT id, body, updated_at FROM featured_maps WHERE id LIKE 'map-%'",
+)) {
+  let hidden = false;
+  try {
+    hidden = (JSON.parse(body) as { visibility?: string }).visibility === "hidden";
+  } catch {
+    /* corps illisible : on garde la graine */
+  }
+  mapOverrides.set(id, { updated: day(updated), hidden });
+}
+const maps = collectedSeeds
+  .filter((m) => !(mapOverrides.get(m.id)?.hidden ?? m.visibility !== "listed"))
+  .map((m) => ({ id: m.id, lastmod: maxDay(day(m.updated_at), mapOverrides.get(m.id)?.updated) }));
+// Cartes communautaires approuvées (D1 `maps`, cf. app/maps/[slug]/page.tsx).
+for (const [id, created, reviewed] of d1(
+  "SELECT id, created_at, reviewed_at FROM maps WHERE status = 'approved' ORDER BY created_at",
+)) {
+  maps.push({ id, lastmod: maxDay(day(created), day(reviewed)) });
+}
+const mapsDay = maxDay(...maps.map((m) => m.lastmod));
+// Même règle que lib/mod-server.ts listMods() : une ligne D1 `community_mods`
+// masque la graine de même id ; seules les entrées 'approved' sont publiques.
+const modRows = d1("SELECT id, status, created_at, updated_at FROM community_mods");
+const overriddenMods = new Set(modRows.map(([id]) => id));
+const mods = [
+  ...seedMods
+    .filter((m) => !overriddenMods.has(m.id) && m.status === "approved")
+    .map((m) => ({ id: m.id, lastmod: day(m.updated_at) })),
+  ...modRows
+    .filter(([, status]) => status === "approved")
+    .map(([id, , created, updated]) => ({ id, lastmod: maxDay(day(created), day(updated)) })),
+];
+const modsDay = maxDay(...mods.map((m) => m.lastmod));
+
+type Freq = "daily" | "weekly" | "monthly" | "yearly";
+type Entry = { path: string; lastmod: string | undefined; changefreq: Freq; priority: string };
+const g = gitDay;
+const PAGES: Entry[] = [
+  { path: "/", lastmod: maxDay(dataset, replays, steam), changefreq: "daily", priority: "1.0" },
+  { path: "/maps", lastmod: mapsDay, changefreq: "weekly", priority: "0.9" },
+  {
+    path: "/maps/stalingrad",
+    lastmod: g(["lib/stalingrad.ts", "lib/map-content.ts", "app/maps/stalingrad/page.tsx"]),
+    changefreq: "monthly",
+    priority: "0.8",
+  },
+  { path: "/units", lastmod: dataset, changefreq: "weekly", priority: "0.8" },
+  { path: "/researches", lastmod: dataset, changefreq: "weekly", priority: "0.8" },
+  { path: "/modding", lastmod: dataset, changefreq: "weekly", priority: "0.7" },
+  {
+    path: "/workbench",
+    lastmod: maxDay(dataset, g(["public/unit-catalog.json"])),
+    changefreq: "weekly",
+    priority: "0.7",
+  },
+  { path: "/workbench/simple", lastmod: dataset, changefreq: "weekly", priority: "0.7" },
+  { path: "/replay", lastmod: replays, changefreq: "daily", priority: "0.8" },
+  { path: "/players", lastmod: replays, changefreq: "daily", priority: "0.8" },
+  { path: "/season-statistics", lastmod: replays, changefreq: "daily", priority: "0.7" },
+  { path: "/steam", lastmod: steam, changefreq: "daily", priority: "0.7" },
+  { path: "/mods", lastmod: modsDay, changefreq: "weekly", priority: "0.8" },
+  {
+    path: "/reference",
+    lastmod: g(["lib/reference.ts", "app/reference/page.tsx"]),
+    changefreq: "monthly",
+    priority: "0.6",
+  },
+  {
+    path: "/methodologie",
+    lastmod: g(["app/methodologie/page.tsx"]),
+    changefreq: "monthly",
+    priority: "0.5",
+  },
+  {
+    path: "/createurs",
+    lastmod: maxDay(
+      g(["app/createurs/page.tsx"]),
+      d1Day(
+        "SELECT MAX(COALESCE(updated_at, moderated_at, created_at)) FROM creators WHERE status = 'published'",
+      ),
+    ),
+    changefreq: "weekly",
+    priority: "0.5",
+  },
+  {
+    path: "/createurs/candidature",
+    lastmod: g(["app/createurs/candidature/page.tsx"]),
+    changefreq: "yearly",
+    priority: "0.3",
+  },
+  {
+    path: "/guidelines",
+    lastmod: g(["app/guidelines/page.tsx"]),
+    changefreq: "yearly",
+    priority: "0.4",
+  },
+  { path: "/contact", lastmod: g(["app/contact/page.tsx"]), changefreq: "yearly", priority: "0.3" },
+  {
+    path: "/legal",
+    lastmod: g(["lib/legal.ts", "app/legal/page.tsx"]),
+    changefreq: "yearly",
+    priority: "0.2",
+  },
+  {
+    path: "/privacy",
+    lastmod: g(["lib/legal.ts", "app/privacy/page.tsx"]),
+    changefreq: "yearly",
+    priority: "0.2",
+  },
+  {
+    path: "/terms",
+    lastmod: g(["lib/legal.ts", "app/terms/page.tsx"]),
+    changefreq: "yearly",
+    priority: "0.2",
+  },
+  ...maps.map((m): Entry => ({
+    path: `/maps/${m.id}`,
+    lastmod: m.lastmod,
+    changefreq: "monthly",
+    priority: "0.5",
+  })),
+  ...mods.map((m): Entry => ({
+    path: `/mods/${m.id}`,
+    lastmod: m.lastmod,
+    changefreq: "monthly",
+    priority: "0.5",
+  })),
+];
+
+const xml = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  "<!-- Généré par scripts/generate-sitemap.ts — ne pas éditer à la main. -->",
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...PAGES.map((e) =>
+    [
+      "  <url>",
+      `    <loc>${ORIGIN}${e.path}</loc>`,
+      ...(e.lastmod ? [`    <lastmod>${e.lastmod}</lastmod>`] : []),
+      `    <changefreq>${e.changefreq}</changefreq>`,
+      `    <priority>${e.priority}</priority>`,
+      "  </url>",
+    ].join("\n"),
+  ),
+  "</urlset>",
+  "",
+].join("\n");
+
+const missing = PAGES.filter((e) => !e.lastmod).map((e) => e.path);
+if (process.argv.includes("--check")) {
+  const same = existsSync(OUT) && readFileSync(OUT, "utf8") === xml;
+  console.log(same ? "sitemap à jour" : "sitemap obsolète");
+  process.exit(same ? 0 : 1);
+}
+writeFileSync(OUT, xml);
+console.log(
+  `sitemap: ${PAGES.length} URL (${maps.length} cartes, ${mods.length} mods) ; ` +
+    `dataset=${dataset} replays=${replays} steam=${steam} D1=${DB ? "ok" : "absente"}` +
+    (missing.length ? ` ; sans lastmod: ${missing.join(", ")}` : ""),
+);

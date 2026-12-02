@@ -90,3 +90,44 @@ describe("robots.txt — cohérence avec le sitemap", () => {
     }
   });
 });
+
+// Audit sitemap 02/12 : le fichier est généré par scripts/generate-sitemap.ts
+// (cartes + mods détaillés, lastmod issus de données réelles) et chaque page
+// statique du sitemap doit déclarer SON PROPRE canonical (l'ancien repli sur
+// la racine faisait de l'accueil le canonical de /maps, /mods, /legal…).
+describe("sitemap.xml — audit 02/12 (génération + canonicals)", () => {
+  it("couvre les fiches cartes et mods publiques", async () => {
+    const { collectedSeeds } = await import("../lib/collection");
+    const { seedMods } = await import("../lib/mod-seeds");
+    const listed = collectedSeeds.filter((m) => m.visibility === "listed");
+    expect(listed.length).toBeGreaterThan(0);
+    for (const m of listed) expect(locs).toContain(`https://stats.warselection.fr/maps/${m.id}`);
+    for (const m of seedMods.filter((x) => x.status === "approved"))
+      expect(locs).toContain(`https://stats.warselection.fr/mods/${m.id}`);
+  });
+
+  it("n'expose ni profils joueurs, ni routes d'édition, ni query string", () => {
+    for (const loc of locs) {
+      expect(loc).not.toMatch(/\/player\/|\/edit$|\?|\/signin|\/signup|\/signout|\/account/);
+    }
+  });
+
+  it("chaque page statique du sitemap porte son propre canonical dans le registre", async () => {
+    const { pageRoutes } = await import("../lib/page-titles");
+    const dynamic = /^\/(maps|mods)\/(?!stalingrad$)[^/]+$/;
+    for (const loc of locs) {
+      const path = new URL(loc).pathname;
+      if (dynamic.test(path)) continue;
+      const route = Object.values(pageRoutes).find((r) => r.path.test(path));
+      expect(route, `${path} absente du registre`).toBeDefined();
+      expect(route!.canonical, `${path} sans canonical propre`).toBe(path);
+    }
+  });
+
+  it("lastmod jamais dans le futur", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    for (const m of sitemap.matchAll(/<lastmod>(.*?)<\/lastmod>/g)) {
+      expect(m[1]! <= today).toBe(true);
+    }
+  });
+});

@@ -16,8 +16,13 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ id: string }>;
 
-export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata("creatorProfile");
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  return pageMetadata("creatorProfile", `/createurs/${encodeURIComponent(id)}`);
 }
 
 function initials(name: string) {
