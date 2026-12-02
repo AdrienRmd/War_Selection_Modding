@@ -50,9 +50,9 @@
 .creator-my-applications{margin-top:var(--space-4);display:grid;gap:var(--space-2)}
 .creator-my-applications ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}
 .creator-my-applications li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);border:1px solid var(--edge,var(--border));border-radius:8px;padding:var(--space-2) var(--space-3)}
-.creator-status-pending{color:var(--warning,var(--text-muted))}
-.creator-status-published{color:var(--ok,var(--ws-emerald-400))}
-.creator-status-rejected{color:var(--danger,var(--ws-red-400))}
+.creator-status-pending{color:var(--text-muted)}
+.creator-status-published{color:var(--success)}
+.creator-status-rejected{color:var(--destructive)}
 
 /* File de modération admin */
 .creators-queue{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-3)}

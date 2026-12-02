@@ -61,17 +61,8 @@ import {
   type RuleTarget,
   type ConflictMode,
 } from "@/lib/workbench";
+import { download } from "@/lib/download";
 
-function download(content: string, name: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
 const filename = (name: string) =>
   "ws-atlas-" + (name.replace(/[^\p{L}\p{N}_-]/gu, "-").slice(0, 55) || "unit-mod");
 const format = (v: number) => (Number.isInteger(v) ? String(v) : Number(v.toFixed(6)).toString());
