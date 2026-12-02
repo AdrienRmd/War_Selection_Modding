@@ -10,6 +10,8 @@ import {
   type ExploreSampleUnit,
   type ExploreStats,
 } from "@/lib/explore";
+import type { SteamSummary } from "@/lib/steam";
+import { SteamLiveBadge } from "@/components/steam-live";
 
 // Vitrine « Explorer le jeu » de l'accueil (V3-P1) : les 4 sections de
 // données (unités, recherches, arbre modding, atelier) avec compteurs RÉELS.
@@ -27,11 +29,14 @@ export function GameExplore({
   stats,
   samples,
   researchIcons = [],
+  steamLive = null,
 }: {
   stats: ExploreStats;
   samples: ExploreSampleUnit[];
   /** Icônes de recherches du dataset (sélection serveur déterministe). */
   researchIcons?: string[];
+  /** Joueurs Steam en direct (readSteamLive, SSR) ; null → pastille masquée. */
+  steamLive?: SteamSummary | null;
 }) {
   const { locale, t } = useI18n();
   const [meta, setMeta] = useState<DatasetMeta | null>(null);
@@ -72,11 +77,14 @@ export function GameExplore({
           <h2>{t("探索游戏数据")}</h2>
           <p className="caption">{t("单位、科技与参数档案同步自公开数据集，与游戏版本一致。")}</p>
         </div>
-        {badgeState !== "hidden" && (
-          <span className="units-badge" data-badge="explore-updated">
-            {badgeText}
-          </span>
-        )}
+        <div className="explore-badges">
+          <SteamLiveBadge initial={steamLive} />
+          {badgeState !== "hidden" && (
+            <span className="units-badge" data-badge="explore-updated">
+              {badgeText}
+            </span>
+          )}
+        </div>
       </div>
       <div className="explore-grid">
         <Link href="/units" className="explore-card">
