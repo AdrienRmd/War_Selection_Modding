@@ -1,9 +1,15 @@
-// generate-sitemap.ts — régénère public/sitemap.xml depuis des sources RÉELLES
-// (audit sitemap 02/12/2026). Aucune date fantoche : chaque <lastmod> vient
-// d'une donnée vérifiable, sinon l'entrée n'en porte pas.
+// generate-sitemap.ts — régénère la PARTIE STATIQUE du sitemap depuis des
+// sources RÉELLES (audit sitemap 02/12/2026). Aucune date fantoche : chaque
+// <lastmod> vient d'une donnée vérifiable, sinon l'entrée n'en porte pas.
+//
+// Sorties : public/sitemap-static.xml (urlset) + lib/sitemap-static.json
+// ({ lastmod, urls } : lastmod de ce fichier dans l'index /sitemap.xml).
+// /sitemap.xml lui-même est un <sitemapindex> servi par route (statique +
+// /sitemap-players-<n>.xml depuis D1, cf. lib/player-sitemap.ts).
+// Appelé par scripts/site-refresh-on-data.sh avant commit/build.
 //
 // USAGE : npx tsx scripts/generate-sitemap.ts [--check]
-//   --check : n'écrit rien, sort en 1 si public/sitemap.xml diffère.
+//   --check : n'écrit rien, sort en 1 si l'une des deux sorties diffère.
 //
 // SOURCES de lastmod (par ordre de priorité, cf. table PAGES) :
 //   - "dataset"  : generatedAt des index embarqués (lib/units-index.json,
@@ -17,8 +23,8 @@
 // La D1 est lue via le CLI sqlite3 en mode=ro (jamais d'écriture). Si elle est
 // illisible, les entrées dépendantes n'ont pas de <lastmod> (pas d'invention).
 //
-// Hors sitemap (documenté) : /player/<nom> (milliers de profils volatils,
-// relève d'un sitemap dynamique), routes privées (/account, /admin, /submit,
+// Hors partie statique (documenté) : /player/<nom> (sitemap dynamique
+// /sitemap-players-<n>.xml), routes privées (/account, /admin, /submit,
 // /submissions, /maps/collection/manage, */edit), auth (/signin, /signup,
 // /signout), API, variantes ?query.
 import { execFileSync } from "node:child_process";
@@ -29,7 +35,8 @@ import { seedMods } from "../lib/mod-seeds";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const ORIGIN = "https://stats.warselection.fr";
-const OUT = join(ROOT, "public/sitemap.xml");
+const OUT = join(ROOT, "public/sitemap-static.xml");
+const META = join(ROOT, "lib/sitemap-static.json");
 
 const day = (iso: string | null | undefined): string | undefined =>
   iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : undefined;
@@ -235,13 +242,22 @@ const xml = [
   "",
 ].join("\n");
 
+const meta =
+  JSON.stringify({ lastmod: maxDay(...PAGES.map((e) => e.lastmod)), urls: PAGES.length }, null, 2) +
+  "\n";
+
 const missing = PAGES.filter((e) => !e.lastmod).map((e) => e.path);
 if (process.argv.includes("--check")) {
-  const same = existsSync(OUT) && readFileSync(OUT, "utf8") === xml;
+  const same =
+    existsSync(OUT) &&
+    readFileSync(OUT, "utf8") === xml &&
+    existsSync(META) &&
+    readFileSync(META, "utf8") === meta;
   console.log(same ? "sitemap à jour" : "sitemap obsolète");
   process.exit(same ? 0 : 1);
 }
 writeFileSync(OUT, xml);
+writeFileSync(META, meta);
 console.log(
   `sitemap: ${PAGES.length} URL (${maps.length} cartes, ${mods.length} mods) ; ` +
     `dataset=${dataset} replays=${replays} steam=${steam} D1=${DB ? "ok" : "absente"}` +
