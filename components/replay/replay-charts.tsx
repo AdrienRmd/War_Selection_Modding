@@ -90,8 +90,16 @@ function ChartFrameSvg({
   const compact = frame.width < 520;
   const bottom = frame.height - frame.padB;
   const right = frame.width - frame.padR;
-  const ticks = timeTicks(maxMs, compact);
   const xTick = (ms: number) => frame.padL + ((ms / maxMs) * (right - frame.padL));
+  // Passe UI 02/12 : en mobile le repère de fin (« 66:19 », ancré à droite)
+  // chevauchait la dernière graduation ronde (« 60:00 », centrée) — on retire
+  // la graduation ronde si les deux libellés se touchent (≈ 7 px / caractère).
+  const ticks = timeTicks(maxMs, compact).filter((t, i, all) => {
+    const end = all[all.length - 1];
+    if (t.end || i !== all.length - 2 || !end?.end) return true;
+    const w = (ms: number) => formatClock(ms).length * 7;
+    return xTick(end.ms) - w(end.ms) - (xTick(t.ms) + w(t.ms) / 2) >= 6;
+  });
   return (
     <svg
       className="rp-chart"

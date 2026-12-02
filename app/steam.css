@@ -210,3 +210,222 @@
     padding: 14px;
   }
 }
+
+/* ================================================================== */
+/* Passe design 02/12 (steam-replay) — tokens --ws-* / rôles uniquement */
+/* ================================================================== */
+.steam-stat {
+  display: flex;
+  flex-direction: column;
+}
+.steam-stat-note {
+  line-height: 1.5;
+}
+.steam-stat-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+.steam-stat.live dd {
+  transition: color 0.4s ease;
+}
+.steam-stat.live.pulse dd {
+  color: var(--ws-amber-300);
+}
+.steam-live-dot {
+  flex: none;
+  animation: steam-live 2.4s ease-in-out infinite;
+}
+@keyframes steam-live {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--success) 0%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .steam-live-dot {
+    animation: none;
+  }
+}
+
+/* En-têtes de panneaux : titre + sous-titre factuel. */
+.steam-chart-titles,
+.steam-panel-head {
+  min-width: 0;
+}
+.steam-chart-titles p,
+.steam-panel-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.steam-panel-head {
+  margin-bottom: 12px;
+}
+.steam-panel-head h2 {
+  margin: 0;
+}
+.steam-ranges button:focus-visible,
+.steam-table-more:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Tableau : mois en cours « partiel », mois anciens repliables. */
+.steam-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--card-raised);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.steam-table tbody tr:hover {
+  background: color-mix(in oklab, var(--ws-neutral-800) 45%, transparent);
+}
+.steam-table tbody tr:last-child th,
+.steam-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.steam-table td {
+  font-variant-numeric: tabular-nums;
+}
+.steam-table td.muted {
+  color: var(--text-faint);
+}
+.steam-current-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+.steam-partial-badge {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--ws-amber-500) 22%, transparent);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.steam-approx {
+  color: var(--text-faint);
+}
+.steam-partial-note {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.steam-table-wrap[data-expanded="false"] tr.older {
+  display: none;
+}
+.steam-table-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-body);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.steam-table-more:hover {
+  border-color: var(--accent-line);
+  color: var(--ws-amber-400);
+}
+.steam-table-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Mobile : 0 débordement horizontal à 320 px, tableau compact sans scroll. */
+@media (max-width: 760px) {
+  .steam-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .steam-stat.live {
+    grid-column: 1 / -1;
+  }
+  .steam-stat {
+    padding: 14px 16px;
+  }
+  .steam-chart-head {
+    align-items: flex-start;
+  }
+  .steam-ranges {
+    width: 100%;
+  }
+  .steam-ranges button {
+    flex: 1 1 auto;
+    padding: 4px 10px;
+  }
+}
+@media (max-width: 560px) {
+  .steam-table {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .steam-table th,
+  .steam-table td {
+    padding: 9px 8px;
+  }
+  /* « Gain » absolu masqué : le % suffit en petit écran. */
+  .steam-table th:nth-child(3),
+  .steam-table td:nth-child(3) {
+    display: none;
+  }
+  .steam-table tbody th {
+    white-space: normal;
+  }
+  .steam-current-tag {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 4px 0 0;
+  }
+  .steam-stat dd {
+    font-size: 26px;
+  }
+  .steam-stats {
+    gap: 8px;
+  }
+}
+@media (max-width: 560px) {
+  .steam-table th,
+  .steam-table td {
+    padding: 8px 6px;
+  }
+  .steam-table th:first-child,
+  .steam-table td:first-child {
+    padding-left: 10px;
+  }
+  .steam-table th:last-child,
+  .steam-table td:last-child {
+    padding-right: 10px;
+  }
+  .steam-table thead th {
+    white-space: normal;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    vertical-align: bottom;
+  }
+  .steam-table tbody th {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  .steam-current-tag {
+    display: inline-flex;
+    width: fit-content;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+  .steam-panel {
+    padding: 14px 12px;
+  }
+}
