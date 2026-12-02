@@ -1,10 +1,12 @@
 import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
 import { T } from "@/components/i18n";
 import { SteamChart } from "@/components/steam-chart";
+import { SteamLiveStats } from "@/components/steam-live";
+import { SteamTableToggle } from "@/components/steam-table-toggle";
 import type { Metadata } from "next";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
 import { translate } from "@/lib/i18n";
-import { STEAM_APP_ID } from "@/lib/steam";
+import { STEAM_APP_ID, monthOf } from "@/lib/steam";
 import { readSteamData } from "@/lib/steam-server";
 import "../steam.css";
 
@@ -16,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Page /steam — joueurs simultanés Steam de War Selection (appid 1022450).
  *  Données : seed mensuel (historique importé) + relevés de l'API Steam
- *  officielle collectés toutes les 2 h (scripts/steam-collect.ts → D1). */
+ *  officielle collectés toutes les 10 min (timer systemd user → D1). */
 export default async function Steam() {
   const locale = await requestLocale();
   const data = await readSteamData();
@@ -38,16 +40,21 @@ export default async function Steam() {
     year: "numeric",
     month: "long",
   });
-  const stampFmt = new Intl.DateTimeFormat(intl, {
-    timeZone: "UTC",
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
-  const summary = data?.summary;
+  const summary = data?.summary ?? null;
   const dash = "—";
+  // Mois en cours : calculé sur les seuls relevés déjà collectés → « partiel »,
+  // sans gain affiché (une comparaison sur quelques heures serait trompeuse).
+  const currentMonth = data ? monthOf(data.nowSec) : "";
+  const isPartial = (m: { month: string; source: string }) =>
+    m.source === "samples" && m.month === currentMonth;
+  const partialSamples = data
+    ? data.samples.filter((s) => s.source !== "seed" && monthOf(s.ts) === currentMonth)
+    : [];
+  const partialHours =
+    partialSamples.length > 1
+      ? Math.max(1, Math.round((partialSamples.at(-1)!.ts - partialSamples[0]!.ts) / 3600))
+      : 0;
+  const VISIBLE_MONTHS = 24;
   const tone = (v: number | null) => (v === null || v === 0 ? "" : v > 0 ? " up" : " down");
 
   return (
@@ -60,32 +67,7 @@ export default async function Steam() {
           text="War Selection 在 Steam 上的同时在线玩家：实时人数、24 小时峰值、历史纪录与每月趋势。"
         />
 
-        <dl className="steam-stats">
-          <div className="steam-stat live">
-            <dt>
-              <span className="steam-live-dot" aria-hidden="true" />
-              <T text="当前在线" />
-            </dt>
-            <dd>{summary?.current ? n0.format(summary.current.players) : dash}</dd>
-            {summary?.current ? (
-              <p className="steam-stat-note">
-                <T text="最近采样" /> · {stampFmt.format(new Date(summary.current.ts * 1000))}
-              </p>
-            ) : null}
-          </div>
-          <div className="steam-stat">
-            <dt>
-              <T text="24 小时峰值" />
-            </dt>
-            <dd>{summary?.peak24h != null ? n0.format(summary.peak24h) : dash}</dd>
-          </div>
-          <div className="steam-stat">
-            <dt>
-              <T text="历史最高" />
-            </dt>
-            <dd>{summary?.record != null ? n0.format(summary.record) : dash}</dd>
-          </div>
-        </dl>
+        <SteamLiveStats initial={summary} />
 
         {data && (data.samples.length > 0 || data.months.length > 0) ? (
           <>
@@ -94,54 +76,111 @@ export default async function Steam() {
             </section>
 
             <section className="steam-panel">
-              <h2>
-                <T text="每月统计" />
-              </h2>
-              <div className="steam-table-scroll">
-                <table className="steam-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">
-                        <T text="月份" />
-                      </th>
-                      <th scope="col" className="num">
-                        <T text="平均玩家" />
-                      </th>
-                      <th scope="col" className="num">
-                        <T text="增减" />
-                      </th>
-                      <th scope="col" className="num">
-                        <T text="增减 %" />
-                      </th>
-                      <th scope="col" className="num">
-                        <T text="峰值" />
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.months.map((m) => (
-                      <tr key={m.month} className={m.source === "samples" ? "current" : undefined}>
-                        <th scope="row">
-                          {monthFmt.format(new Date(`${m.month}-01T00:00:00Z`))}
-                          {m.source === "samples" ? (
-                            <span className="steam-current-tag">
-                              <T text="本月（采集中）" />
-                            </span>
-                          ) : null}
-                        </th>
-                        <td className="num">{n1.format(m.avg)}</td>
-                        <td className={"num" + tone(m.gain)}>
-                          {m.gain === null ? dash : signed1.format(m.gain)}
-                        </td>
-                        <td className={"num" + tone(m.gainPct)}>
-                          {m.gainPct === null ? dash : `${pct.format(m.gainPct)} %`}
-                        </td>
-                        <td className="num">{n0.format(m.peak)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="steam-panel-head">
+                <h2>
+                  <T text="每月统计" />
+                </h2>
+                <p>
+                  {translate("${n} 个月 · 最新在前", locale).replace(
+                    "${n}",
+                    String(data.months.length),
+                  )}
+                </p>
               </div>
+              <SteamTableToggle hiddenCount={Math.max(0, data.months.length - VISIBLE_MONTHS)}>
+                <div className="steam-table-scroll">
+                  <table className="steam-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">
+                          <T text="月份" />
+                        </th>
+                        <th scope="col" className="num">
+                          <T text="平均玩家" />
+                        </th>
+                        <th scope="col" className="num">
+                          <T text="增减" />
+                        </th>
+                        <th scope="col" className="num">
+                          <T text="增减 %" />
+                        </th>
+                        <th scope="col" className="num">
+                          <T text="峰值" />
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.months.map((m, i) => {
+                        const partial = isPartial(m);
+                        return (
+                          <tr
+                            key={m.month}
+                            className={
+                              [partial ? "current" : "", i >= VISIBLE_MONTHS ? "older" : ""]
+                                .filter(Boolean)
+                                .join(" ") || undefined
+                            }
+                          >
+                            <th scope="row">
+                              <span className="steam-month">
+                                {monthFmt.format(new Date(`${m.month}-01T00:00:00Z`))}
+                              </span>
+                              {partial ? (
+                                <span className="steam-current-tag">
+                                  <T text="本月（采集中）" />
+                                  <span className="steam-partial-badge">
+                                    <T text="部分" />
+                                  </span>
+                                </span>
+                              ) : null}
+                            </th>
+                            <td className="num">
+                              {partial ? <span className="steam-approx">≈ </span> : null}
+                              {n1.format(m.avg)}
+                              {partial && partialHours ? (
+                                <span className="steam-partial-note">
+                                  {translate("${n} 个样本 · ${h} 小时", locale)
+                                    .replace("${n}", String(partialSamples.length))
+                                    .replace("${h}", String(partialHours))}
+                                </span>
+                              ) : null}
+                            </td>
+                            {partial ? (
+                              <>
+                                <td
+                                  className="num muted"
+                                  title={translate("本月尚未结束，不计算增减。", locale)}
+                                >
+                                  {dash}
+                                </td>
+                                <td
+                                  className="num muted"
+                                  title={translate("本月尚未结束，不计算增减。", locale)}
+                                >
+                                  {dash}
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className={"num" + tone(m.gain)}>
+                                  {m.gain === null ? dash : signed1.format(m.gain)}
+                                </td>
+                                <td className={"num" + tone(m.gainPct)}>
+                                  {m.gainPct === null ? dash : `${pct.format(m.gainPct)} %`}
+                                </td>
+                              </>
+                            )}
+                            <td className="num">
+                              {partial ? <span className="steam-approx">≥ </span> : null}
+                              {n0.format(m.peak)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </SteamTableToggle>
             </section>
           </>
         ) : (
@@ -165,7 +204,7 @@ export default async function Steam() {
             </a>
           </p>
           <p>
-            {translate("月度历史为导入数据；实时数据每 2 小时通过 Steam 官方 API 采集。", locale)}
+            {translate("月度历史为导入数据；实时数据每 10 分钟通过 Steam 官方 API 采集。", locale)}
           </p>
         </footer>
       </main>

@@ -135,3 +135,59 @@ export async function ingestSteam(
     meta: Object.keys(input.meta).length,
   };
 }
+
+/** Compteur live (GET /api/steam/live, polling léger de la page /steam) :
+ *  dernier relevé, pic 24 h glissantes, record absolu — mêmes règles que
+ *  `steamSummary`, en 4 requêtes agrégées (pas de lecture de tout l'historique). */
+export async function readSteamLive(
+  nowSec = Math.floor(Date.now() / 1000),
+): Promise<SteamSummary | null> {
+  try {
+    const d = db();
+    const since = nowSec - 24 * 3600;
+    const [last, recent, maxAll, meta] = await Promise.all([
+      d
+        .prepare("SELECT ts, players, source FROM steam_samples ORDER BY ts DESC LIMIT 1")
+        .all<{ ts: number; players: number; source: string }>(),
+      d
+        .prepare("SELECT MAX(players) AS m FROM steam_samples WHERE ts >= ?")
+        .bind(since)
+        .all<{ m: number | null }>(),
+      d
+        .prepare(
+          "SELECT MAX(m) AS m FROM (SELECT MAX(players) AS m FROM steam_samples UNION ALL SELECT MAX(peak) AS m FROM steam_monthly)",
+        )
+        .all<{ m: number | null }>(),
+      d
+        .prepare("SELECT value FROM steam_meta WHERE key = 'seed_header'")
+        .all<{ value: string }>(),
+    ]);
+    let header: (SteamSeedHeader & { ts: number }) | null = null;
+    const raw = meta.results?.[0]?.value;
+    if (raw) {
+      try {
+        header = JSON.parse(raw) as SteamSeedHeader & { ts: number };
+      } catch {
+        header = null;
+      }
+    }
+    const l = last.results?.[0];
+    const peaks = [recent.results?.[0]?.m ?? null];
+    if (header && header.ts >= since) peaks.push(header.peak24h);
+    const records = [maxAll.results?.[0]?.m ?? null, header?.record ?? null];
+    const max = (xs: (number | null)[]) => {
+      const v = xs.filter((x): x is number => typeof x === "number");
+      return v.length ? Math.max(...v) : null;
+    };
+    return {
+      current: l
+        ? { players: l.players, ts: l.ts, source: l.source === "seed" ? "seed" : "api" }
+        : null,
+      peak24h: max(peaks),
+      record: max(records),
+    };
+  } catch (e) {
+    console.warn("[steam] lecture live impossible", e);
+    return null;
+  }
+}
