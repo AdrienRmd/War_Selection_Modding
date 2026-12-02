@@ -144,6 +144,39 @@ export function sameOrigin(req: Request) {
   if (!origin || origin !== expectedOrigin)
     throw new HttpError(403, "请求来源校验失败，请刷新页面后重试。");
 }
+// Drain rejected, bounded uploads without retaining bytes. Returning with an
+// unread/cancelled small body can reset a reused local HTTP/1.1 connection.
+// `cap` mirrors the calling route's limitedBody bound (mods 11 MB, atlas and
+// editor 13 MB). Early 401/403/409 rejections return before the body is ever
+// read, so the routes' finally blocks drain it. (Refacto 02/12 : 3 copies.)
+export async function discardUnusedBody(req: Request, cap: number) {
+  if (!req.body || req.bodyUsed || req.body.locked) return;
+  const reader = req.body.getReader();
+  let size = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > cap) {
+        await reader.cancel();
+        break;
+      }
+    }
+  } catch {
+    /* Client disconnected; preserve the original response. */
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+// Secure flag: trust X-Forwarded-Proto from the Apache proxy first (req.url
+// is plain http at the origin), then fall back to the request URL scheme.
+// Partagé par app/api/auth et app/api/account (refacto 02/12).
+export function isSecure(req: Request): boolean {
+  if (req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https") return true;
+  return new URL(req.url).protocol === "https:";
+}
 export async function limitedBody(req: Request, limit: number) {
   const n = Number(req.headers.get("content-length"));
   if (n > limit) throw new HttpError(413, "文件过大，请按页面限制压缩后重试。");

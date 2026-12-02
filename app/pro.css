@@ -334,3 +334,36 @@ input[type="range"] {
 .library-sidebar {
   border-radius: var(--radius-md);
 }
+
+/* — En-têtes de l'atelier expert (/workbench) et de l'atelier simple
+     (/workbench/simple) alignés sur le gabarit .page-title des autres pages
+     (modding, mods, cartes) : sur-titre ambre encadré de tirets, h1 à la
+     même échelle. Refacto 02/12 — sélecteurs propres à ces deux pages. — */
+.workbench-heading .eyebrow,
+.simple-head .caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ws-amber-400);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.workbench-heading .eyebrow::before,
+.workbench-heading .eyebrow::after,
+.simple-head .caption::before,
+.simple-head .caption::after {
+  content: "";
+  flex-shrink: 0;
+  width: 26px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gradient-primary);
+}
+.workbench-heading h1,
+.simple-head h1 {
+  margin: 12px 0;
+  font-size: clamp(30px, 4vw, 40px);
+  letter-spacing: -0.025em;
+}

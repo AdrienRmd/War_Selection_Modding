@@ -9,6 +9,7 @@ import {
   limitedBody,
   json,
   type MapRecord,
+  discardUnusedBody,
 } from "@/lib/atlas-server";
 import { ownMaps } from "@/lib/account-server";
 import { inspectCover } from "@/lib/profile";
@@ -36,30 +37,6 @@ const fields = z.object({
   rights: z.literal("true"),
 });
 const checks = ["ownership", "files", "gameplay", "description"] as const;
-// Drain rejected, bounded uploads without retaining bytes. Returning with an
-// unread/cancelled small body can reset a reused local HTTP/1.1 connection.
-// Same pattern as app/api/mods/[[...path]]/route.ts; the cap mirrors this
-// route's 13 MB limitedBody bound.
-async function discardUnusedBody(req: Request) {
-  if (!req.body || req.bodyUsed || req.body.locked) return;
-  const reader = req.body.getReader();
-  let size = 0;
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > 13 * 1024 * 1024) {
-        await reader.cancel();
-        break;
-      }
-    }
-  } catch {
-    /* Client disconnected; preserve the original response. */
-  } finally {
-    reader.releaseLock();
-  }
-}
 async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
   // R2 objects written for the in-flight submission; removed in the finally
   // block unless the DB row committed and references them.
@@ -481,7 +458,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         /* Best effort only; never mask the original response. */
       }
     }
-    await discardUnusedBody(req);
+    await discardUnusedBody(req, 13 * 1024 * 1024);
   }
 }
 export { route as GET, route as POST, route as PATCH, route as DELETE };

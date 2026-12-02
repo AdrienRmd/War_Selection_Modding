@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bindings, HttpError, isAdmin, json, sameOrigin, limitedBody } from "@/lib/atlas-server";
+import { bindings, HttpError, isAdmin, json, sameOrigin, limitedBody, isSecure } from "@/lib/atlas-server";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import {
   checkAndRecordFailure,
@@ -70,13 +70,6 @@ function jsonWithCookie(data: unknown, cookie: string, status = 200) {
       "Set-Cookie": cookie,
     },
   });
-}
-
-// Secure flag: trust X-Forwarded-Proto from the Apache proxy first (req.url
-// is plain http at the origin), then fall back to the request URL scheme.
-function isSecure(req: Request): boolean {
-  if (req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https") return true;
-  return new URL(req.url).protocol === "https:";
 }
 
 // Throws a 429 (with Retry-After) when the key's budget is exhausted.

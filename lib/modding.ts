@@ -1,4 +1,3 @@
-import type { Locale } from "./i18n";
 import rawMeta from "./modding-meta.json";
 
 // Logique pure de la page /modding : chemins de l'arbre des paramètres du jeu,
@@ -216,15 +215,4 @@ export interface DatasetMeta {
   gameVersion?: string;
   publishedAt?: string;
   counts?: { treeFiles?: number };
-}
-
-/** Date de publication localisée pour le badge « mis à jour le » (mécanisme /units). */
-export function formatPublishedDate(iso: string, locale: Locale): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(date);
 }

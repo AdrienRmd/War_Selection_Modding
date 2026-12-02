@@ -1,30 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { destroySession, SESSION_COOKIE } from "@/lib/auth-server";
+import { safeRelativeReturnPath } from "@/lib/safe-return-path";
 
 export const dynamic = "force-dynamic";
-
-function safeRelativeReturnPath(value: string): string {
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
-
-  let url: URL;
-  try {
-    url = new URL(value, "https://app.local");
-  } catch {
-    return "/";
-  }
-  if (url.origin !== "https://app.local") return "/";
-  // Mirror of isReservedAuthPath() in app/chatgpt-auth.ts; /signup included.
-  if (
-    url.pathname === "/signin" ||
-    url.pathname === "/signup" ||
-    url.pathname === "/signout" ||
-    url.pathname === "/callback"
-  )
-    return "/";
-
-  return `${url.pathname}${url.search}${url.hash}`;
-}
 
 export default async function SignOutPage({
   searchParams,
