@@ -6,7 +6,7 @@ import {
   timingSafeEqualSecrets,
 } from "@/lib/atlas-server";
 import { validateSteamIngest } from "@/lib/steam";
-import { ingestSteam } from "@/lib/steam-server";
+import { ingestSteam, readSteamLive } from "@/lib/steam-server";
 export const dynamic = "force-dynamic";
 
 /** API Steam Charts (mission 02/12/2026) :
@@ -14,10 +14,17 @@ export const dynamic = "force-dynamic";
  *  collecteur localhost (scripts/steam-collect.ts). Même authentification
  *  que la récolte replay : secret X-Ingest-Secret (INGEST_SECRET du runtime,
  *  comparaison en temps constant) ; secret absent → 503 (kill-switch).
- *  La lecture publique se fait côté serveur par la page /steam. */
+ *  La lecture publique se fait côté serveur par la page /steam.
+ *  GET /api/steam/live — compteur live public (lecture seule, agrégats),
+ *  interrogé ~1×/min par la page tant qu'elle est visible. */
 async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
   try {
     const action = (await ctx.params).path?.[0] ?? "";
+    if (req.method === "GET" && action === "live") {
+      const live = await readSteamLive();
+      if (!live) return json({ error: "Steam data unavailable." }, 503);
+      return json(live, 200, { "Cache-Control": "public, max-age=30" });
+    }
     if (req.method === "POST" && action === "ingest") {
       const bytes = await limitedBody(req, 256 * 1024);
       const secret = ingestSecret();

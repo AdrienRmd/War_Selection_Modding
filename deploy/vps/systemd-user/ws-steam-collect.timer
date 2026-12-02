@@ -1,0 +1,11 @@
+[Unit]
+Description=WS ATLAS - releve Steam toutes les 10 min
+
+[Timer]
+OnCalendar=*:0/10
+# Pas de Persistent=true : un releve manque n'a pas a etre rattrape.
+AccuracySec=30s
+RandomizedDelaySec=20s
+
+[Install]
+WantedBy=timers.target

@@ -453,3 +453,257 @@
    atténué ≥12 px, chiffres tabulaires). La coche reste la cible tactile. */
 .rp .rp-population-ident{display:flex;flex-direction:column;min-width:0}
 .rp-population-player-stats{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-top:1px}
+
+/* ================================================================== */
+/* Passe UI 02/12 (steam-replay) — correctifs /replay?code=… relevés   */
+/* sur captures (desktop 1280 / mobile 390). Spécificité .replay-page  */
+/* .rp > .rp (wsva.css, auto-généré, non édité à la main). Tokens only. */
+/* ================================================================== */
+
+/* D1 — Champ code : double cadre (input sombre dans une boîte grise) et,
+   en mobile, boîte de 300 px de haut (flex-basis 300px en colonne). */
+.rp-form .search-input {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.rp-form .search-input > svg {
+  left: 14px;
+}
+.rp-form .search-input input {
+  width: 100%;
+  height: 46px;
+  border: 0;
+  background: transparent;
+  padding-left: 42px;
+  box-shadow: none;
+  letter-spacing: 0.02em;
+}
+.rp-form .search-input input:focus,
+.rp-form .search-input input:focus-visible {
+  border: 0;
+  box-shadow: none;
+}
+.rp-form .search-input:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: var(--ring-soft);
+}
+@media (max-width: 640px) {
+  .rp-form .search-input {
+    flex: none;
+  }
+}
+
+/* D2 — Polices : Merriweather / Inter (wsva) ne sont pas chargées → repli
+   serif système sur les titres (verdict, équipes, sections). On aligne la
+   vue résultat sur la police du site. */
+.replay-page .rp {
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+}
+.replay-page .rp .rp-section-toggle {
+  font-weight: 700;
+}
+
+/* D3 — Verdict : titre + puces de contexte (format, mode). */
+.replay-page .rp .verdict-archive .heading-1 {
+  font-size: clamp(22px, 3.2vw, 30px);
+  letter-spacing: -0.01em;
+  padding-right: 120px;
+}
+.rp-verdict-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-verdict-meta li {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--card-raised);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+@media (max-width: 640px) {
+  .replay-page .rp .verdict-archive .heading-1 {
+    padding-right: 0;
+  }
+}
+
+/* D4 — Cartes équipes : la table (min 716 px) était rognée à droite dans
+   des demi-colonnes de 565 px (colonne effectifs + chevrons coupés). Deux
+   colonnes seulement quand elles tiennent. */
+.replay-page .rp .team-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1560px) {
+  .replay-page .rp .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* D5 — Population : le panneau joueurs (plus haut que le graphe) laissait
+   une bande vide sous le tracé. Panneau calé sur la hauteur du graphe. */
+@media (min-width: 821px) {
+  .replay-page .rp .rp-population-body {
+    align-items: start;
+  }
+  .replay-page .rp .rp-population-panel {
+    height: clamp(340px, 46vh, 520px);
+  }
+  .replay-page .rp .rp-population-panel-body {
+    flex: 1;
+  }
+  .replay-page .rp .rp-population-list {
+    flex: 1;
+    max-height: none;
+  }
+}
+
+/* D6 — Tableau « Impact par phase » (et base du tableau stats) : la classe
+   .rp-data-table n'avait AUCUN style — en-têtes désalignés des valeurs,
+   table rétrécie, pastille d'équipe invisible, pied non stylé. */
+.replay-page .rp .rp-data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.replay-page .rp .phase-impact-table th,
+.replay-page .rp .phase-impact-table td {
+  padding: 9px 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+.replay-page .rp .phase-impact-table .cell-number {
+  text-align: right;
+}
+.replay-page .rp .phase-impact-table thead th {
+  background: var(--panel-raised);
+  border-bottom: 1px solid var(--edge-strong);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.replay-page .rp .phase-impact-table tbody td {
+  border-bottom: 1px solid var(--edge);
+}
+.replay-page .rp .phase-impact-table tbody tr:hover td {
+  background: var(--row-hover);
+}
+.replay-page .rp .rp-table-foot {
+  padding: 10px 16px 0;
+  font-size: var(--text-small);
+  color: var(--text-muted);
+  white-space: normal;
+}
+.replay-page .rp .rp-team-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.replay-page .rp .rp-team-dot.rp-team-blue {
+  background: var(--team-blue);
+}
+.replay-page .rp .rp-team-dot.rp-team-red {
+  background: var(--team-red);
+}
+.replay-page .rp .rp-data-table .value-pairs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* D7 — Légendes de tableaux défilants (« Envoyés par joueur (38 … ») :
+   coupées au bord du cadre en mobile → calées sur la largeur visible. */
+.replay-page .rp .table-scroll > table > caption {
+  position: sticky;
+  left: 0;
+  max-width: 100cqw;
+  white-space: normal;
+}
+
+/* D8 — Bas de page : bouton « Se connecter pour soumettre » collé au bord
+   gauche (hors grille), widget d'avis centré sur 640 px, liste récente
+   centrée sur 680 px → un seul axe centré de 760 px. */
+.rp-share {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  max-width: 760px;
+  margin: 8px auto 0;
+  padding: 0 16px;
+}
+.rp-share > .rp-share-button {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--ws-amber-400);
+  font-weight: 600;
+  text-decoration: none;
+}
+.rp-share > .rp-share-button:hover {
+  border-color: var(--primary);
+  color: var(--ws-amber-300);
+}
+.rp-share-done {
+  text-align: center;
+  color: var(--text-muted);
+}
+.rp-share .rp-feedback {
+  margin: 0;
+  max-width: none;
+}
+.rp-share + .rp-recent,
+.rp-recent {
+  max-width: 760px;
+}
+@media (max-width: 640px) {
+  .rp-share > .rp-share-button {
+    align-self: stretch;
+  }
+  .rp-recent-sep {
+    display: none;
+  }
+}
+/* Code récent : jamais coupé (« rep-\n0osZCCGmpfd » à 390 px). */
+.rp-recent-code {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* D9 — Titres de section repliables : alignés à gauche même sur 2 lignes
+   (« Statistiques complètes des joueurs » était centré en mobile). */
+.replay-page .rp .rp-section-toggle {
+  text-align: left;
+}
+
+/* D10 — Tableaux larges en mobile (équipes, transferts, phases, stats) :
+   la dernière colonne visible était tranchée net, sans indice qu'on peut
+   faire défiler → fondu de bord droit (masque alpha, aucune couleur). */
+@media (max-width: 760px) {
+  .replay-page .rp .table-scroll {
+    -webkit-mask-image: linear-gradient(90deg, var(--ws-neutral-950) calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, var(--ws-neutral-950) calc(100% - 28px), transparent);
+  }
+}
