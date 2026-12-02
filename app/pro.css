@@ -1,0 +1,336 @@
+/* ─────────────────────────────────────────────────────────────────
+   WS ATLAS — couche « Pro » (refonte 02/12/2026)
+   Alignement visuel sur War Selection League (warselection.fr) :
+   fond neutral-950, cartes neutral-900 / bordures neutral-800 arrondies,
+   titres très gras resserrés, accent ambre 400/500, focus ambre.
+   Importée EN DERNIER (app/layout.tsx) : harmonise les primitives
+   déclarées dans globals/atlas/command/collection/units sans toucher
+   au markup ni à la logique. Aucune couleur en dur : tokens de globals.css.
+   ───────────────────────────────────────────────────────────────── */
+
+/* — Base — */
+body {
+  line-height: 1.6;
+  color: var(--text-body);
+}
+:where(a, button, [role="tab"], [role="button"], input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ws-amber-400);
+  outline-offset: 2px;
+}
+::selection {
+  background: color-mix(in oklab, var(--ws-amber-500) 30%, transparent);
+  color: var(--ws-neutral-50);
+}
+
+/* — Titres : font-black, tracking-tight — */
+h1,
+.page-title h1,
+.hero-home h1 {
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--text-strong);
+  text-wrap: balance;
+}
+.hero-home h1 {
+  line-height: 1.05;
+}
+h2 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+}
+h3,
+.panel h3,
+.quick-card h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+}
+h1 em,
+.hero-home h1 em {
+  color: var(--ws-amber-400);
+}
+.eyebrow,
+.page-title .eyebrow {
+  color: var(--ws-amber-400);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.muted,
+.page-heading p {
+  color: var(--text-muted);
+}
+
+/* — En-tête et navigation (pilule ambre comme la League) — */
+.header {
+  background: color-mix(in oklab, var(--ws-neutral-950) 82%, transparent);
+  border-bottom: 1px solid var(--ws-neutral-800);
+  box-shadow: none;
+}
+.brand {
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.brand b {
+  font-weight: 800;
+  color: var(--ws-amber-400);
+}
+.brand .atlas-emblem {
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--ws-neutral-800);
+}
+nav,
+.nav-menu-trigger {
+  color: var(--ws-neutral-300);
+}
+nav a,
+.nav-menu-trigger {
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+nav a:hover,
+.nav-menu-trigger:hover {
+  color: var(--ws-neutral-50);
+}
+/* Actif : texte ambre (la zone tactile de 44 px rendrait une pilule
+   disproportionnée ; le soulignement existant reste l'indicateur). */
+.nav-menu-active > .nav-menu-trigger,
+nav a[aria-current="page"] {
+  color: var(--ws-amber-400);
+}
+.nav-menu-panel {
+  background: var(--ws-neutral-900);
+  border-color: var(--ws-neutral-800);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+.nav-menu-item {
+  border-radius: var(--radius-sm);
+}
+.nav-menu-item:hover {
+  background: var(--ws-neutral-800);
+}
+.nav-menu-item[aria-current="page"] {
+  color: var(--ws-amber-400);
+  background: var(--accent-soft);
+}
+
+/* — Boutons — */
+.button {
+  border-radius: var(--radius-sm);
+  background: var(--ws-neutral-800);
+  border-color: var(--ws-neutral-700);
+  color: var(--ws-neutral-100);
+  font-weight: 700;
+  box-shadow: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.button:hover {
+  filter: none;
+  transform: none;
+  box-shadow: none;
+  background: var(--ws-neutral-700);
+  border-color: var(--ws-neutral-600);
+}
+.button.primary {
+  background: var(--ws-amber-500);
+  border-color: var(--ws-amber-500);
+  color: var(--ws-neutral-950);
+  box-shadow: 0 0 18px -4px color-mix(in oklab, var(--ws-amber-500) 45%, transparent);
+}
+.button.primary:hover {
+  background: var(--ws-amber-400);
+  border-color: var(--ws-amber-400);
+}
+
+/* — Cartes et surfaces : neutral-900, bordure neutral-800, rounded-xl — */
+.panel,
+.quick-card,
+.hero-card,
+.map-card,
+.mod-card,
+.collection-card,
+.feature,
+.empty-surface,
+.portal-card,
+.units-card > button {
+  background: var(--ws-neutral-900);
+  border: 1px solid var(--ws-neutral-800);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+.quick-card,
+.map-card,
+.mod-card,
+.collection-card,
+.portal-card,
+.units-card > button {
+  overflow: hidden;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.quick-card:hover,
+.map-card:hover,
+.mod-card:hover,
+.collection-card:hover,
+.portal-card:hover,
+.units-card > button:hover {
+  border-color: var(--accent-line);
+  background: color-mix(in oklab, var(--ws-neutral-900) 85%, var(--ws-neutral-800));
+}
+.quick-card > svg:first-child {
+  color: var(--ws-amber-400);
+}
+.notice {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--ws-neutral-200);
+}
+.notice.subtle {
+  background: var(--ws-neutral-900);
+  border-color: var(--ws-neutral-800);
+}
+
+/* — Badges / puces — */
+.tag,
+.count {
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--ws-amber-400);
+  font-weight: 600;
+}
+.map-card-cover .tag,
+.command-art .tag {
+  background: color-mix(in oklab, var(--ws-neutral-950) 80%, transparent);
+  border-color: var(--accent-line);
+}
+
+/* — Onglets — */
+.archive-tabs [data-state="active"],
+.dossier-tabs [aria-selected="true"] {
+  color: var(--ws-amber-400);
+}
+.archive-tabs [data-state="active"]::after {
+  background: var(--ws-amber-400);
+}
+
+/* — Tableaux de données — */
+table:not(.rp table) {
+  font-variant-numeric: tabular-nums;
+}
+.ladder-table th,
+table:not(.rp table) th {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ws-neutral-400);
+  border-bottom: 1px solid var(--ws-neutral-800);
+}
+.ladder-table td,
+table:not(.rp table) td {
+  border-bottom-color: var(--ws-neutral-800);
+}
+.ladder-table tbody tr,
+table:not(.rp table) tbody tr {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.ladder-table tbody tr:hover,
+table:not(.rp table) tbody tr:hover {
+  background: color-mix(in oklab, var(--ws-neutral-800) 45%, transparent);
+}
+
+/* — Formulaires — */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  select,
+  textarea
+) {
+  /* Couleur seulement : les fonds/bordures restent ceux des composants
+     (certains champs sont volontairement transparents dans un wrapper). */
+  color: var(--ws-neutral-100);
+}
+::placeholder {
+  color: var(--ws-neutral-400);
+}
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--ws-amber-500);
+}
+
+/* — Pied de page — */
+.site-footer {
+  background: var(--ws-neutral-950);
+  border-top: 1px solid var(--ws-neutral-800);
+  box-shadow: none;
+  color: var(--ws-neutral-400);
+}
+.site-footer a:hover {
+  color: var(--ws-amber-400);
+}
+.site-footer-title {
+  color: var(--ws-neutral-100);
+  font-weight: 700;
+}
+
+/* — Mobile : champs ≥ 16 px (pas de zoom iOS), enfants de grilles compressibles — */
+@media (max-width: 760px) {
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+    font-size: max(16px, 1em);
+  }
+  :where(.quick-grid, .sector-grid, .site-footer-grid) > * {
+    min-width: 0;
+  }
+  .panel,
+  .quick-card,
+  .map-card,
+  .mod-card,
+  .collection-card {
+    min-width: 0;
+  }
+}
+
+/* — Titres de section (sections de listes, panneaux, formulaires) — */
+.section-head h2,
+.panel h2,
+.feature h2,
+.form-section-heading h2,
+.units-detail-title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-strong);
+}
+.section-head h2::after {
+  background: var(--ws-amber-500);
+  opacity: 1;
+}
+
+/* — Pages secondaires (phase 2, 02/12) : titres de cartes et densité — */
+.mod-card h3,
+.collection-card h3,
+.portal-card h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+}
+.mod-card > p {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.library-sidebar {
+  border-radius: var(--radius-md);
+}

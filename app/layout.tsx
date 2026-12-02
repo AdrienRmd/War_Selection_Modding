@@ -13,6 +13,7 @@ import "./replay.css";
 import "./modding.css";
 import "./workbench.css";
 import "./simple.css";
+import "./pro.css"; // couche Pro (refonte 02/12) — toujours en dernier
 
 // Title/description localisés (cookie > Accept-Language > fr, voir
 // lib/page-metadata) pour l'accueil et toutes les pages sans metadata propre.

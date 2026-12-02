@@ -4,7 +4,7 @@
   justify-content: space-between;
   padding: 8px 3.5%;
   border-bottom: 1px solid var(--border-soft);
-  background: #0c110f;
+  background: var(--ws-neutral-950);
   color: var(--muted-foreground);
   font-size: 12px;
   letter-spacing: 1px;
@@ -42,8 +42,8 @@
 }
 .creation-switch a[aria-current="page"] {
   color: var(--primary);
-  background: rgb(240 178 100 / 0.12);
-  border-color: rgb(240 178 100 / 0.45);
+  background: color-mix(in oklab, var(--ws-amber-500) 12%, transparent);
+  border-color: color-mix(in oklab, var(--ws-amber-500) 45%, transparent);
 }
 .mod-codes {
   white-space: pre-wrap;

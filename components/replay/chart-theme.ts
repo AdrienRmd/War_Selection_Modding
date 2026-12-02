@@ -1,4 +1,5 @@
 "use client";
+import { CHART_ROLES, WS } from "./chart-palette";
 /** Thème « haute visibilité » des graphiques replay (refonte 04/11 — style
  *  ws-stats strict, après diagnostic prod de la refonte « charts sombres »).
  *
@@ -26,8 +27,11 @@
  *  pour les correctifs du retour visuel 02/11 (palette réordonnée, voile
  *  gris estompant, échelle Y), dans tests/replay-chart-frame.test.ts. */
 
-export const CHART_PANEL = "#181917"; // fond effectif derrière les aires (panneau wsva)
-export const CHART_PAGE = "#101413"; // enveloppe ATLAS
+/* Fonds, encres et filets : palette partagée chart-palette.ts (miroir des
+ * tokens --ws-* de globals.css, charte « WS ATLAS Pro » 02/12/2026). Seules
+ * les teintes de SÉRIES (joueurs, équipes, repères or) restent définies ici. */
+export const CHART_PANEL: string = CHART_ROLES.panel; // neutral-900 — fond effectif derrière les aires
+export const CHART_PAGE: string = CHART_ROLES.page; // neutral-950 — enveloppe ATLAS
 
 /** Équipes : bleu vif vs rouge vif (ΔE 105.1 entre eux, ≥ 79 vs panneau). */
 export const TEAM_BLUE = "#4da3ff";
@@ -55,23 +59,23 @@ export const PLAYER_COLORS = [
 ] as const;
 
 /** Liseré clair entre bandes — ΔE ≥ 45.4 vs chaque teinte de la palette. */
-export const BAND_EDGE = "#f4f6ef";
+export const BAND_EDGE: string = WS.neutral100;
 
 /** Ligne médiane 50 % tracée AU-DESSUS des aires (lecture des parts). */
-export const CHART_MIDLINE = "#ffffffb3";
+export const CHART_MIDLINE: string = CHART_ROLES.midline;
 
 /** Filets 25/75 % tracés AU-DESSUS des aires opaques — sous les aplats,
  *  ils étaient invisibles (le ancien code les dessinait dessous). */
-export const CHART_GRID_OVER = "#ffffff2e";
+export const CHART_GRID_OVER: string = CHART_ROLES.gridOver;
 
 /** Zone « ne compte pas » — voile CLAIR à haute opacité (retour visuel
  *  n° 5) : l'ancien voile sombre 0,62 laissait passer 42–66 % de
  *  saturation des aires vives (« les couleurs restent visibles »).
  *  Composite mesuré sur toute la palette : saturation HSL résiduelle
  *  ≤ 0,126, contraste ≥ 3:1 vs panneau (zone distincte du fond). */
-export const GRAY_ZONE_VEIL = "#666a63";
+export const GRAY_ZONE_VEIL: string = WS.neutral500;
 export const GRAY_ZONE_VEIL_ALPHA = 0.9;
-export const GRAY_ZONE_HATCH = "#14161a";
+export const GRAY_ZONE_HATCH: string = WS.neutral900;
 export const GRAY_ZONE_HATCH_ALPHA = 0.55;
 
 /** Teinte réellement rendue sous le voile « ne compte pas » (mesure). */
@@ -80,12 +84,12 @@ export function grayZoneComposite(bandHex: string): string {
 }
 
 /** Encre du graphe : axes, grille, textes, séparations. */
-export const CHART_TEXT = "#c8cfbf"; // labels axes/phases — 11.0:1 sur panneau
-export const CHART_TEXT_SOFT = "#aab3a0"; // libellés secondaires — ~8:1
-export const CHART_GRID = "#ffffff17"; // filets fins horizontaux (sous les aires)
-export const CHART_AXIS = "#ffffff3d"; // axes 0 % / 100 %
+export const CHART_TEXT: string = CHART_ROLES.text; // neutral-300 — labels axes/phases, 12.1:1 sur panneau
+export const CHART_TEXT_SOFT: string = CHART_ROLES.textSoft; // neutral-400 — libellés secondaires, 7.1:1
+export const CHART_GRID: string = CHART_ROLES.grid; // filets fins horizontaux (sous les aires)
+export const CHART_AXIS: string = CHART_ROLES.axis; // axes 0 % / 100 %
 export const CHART_INK_LINE = "#ffd700"; // « Partie décidée » — or pur, 12.6:1 ; ΔE ≥ 26.3 vs toute teinte mesurée (l'ancien #ffd04d tombait à 19.2 vs l'ambre rendu #f7aa1a, sous le seuil 20)
-export const CHART_GRAY_ZONE = "#9aa58c"; // zone « ne compte pas » (frontière + hachures)
+export const CHART_GRAY_ZONE: string = WS.neutral400; // zone « ne compte pas » (frontière + hachures)
 export const WIN_CHANCE_LINE = "#ffffff"; // courbe win chance — ≥ 3:1 sur les aires
 export const POINTS_LINE = "#ffd166"; // courbe de points profil (or)
 

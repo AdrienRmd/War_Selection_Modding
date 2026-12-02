@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { resolveDisplayLocale } from "./locale-negotiate";
 import { localizePageMeta, pageRoutes } from "./page-titles";
 
-export const SITE_ORIGIN = "https://ws.aremond.ovh";
+export const SITE_ORIGIN = "https://stats.warselection.fr";
 import type { Locale } from "./i18n";
 
 /**

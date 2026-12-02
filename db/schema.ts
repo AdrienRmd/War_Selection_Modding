@@ -424,3 +424,36 @@ export const replayFeedback = sqliteTable(
     index("idx_replay_feedback_code").on(t.code),
   ],
 );
+
+/* Steam Charts (mission 02/12/2026) — joueurs simultanés Steam, appid 1022450.
+ * Sources : API Steam officielle GetNumberOfCurrentPlayers (collecte
+ * scripts/steam-collect.ts, cron toutes les 2 h) + seed mensuel fourni par
+ * l'utilisateur (historique 2019-10 → 2026-11). Aucun scraping de tiers. */
+export const steamSamples = sqliteTable(
+  "steam_samples",
+  {
+    /** Horodatage de l'échantillon (secondes Unix, UTC). */
+    ts: integer("ts").primaryKey(),
+    players: integer("players").notNull(),
+    /** 'api' (collecte officielle) ou 'seed' (en-tête live fourni par l'utilisateur). */
+    source: text("source").notNull().default("api"),
+  },
+  (t) => [index("idx_steam_samples_source_ts").on(t.source, t.ts)],
+);
+
+export const steamMonthly = sqliteTable("steam_monthly", {
+  /** Mois AAAA-MM (UTC). */
+  month: text("month").primaryKey(),
+  /** Moyennes et gains stockés en entiers (×10, % ×100) — pas de flottant en base. */
+  avgPlayersX10: integer("avg_players_x10").notNull(),
+  gainX10: integer("gain_x10"),
+  gainPctX100: integer("gain_pct_x100"),
+  peak: integer("peak").notNull(),
+  source: text("source").notNull().default("seed"),
+});
+
+export const steamMeta = sqliteTable("steam_meta", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});

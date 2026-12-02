@@ -120,6 +120,13 @@
       "when": 1794052798995,
       "tag": "0016_replays_source",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796217335852,
+      "tag": "0017_steam_charts",
+      "breakpoints": true
     }
   ]
 }

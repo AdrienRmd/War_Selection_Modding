@@ -62,7 +62,7 @@ describe("invariants éditoriaux", () => {
     for (const locale of locales) {
       const text = stringsOf(legalDocs.legal[locale]).join("\n");
       expect(text).toContain("114936306+AdrienRmd@users.noreply.github.com");
-      expect(text).toContain("aremond.ovh");
+      expect(text).toContain("stats.warselection.fr");
       expect(text).toContain("OVHcloud");
     }
   });

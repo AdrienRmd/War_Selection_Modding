@@ -1,0 +1,212 @@
+/* Page /steam — Steam Charts (mission 5, 02/12/2026). Tokens uniquement. */
+
+.steam-page .page-title {
+  padding-bottom: 20px;
+}
+
+/* — Cartes d'en-tête — */
+.steam-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+}
+.steam-stat {
+  min-width: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+.steam-stat.live {
+  border-color: var(--accent-line);
+  background: linear-gradient(180deg, var(--accent-soft), transparent 70%), var(--card);
+}
+.steam-stat dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.steam-stat dd {
+  margin: 6px 0 0;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+.steam-stat.live dd {
+  color: var(--ws-amber-400);
+}
+.steam-stat-note {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.steam-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 25%, transparent);
+}
+
+/* — Panneaux (graphique, tableau) — */
+.steam-panel {
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  min-width: 0;
+}
+.steam-panel h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.steam-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.steam-chart-head h2 {
+  margin: 0;
+}
+.steam-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.steam-ranges button {
+  font: inherit;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-body);
+  cursor: pointer;
+}
+.steam-ranges button:hover {
+  border-color: var(--ws-neutral-600);
+}
+.steam-ranges button.on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--ws-amber-400);
+  font-weight: 700;
+}
+.steam-chart-note {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.steam-chart-frame {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.steam-chart-frame svg {
+  display: block;
+  max-width: 100%;
+  touch-action: pan-y;
+}
+.steam-chart-tip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: grid;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--popover);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  color: var(--text-body);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.steam-chart-tip strong {
+  font-size: 15px;
+  color: var(--ws-amber-400);
+  font-variant-numeric: tabular-nums;
+}
+
+/* — Tableau mensuel — */
+.steam-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.steam-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.steam-table th,
+.steam-table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.steam-table tbody th {
+  font-weight: 600;
+  color: var(--text-strong);
+  text-transform: capitalize;
+}
+.steam-table .num {
+  text-align: right;
+}
+.steam-table td.up {
+  color: var(--success);
+}
+.steam-table td.down {
+  color: var(--destructive);
+}
+.steam-table tr.current {
+  background: var(--accent-soft);
+}
+.steam-current-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ws-amber-400);
+  text-transform: none;
+}
+
+/* — Attribution (près du pied de page de non-affiliation) — */
+.steam-attribution {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+  .steam-stats {
+    grid-template-columns: 1fr;
+  }
+  .steam-stat dd {
+    font-size: 28px;
+  }
+  .steam-panel {
+    padding: 14px;
+  }
+}
