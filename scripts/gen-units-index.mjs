@@ -92,10 +92,16 @@ const buildSummary = (fiche, tagKeys) => {
     "threat",
     "storageMultiplier",
     "killValue",
+    "costValue",
     "controllable",
     "category",
   ]) {
     if (fiche[key] !== undefined && fiche[key] !== null) s[key] = fiche[key];
+  }
+  // Dataset v4026+ : killValue renommé scoreValue (même valeur). Repli
+  // rétro-compatible : killValue prioritaire (v4018), sinon scoreValue.
+  if (s.killValue === undefined && fiche.scoreValue !== undefined && fiche.scoreValue !== null) {
+    s.killValue = fiche.scoreValue;
   }
   if (typeof fiche.description === "string" && fiche.description) {
     const desc = locMap(fiche.description);

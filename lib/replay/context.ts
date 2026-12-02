@@ -30,6 +30,8 @@ interface RawContextUnit {
   gameId?: unknown;
   category?: unknown;
   killValue?: unknown;
+  /** Dataset v4026+ : nouveau nom de killValue (même valeur). */
+  scoreValue?: unknown;
   name?: unknown;
   image?: unknown;
 }
@@ -50,8 +52,10 @@ export function buildGameContext(raw: {
   const killValues = new Map<string, number>();
   for (const unit of raw.units ?? []) {
     if (typeof unit.gameId !== "string" || unit.gameId.length === 0) continue;
+    // Repli rétro-compatible : killValue (≤ v4018) prioritaire, sinon scoreValue (v4026+).
+    const rawKillValue = unit.killValue ?? unit.scoreValue;
     const killValue =
-      typeof unit.killValue === "number" ? unit.killValue : Number.parseFloat(String(unit.killValue ?? ""));
+      typeof rawKillValue === "number" ? rawKillValue : Number.parseFloat(String(rawKillValue ?? ""));
     const entry: ReplayUnitContext = {
       gameId: unit.gameId,
       category: typeof unit.category === "string" ? unit.category : undefined,
