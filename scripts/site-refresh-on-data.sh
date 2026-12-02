@@ -20,6 +20,11 @@
 #               2. gen-researches-index.mjs       (dépend de lib/units-index.json)
 #               3. gen-modding-index.mjs          (dataset seul)
 #               4. gen-simple-catalog.mjs         (dépend des index 1 et 2)
+#               4b. generate-sitemap.ts (+ --check en garde) : partie statique
+#                  du sitemap (public/sitemap-static.xml + lib/sitemap-static.json),
+#                  lastmod frais (dépend des index régénérés + D1 en lecture
+#                  seule) ; committée avec les index, donc AVANT le build VPS.
+#                  Ne déclenche pas à elle seule un commit (cf. étape 4).
 #               5. npm run test (garde-fous : comptages, cohérence badge↔index,
 #                  budget perf tests/perf-budget.test.ts)
 #               6. si diff réel : commit (auteur dédié) -> push SSH (jamais
@@ -63,6 +68,8 @@ ARTIFACTS=(
   public/modding-paths.json
   public/simple-catalog.json
   public/simple-catalog.json.gz
+  public/sitemap-static.xml
+  lib/sitemap-static.json
 )
 
 log()  { echo "[site-refresh] $*"; }
@@ -129,6 +136,17 @@ for artifact in lib/units-index.json lib/researches-index.json lib/modding-meta.
   [ "$ARTIFACT_ID" = "$DATASET_ID" ] \
     || { restore_tree; fail "$artifact porte datasetId '$ARTIFACT_ID' != '$DATASET_ID' (générateur mal aligné sur le dataset servi ?)"; }
 done
+
+# --- 2b. Sitemap statique : lastmod frais AVANT tests / commit / build -------
+log "régénération du sitemap statique (scripts/generate-sitemap.ts) ..."
+if ! npx tsx scripts/generate-sitemap.ts; then
+  restore_tree
+  fail "generate-sitemap.ts en échec — rien committé ni déployé, arbre restauré."
+fi
+if ! npx tsx scripts/generate-sitemap.ts --check; then
+  restore_tree
+  fail "generate-sitemap.ts --check : sortie non reproductible — rien committé ni déployé, arbre restauré."
+fi
 
 # --- 3. Tests (garde-fous) : rouges => rien n'est committé ni déployé --------
 log "suite de tests (garde-fous comptages/cohérence/budget perf) ..."
