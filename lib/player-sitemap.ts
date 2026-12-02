@@ -1,0 +1,174 @@
+/** Sitemap dynamique des profils joueurs (/player/<nom>) — 02/12/2026.
+ *
+ *  /sitemap.xml est un <sitemapindex> (rewrite next.config → /api/sitemap) :
+ *    - /sitemap-static.xml : pages statiques + fiches (scripts/generate-sitemap.ts) ;
+ *    - /sitemap-players-<n>.xml (rewrite → /api/sitemap/players/<n>) : profils
+ *      paginés par PLAYER_SITEMAP_PAGE_SIZE (≤ 50 000 URL, limite du protocole).
+ *
+ *  Critère d'inclusion = critère d'indexation de la page : app/player/[name]
+ *  émet `robots: index` dès que playerProfile() trouve ≥ 1 ligne dans
+ *  replay_player_games pour le nom EXACT (trim + 40 caractères). Le sitemap
+ *  ne déclare donc que les noms qui se résolvent tels quels (pas d'espace de
+ *  bord, ≤ 40 unités UTF-16, pas de caractère interdit en XML, ni « . »/« .. »
+ *  que les clients normalisent). Aucun autre filtre d'activité : chaque profil
+ *  déclaré a au moins une partie publiée, donc jamais de page vide.
+ *
+ *  lastmod = MAX(started_at) des parties du joueur (dernière activité),
+ *  ramené au jour et borné à aujourd'hui (jamais de date future).
+ *  Ordre stable : première apparition puis nom — un nouveau joueur s'ajoute
+ *  en fin de liste, les profils existants ne changent pas de fichier.
+ *
+ *  Lecture seule (un SELECT agrégé), mémoïsée PLAYER_SITEMAP_TTL_MS par
+ *  isolate : un crawl des N fichiers ne coûte qu'un scan par fenêtre. */
+import { bindings } from "@/lib/atlas-server";
+import staticMeta from "@/lib/sitemap-static.json";
+
+const SITE_ORIGIN = "https://stats.warselection.fr";
+export const PLAYER_SITEMAP_PAGE_SIZE = 50_000;
+export const PLAYER_SITEMAP_TTL_MS = 15 * 60_000;
+/** Revalidation HTTP des fichiers sitemap (index + chunks). */
+export const SITEMAP_CACHE_CONTROL = "public, max-age=3600";
+
+export interface PlayerSitemapEntry {
+  name: string;
+  lastmod: string | undefined;
+}
+
+interface D1Like {
+  prepare: (sql: string) => {
+    all: <T>() => Promise<{ results: T[] }>;
+  };
+}
+
+const XML_INVALID = /[^\u0009\u000A\u000D -퟿-�\u{10000}-\u{10FFFF}]/u;
+
+/** Un nom n'est déclaré que si /player/<encodeURIComponent(nom)> rend le
+ *  profil indexable (même normalisation que lib/player-profile.ts). */
+export function isIndexablePlayerName(name: string): boolean {
+  if (!name || name !== name.trim() || name.length > 40) return false;
+  if (name === "." || name === "..") return false;
+  return !XML_INVALID.test(name);
+}
+
+/** Jour ISO (aaaa-mm-jj) de la dernière activité, borné à `today`. */
+export function activityDay(iso: string | null | undefined, today: string): string | undefined {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return undefined;
+  const d = iso.slice(0, 10);
+  return d > today ? today : d;
+}
+
+export function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+export const playerUrl = (name: string) => `${SITE_ORIGIN}/player/${encodeURIComponent(name)}`;
+
+export function pageCount(total: number, size = PLAYER_SITEMAP_PAGE_SIZE): number {
+  return Math.ceil(total / size);
+}
+
+/** Numéro de page canonique (« 1 », « 2 »…) ou null (→ 404). */
+export function parsePageParam(raw: string, pages: number): number | null {
+  if (!/^[1-9]\d{0,8}$/.test(raw)) return null;
+  const n = Number(raw);
+  return n <= pages ? n : null;
+}
+
+export function pageSlice<T>(entries: T[], n: number, size = PLAYER_SITEMAP_PAGE_SIZE): T[] {
+  return entries.slice((n - 1) * size, n * size);
+}
+
+const maxDay = (days: (string | undefined)[]) =>
+  days.reduce<string | undefined>((m, d) => (d && (!m || d > m) ? d : m), undefined);
+
+export function renderPlayersUrlset(entries: PlayerSitemapEntry[]): string {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries.map((e) =>
+      [
+        "  <url>",
+        `    <loc>${escapeXml(playerUrl(e.name))}</loc>`,
+        ...(e.lastmod ? [`    <lastmod>${e.lastmod}</lastmod>`] : []),
+        "    <changefreq>weekly</changefreq>",
+        "    <priority>0.4</priority>",
+        "  </url>",
+      ].join("\n"),
+    ),
+    "</urlset>",
+    "",
+  ].join("\n");
+}
+
+export function renderSitemapIndex(
+  entries: PlayerSitemapEntry[],
+  staticLastmod: string | undefined,
+  size = PLAYER_SITEMAP_PAGE_SIZE,
+): string {
+  const items: { loc: string; lastmod: string | undefined }[] = [
+    { loc: `${SITE_ORIGIN}/sitemap-static.xml`, lastmod: staticLastmod },
+  ];
+  for (let n = 1; n <= pageCount(entries.length, size); n++) {
+    items.push({
+      loc: `${SITE_ORIGIN}/sitemap-players-${n}.xml`,
+      lastmod: maxDay(pageSlice(entries, n, size).map((e) => e.lastmod)),
+    });
+  }
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...items.map((i) =>
+      [
+        "  <sitemap>",
+        `    <loc>${i.loc}</loc>`,
+        ...(i.lastmod ? [`    <lastmod>${i.lastmod}</lastmod>`] : []),
+        "  </sitemap>",
+      ].join("\n"),
+    ),
+    "</sitemapindex>",
+    "",
+  ].join("\n");
+}
+
+/** lastmod de /sitemap-static.xml (écrit par scripts/generate-sitemap.ts). */
+export const staticSitemapLastmod: string | undefined = (staticMeta as { lastmod?: string })
+  .lastmod;
+
+let cache: { at: number; entries: PlayerSitemapEntry[] } | null = null;
+
+/** Réinitialise le cache — réservé aux tests. */
+export function resetPlayerSitemapCacheForTests(): void {
+  cache = null;
+}
+
+export async function playerSitemapEntries(now = new Date()): Promise<PlayerSitemapEntry[]> {
+  if (cache && now.getTime() - cache.at < PLAYER_SITEMAP_TTL_MS) return cache.entries;
+  const db = bindings().DB as unknown as D1Like;
+  const { results } = await db
+    .prepare(
+      "SELECT player_name, MAX(started_at) AS last_played FROM replay_player_games " +
+        "GROUP BY player_name ORDER BY MIN(started_at), player_name",
+    )
+    .all<{ player_name: string; last_played: string | null }>();
+  const today = now.toISOString().slice(0, 10);
+  const entries = (results ?? [])
+    .filter((r) => typeof r.player_name === "string" && isIndexablePlayerName(r.player_name))
+    .map((r) => ({ name: r.player_name, lastmod: activityDay(r.last_played, today) }));
+  cache = { at: now.getTime(), entries };
+  return entries;
+}
+
+export function xmlResponse(body: string): Response {
+  return new Response(body, {
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": SITEMAP_CACHE_CONTROL,
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}

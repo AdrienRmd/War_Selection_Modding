@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // simple) doivent être déclarées aux moteurs, sans jamais exposer les routes
 // privées bloquées par robots.txt.
 
-const sitemap = readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
+const sitemap = readFileSync(new URL("../public/sitemap-static.xml", import.meta.url), "utf8");
 const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
 const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]!);
 
