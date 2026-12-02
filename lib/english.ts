@@ -1,6 +1,25 @@
 // Source-backed English UI and archived-content translations. Canonical data keys stay unchanged.
 export const english: Record<string, string> = {
   // Mission 5 (02/12) — page /steam (Steam Charts).
+  // Mission 02/12 (steam-replay) — /steam : vue mensuelle, mois partiel, live.
+  "全部采样": "All readings",
+  "月度历史为导入数据；实时数据每 10 分钟通过 Steam 官方 API 采集。": "Monthly history is imported; live readings are collected every 10 minutes from the official Steam API.",
+  "采样不足，图表将随采集逐步完善。": "Few samples so far: the chart fills in with each collection (every 10 minutes).",
+  "每月历史": "Monthly history",
+  "实时采样": "Live readings",
+  "${n} 个月 · 每点为当月平均同时在线人数": "${n} months · each point = monthly average of concurrent players",
+  "Steam 官方 API 每 10 分钟采样一次": "One reading every 10 minutes from the official Steam API",
+  "平均在线": "players on average",
+  "部分（本月采集中）": "partial (current month)",
+  "部分": "partial",
+  "${n} 个样本 · ${h} 小时": "${n} readings · ${h} h",
+  "本月尚未结束，不计算增减。": "Current month: no gain computed until the month is over.",
+  "${n} 个月 · 最新在前": "${n} months · newest first",
+  "收起较早的月份": "Hide older months",
+  "显示之前的 ${n} 个月": "Show the ${n} previous months",
+  "每 10 分钟采样，页面每分钟自动刷新": "Sampled every 10 min · auto-refresh every minute",
+  "过去 24 小时的最高同时在线": "Highest concurrent count over the last 24 h",
+  "当前为纪录的 ${pct}%": "Currently ${pct}% of the record",
   "War Selection Steam 在线人数 | WS ATLAS": "War Selection Steam player count | WS ATLAS",
   "War Selection 在 Steam 上的同时在线玩家：实时人数、24 小时峰值、历史纪录与每月趋势。": "War Selection concurrent players on Steam: live count, 24-hour peak, all-time record and monthly trend.",
   "Steam 在线玩家": "Steam concurrent players",
@@ -21,9 +40,7 @@ export const english: Record<string, string> = {
   "峰值": "Peak",
   "本月（采集中）": "Current month (collecting)",
   "数据由 Steam 提供 — 与 Valve 无关联。": "Data provided by Steam — not affiliated with Valve.",
-  "月度历史为导入数据；实时数据每 2 小时通过 Steam 官方 API 采集。": "Monthly history is imported; live readings are collected every 2 hours from the official Steam API.",
   "暂无 Steam 数据。": "No Steam data yet.",
-  "采样不足，图表将随采集逐步完善。": "Few samples so far: the chart fills in with each collection (every 2 hours).",
   "每月平均在线（全部历史）": "Monthly average players (full history)",
   "在线玩家": "Players online",
   // Mission 5 (02/12) — page /players restructurée.

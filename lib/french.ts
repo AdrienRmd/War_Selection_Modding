@@ -1,6 +1,25 @@
 // Traductions françaises de l'interface et des archives. Les clés canoniques restent inchangées.
 export const french: Record<string, string> = {
   // Mission 5 (02/12) — page /steam (Steam Charts).
+  // Mission 02/12 (steam-replay) — /steam : vue mensuelle, mois partiel, live.
+  "全部采样": "Tous les relevés",
+  "月度历史为导入数据；实时数据每 10 分钟通过 Steam 官方 API 采集。": "Historique mensuel importé ; relevés en direct toutes les 10 min via l'API officielle Steam.",
+  "采样不足，图表将随采集逐步完善。": "Peu de relevés pour l'instant : le graphique s'enrichit à chaque collecte (toutes les 10 min).",
+  "每月历史": "Historique mensuel",
+  "实时采样": "Relevés en direct",
+  "${n} 个月 · 每点为当月平均同时在线人数": "${n} mois · chaque point = moyenne mensuelle des joueurs simultanés",
+  "Steam 官方 API 每 10 分钟采样一次": "Un relevé toutes les 10 min via l'API officielle Steam",
+  "平均在线": "joueurs en moyenne",
+  "部分（本月采集中）": "partiel (mois en cours)",
+  "部分": "partiel",
+  "${n} 个样本 · ${h} 小时": "${n} relevés · ${h} h",
+  "本月尚未结束，不计算增减。": "Mois en cours : pas de gain calculé tant que le mois n'est pas terminé.",
+  "${n} 个月 · 最新在前": "${n} mois · du plus récent au plus ancien",
+  "收起较早的月份": "Masquer les mois anciens",
+  "显示之前的 ${n} 个月": "Afficher les ${n} mois précédents",
+  "每 10 分钟采样，页面每分钟自动刷新": "Relevé toutes les 10 min · actualisation auto chaque minute",
+  "过去 24 小时的最高同时在线": "Maximum simultané sur les dernières 24 h",
+  "当前为纪录的 ${pct}%": "Actuellement ${pct} % du record",
   "War Selection Steam 在线人数 | WS ATLAS": "Joueurs Steam de War Selection | WS ATLAS",
   "War Selection 在 Steam 上的同时在线玩家：实时人数、24 小时峰值、历史纪录与每月趋势。": "Joueurs simultanés de War Selection sur Steam : en direct, pic sur 24 h, record absolu et tendance mensuelle.",
   "Steam 在线玩家": "Joueurs Steam en ligne",
@@ -21,9 +40,7 @@ export const french: Record<string, string> = {
   "峰值": "Pic",
   "本月（采集中）": "Mois en cours (collecte)",
   "数据由 Steam 提供 — 与 Valve 无关联。": "Données fournies par Steam — non affilié à Valve.",
-  "月度历史为导入数据；实时数据每 2 小时通过 Steam 官方 API 采集。": "Historique mensuel importé ; relevés en direct toutes les 2 h via l'API officielle Steam.",
   "暂无 Steam 数据。": "Aucune donnée Steam pour l'instant.",
-  "采样不足，图表将随采集逐步完善。": "Peu de relevés pour l'instant : le graphique s'enrichit à chaque collecte (toutes les 2 h).",
   "每月平均在线（全部历史）": "Moyenne mensuelle des joueurs (tout l'historique)",
   "在线玩家": "Joueurs en ligne",
   // Mission 5 (02/12) — page /players restructurée.

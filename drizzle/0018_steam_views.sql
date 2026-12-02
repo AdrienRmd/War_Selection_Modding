@@ -1,0 +1,2 @@
+CREATE VIEW IF NOT EXISTS `steam_monthly_stats` AS SELECT month, avg_players_x10 / 10.0 AS avg_players, gain_x10 / 10.0 AS gain, gain_pct_x100 / 100.0 AS gain_pct, peak AS peak_players, source FROM steam_monthly;--> statement-breakpoint
+CREATE VIEW IF NOT EXISTS `steam_player_samples` AS SELECT strftime('%Y-%m-%dT%H:%M:%SZ', ts, 'unixepoch') AS captured_at, players AS player_count, source FROM steam_samples;

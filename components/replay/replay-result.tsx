@@ -114,16 +114,25 @@ export function ReplayResult({
         {/* Field Archive V2 : verdict encadré (coins cornés + filigrane)
             et cachet « Archivé ✓ » façon tampon incliné. */}
         <header className="verdict-archive">
+          {/* Passe UI 02/12 : le verdict « X l'emporte par … · 6v6 Mode »
+              perdait son séparateur (« élimination  6v6 Match… ») — on
+              sépare la phrase (titre) du contexte (puces format/mode). */}
           <h1 className="heading-1">
             {winner !== null ? (
               <span className={winner === 0 ? "team-name-blue" : "team-name-red"}>
                 {teamLabel(winner)}
               </span>
             ) : null}{" "}
-            {winner !== null
-              ? verdict.replace(teamLabel(winner), "").trim().replace(/[·]/, "").trim()
-              : verdict}
+            {(winner !== null ? verdict.replace(teamLabel(winner), "") : verdict)
+              .split(" · ")[0]!
+              .trim()}
           </h1>
+          <ul className="rp-verdict-meta" aria-label={l("对局信息", "Match info")}>
+            <li>
+              {size}v{size}
+            </li>
+            <li>{l(modeLabel.zh, modeLabel.en)}</li>
+          </ul>
           <span className="archive-cachet">{l("已归档 ✓", "Archived ✓")}</span>
         </header>
 

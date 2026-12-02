@@ -1,0 +1,17 @@
+[Unit]
+Description=WS ATLAS - releve joueurs simultanes Steam (appid 1022450, API officielle)
+Documentation=file:///home/ubuntu/war_selecion/scripts/steam-collect.mjs
+# Ecrit via POST 127.0.0.1:8787/api/steam/ingest (service systeme ws-atlas).
+# Si le site est arrete : ERREUR journalisee + echec du job, jamais d'impact site.
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ubuntu/war_selecion
+# Journal dedie horodate (format : [ISO-8601 UTC] steam-collect.mjs OK|SKIP|ERREUR msg)
+StandardOutput=append:/home/ubuntu/ws-atlas-logs/steam-collect.log
+StandardError=append:/home/ubuntu/ws-atlas-logs/steam-collect.log
+# flock -n est pris par le script lui-meme (verrou ~/ws-atlas-logs/.steam-collect.lock)
+ExecStart=/usr/bin/node /home/ubuntu/war_selecion/scripts/steam-collect.mjs
+TimeoutStartSec=90
+Nice=10
+MemoryMax=256M

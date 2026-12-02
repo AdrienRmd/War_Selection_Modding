@@ -4,7 +4,15 @@
 // migrations in drizzle/; the runtime reads and writes through hand-written,
 // parameterized D1 SQL, not the query builder.
 import { sql } from "drizzle-orm";
-import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  sqliteView,
+  text,
+  integer,
+  real,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 export const maps = sqliteTable(
   "maps",
   {
@@ -457,3 +465,27 @@ export const steamMeta = sqliteTable("steam_meta", {
   value: text("value").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+/* Vues de lecture Steam Charts (migration 0018, mission ws-data 02/12/2026) :
+ * contrat « lisible » au-dessus des tables ci-dessus — horodatage ISO 8601 UTC,
+ * unités réelles (pas de ×10/×100). AUCUN stockage dupliqué : le collecteur
+ * écrit steam_samples (via /api/steam/ingest), la page /steam et ces vues
+ * lisent les mêmes lignes de la même D1. */
+export const steamPlayerSamples = sqliteView("steam_player_samples", {
+  capturedAt: text("captured_at").notNull(),
+  playerCount: integer("player_count").notNull(),
+  source: text("source").notNull(),
+}).as(
+  sql`SELECT strftime('%Y-%m-%dT%H:%M:%SZ', ts, 'unixepoch') AS captured_at, players AS player_count, source FROM steam_samples`,
+);
+
+export const steamMonthlyStats = sqliteView("steam_monthly_stats", {
+  month: text("month").notNull(),
+  avgPlayers: real("avg_players").notNull(),
+  gain: real("gain"),
+  gainPct: real("gain_pct"),
+  peakPlayers: integer("peak_players").notNull(),
+  source: text("source").notNull(),
+}).as(
+  sql`SELECT month, avg_players_x10 / 10.0 AS avg_players, gain_x10 / 10.0 AS gain, gain_pct_x100 / 100.0 AS gain_pct, peak AS peak_players, source FROM steam_monthly`,
+);
