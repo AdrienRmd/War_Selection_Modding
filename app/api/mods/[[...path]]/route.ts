@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bindings, identity, HttpError, sameOrigin, limitedBody, json } from "@/lib/atlas-server";
+import { bindings, identity, HttpError, sameOrigin, limitedBody, json, discardUnusedBody } from "@/lib/atlas-server";
 import { rawMod, listMods, publicMod, seedRecord } from "@/lib/mod-server";
 import { usageStates, kindLabels, type ModRecord } from "@/lib/mod-types";
 import {
@@ -32,28 +32,6 @@ const fields = z.object({
   usage_status: z.enum(usageStates),
 });
 const checks = ["ownership", "files", "gameplay", "description"] as const;
-// Drain rejected, bounded uploads without retaining bytes. Returning with an
-// unread/cancelled small body can reset a reused local HTTP/1.1 connection.
-async function discardUnusedBody(req: Request) {
-  if (!req.body || req.bodyUsed || req.body.locked) return;
-  const reader = req.body.getReader();
-  let size = 0;
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > 11 * 1024 * 1024) {
-        await reader.cancel();
-        break;
-      }
-    }
-  } catch {
-    /* Client disconnected; preserve the original response. */
-  } finally {
-    reader.releaseLock();
-  }
-}
 async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
   let uploaded: string | undefined;
   try {
@@ -436,7 +414,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       503,
     );
   } finally {
-    await discardUnusedBody(req);
+    await discardUnusedBody(req, 11 * 1024 * 1024);
   }
 }
 export { route as GET, route as POST, route as PATCH, route as DELETE };

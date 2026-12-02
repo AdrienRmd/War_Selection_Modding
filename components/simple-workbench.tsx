@@ -32,6 +32,7 @@ import {
   type UnitIndexEntry,
   type UnitsIndex,
 } from "@/lib/units";
+import { download } from "@/lib/download";
 
 const GROUPS: { id: SimpleGroup; zh: string; en: string }[] = [
   { id: "construction", zh: "建造", en: "Construction" },
@@ -42,16 +43,6 @@ const GROUPS: { id: SimpleGroup; zh: string; en: string }[] = [
 const formatNumber = (v: number) =>
   Number.isInteger(v) ? String(v) : String(Number(v.toFixed(4)));
 
-function download(content: string, name: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
 const filename = (name: string) =>
   "ws-atlas-" + (name.replace(/[^\p{L}\p{N}_-]/gu, "-").slice(0, 55) || "simple-mod");
 

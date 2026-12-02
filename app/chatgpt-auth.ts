@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth-server";
+import { SIGN_IN_PATH, SIGN_OUT_PATH, safeRelativeReturnPath } from "@/lib/safe-return-path";
 
 export type ChatGPTUser = {
   userId: string;
@@ -16,10 +17,6 @@ export type ChatGPTUser = {
   locale?: string | null;
 };
 
-const SIGN_IN_PATH = "/signin";
-const SIGN_UP_PATH = "/signup";
-const SIGN_OUT_PATH = "/signout";
-const CALLBACK_PATH = "/callback";
 const LOCAL_AUTH_COOKIE = "__sites_local_auth";
 // Mirror of the sites-vite-plugin dev identity. Only reachable behind
 // import.meta.env.DEV, which Vite replaces with a build-time constant so the
@@ -59,31 +56,4 @@ export function chatGPTSignInPath(returnTo: string): string {
 export function chatGPTSignOutPath(returnTo = "/"): string {
   const safeReturnTo = safeRelativeReturnPath(returnTo);
   return `${SIGN_OUT_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
-}
-
-function safeRelativeReturnPath(value: string): string {
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
-
-  let url: URL;
-  try {
-    url = new URL(value, "https://app.local");
-  } catch {
-    return "/";
-  }
-  if (url.origin !== "https://app.local") return "/";
-  if (isReservedAuthPath(url.pathname)) return "/";
-
-  return `${url.pathname}${url.search}${url.hash}`;
-}
-
-function isReservedAuthPath(pathname: string): boolean {
-  // /signup is reserved like its siblings: a return_to pointing at an auth
-  // page would bounce users through flows they did not choose (and /signup
-  // redirects signed-in users back, which a crafted link could weaponize).
-  return (
-    pathname === SIGN_IN_PATH ||
-    pathname === SIGN_UP_PATH ||
-    pathname === SIGN_OUT_PATH ||
-    pathname === CALLBACK_PATH
-  );
 }

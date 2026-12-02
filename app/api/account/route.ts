@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bindings, HttpError, json, limitedBody, sameOrigin } from "@/lib/atlas-server";
+import { bindings, HttpError, json, limitedBody, sameOrigin, isSecure } from "@/lib/atlas-server";
 import {
   checkAndRecordFailure,
   clearedSessionCookie,
@@ -35,14 +35,6 @@ import { avatarKeyFor } from "@/lib/profile";
 //    nulle part).
 
 export const dynamic = "force-dynamic";
-
-// Secure flag: trust X-Forwarded-Proto from the Apache proxy first (req.url
-// is plain http at the origin), then fall back to the request URL scheme.
-// Même logique que app/api/auth.
-function isSecure(req: Request): boolean {
-  if (req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https") return true;
-  return new URL(req.url).protocol === "https:";
-}
 
 export async function DELETE(req: Request) {
   try {
