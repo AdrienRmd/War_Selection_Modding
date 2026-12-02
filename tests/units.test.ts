@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { translate } from "@/lib/i18n";
+import { buildGameContext } from "@/lib/replay/context";
 import {
   categoryLabels,
   countByFaction,
@@ -493,5 +494,36 @@ describe("couverture i18n des libellés /units", () => {
     expect(translate("数据更新于 2026年10月30日，共 453 个单位", "fr")).toBe(
       "Données mises à jour le 2026年10月30日 · 453 unités",
     );
+  });
+});
+
+describe("compat dataset v4026 — killValue renommé scoreValue (repli rétro-compatible)", () => {
+  it("lit scoreValue quand killValue est absent (v4026), avec les mêmes coercitions", () => {
+    const ctx = buildGameContext({
+      units: [
+        { gameId: "1/depot", scoreValue: 6.625129937489298, costValue: 1 } as never,
+        { gameId: "1/temple", scoreValue: "12.5" },
+        { gameId: "1/hut", scoreValue: "n/a" },
+      ],
+    });
+    expect(ctx.killValues.get("1/depot")).toBe(6.625129937489298);
+    expect(ctx.units.get("1/depot")?.killValue).toBe(6.625129937489298);
+    expect(ctx.killValues.get("1/temple")).toBe(12.5);
+    expect(ctx.killValues.has("1/hut")).toBe(false);
+    expect(ctx.units.get("1/hut")?.killValue).toBeUndefined();
+  });
+
+  it("garde killValue prioritaire (v4018) et reste vide sans aucune des deux clés", () => {
+    const ctx = buildGameContext({
+      units: [
+        { gameId: "a", killValue: 3, scoreValue: 99 },
+        { gameId: "b", killValue: "4" },
+        { gameId: "c" },
+      ],
+    });
+    expect(ctx.killValues.get("a")).toBe(3);
+    expect(ctx.killValues.get("b")).toBe(4);
+    expect(ctx.killValues.has("c")).toBe(false);
+    expect(ctx.killValues.size).toBe(2);
   });
 });
