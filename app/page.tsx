@@ -269,7 +269,7 @@ export default async function Home() {
             "@type": "WebSite",
             name: "WS ATLAS — War Selection Stats",
             alternateName: "WS ATLAS",
-            url: "https://ws.aremond.ovh",
+            url: "https://stats.warselection.fr",
             inLanguage: "fr",
           }),
         }}
@@ -281,7 +281,7 @@ export default async function Home() {
             "@context": "https://schema.org",
             "@type": "WebApplication",
             name: "WS ATLAS — War Selection Stats",
-            url: "https://ws.aremond.ovh",
+            url: "https://stats.warselection.fr",
             applicationCategory: "GameApplication",
             operatingSystem: "Web",
             description:

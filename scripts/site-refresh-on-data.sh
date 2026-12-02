@@ -26,7 +26,7 @@
 #                  --force) origin vps:experiments
 #               7. ssh VPS : git pull --ff-only && ./deploy/vps/update-vps.sh
 #                  (build -> restart systemd ws-atlas -> health 127.0.0.1:8787)
-#               8. health check public https://ws.aremond.ovh (200 attendu)
+#               8. health check public https://stats.warselection.fr (200 attendu ; ws.aremond.ovh retiré)
 #
 # FAIL-CLOSED : toute anomalie (dataset illisible, incohérence served/published,
 #               arbre git sale, tests rouges, diff vide, push ou déploiement en
@@ -52,7 +52,8 @@ SERVED_DIR="${WUS_SERVED_DIR:-$DATASETS_DIR/served}"
 # origin/experiments en --ff-only.
 PUSH_URL="${WUS_PUSH_URL:-git@github.com:AustinLiu5567/ws-lab.git}"
 VPS_HOST="${WUS_VPS_HOST:-ubuntu@51.254.129.80}"
-PUBLIC_URL="https://ws.aremond.ovh"
+PUBLIC_URL="https://stats.warselection.fr"
+PUBLIC_HOST="${PUBLIC_URL#https://}"; PUBLIC_HOST="${PUBLIC_HOST%%/*}"
 
 ARTIFACTS=(
   lib/units-index.json
@@ -204,11 +205,11 @@ fi
 # --- 7. Health check public ----------------------------------------------------
 # NB : cette machine EST le VPS ; le NAT hairpin refuse la connexion vers
 # l'IP publique 51.254.129.80:443 depuis elle-même (constat 30/10, contournement
-# standard : résoudre ws.aremond.ovh vers 127.0.0.1 — cf. standard orchestrateur).
-code_of() { curl -sk --resolve ws.aremond.ovh:443:127.0.0.1 -o /dev/null -w '%{http_code}' "$PUBLIC_URL/" 2>/dev/null || echo 000; }
+# standard : résoudre $PUBLIC_HOST vers 127.0.0.1 — cf. standard orchestrateur).
+code_of() { curl -sk --resolve "$PUBLIC_HOST:443:127.0.0.1" -o /dev/null -w '%{http_code}' "$PUBLIC_URL/" 2>/dev/null || echo 000; }
 CODE="$(curl -fsS -o /dev/null -w '%{http_code}' "$PUBLIC_URL/" 2>/dev/null || echo 000)"
 if [ "$CODE" != "200" ]; then
-  CODE="$(code_of)" # repli hairpin : Apache local (SNI/Host ws.aremond.ovh)
+  CODE="$(code_of)" # repli hairpin : Apache local (SNI/Host $PUBLIC_HOST)
 fi
 [ "$CODE" = "200" ] || fail "health check $PUBLIC_URL -> HTTP $CODE (le commit est déjà poussé et déployé — vérifier le service ws-atlas sur le VPS)."
 

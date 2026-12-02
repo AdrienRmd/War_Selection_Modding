@@ -72,8 +72,8 @@
   min-width: 0;
 }
 .numeric-field.changed {
-  border-color: #ad8748;
-  background: #23271f;
+  border-color: color-mix(in oklab, var(--ws-amber-300) 60%, var(--ws-neutral-800));
+  background: var(--ws-neutral-800);
 }
 .field-label {
   display: flex;
@@ -90,8 +90,8 @@
 }
 .advanced-tag {
   font-size: 12px;
-  color: #e6bf8a;
-  border: 1px solid #6a573c;
+  color: var(--ws-amber-400);
+  border: 1px solid color-mix(in oklab, var(--ws-amber-500) 40%, var(--ws-neutral-800));
   border-radius: var(--radius-sm);
   padding: 1px 5px;
 }
@@ -103,7 +103,7 @@
 }
 .numeric-field small {
   display: block;
-  color: #a9bac7;
+  color: var(--ws-neutral-400);
   font-size: 12px;
   margin-top: 7px;
   overflow-wrap: anywhere;
@@ -156,7 +156,7 @@
   padding: 13px 16px;
   cursor: pointer;
   font-size: 15px;
-  color: #d6c09f;
+  color: var(--ws-neutral-300);
 }
 .requirement-editor summary svg {
   display: inline;
@@ -188,7 +188,7 @@
 }
 .condition-inputs small {
   font-size: 12px;
-  color: #adc0cc;
+  color: var(--ws-neutral-300);
   display: block;
   margin-top: 6px;
 }
@@ -204,7 +204,7 @@
   text-align: left;
 }
 .condition-preview {
-  color: #e6c48b;
+  color: var(--ws-amber-400);
 }
 .build-total {
   display: flex;
@@ -253,7 +253,7 @@
 .patch-row small {
   display: block;
   font-size: 12px;
-  color: #aec0ce;
+  color: var(--ws-neutral-300);
 }
 .patch-row > div {
   min-width: 0;
@@ -263,7 +263,7 @@
   font-size: 14px;
   font-weight: 600;
   text-align: left;
-  color: #e4c18d;
+  color: var(--ws-amber-400);
 }
 .patch-unit-link small {
   display: inline;

@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/site-link";
 import { useBilingual, useI18n } from "@/components/i18n";
 import { useElementWidth } from "./replay-charts";
+import { POINTS_LINE } from "./chart-theme";
 import type { PlayerProfile, PeriodView } from "@/lib/player-profile";
 import { MEDAL_META, type MedalKey } from "@/lib/replay/medals";
 import {
@@ -499,8 +500,8 @@ function PointsChart({
       >
         <defs>
           <linearGradient id="rp-points-fade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffd166" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#ffd166" stopOpacity="0" />
+            <stop offset="0%" stopColor={POINTS_LINE} stopOpacity="0.3" />
+            <stop offset="100%" stopColor={POINTS_LINE} stopOpacity="0" />
           </linearGradient>
         </defs>
         {yTicks.map((v, i) => (

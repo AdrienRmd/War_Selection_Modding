@@ -13,13 +13,13 @@ const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]!);
 describe("sitemap.xml — vitrine des sections de données (V3-P1)", () => {
   it("déclare les nouvelles routes publiques", () => {
     for (const route of [
-      "https://ws.aremond.ovh/units",
-      "https://ws.aremond.ovh/researches",
-      "https://ws.aremond.ovh/modding",
-      "https://ws.aremond.ovh/workbench",
-      "https://ws.aremond.ovh/workbench/simple",
-      "https://ws.aremond.ovh/players",
-      "https://ws.aremond.ovh/season-statistics",
+      "https://stats.warselection.fr/units",
+      "https://stats.warselection.fr/researches",
+      "https://stats.warselection.fr/modding",
+      "https://stats.warselection.fr/workbench",
+      "https://stats.warselection.fr/workbench/simple",
+      "https://stats.warselection.fr/players",
+      "https://stats.warselection.fr/season-statistics",
     ]) {
       expect(locs, `${route} absente du sitemap`).toContain(route);
     }
@@ -27,15 +27,15 @@ describe("sitemap.xml — vitrine des sections de données (V3-P1)", () => {
 
   it("garde les routes historiques (accueil, cartes, mods, légales)", () => {
     for (const route of [
-      "https://ws.aremond.ovh/",
-      "https://ws.aremond.ovh/maps",
-      "https://ws.aremond.ovh/maps/stalingrad",
-      "https://ws.aremond.ovh/mods",
-      "https://ws.aremond.ovh/reference",
-      "https://ws.aremond.ovh/guidelines",
-      "https://ws.aremond.ovh/legal",
-      "https://ws.aremond.ovh/privacy",
-      "https://ws.aremond.ovh/terms",
+      "https://stats.warselection.fr/",
+      "https://stats.warselection.fr/maps",
+      "https://stats.warselection.fr/maps/stalingrad",
+      "https://stats.warselection.fr/mods",
+      "https://stats.warselection.fr/reference",
+      "https://stats.warselection.fr/guidelines",
+      "https://stats.warselection.fr/legal",
+      "https://stats.warselection.fr/privacy",
+      "https://stats.warselection.fr/terms",
     ]) {
       expect(locs).toContain(route);
     }
@@ -60,7 +60,7 @@ describe("sitemap.xml — vitrine des sections de données (V3-P1)", () => {
     expect(locs.length).toBeGreaterThan(0);
     expect(new Set(locs).size).toBe(locs.length);
     for (const loc of locs) {
-      expect(loc.startsWith("https://ws.aremond.ovh/")).toBe(true);
+      expect(loc.startsWith("https://stats.warselection.fr/")).toBe(true);
     }
   });
 
@@ -77,7 +77,7 @@ describe("robots.txt — cohérence avec le sitemap", () => {
   it("autorise le crawl global et référence le sitemap", () => {
     expect(robots).toContain("User-agent: *");
     expect(robots).toContain("Allow: /");
-    expect(robots).toContain("Sitemap: https://ws.aremond.ovh/sitemap.xml");
+    expect(robots).toContain("Sitemap: https://stats.warselection.fr/sitemap.xml");
   });
 
   it("ne bloque aucune route déclarée dans le sitemap", () => {

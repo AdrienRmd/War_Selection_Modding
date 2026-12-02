@@ -55,6 +55,18 @@ say "début — repo=$ROOT_REPO data=$ROOT_DATA args=$*"
 
 # Le parseur TS du repo exige tsx (dépendance locale du repo).
 cd "$ROOT_REPO" || { say "ERREUR repo introuvable"; exit 1; }
+
+# Secret d'ingest : l'environnement cron ne le fournit pas (cause des exit 2
+# du 08/11 au 02/12). Repli sur le canal serveur documenté (.dev.vars, mode
+# 600) — même valeur que celle comparée par ws-atlas. Valeur jamais journalisée.
+if [ -z "${INGEST_SECRET:-}" ] && [ -r "$ROOT_REPO/.dev.vars" ]; then
+  INGEST_SECRET="$(sed -n 's/^INGEST_SECRET=//p' "$ROOT_REPO/.dev.vars" | tail -n1 | tr -d '\r"'"'")"
+  [ -n "$INGEST_SECRET" ] && say "INGEST_SECRET chargé depuis .dev.vars (env vide)"
+fi
+if [ -z "${INGEST_SECRET:-}" ] && [[ " $* " != *" --dry-run "* ]]; then
+  say "ERREUR INGEST_SECRET introuvable (ni env, ni $ROOT_REPO/.dev.vars)"
+  exit 2
+fi
 if [ ! -x "$ROOT_REPO/node_modules/.bin/tsx" ]; then
   say "ERREUR tsx absent (npm install requis dans $ROOT_REPO)"
   exit 1

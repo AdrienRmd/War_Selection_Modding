@@ -1,121 +1,127 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://ws.aremond.ovh/</loc>
+    <loc>https://stats.warselection.fr/</loc>
     <lastmod>2026-11-08</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/maps</loc>
+    <loc>https://stats.warselection.fr/maps</loc>
     <lastmod>2026-10-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/maps/stalingrad</loc>
+    <loc>https://stats.warselection.fr/maps/stalingrad</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/units</loc>
+    <loc>https://stats.warselection.fr/units</loc>
     <lastmod>2026-10-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/researches</loc>
+    <loc>https://stats.warselection.fr/researches</loc>
     <lastmod>2026-10-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/replay</loc>
+    <loc>https://stats.warselection.fr/replay</loc>
     <lastmod>2026-10-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/players</loc>
-    <lastmod>2026-10-31</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://ws.aremond.ovh/season-statistics</loc>
+    <loc>https://stats.warselection.fr/players</loc>
     <lastmod>2026-10-31</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/modding</loc>
+    <loc>https://stats.warselection.fr/steam</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://stats.warselection.fr/season-statistics</loc>
+    <lastmod>2026-10-31</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://stats.warselection.fr/modding</loc>
     <lastmod>2026-10-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/workbench</loc>
+    <loc>https://stats.warselection.fr/workbench</loc>
     <lastmod>2026-10-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/workbench/simple</loc>
+    <loc>https://stats.warselection.fr/workbench/simple</loc>
     <lastmod>2026-10-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/mods</loc>
+    <loc>https://stats.warselection.fr/mods</loc>
     <lastmod>2026-10-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/reference</loc>
+    <loc>https://stats.warselection.fr/reference</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/guidelines</loc>
+    <loc>https://stats.warselection.fr/guidelines</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/legal</loc>
+    <loc>https://stats.warselection.fr/legal</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/privacy</loc>
+    <loc>https://stats.warselection.fr/privacy</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/terms</loc>
+    <loc>https://stats.warselection.fr/terms</loc>
     <lastmod>2026-10-06</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/createurs</loc>
+    <loc>https://stats.warselection.fr/createurs</loc>
     <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/methodologie</loc>
+    <loc>https://stats.warselection.fr/methodologie</loc>
     <lastmod>2026-11-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://ws.aremond.ovh/contact</loc>
+    <loc>https://stats.warselection.fr/contact</loc>
     <lastmod>2026-11-08</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>

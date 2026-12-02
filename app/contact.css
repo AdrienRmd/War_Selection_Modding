@@ -56,7 +56,7 @@
   overflow-wrap: anywhere;
 }
 .contact-dev-links a {
-  color: var(--accent, #4cc9f0);
+  color: var(--accent, var(--ws-sky-400));
 }
 .contact-legal {
   overflow-wrap: break-word;

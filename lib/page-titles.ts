@@ -55,8 +55,7 @@ export const pageRoutes: Record<string, PageRoute> = {
     path: /^\/replay$/,
     meta: {
       title: "War Selection 回放分析 | WS ATLAS",
-      description:
-        "粘贴回放代码，得到逐帧统计：人口曲线、MVP、奖章、K/D 与玩家排行数据。",
+      description: "粘贴回放代码，得到逐帧统计：人口曲线、MVP、奖章、K/D 与玩家排行数据。",
     },
   },
   players: {
@@ -64,8 +63,16 @@ export const pageRoutes: Record<string, PageRoute> = {
     path: /^\/players$/,
     meta: {
       title: "War Selection 玩家排行榜 | WS ATLAS",
+      description: "每赛季的玩家积分榜：参赛、胜利、MVP 与击杀都折算成积分。数据来自已公开的回放。",
+    },
+  },
+  steam: {
+    canonical: "/steam",
+    path: /^\/steam$/,
+    meta: {
+      title: "War Selection Steam 在线人数 | WS ATLAS",
       description:
-        "每赛季的玩家积分榜：参赛、胜利、MVP 与击杀都折算成积分。数据来自已公开的回放。",
+        "War Selection 在 Steam 上的同时在线玩家：实时人数、24 小时峰值、历史纪录与每月趋势。",
     },
   },
   seasonStats: {
@@ -73,8 +80,7 @@ export const pageRoutes: Record<string, PageRoute> = {
     path: /^\/season-statistics$/,
     meta: {
       title: "赛期统计 | WS ATLAS",
-      description:
-        "已公开回放汇总：流行模式、平均时长、服务器地区与产量最高的单位。",
+      description: "已公开回放汇总：流行模式、平均时长、服务器地区与产量最高的单位。",
     },
   },
   modding: { path: /^\/modding$/, meta: { title: "参数档案 | WS ATLAS" } },
@@ -92,8 +98,7 @@ export const pageRoutes: Record<string, PageRoute> = {
     path: /^\/createurs$/,
     meta: {
       title: "内容创作者 | WS ATLAS",
-      description:
-        "制作地图与 Mod 的创作者们：作品、频道与社区，一站呈现。",
+      description: "制作地图与 Mod 的创作者们：作品、频道与社区，一站呈现。",
     },
   },
   // Ordre : la route STATIQUE candidature doit précéder le profil
@@ -188,9 +193,7 @@ export function resolvePageMeta(pathname: string | null | undefined): PageMeta |
 export function localizePageMeta(meta: PageMeta, locale: Locale): LocalizedPageMeta {
   return {
     title: translate(meta.title, locale),
-    ...(meta.description
-      ? { description: translate(meta.description, locale) }
-      : {}),
+    ...(meta.description ? { description: translate(meta.description, locale) } : {}),
   };
 }
 

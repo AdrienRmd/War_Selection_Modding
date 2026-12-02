@@ -1,5 +1,45 @@
 // Source-backed English UI and archived-content translations. Canonical data keys stay unchanged.
 export const english: Record<string, string> = {
+  // Mission 5 (02/12) — page /steam (Steam Charts).
+  "War Selection Steam 在线人数 | WS ATLAS": "War Selection Steam player count | WS ATLAS",
+  "War Selection 在 Steam 上的同时在线玩家：实时人数、24 小时峰值、历史纪录与每月趋势。": "War Selection concurrent players on Steam: live count, 24-hour peak, all-time record and monthly trend.",
+  "Steam 在线玩家": "Steam concurrent players",
+  "当前在线": "Playing now",
+  "24 小时峰值": "24-hour peak",
+  "历史最高": "All-time peak",
+  "最近采样": "Last sample",
+  "在线人数走势": "Concurrent players over time",
+  "选择时间范围": "Choose a range",
+  "48 小时": "48 h",
+  "7 天": "7 d",
+  "30 天": "30 d",
+  "每月统计": "Monthly statistics",
+  "月份": "Month",
+  "平均玩家": "Avg. players",
+  "增减": "Gain",
+  "增减 %": "% gain",
+  "峰值": "Peak",
+  "本月（采集中）": "Current month (collecting)",
+  "数据由 Steam 提供 — 与 Valve 无关联。": "Data provided by Steam — not affiliated with Valve.",
+  "月度历史为导入数据；实时数据每 2 小时通过 Steam 官方 API 采集。": "Monthly history is imported; live readings are collected every 2 hours from the official Steam API.",
+  "暂无 Steam 数据。": "No Steam data yet.",
+  "采样不足，图表将随采集逐步完善。": "Few samples so far: the chart fills in with each collection (every 2 hours).",
+  "每月平均在线（全部历史）": "Monthly average players (full history)",
+  "在线玩家": "Players online",
+  // Mission 5 (02/12) — page /players restructurée.
+  已排名玩家: "Ranked players",
+  统计方法与数据来源: "Method and data sources",
+  // Mission 4 (02/12) — étapes de l'atelier simple (miroir des clés FR).
+  "① 选择单位": "① Choose a unit",
+  "② 修改数值": "② Change values",
+  "③ 导出 Mod": "③ Export the mod",
+  "搜索并选择一个要修改的游戏单位。": "Search and pick the game unit you want to change.",
+  "左边是游戏当前值，在右边填入你的新值。": "The current game value is on the left; type your new value on the right.",
+  "检查改动摘要，下载 Lua 代码或保存工程文件。": "Review the summary, then download the Lua code or save the project file.",
+  // Mission 4 (02/12) — vitrine Stalingrad de /maps (ex-<Bilingual> sans FR).
+  "精选战场 · 斯大林格勒": "Featured battlefield · Stalingrad",
+  "30 人历史战役，独立维护的玩法与 Mod 档案。": "A 30-player historical battle with its own gameplay and mod archive.",
+  查看斯大林格勒: "View Stalingrad",
   "击杀 ${name}": "killed from ${name}",
 
   // Mission 08/11 (lot) — candidature créateur anonyme.

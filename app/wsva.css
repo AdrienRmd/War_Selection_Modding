@@ -948,10 +948,10 @@
 .rp .rp-legend-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .rp .rp-legend-swatch{width:11px;height:11px;border-radius:3px;flex:none;border:1.5px solid #ffffff38}
 .rp .rp-legend-chip[aria-pressed="false"] .rp-legend-swatch{background:0 0!important;border-color:currentColor}
-.rp .rp-chart-tip{transform:translate(-50%,calc(-100% - 10px));pointer-events:none;background:#1d221cf2;border:1px solid #ffffff2e;border-radius:8px;padding:5px 10px;font-size:12px;color:#eef1e8;box-shadow:0 6px 18px #000a;white-space:nowrap;z-index:6;display:grid;gap:2px;position:absolute}
+.rp .rp-chart-tip{transform:translate(-50%,calc(-100% - 10px));pointer-events:none;background:#171717f5;border:1px solid #ffffff2e;border-radius:8px;padding:5px 10px;font-size:12px;color:#f5f5f5;box-shadow:0 6px 18px #000a;white-space:nowrap;z-index:6;display:grid;gap:2px;position:absolute}
 .rp .rp-chart-tip strong{color:#fff;font-variant-numeric:tabular-nums}
 .rp .rp-chart-tip-swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
-.rp .rp-chart-tip-clock{color:#aab3a0;font-variant-numeric:tabular-nums}
+.rp .rp-chart-tip-clock{color:#a3a3a3;font-variant-numeric:tabular-nums}
 /* Vendor dormant : décoché = estompé, JAMAIS barré (retour utilisateur). */
 .rp .chart-legend-item:has(.player-checkbox:not(:checked)) .player-chip{text-decoration:none;opacity:.45}
 .rp .chart-legend-item:has(.player-checkbox:not(:checked)):hover .player-chip,.rp .chart-legend-item:has(.player-checkbox:not(:checked)):focus-within .player-chip{opacity:.8}
@@ -959,16 +959,16 @@
 .rp .points-panel .points-chart svg{min-width:0}
 .rp .graph-grid{stroke:#ffffff1a}
 .rp .graph-axis{stroke:#ffffff3d}
-.rp .graph-label{fill:#c8cfbf;font-size:12px}
+.rp .graph-label{fill:#d4d4d4;font-size:12px}
 .rp .graph-line{fill:none;stroke:#ffd166;stroke-width:2.4px;stroke-linejoin:round}
-.rp .graph-dot{fill:#14161a;stroke:#ffd166;stroke-width:1.8px;cursor:pointer;transition:r .16s var(--ease-out)}
+.rp .graph-dot{fill:#171717;stroke:#ffd166;stroke-width:1.8px;cursor:pointer;transition:r .16s var(--ease-out)}
 .rp .graph-dot:hover{r:5.5}
 
 /* Override Field Archive (VB 02/11) — injecté par scripts/scope-wsva-css.mjs,
  * NE PAS ÉDITER À LA MAIN : régénérer via le script. */
 .rp{
-  --ink:#0e100d;
-  --page-gradient:linear-gradient(180deg,#151810 0%,#0a0c09 100%);
+  --ink:#0a0a0a;
+  --page-gradient:linear-gradient(180deg,#0a0a0a 0%,#0a0a0a 100%);
 }
 
 
@@ -984,7 +984,7 @@
 .rp .player-stats-unit-row:nth-child(odd){background:#ffffff08}
 .rp .player-stats-research-rows .player-stats-unit-count{font-variant-numeric:tabular-nums}
 
-/* Graphe de population : panneau sombre #111827 (spec), grille fine,
+/* Graphe de population : panneau neutral-900 #171717 (charte Pro 02/12), grille fine,
    texte gris clair — couleurs portées par Chart.js. */
 .rp .rp-population{border:1px solid var(--edge);border-radius:var(--radius-tile);background:var(--panel-raised);padding:var(--space-3);gap:var(--space-2);display:grid}
 .rp .rp-population-heading{min-width:0}
@@ -996,7 +996,7 @@
 .rp .rp-population-info{border-left:2px solid var(--border);padding-left:var(--space-2);margin-top:2px}
 .rp .rp-population-note{max-width:72ch}
 .rp .rp-population-body{align-items:stretch;gap:var(--space-3);min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 240px}
-.rp .rp-population-chart-frame{position:relative;background:#111827;border:1px solid #ffffff29;border-radius:8px;min-height:340px;height:46vh;max-height:520px;padding:8px}
+.rp .rp-population-chart-frame{position:relative;background:#171717;border:1px solid #ffffff29;border-radius:8px;min-height:340px;height:46vh;max-height:520px;padding:8px}
 .rp .rp-population-chart-frame canvas{width:100%!important;height:100%!important;min-width:0}
 .rp .rp-population-panel{border:1px solid var(--edge);border-radius:8px;background:var(--panel-inset);min-width:0;display:flex;flex-direction:column;overflow:hidden}
 .rp .rp-population-panel-body{padding:var(--space-2);gap:var(--space-2);display:flex;flex-direction:column;min-height:0}

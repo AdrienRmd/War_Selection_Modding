@@ -1,5 +1,45 @@
 // Traductions françaises de l'interface et des archives. Les clés canoniques restent inchangées.
 export const french: Record<string, string> = {
+  // Mission 5 (02/12) — page /steam (Steam Charts).
+  "War Selection Steam 在线人数 | WS ATLAS": "Joueurs Steam de War Selection | WS ATLAS",
+  "War Selection 在 Steam 上的同时在线玩家：实时人数、24 小时峰值、历史纪录与每月趋势。": "Joueurs simultanés de War Selection sur Steam : en direct, pic sur 24 h, record absolu et tendance mensuelle.",
+  "Steam 在线玩家": "Joueurs Steam en ligne",
+  "当前在线": "Joueurs actuellement",
+  "24 小时峰值": "Pic sur 24 h",
+  "历史最高": "Record absolu",
+  "最近采样": "Dernier relevé",
+  "在线人数走势": "Évolution des joueurs en ligne",
+  "选择时间范围": "Choisir la plage",
+  "48 小时": "48 h",
+  "7 天": "7 j",
+  "30 天": "30 j",
+  "每月统计": "Statistiques mensuelles",
+  "月份": "Mois",
+  "平均玩家": "Joueurs moyens",
+  "增减": "Gain",
+  "增减 %": "% gain",
+  "峰值": "Pic",
+  "本月（采集中）": "Mois en cours (collecte)",
+  "数据由 Steam 提供 — 与 Valve 无关联。": "Données fournies par Steam — non affilié à Valve.",
+  "月度历史为导入数据；实时数据每 2 小时通过 Steam 官方 API 采集。": "Historique mensuel importé ; relevés en direct toutes les 2 h via l'API officielle Steam.",
+  "暂无 Steam 数据。": "Aucune donnée Steam pour l'instant.",
+  "采样不足，图表将随采集逐步完善。": "Peu de relevés pour l'instant : le graphique s'enrichit à chaque collecte (toutes les 2 h).",
+  "每月平均在线（全部历史）": "Moyenne mensuelle des joueurs (tout l'historique)",
+  "在线玩家": "Joueurs en ligne",
+  // Mission 5 (02/12) — page /players restructurée.
+  已排名玩家: "Joueurs classés",
+  统计方法与数据来源: "Méthode et sources des données",
+  // Mission 4 (02/12) — étapes de l'atelier simple (useBilingual, clé zh).
+  "① 选择单位": "① Choisir une unité",
+  "② 修改数值": "② Modifier les valeurs",
+  "③ 导出 Mod": "③ Exporter le mod",
+  "搜索并选择一个要修改的游戏单位。": "Recherchez et choisissez l'unité du jeu à modifier.",
+  "左边是游戏当前值，在右边填入你的新值。": "À gauche la valeur actuelle du jeu ; saisissez votre nouvelle valeur à droite.",
+  "检查改动摘要，下载 Lua 代码或保存工程文件。": "Vérifiez le récapitulatif, puis téléchargez le code Lua ou enregistrez le fichier projet.",
+  // Mission 4 (02/12) — vitrine Stalingrad de /maps (ex-<Bilingual> sans FR).
+  "精选战场 · 斯大林格勒": "Champ de bataille à la une · Stalingrad",
+  "30 人历史战役，独立维护的玩法与 Mod 档案。": "Une bataille historique à 30 joueurs, avec son propre gameplay et son archive de mods.",
+  查看斯大林格勒: "Voir Stalingrad",
   "击杀 ${name}": "tués à ${name}",
 
   // Mission 08/11 (lot) — candidature créateur anonyme.

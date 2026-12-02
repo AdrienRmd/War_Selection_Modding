@@ -2,7 +2,7 @@ import Link from "@/components/site-link";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
-import { Bilingual } from "@/components/i18n";
+import { Bilingual, T } from "@/components/i18n";
 import { CollectedMaps } from "@/components/collected-maps";
 import { InstallGuide } from "@/components/install-guide";
 import { CommunityMaps } from "@/components/community-maps";
@@ -45,17 +45,14 @@ export default async function Maps() {
         <div className="collection-management">
           <div>
             <h2>
-              <Bilingual zh="精选战场 · 斯大林格勒" en="Featured battlefield · Stalingrad" />
+              <T text="精选战场 · 斯大林格勒" />
             </h2>
             <p>
-              <Bilingual
-                zh="30 人历史战役，独立维护的玩法与 Mod 档案。"
-                en="A 30-player historical battle with its own gameplay and mod archive."
-              />
+              <T text="30 人历史战役，独立维护的玩法与 Mod 档案。" />
             </p>
           </div>
           <Link className="button" href="/maps/stalingrad">
-            <Bilingual zh="查看斯大林格勒" en="View Stalingrad" />
+            <T text="查看斯大林格勒" />
           </Link>
         </div>
         {content}
