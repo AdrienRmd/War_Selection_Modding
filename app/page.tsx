@@ -26,6 +26,7 @@ import { moddingMeta } from "@/lib/modding";
 import { exploreStats, pickSampleUnits } from "@/lib/explore";
 import { requestLocale } from "@/lib/page-metadata";
 import { GameExplore } from "@/components/game-explore";
+import { readSteamLive } from "@/lib/steam-server";
 export const dynamic = "force-dynamic";
 export default async function Home() {
   let collection: CollectedMap[] = [],
@@ -55,6 +56,9 @@ export default async function Home() {
     parameterNodes: moddingMeta.pathCount,
   });
   const samples = pickSampleUnits(unitsIndex.units, locale);
+  // Joueurs Steam en direct (D1, échantillons du collecteur) : valeur SSR
+  // initiale de la pastille Explorer ; null si indisponible → masquée.
+  const steamLive = await readSteamLive();
   return (
     <>
       <AtlasHeader />
@@ -216,6 +220,7 @@ export default async function Home() {
             stats={stats}
             samples={samples}
             researchIcons={researchesIndex.researches.slice(0, 4).map((r) => r.image)}
+            steamLive={steamLive}
           />
           <div className="portal-grid">
             <Link href="/mods" className="portal-card">
