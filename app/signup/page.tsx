@@ -7,8 +7,13 @@ import { SignUpForm } from "@/components/auth/signup-form";
 import { safeRelativeReturnPath } from "@/lib/safe-return-path";
 
 export const dynamic = "force-dynamic";
+// Page d'authentification : hors index (noindex, follow) et canonical propre
+// (sinon elle hériterait du canonical « / » du layout racine).
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata("signup");
+  return {
+    ...(await pageMetadata("signup", "/signup")),
+    robots: { index: false, follow: true },
+  };
 }
 
 export default async function SignUpPage({
