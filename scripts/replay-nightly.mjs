@@ -280,7 +280,10 @@ try {
       .filter(([code]) => !state.codes[code])
       .filter(([code]) => !state.pending.includes(code))
       .sort((a, b) => (a[1].createdAt < b[1].createdAt ? 1 : -1));
-    queue = [...state.pending.filter((code) => !state.codes[code]), ...fresh.map(([code]) => code)];
+    // Codes NOUVEAUX d'abord (classement à jour), backlog pending ensuite :
+    // l'ordre inverse affamait les parties récentes derrière ~37 500 codes
+    // historiques (classement figé au 07/11 — correctif ws-data 02/12).
+    queue = [...fresh.map(([code]) => code), ...state.pending.filter((code) => !state.codes[code])];
     state.etag = index.etag ?? state.etag;
   }
   // Idempotence : un code déjà vu de l'état ne repasse jamais.

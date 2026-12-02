@@ -75,7 +75,7 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
   min-height: 44px;
 }
 .button.primary {
-  box-shadow: 0 4px 20px rgb(240 178 100 / 0.09);
+  box-shadow: 0 4px 20px color-mix(in oklab, var(--ws-amber-500) 9%, transparent);
 }
 .eyebrow {
   font-family: "Segoe UI", sans-serif;
@@ -148,9 +148,9 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
   inset: 0;
   background: linear-gradient(
     0deg,
-    rgb(6 9 8 / 0.95),
-    rgb(13 17 16 / 0.24) 62%,
-    rgb(16 20 19 / 0.23)
+    color-mix(in oklab, var(--ws-neutral-950) 95%, transparent),
+    color-mix(in oklab, var(--ws-neutral-950) 24%, transparent) 62%,
+    color-mix(in oklab, var(--ws-neutral-900) 23%, transparent)
   );
 }
 .command-art .tag {
@@ -158,7 +158,7 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
   left: 30px;
   top: 25px;
   z-index: 1;
-  background: rgb(23 29 23 / 0.8);
+  background: color-mix(in oklab, var(--ws-neutral-900) 80%, transparent);
 }
 .command-art-title {
   position: absolute;
@@ -493,7 +493,7 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
 }
 .workbench-heading .eyebrow {
   font-size: 12px;
-  color: var(--muted-foreground);
+  color: var(--ws-amber-400);
   margin: 0;
 }
 .workbench-actions {
@@ -923,14 +923,23 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
   align-items: center;
   margin: 26px 0;
   padding: 28px 30px;
-  border: 1px solid #8a2f24;
+  border: 1px solid color-mix(in oklab, var(--ws-red-500) 60%, var(--ws-neutral-950));
   border-radius: 5px;
   background:
-    radial-gradient(ellipse at 0% 0%, rgb(238 142 124 / 0.17), transparent 55%),
-    linear-gradient(140deg, #5a1512, #8c2018 48%, #461009);
+    radial-gradient(
+      ellipse at 0% 0%,
+      color-mix(in oklab, var(--ws-red-400) 17%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(
+      140deg,
+      color-mix(in oklab, var(--ws-red-500) 35%, var(--ws-neutral-950)),
+      color-mix(in oklab, var(--ws-red-500) 60%, var(--ws-neutral-950)) 48%,
+      color-mix(in oklab, var(--ws-red-500) 25%, var(--ws-neutral-950))
+    );
   box-shadow:
-    inset 0 1px 0 rgb(255 246 230 / 0.07),
-    0 10px 30px rgb(6 9 8 / 0.22);
+    inset 0 1px 0 color-mix(in oklab, var(--ws-neutral-100) 7%, transparent),
+    0 10px 30px color-mix(in oklab, var(--ws-neutral-950) 22%, transparent);
 }
 .creators-banner .eyebrow {
   color: color-mix(in srgb, var(--destructive) 42%, var(--foreground));
@@ -976,7 +985,7 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
   object-fit: cover;
   border: 2px solid color-mix(in srgb, var(--destructive) 40%, transparent);
   background: color-mix(in srgb, var(--destructive) 12%, var(--background));
-  box-shadow: 0 6px 18px rgb(6 9 8 / 0.33);
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--ws-neutral-950) 33%, transparent);
 }
 .creator-initial {
   display: inline-flex;

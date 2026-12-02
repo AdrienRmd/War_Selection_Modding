@@ -86,7 +86,7 @@
 }
 .modding-row[data-current] .modding-row-main {
   box-shadow: inset 3px 0 0 var(--primary);
-  background: rgb(240 178 100 / 0.07);
+  background: color-mix(in oklab, var(--ws-amber-500) 7%, transparent);
   border-radius: var(--radius-sm);
 }
 .modding-toggle {
@@ -143,7 +143,7 @@
 }
 .modding-large-icon {
   flex: none;
-  color: #b45309; /* ambre : avertissement gros nœud, lisible sur les deux thèmes */
+  color: var(--ws-amber-700); /* ambre : avertissement gros nœud, lisible sur les deux thèmes */
 }
 .modding-copy {
   flex: none;
@@ -172,7 +172,7 @@
   min-width: 0;
 }
 .modding-error {
-  color: var(--destructive, #b91c1c);
+  color: var(--destructive, var(--ws-red-700));
 }
 .modding-spin {
   animation: modding-spin 0.9s linear infinite;
@@ -210,8 +210,8 @@
     background var(--dur) var(--ease);
 }
 .modding-more button:hover {
-  border-color: rgb(240 178 100 / 0.45);
-  background: rgb(240 178 100 / 0.06);
+  border-color: color-mix(in oklab, var(--ws-amber-500) 45%, transparent);
+  background: color-mix(in oklab, var(--ws-amber-500) 6%, transparent);
 }
 .modding-search-block {
   margin-top: 10px;
@@ -247,7 +247,7 @@
     background var(--dur) var(--ease);
 }
 .modding-search-results a:hover {
-  border-color: rgb(240 178 100 / 0.45);
+  border-color: color-mix(in oklab, var(--ws-amber-500) 45%, transparent);
   background: var(--card-raised);
 }
 .modding-missing code {

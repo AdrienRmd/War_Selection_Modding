@@ -18,13 +18,13 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
   legal: {
     zh: {
       title: "法律声明",
-      updated: "2026-11-01",
+      updated: "2026-12-02",
       intro: "本页面说明 WS ATLAS 的编辑者、托管方以及网站内容的权属与致谢规则。",
       sections: [
         {
           heading: "编辑者",
           paragraphs: [
-            "WS ATLAS 是由 Adrien 以个人身份创建并运营的非商业社区项目，通过域名 aremond.ovh 向公众提供。",
+            "WS ATLAS 是由 Adrien 以个人身份创建并运营的非商业社区项目，通过域名 stats.warselection.fr 向公众提供。",
             "任何与网站相关的问题、请求或申诉，均可通过电子邮件 adrien.remond@protonmail.com 与我们联系。",
           ],
         },
@@ -74,14 +74,14 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
     },
     en: {
       title: "Legal notice",
-      updated: "2026-11-01",
+      updated: "2026-12-02",
       intro:
         "This page identifies the publisher of WS ATLAS, its host, and the ownership and credit rules that apply to the site's content.",
       sections: [
         {
           heading: "Publisher",
           paragraphs: [
-            "WS ATLAS is a non-commercial community project created and run on a personal basis by Adrien, and served to the public through the domain aremond.ovh.",
+            "WS ATLAS is a non-commercial community project created and run on a personal basis by Adrien, and served to the public through the domain stats.warselection.fr.",
             "Any question, request or complaint about the website can be sent by email to adrien.remond@protonmail.com.",
           ],
         },
@@ -133,14 +133,14 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
     },
     fr: {
       title: "Mentions légales",
-      updated: "2026-11-01",
+      updated: "2026-12-02",
       intro:
         "Cette page présente l'éditeur de WS ATLAS, son hébergeur, ainsi que les règles de propriété et de crédits applicables aux contenus du site.",
       sections: [
         {
           heading: "Éditeur",
           paragraphs: [
-            "WS ATLAS est un projet communautaire non commercial créé et exploité à titre personnel par Adrien, et proposé au public via le domaine aremond.ovh.",
+            "WS ATLAS est un projet communautaire non commercial créé et exploité à titre personnel par Adrien, et proposé au public via le domaine stats.warselection.fr.",
             "Toute question, demande ou réclamation relative au site peut être adressée par courriel à adrien.remond@protonmail.com.",
           ],
         },

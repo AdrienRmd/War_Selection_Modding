@@ -79,6 +79,7 @@ describe("registre des titres lib/page-titles", () => {
       "replay",
       "researches",
       "seasonStats",
+      "steam",
       "units",
       "workbench",
       "workbenchSimple",

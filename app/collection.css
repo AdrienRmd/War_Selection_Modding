@@ -6,27 +6,27 @@
   font:
     14px ui-monospace,
     monospace;
-  color: var(--muted-foreground, #a4b2be);
+  color: var(--muted-foreground, var(--ws-neutral-400));
 }
 .collection-notice {
   display: flex;
   align-items: flex-start;
   gap: 14px;
   padding: 18px 20px;
-  background: #14202a;
-  border-left: 3px solid #e6ae54;
+  background: var(--card);
+  border-left: 3px solid var(--ws-amber-500);
   margin: 22px 0;
 }
 .collection-notice svg {
   flex: none;
-  color: #e6ae54;
+  color: var(--ws-amber-500);
   margin-top: 3px;
 }
 .collection-notice p {
   margin: 0;
   font-size: 15px;
   line-height: 1.7;
-  color: #bac6cf;
+  color: var(--ws-neutral-300);
 }
 .collection-toolbar {
   display: flex;
@@ -41,13 +41,13 @@
 .collection-toolbar > span {
   font-size: 14px;
   white-space: nowrap;
-  color: #a8b6c0;
+  color: var(--ws-neutral-400);
 }
 .collection-toolbar select,
 .collection-editor select {
-  background: #17232e;
-  color: #eef3f5;
-  border: 1px solid #344553;
+  background: var(--card);
+  color: var(--ws-neutral-100);
+  border: 1px solid var(--border);
   padding: 10px 12px;
   font-size: 15px;
   min-height: 42px;
@@ -58,15 +58,15 @@
   gap: 22px;
 }
 .collection-card {
-  border: 1px solid #293842;
-  background: #111c25;
+  border: 1px solid var(--border);
+  background: var(--card);
   min-width: 0;
   display: flex;
   flex-direction: column;
   transition: border-color 0.18s;
 }
 .collection-card:hover {
-  border-color: #8d734e;
+  border-color: color-mix(in oklab, var(--ws-amber-300) 50%, var(--ws-neutral-800));
 }
 .collection-preview {
   height: 225px;
@@ -75,7 +75,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #080e12;
+  background: var(--ws-neutral-950);
   padding: 10px;
 }
 .collection-preview img {
@@ -88,9 +88,9 @@
   align-items: center;
   padding: 5px 10px;
   font-size: 14px;
-  background: #242e38;
-  color: #d2dae2;
-  border: 1px solid #495966;
+  background: var(--card-raised);
+  color: var(--ws-neutral-300);
+  border: 1px solid var(--ws-neutral-600);
   white-space: nowrap;
 }
 .collection-preview .collection-state {
@@ -99,20 +99,20 @@
   bottom: 12px;
 }
 .state-untested {
-  color: #efc983;
-  background: #2b251a;
-  border-color: #69532e;
+  color: var(--ws-amber-300);
+  background: color-mix(in oklab, var(--ws-amber-300) 10%, var(--ws-neutral-900));
+  border-color: color-mix(in oklab, var(--ws-amber-500) 35%, var(--ws-neutral-800));
 }
 .state-working {
-  color: #b5e1cd;
-  background: #19312a;
-  border-color: #3e6858;
+  color: var(--ws-emerald-200);
+  background: color-mix(in oklab, var(--ws-emerald-300) 20%, var(--ws-neutral-950));
+  border-color: color-mix(in oklab, var(--ws-emerald-300) 45%, var(--ws-neutral-900));
 }
 .state-issues,
 .state-unavailable {
-  color: #f0b7b7;
-  background: #351e22;
-  border-color: #67404a;
+  color: var(--ws-red-300);
+  background: color-mix(in oklab, var(--ws-red-500) 15%, var(--ws-neutral-900));
+  border-color: color-mix(in oklab, var(--ws-red-300) 40%, var(--ws-neutral-950));
 }
 .collection-card-body {
   padding: 21px;
@@ -121,7 +121,7 @@
   flex: 1;
 }
 .collection-card-body > small {
-  color: #a9bac8;
+  color: var(--ws-neutral-400);
   font-size: 13px;
   letter-spacing: 0.06em;
 }
@@ -139,11 +139,11 @@
 .collection-card h3 svg {
   flex: none;
   margin-top: 4px;
-  color: #e6ae54;
+  color: var(--ws-amber-500);
 }
 .collection-card p {
   font-size: 15px;
-  color: #aabac5;
+  color: var(--ws-neutral-400);
   line-height: 1.75;
   flex: 1;
   margin: 0 0 18px;
@@ -154,7 +154,7 @@
   gap: 8px 16px;
   justify-content: space-between;
   font-size: 14px;
-  color: #b9c7d1;
+  color: var(--ws-neutral-300);
   margin: 8px 0 13px;
 }
 .collection-code {
@@ -163,25 +163,25 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  border-top: 1px solid #30404b;
+  border-top: 1px solid var(--border);
   padding-top: 12px;
   min-width: 0;
 }
 .collection-code code {
-  color: #e6be79;
+  color: var(--ws-amber-400);
   font-size: 15px;
   word-break: break-all;
 }
 .collection-code small {
   flex-basis: 100%;
   font-size: 13px;
-  color: #c9bca6;
+  color: var(--ws-neutral-300);
 }
 .collection-edit {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #e6be79;
+  color: var(--ws-amber-400);
   font-size: 14px;
   margin-top: 14px;
 }
@@ -189,7 +189,7 @@
   display: grid;
   justify-items: center;
   gap: 12px;
-  color: #7e94a4;
+  color: var(--ws-neutral-400);
   font-size: 14px;
 }
 .collection-footnote {
@@ -211,10 +211,10 @@
 .collection-detail-heading p {
   max-width: 760px;
   line-height: 1.8;
-  color: #b9c7d1;
+  color: var(--ws-neutral-300);
 }
 .collection-detail-heading .eyebrow {
-  color: #e6be79;
+  color: var(--ws-amber-400);
 }
 .collection-original {
   margin: 26px 0 70px;
@@ -229,9 +229,9 @@
 .collection-image-grid a {
   display: block;
   max-width: 100%;
-  background: #080e12;
+  background: var(--ws-neutral-950);
   padding: 10px;
-  border: 1px solid #344451;
+  border: 1px solid var(--border);
 }
 .collection-image-grid img {
   width: auto;
@@ -247,7 +247,7 @@
   flex-direction: column;
   gap: 9px;
   font-size: 15px;
-  color: #d6e0e7;
+  color: var(--ws-neutral-200);
 }
 .collection-editor > label {
   margin: 24px 0;
@@ -287,9 +287,9 @@
   background:
     linear-gradient(
       90deg,
-      rgb(13 17 16 / 0.92) 0%,
-      rgb(13 17 16 / 0.55) 55%,
-      rgb(13 17 16 / 0.15) 100%
+      color-mix(in oklab, var(--ws-neutral-950) 92%, transparent) 0%,
+      color-mix(in oklab, var(--ws-neutral-950) 55%, transparent) 55%,
+      color-mix(in oklab, var(--ws-neutral-950) 15%, transparent) 100%
     ),
     url("/stalingrad-map.webp") center / cover no-repeat;
 }
@@ -302,7 +302,7 @@
 }
 .collection-management p {
   margin: 6px 0 0;
-  color: #d5dcd6;
+  color: var(--ws-neutral-300);
   max-width: 480px;
 }
 .collection-management h2 {
@@ -454,7 +454,7 @@
 .map-provenance p {
   font-size: 16px;
   line-height: 1.8;
-  color: #bdcad3;
+  color: var(--ws-neutral-300);
 }
 .map-related {
   display: flex;
@@ -466,7 +466,7 @@
   display: flex;
   gap: 12px 22px;
   flex-wrap: wrap;
-  border-top: 1px solid #30404b;
+  border-top: 1px solid var(--border);
   padding-top: 18px;
   margin-top: 18px;
 }
@@ -474,13 +474,13 @@
   display: inline-flex;
   gap: 7px;
   align-items: center;
-  color: #e6be79;
+  color: var(--ws-amber-400);
   font-size: 15px;
 }
 .map-sources small {
   flex-basis: 100%;
   font-size: 14px;
-  color: #9bafbd;
+  color: var(--ws-neutral-400);
   line-height: 1.7;
 }
 
@@ -488,9 +488,9 @@
   position: absolute;
   right: 10px;
   top: 10px;
-  background: #111e2bef;
-  color: #dfc99f;
-  border: 1px solid #696049;
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+  color: var(--ws-neutral-300);
+  border: 1px solid var(--ws-neutral-600);
   padding: 5px 9px;
   font-size: 13px;
 }

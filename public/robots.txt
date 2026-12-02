@@ -5,4 +5,4 @@ Disallow: /api
 Disallow: /submit
 Disallow: /submissions
 
-Sitemap: https://ws.aremond.ovh/sitemap.xml
+Sitemap: https://stats.warselection.fr/sitemap.xml

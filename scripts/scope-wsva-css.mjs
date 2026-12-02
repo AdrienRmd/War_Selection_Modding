@@ -357,10 +357,10 @@ const extensions = `
 .rp .rp-legend-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .rp .rp-legend-swatch{width:11px;height:11px;border-radius:3px;flex:none;border:1.5px solid #ffffff38}
 .rp .rp-legend-chip[aria-pressed="false"] .rp-legend-swatch{background:0 0!important;border-color:currentColor}
-.rp .rp-chart-tip{transform:translate(-50%,calc(-100% - 10px));pointer-events:none;background:#1d221cf2;border:1px solid #ffffff2e;border-radius:8px;padding:5px 10px;font-size:12px;color:#eef1e8;box-shadow:0 6px 18px #000a;white-space:nowrap;z-index:6;display:grid;gap:2px;position:absolute}
+.rp .rp-chart-tip{transform:translate(-50%,calc(-100% - 10px));pointer-events:none;background:#171717f5;border:1px solid #ffffff2e;border-radius:8px;padding:5px 10px;font-size:12px;color:#f5f5f5;box-shadow:0 6px 18px #000a;white-space:nowrap;z-index:6;display:grid;gap:2px;position:absolute}
 .rp .rp-chart-tip strong{color:#fff;font-variant-numeric:tabular-nums}
 .rp .rp-chart-tip-swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
-.rp .rp-chart-tip-clock{color:#aab3a0;font-variant-numeric:tabular-nums}
+.rp .rp-chart-tip-clock{color:#a3a3a3;font-variant-numeric:tabular-nums}
 /* Vendor dormant : décoché = estompé, JAMAIS barré (retour utilisateur). */
 .rp .chart-legend-item:has(.player-checkbox:not(:checked)) .player-chip{text-decoration:none;opacity:.45}
 .rp .chart-legend-item:has(.player-checkbox:not(:checked)):hover .player-chip,.rp .chart-legend-item:has(.player-checkbox:not(:checked)):focus-within .player-chip{opacity:.8}
@@ -368,13 +368,15 @@ const extensions = `
 .rp .points-panel .points-chart svg{min-width:0}
 .rp .graph-grid{stroke:#ffffff1a}
 .rp .graph-axis{stroke:#ffffff3d}
-.rp .graph-label{fill:#c8cfbf;font-size:12px}
+.rp .graph-label{fill:#d4d4d4;font-size:12px}
 .rp .graph-line{fill:none;stroke:#ffd166;stroke-width:2.4px;stroke-linejoin:round}
-.rp .graph-dot{fill:#14161a;stroke:#ffd166;stroke-width:1.8px;cursor:pointer;transition:r .16s var(--ease-out)}
+.rp .graph-dot{fill:#171717;stroke:#ffd166;stroke-width:1.8px;cursor:pointer;transition:r .16s var(--ease-out)}
 .rp .graph-dot:hover{r:5.5}
 `;
 
-// 8. Override « Field Archive » (V B 02/11) : encre et dégradé de page du
+// 8. Override (charte « WS ATLAS Pro » 02/12/2026, ex-olive Field Archive) :
+//    encre et page du canvas .rp = neutral-950 #0a0a0a ; tooltips/labels
+//    neutral (miroir de components/replay/chart-palette.ts). Historique :
 //    canvas .rp réchaudés en olive/sépia NUIT assortis à l'enveloppe ATLAS
 //    (--background #101413) — remplace le sépia V3 (#181209→#0c0a07 sur
 //    encre #0d0b08, vendor : #0a0a0a→#000). Panneaux, textes et courbes
@@ -385,8 +387,8 @@ result += `
 /* Override Field Archive (VB 02/11) — injecté par scripts/scope-wsva-css.mjs,
  * NE PAS ÉDITER À LA MAIN : régénérer via le script. */
 .rp{
-  --ink:#0e100d;
-  --page-gradient:linear-gradient(180deg,#151810 0%,#0a0c09 100%);
+  --ink:#0a0a0a;
+  --page-gradient:linear-gradient(180deg,#0a0a0a 0%,#0a0a0a 100%);
 }
 `;
 
