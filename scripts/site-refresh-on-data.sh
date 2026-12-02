@@ -52,10 +52,14 @@ cd "$REPO_ROOT"
 DATASETS_DIR="${WUS_DATASETS_DIR:-/home/ubuntu/War-Selection/datasets}"
 PUBLISHED_META="$DATASETS_DIR/updated-at.json"
 SERVED_DIR="${WUS_SERVED_DIR:-$DATASETS_DIR/served}"
-# URL SSH établie (clé de l'utilisateur courant) ; origin HTTPS ne permet pas
-# d'authentification non interactive. JAMAIS de --force : le VPS suit
-# origin/experiments en --ff-only.
-PUSH_URL="${WUS_PUSH_URL:-git@github.com:AustinLiu5567/ws-lab.git}"
+# Cible du push : le remote `origin`, dont les 2 pushurls SSH configurées
+# (AdrienRmd/War_Selection_Modding EN PREMIER, puis AustinLiu5567/ws-lab)
+# reçoivent toutes deux le commit — règle miroir. Ne plus coder d'URL en dur
+# (incident 02/12 : c3315b7 poussé sur ws-lab seul). Surcharge possible via
+# WUS_PUSH_URL (remote ou URL). Si UN des pushurls échoue, git push sort ≠ 0
+# → reset local + fail (fail-closed inchangé). JAMAIS de --force : le VPS
+# suit origin/experiments en --ff-only.
+PUSH_URL="${WUS_PUSH_URL:-origin}"
 VPS_HOST="${WUS_VPS_HOST:-ubuntu@51.254.129.80}"
 PUBLIC_URL="https://stats.warselection.fr"
 PUBLIC_HOST="${PUBLIC_URL#https://}"; PUBLIC_HOST="${PUBLIC_HOST%%/*}"
@@ -211,7 +215,7 @@ if ! git -c user.name="WS ATLAS Nightly" -c user.email="ws-atlas@vps.local" \
 fi
 if ! git push "$PUSH_URL" vps:experiments; then
   git reset -q --hard "$PREV_HEAD"
-  fail "push vers origin/experiments échoué — commit local ANNULÉ (reset $PREV_HEAD), site non déployé."
+  fail "push vers $PUSH_URL (experiments) échoué — commit local ANNULÉ (reset $PREV_HEAD), site non déployé."
 fi
 
 # --- 6. Déploiement VPS (chaîne AGENTS.md) -----------------------------------

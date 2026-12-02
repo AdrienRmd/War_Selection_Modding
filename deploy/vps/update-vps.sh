@@ -27,6 +27,35 @@ bash "$(pwd)/deploy/vps/preserve-static-assets.sh" "$(pwd)" archive-current
 #    CHANTIER 9 (post-mortem incident 01/11) : le build racine est verrouillé
 #    par scripts/guard-build.mjs — il ne s'exécute QUE si WS_ATLAS_DEPLOY=1,
 #    posé ici par le déploiement (jamais à la main pour de la validation).
+#    GARDE RAM (L27, alerte 02/12 : creux MemAvailable 1158 Mo pendant le
+#    build v4026) : refuser de lancer le build si MemAvailable < seuil.
+#    Seuil par défaut 1500 Mo ; surcharge exceptionnelle :
+#      UPDATE_VPS_MIN_MEM_MB=<Mo> ./deploy/vps/update-vps.sh   (0 = garde désactivée)
+#    UPDATE_VPS_MEMINFO ne sert qu'aux tests (défaut /proc/meminfo).
+check_mem_available() {
+  local min_mb="${UPDATE_VPS_MIN_MEM_MB:-1500}"
+  local meminfo="${UPDATE_VPS_MEMINFO:-/proc/meminfo}"
+  local avail_kb avail_mb
+  if ! [[ "$min_mb" =~ ^[0-9]+$ ]]; then
+    echo "[update-vps] ERREUR : UPDATE_VPS_MIN_MEM_MB invalide ('$min_mb') — entier en Mo attendu" >&2
+    return 1
+  fi
+  [ "$min_mb" -eq 0 ] && { echo '[update-vps] garde RAM désactivée (UPDATE_VPS_MIN_MEM_MB=0)'; return 0; }
+  avail_kb="$(awk '/^MemAvailable:/ {print $2; exit}' "$meminfo" 2>/dev/null || true)"
+  if ! [[ "$avail_kb" =~ ^[0-9]+$ ]]; then
+    echo "[update-vps] ERREUR : MemAvailable illisible dans $meminfo — build refusé (fail-closed)" >&2
+    return 1
+  fi
+  avail_mb=$((avail_kb / 1024))
+  if [ "$avail_mb" -lt "$min_mb" ]; then
+    echo "[update-vps] ERREUR : MemAvailable ${avail_mb} Mo < seuil ${min_mb} Mo — build REFUSÉ (rien n'a été modifié : dist et service intacts)." >&2
+    echo "[update-vps] Libérer de la RAM puis relancer, ou forcer exceptionnellement : UPDATE_VPS_MIN_MEM_MB=<Mo> $0" >&2
+    return 1
+  fi
+  echo "[update-vps] garde RAM OK : MemAvailable ${avail_mb} Mo >= ${min_mb} Mo"
+}
+check_mem_available || exit 1
+
 echo '[update-vps] build...'
 export WS_ATLAS_DEPLOY=1
 npm run build
