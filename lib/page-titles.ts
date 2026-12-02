@@ -83,7 +83,7 @@ export const pageRoutes: Record<string, PageRoute> = {
       description: "已公开回放汇总：流行模式、平均时长、服务器地区与产量最高的单位。",
     },
   },
-  modding: { path: /^\/modding$/, meta: { title: "参数档案 | WS ATLAS" } },
+  modding: { canonical: "/modding", path: /^\/modding$/, meta: { title: "参数档案 | WS ATLAS" } },
   methodology: {
     canonical: "/methodologie",
     path: /^\/methodologie$/,
@@ -112,8 +112,9 @@ export const pageRoutes: Record<string, PageRoute> = {
     path: /^\/createurs\/[^/]+$/,
     meta: { title: "创作者档案 | WS ATLAS" },
   },
-  maps: { path: /^\/maps$/, meta: { title: "地图档案 | WS ATLAS" } },
+  maps: { canonical: "/maps", path: /^\/maps$/, meta: { title: "地图档案 | WS ATLAS" } },
   mapsStalingrad: {
+    canonical: "/maps/stalingrad",
     path: /^\/maps\/stalingrad$/,
     meta: { title: "斯大林格勒 · 地图档案 | WS ATLAS" },
   },
@@ -129,7 +130,7 @@ export const pageRoutes: Record<string, PageRoute> = {
     path: /^\/maps\/[^/]+$/,
     meta: { title: "玩家地图档案 | WS ATLAS" },
   },
-  mods: { path: /^\/mods$/, meta: { title: "Mod 资料库 | WS ATLAS" } },
+  mods: { canonical: "/mods", path: /^\/mods$/, meta: { title: "Mod 资料库 | WS ATLAS" } },
   modsSlugEdit: {
     path: /^\/mods\/[^/]+\/edit$/,
     meta: { title: "编辑 Mod | WS ATLAS" },
@@ -160,13 +161,17 @@ export const pageRoutes: Record<string, PageRoute> = {
     path: /^\/reference$/,
     meta: { title: "斯大林格勒完整技术档案 | WS ATLAS" },
   },
-  guidelines: { path: /^\/guidelines$/, meta: { title: "投稿与审核规范 | WS ATLAS" } },
+  guidelines: {
+    canonical: "/guidelines",
+    path: /^\/guidelines$/,
+    meta: { title: "投稿与审核规范 | WS ATLAS" },
+  },
   signin: { path: /^\/signin$/, meta: { title: "登录 | WS ATLAS" } },
   signup: { path: /^\/signup$/, meta: { title: "创建账号 | WS ATLAS" } },
   account: { path: /^\/account$/, meta: { title: "我的账号 | WS ATLAS" } },
   submissions: { path: /^\/submissions$/, meta: { title: "我的创作 | WS ATLAS" } },
   admin: { path: /^\/admin$/, meta: { title: "管理员审核台 | WS ATLAS" } },
-  legal: { path: /^\/legal$/, meta: { title: "法律声明 — WS ATLAS" } },
+  legal: { canonical: "/legal", path: /^\/legal$/, meta: { title: "法律声明 — WS ATLAS" } },
   contact: {
     canonical: "/contact",
     path: /^\/contact$/,
@@ -175,8 +180,8 @@ export const pageRoutes: Record<string, PageRoute> = {
       description: "WS ATLAS 的开发者与联系方式：GitHub 与电子邮件。",
     },
   },
-  terms: { path: /^\/terms$/, meta: { title: "使用条款 — WS ATLAS" } },
-  privacy: { path: /^\/privacy$/, meta: { title: "隐私政策 — WS ATLAS" } },
+  terms: { canonical: "/terms", path: /^\/terms$/, meta: { title: "使用条款 — WS ATLAS" } },
+  privacy: { canonical: "/privacy", path: /^\/privacy$/, meta: { title: "隐私政策 — WS ATLAS" } },
 };
 
 /** Trouve la méta d'une page par chemin (sans query) ; undefined si inconnue. */
