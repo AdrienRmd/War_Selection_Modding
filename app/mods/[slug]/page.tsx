@@ -7,8 +7,13 @@ import { rawMod, publicMod } from "@/lib/mod-server";
 import { sourceReferences } from "@/lib/mod-seeds";
 import { identity } from "@/lib/atlas-server";
 export const dynamic = "force-dynamic";
-export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata("modsSlug");
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  return pageMetadata("modsSlug", `/mods/${encodeURIComponent(slug)}`);
 }
 export default async function ModPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
