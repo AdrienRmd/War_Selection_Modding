@@ -27,6 +27,7 @@ import { exploreStats, pickSampleUnits } from "@/lib/explore";
 import { requestLocale } from "@/lib/page-metadata";
 import { GameExplore } from "@/components/game-explore";
 import { readSteamLive } from "@/lib/steam-server";
+import { SteamLiveHeroCounter, SteamLiveProvider } from "@/components/steam-live";
 export const dynamic = "force-dynamic";
 export default async function Home() {
   let collection: CollectedMap[] = [],
@@ -57,11 +58,13 @@ export default async function Home() {
   });
   const samples = pickSampleUnits(unitsIndex.units, locale);
   // Joueurs Steam en direct (D1, échantillons du collecteur) : valeur SSR
-  // initiale de la pastille Explorer ; null si indisponible → masquée.
+  // initiale des pastilles hero + Explorer (un seul polling partagé via
+  // SteamLiveProvider) ; null si indisponible → masquées.
   const steamLive = await readSteamLive();
   return (
     <>
       <AtlasHeader />
+      <SteamLiveProvider initial={steamLive}>
       <main>
         {/* Hero pleine largeur : décor du jeu (variant WebP + repli PNG),
             compteurs RÉELS des archives — jamais codés en dur. */}
@@ -86,6 +89,9 @@ export default async function Home() {
             <p className="eyebrow">
               <T text="WAR SELECTION / FIELD ARCHIVE" />
             </p>
+            {/* Premier plan : joueurs Steam en direct (grille hero : colonne
+                droite sur desktop, sous l'eyebrow en mobile). */}
+            <SteamLiveHeroCounter />
             <h1>
               <T text={"选择你的"} />
               <em>
@@ -264,6 +270,7 @@ export default async function Home() {
           <CommunityMaps />
         </div>
       </main>
+      </SteamLiveProvider>
       <AtlasFooter />
           {/* SEO 08/11 — données structurées schema.org : WebSite + WebApplication. */}
       <script

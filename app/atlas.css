@@ -2501,6 +2501,168 @@ code {
   }
 }
 
+/* Compteur Steam live du hero (02/12) — ÉLÉMENT DE PREMIER PLAN.
+   Hiérarchie : compteur > titre > stats. Grille hero : desktop = colonne
+   droite (cartouche verre sombre, nombre plus grand que le h1) ; ≤ 960 px =
+   une colonne, cartouche juste sous l'eyebrow (jamais relégué en pied).
+   Pastille verte (--success) pulsante en continu ; nouvel échantillon →
+   nombre en ambre-300 + halo renforcé. Couleurs : charte §4 uniquement. */
+.hero-home-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "eyebrow live"
+    "title live"
+    "sub live"
+    "actions live"
+    "stats stats";
+  column-gap: 48px;
+}
+.hero-home-content > .eyebrow {
+  grid-area: eyebrow;
+}
+.hero-home-content > h1 {
+  grid-area: title;
+}
+.hero-home-content > .hero-home-sub {
+  grid-area: sub;
+}
+.hero-home-content > .hero-home-actions {
+  grid-area: actions;
+}
+.hero-home-content > .hero-home-stats {
+  grid-area: stats;
+}
+.hero-home-live {
+  grid-area: live;
+  align-self: center;
+  justify-self: end;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 26px 34px 28px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(160deg, var(--accent-soft), transparent 60%),
+    color-mix(in oklab, var(--ws-neutral-950) 72%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 18px 50px color-mix(in oklab, var(--ws-neutral-950) 55%, transparent);
+  color: var(--foreground);
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.hero-home-live:hover {
+  border-color: color-mix(in oklab, var(--primary) 60%, transparent);
+  transform: translateY(-2px);
+}
+.hero-home-live:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+.hero-home-live-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ws-neutral-200);
+}
+.hero-home-live-label svg {
+  flex: none;
+  color: var(--ws-neutral-400);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.hero-home-live:hover .hero-home-live-label svg {
+  color: var(--primary);
+  transform: translate(2px, -2px);
+}
+.hero-home-live-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--success);
+  animation: hero-live-breathe 2s ease-out infinite;
+}
+.hero-home-live-value {
+  font-size: clamp(56px, 7vw + 34px, 128px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 6px 40px color-mix(in oklab, var(--ws-neutral-950) 70%, transparent);
+  transition: color 0.4s ease;
+}
+.hero-home-live.pulse .hero-home-live-value {
+  color: var(--ws-amber-300);
+}
+.hero-home-live.pulse .hero-home-live-dot {
+  animation: hero-live-pulse 1.2s ease-out;
+}
+@keyframes hero-live-breathe {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px color-mix(in oklab, var(--success) 0%, transparent);
+  }
+}
+@keyframes hero-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 80%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 16px color-mix(in oklab, var(--success) 0%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-home-live-dot,
+  .hero-home-live.pulse .hero-home-live-dot {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 25%, transparent);
+  }
+  .hero-home-live:hover {
+    transform: none;
+  }
+}
+@media (max-width: 960px) {
+  .hero-home-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "eyebrow"
+      "live"
+      "title"
+      "sub"
+      "actions"
+      "stats";
+  }
+  .hero-home-live {
+    justify-self: start;
+    align-self: start;
+    margin: 18px 0 10px;
+  }
+}
+@media (max-width: 700px) {
+  .hero-home-live {
+    justify-self: stretch;
+    padding: 18px 20px 20px;
+  }
+  .hero-home-live-label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+  }
+}
+
 /* Refonte — bandeau illustré « ressources du jeu » (aside /submit) : les trois
    icônes officielles (viande / bois / fer) posées sur fond dégradé. */
 .submit-art {

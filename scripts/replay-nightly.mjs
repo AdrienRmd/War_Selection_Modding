@@ -235,11 +235,25 @@ function parseReplay(code, json) {
 const INGEST_SECRET = process.env.INGEST_SECRET || "";
 async function ingest(payload) {
   if (!INGEST_SECRET) throw new Error("INGEST_SECRET absent de l'environnement (crawler)");
-  const res = await fetch(INGEST_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Ingest-Secret": INGEST_SECRET },
-    body: JSON.stringify(payload),
-  });
+  // Erreur RÉSEAU (ECONNREFUSED pendant un restart ws-atlas, timeout) :
+  // TRANSIENT — 1 nouvel essai après 5 s, puis code PENDING. Avant (02/12),
+  // l'exception sortait de la boucle : saveState sauté, progression du run
+  // perdue (constaté 12:52 et 14:32, restarts ws-atlas concurrents).
+  let res;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      res = await fetch(INGEST_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Ingest-Secret": INGEST_SECRET },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(30000),
+      });
+      break;
+    } catch (e) {
+      if (attempt >= 2) return { error: `réseau ${e instanceof Error ? e.message : String(e)}` };
+      await sleep(5000);
+    }
+  }
   if (res.status === 201) return { created: true };
   if (res.status === 409) return { conflict: true };
   return { error: `ingest HTTP ${res.status}: ${(await res.text()).slice(0, 120)}` };
@@ -350,7 +364,8 @@ try {
         fail(`ingest ${code}: ${result.error} (code marqué — payload déterministe refusé)`);
         continue;
       } else {
-        // 5xx ingest : TRANSIENT — code PENDING, repris au run suivant.
+        // 5xx / réseau ingest : TRANSIENT — code PENDING, repris au run suivant.
+        report.transient += 1;
         warn(`${code}: ingest ${result.error} (transient — repris au prochain run)`);
         continue;
       }
