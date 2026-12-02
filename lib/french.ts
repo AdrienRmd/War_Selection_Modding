@@ -22,6 +22,7 @@ export const french: Record<string, string> = {
   "当前为纪录的 ${pct}%": "Actuellement ${pct} % du record",
   "War Selection Steam 在线人数 | WS ATLAS": "Joueurs Steam de War Selection | WS ATLAS",
   "War Selection 在 Steam 上的同时在线玩家：实时人数、24 小时峰值、历史纪录与每月趋势。": "Joueurs simultanés de War Selection sur Steam : en direct, pic sur 24 h, record absolu et tendance mensuelle.",
+  "当前 Steam 在线玩家": "Joueurs Steam en ligne",
   "Steam 在线玩家": "Joueurs Steam en ligne",
   "当前在线": "Joueurs actuellement",
   "24 小时峰值": "Pic sur 24 h",
