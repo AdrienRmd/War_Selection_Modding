@@ -429,3 +429,19 @@
     padding: 14px 12px;
   }
 }
+@media (max-width: 360px) {
+  .steam-table th,
+  .steam-table td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .steam-table td,
+  .steam-table tbody th {
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 360px) {
+  .steam-approx {
+    display: none;
+  }
+}
