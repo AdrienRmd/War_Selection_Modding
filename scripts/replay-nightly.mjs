@@ -21,10 +21,11 @@
 // --backfill (défaut 300) et --max-fetch, garde disque (> 90 % sur le FS de
 // l'état → backfill sauté + avertissement), UA identifiable, JAMAIS de
 // contournement de défi humain, codes historiques « # » ignorés.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 
-const UA = "ws-atlas-replay-nightly/1.0 (+https://ws.aremond.ovh)";
+const UA = "ws-atlas-replay-nightly/1.0 (+https://stats.warselection.fr)";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -60,6 +61,17 @@ const MAX_PAUSES = PAUSES_MS.length;
 const THRESHOLD_CONSEC = Number(process.env.REPLAY_429_CONSEC || "15") || 15;
 const THRESHOLD_CUMUL = Number(process.env.REPLAY_429_CUMUL || "50") || 50;
 const MIN_DELAY_MS = Number(process.env.REPLAY_MIN_DELAY_MS || "1000");
+// IndexNow (02/12) : ping best-effort des profils joueurs NOUVEAUX du run.
+// Clé = celle déjà servie par le site (public/<clé>.txt, commit a3a4041 —
+// keyLocation https://stats.warselection.fr/<clé>.txt). --no-indexnow coupe.
+const SITE_ORIGIN = "https://stats.warselection.fr";
+const INDEXNOW = !flag("no-indexnow");
+const INDEXNOW_ENDPOINT = opt("indexnow-endpoint", "https://api.indexnow.org/indexnow");
+const INDEXNOW_BATCH = 10000; // limite protocole : 10 000 URL par POST
+const INDEXNOW_TIMEOUT_MS = 10000;
+const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const D1_DIR = path.join(REPO_ROOT, ".wrangler/state/v3/d1/miniflare-D1DatabaseObject");
+const D1_SQLITE = opt("d1-sqlite", process.env.REPLAY_D1_SQLITE || null);
 
 const startedAt = Date.now();
 const REPORT_FILE = opt("report-file", null);
@@ -72,6 +84,7 @@ const report = {
   disk: { usedPct: null, backfillSkipped: false },
   fetches: 0,
   ingest: { created: 0, conflict: 0, errors: 0 },
+  indexnow: { enabled: false, newProfiles: 0, submitted: 0, batches: [] },
   transient: 0,
   skippedInvalid: 0,
   warnings: [],
@@ -259,6 +272,104 @@ async function ingest(payload) {
   return { error: `ingest HTTP ${res.status}: ${(await res.text()).slice(0, 120)}` };
 }
 
+// ---------- IndexNow : profils joueurs nouveaux ----------
+const createdCodes = [];
+
+/** Même critère que lib/player-sitemap.ts isIndexablePlayerName (sitemap ↔
+ *  page indexable) — dupliqué ici : le .mjs n'importe pas les alias « @/ ». */
+const XML_INVALID = /[^\u0009\u000A\u000D -\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u;
+function isIndexablePlayerName(name) {
+  if (!name || name !== name.trim() || name.length > 40) return false;
+  if (name === "." || name === "..") return false;
+  // « / » → %2F : Apache (AllowEncodedSlashes Off) répond 404 en public alors
+  // que l'app rend 200 en local (constat 02/12, ex. « :/ ») — ne pas soumettre
+  // une URL 404 à IndexNow. (Le sitemap a le même défaut : signalé à part.)
+  if (name.includes("/")) return false;
+  return !XML_INVALID.test(name);
+}
+const playerUrl = (name) => `${SITE_ORIGIN}/player/${encodeURIComponent(name)}`;
+
+/** Clé servie par le site : public/<32 hex>.txt dont le contenu = le nom. */
+function indexNowKey() {
+  const dir = path.join(REPO_ROOT, "public");
+  for (const f of readdirSync(dir)) {
+    const m = /^([0-9a-f]{32})\.txt$/.exec(f);
+    if (m && readFileSync(path.join(dir, f), "utf8").trim() === m[1]) return m[1];
+  }
+  return null;
+}
+
+/** Base D1 locale (wrangler/miniflare), ouverte en LECTURE SEULE. */
+function d1Path() {
+  if (D1_SQLITE) return D1_SQLITE;
+  const files = existsSync(D1_DIR)
+    ? readdirSync(D1_DIR).filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite")
+    : [];
+  return files.length === 1 ? path.join(D1_DIR, files[0]) : null;
+}
+
+/** Profil NOUVEAU = joueur dont TOUTES les parties (replay_player_games)
+ *  viennent de codes créés par CE run (avant le run : aucune partie, donc
+ *  pas de profil indexable). Un code « stats-pending » sans lignes agrégées
+ *  ne compte pas ; son profil sera déclaré par le sitemap. */
+function newProfileNames(codes) {
+  const file = d1Path();
+  if (!file) throw new Error(`base D1 introuvable (${D1_DIR}) — --d1-sqlite`);
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const rows = db
+      .prepare(
+        "WITH c(code) AS (SELECT value FROM json_each(?)) " +
+          "SELECT g.player_name AS name FROM replay_player_games g " +
+          "WHERE g.code IN (SELECT code FROM c) GROUP BY g.player_name " +
+          "HAVING NOT EXISTS (SELECT 1 FROM replay_player_games h " +
+          "WHERE h.player_name = g.player_name AND h.code NOT IN (SELECT code FROM c)) " +
+          "ORDER BY g.player_name",
+      )
+      .all(JSON.stringify(codes));
+    return rows.map((r) => r.name).filter((n) => typeof n === "string" && isIndexablePlayerName(n));
+  } finally {
+    db.close();
+  }
+}
+
+/** Ping IndexNow par lots — best-effort : toute erreur = warn, jamais fail. */
+async function notifyIndexNow(codes) {
+  report.indexnow.enabled = true;
+  if (codes.length === 0) return;
+  try {
+    const key = indexNowKey();
+    if (!key) return warn("indexnow: clé introuvable dans public/ — ping sauté");
+    const names = newProfileNames(codes);
+    report.indexnow.newProfiles = names.length;
+    if (names.length === 0) return log("indexnow: aucun profil nouveau");
+    const host = new URL(SITE_ORIGIN).host;
+    const urls = names.map(playerUrl);
+    for (let i = 0; i < urls.length; i += INDEXNOW_BATCH) {
+      const urlList = urls.slice(i, i + INDEXNOW_BATCH);
+      const batch = { urls: urlList.length, status: null };
+      report.indexnow.batches.push(batch);
+      try {
+        const res = await fetch(INDEXNOW_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json; charset=utf-8", "User-Agent": UA },
+          body: JSON.stringify({ host, key, keyLocation: `${SITE_ORIGIN}/${key}.txt`, urlList }),
+          signal: AbortSignal.timeout(INDEXNOW_TIMEOUT_MS),
+        });
+        batch.status = res.status;
+        if (res.status === 200 || res.status === 202) report.indexnow.submitted += urlList.length;
+        else warn(`indexnow: HTTP ${res.status} (${urlList.length} URL) — ignoré`);
+      } catch (e) {
+        batch.status = "erreur";
+        warn(`indexnow: ${e instanceof Error ? e.message : String(e)} — ignoré`);
+      }
+    }
+    log(`indexnow: ${report.indexnow.submitted}/${urls.length} profil(s) nouveau(x) notifié(s)`);
+  } catch (e) {
+    warn(`indexnow: ${e instanceof Error ? e.message : String(e)} — ignoré`);
+  }
+}
+
 // ============================ RUN ============================
 try {
   if (!INGEST_SECRET && !DRY_RUN) {
@@ -349,13 +460,16 @@ try {
     }
     if (!DRY_RUN) {
       const result = await ingest(parsed.payload);
-      if (result.created) report.ingest.created += 1;
-      else if (result.conflict) report.ingest.conflict += 1;
+      if (result.created) {
+        report.ingest.created += 1;
+        createdCodes.push(code);
+      } else if (result.conflict) report.ingest.conflict += 1;
       else if (result.warning === "stats-pending") {
         // Publié mais stats non agrégées (assainissement serveur) : le
         // replay_results reste aggregated_at=NULL, rattrapé plus tard — le
         // code est VU (le replay EST en base, re-POST = 409).
         report.ingest.created += 1;
+        createdCodes.push(code);
         warn(`${code}: publié avec stats en attente (agrégation différée)`);
       } else if (result.error && /HTTP 4[0-9][0-9]/.test(result.error)) {
         // 4xx DÉTERMINISTE du site (payload refusé) : notre bug — marquer le
@@ -380,6 +494,9 @@ try {
   if (!DRY_RUN) {
     state.pending = queue.filter((code) => !state.codes[code]);
     saveState(state);
+    // Best-effort, APRÈS saveState : ne peut ni faire échouer le run ni
+    // perdre la progression.
+    if (INDEXNOW) await notifyIndexNow(createdCodes);
   }
 } catch (e) {
   fail(e instanceof Error ? e.message : String(e));
