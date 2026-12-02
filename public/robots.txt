@@ -2,7 +2,10 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api
+Disallow: /account
 Disallow: /submit
 Disallow: /submissions
+Disallow: /signout
+Disallow: /maps/collection/manage
 
 Sitemap: https://stats.warselection.fr/sitemap.xml

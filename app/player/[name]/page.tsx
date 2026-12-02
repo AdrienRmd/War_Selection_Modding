@@ -32,7 +32,7 @@ export async function generateMetadata({
   const { name } = await params;
   const locale = await requestLocale();
   const trimmed = playerNameFromSegment(name);
-  const base = await pageMetadata("players");
+  const base = await pageMetadata("players", `/player/${encodeURIComponent(trimmed)}`);
   // OG riche quand le profil existe (points/parties), discret sinon — et
   // indexation réservée aux profils avec données (V4).
   const profile = await playerProfile(trimmed, locale);

@@ -39,18 +39,21 @@ export async function pageMetadata(
 ): Promise<Metadata> {
   const locale = await requestLocale();
   const meta = localizePageMeta(pageRoutes[key].meta, locale);
-  const canonical =
-    SITE_ORIGIN + (canonicalPath ?? pageRoutes[key].canonical ?? "");
+  // Sans chemin canonique connu (pages privées / non indexées), AUCUN
+  // canonical n'est émis : l'ancien repli sur la racine faisait déclarer
+  // l'accueil comme canonique de /maps, /mods, /legal… (audit sitemap 02/12).
+  const path = canonicalPath ?? pageRoutes[key].canonical;
+  const canonical = path === undefined ? undefined : SITE_ORIGIN + path;
   // Image OG partagée (générée par scripts/optimize-public-images.mjs) : les
   // pages enfants qui définissent leur propre metadata héritent quand même
   // du openGraph du layout racine, on l'explicite ici pour toutes les routes.
   return {
     ...meta,
-    alternates: { canonical },
+    ...(canonical ? { alternates: { canonical } } : {}),
     openGraph: {
       title: meta.title,
       description: meta.description,
-      url: canonical,
+      ...(canonical ? { url: canonical } : {}),
       locale: locale === "zh" ? "zh_CN" : locale === "en" ? "en_US" : "fr_FR",
       images: [{ url: "/og-cover.jpg", width: 1200, height: 630, alt: "WS ATLAS" }],
     },
