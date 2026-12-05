@@ -1,0 +1,114 @@
+/* /dev/charts — vitrine du kit graphique (refonte M2). Préfixe chd-. */
+.chd-main {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: var(--ds-space-6) clamp(12px, 3.5vw, 32px) var(--ds-space-8);
+}
+.chd-head {
+  max-width: 72ch;
+  margin-bottom: var(--ds-space-6);
+}
+.chd-title {
+  margin: var(--ds-space-2) 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.chd-intro {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  line-height: 1.55;
+}
+.chd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-4);
+}
+.chd-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink-strong);
+  font: inherit;
+  font-size: var(--ds-text-xs);
+  cursor: pointer;
+  transition:
+    background var(--ds-dur) var(--ds-ease),
+    transform var(--ds-dur) var(--ds-ease-spring);
+}
+.chd-btn:hover:not(:disabled) {
+  background: var(--ds-surface-3);
+}
+.chd-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.chd-btn:disabled {
+  color: var(--ds-ink-muted);
+  cursor: not-allowed;
+}
+.chd-note {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+}
+.chd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-4);
+}
+.chd-wide {
+  grid-column: 1 / -1;
+}
+.chd-card {
+  min-width: 0;
+  padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-5);
+}
+.chd-h2 {
+  margin: 0 0 var(--ds-space-3);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.chd-stack {
+  display: grid;
+  gap: var(--ds-space-5);
+}
+.chd-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ds-space-4);
+}
+.chd-tile {
+  min-width: 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+}
+.chd-tile .ch--sparkline {
+  display: block;
+}
+.chd-tile-label {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+}
+.chd-tile-value {
+  margin: 2px 0 var(--ds-space-2);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .chd-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chd-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chd-card {
+    padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4);
+  }
+}
