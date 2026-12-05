@@ -41,6 +41,10 @@ const MAX_FETCH = Math.max(1, Number(opt("max-fetch", String(BACKFILL))) || BACK
 const INDEX_URL = opt("index-url", "https://ws-stats.pl/saveFile");
 const API_BASE = opt("api-base", "https://games-api.warselect.io/getByReplay?code=");
 const INGEST_URL = opt("ingest-url", "http://127.0.0.1:8787/api/replay/ingest");
+// Refonte M6 : résumé numérique du run POSTé à /admin/ingest/api/report
+// (supervision /admin/ingest) — best effort, --no-site-report coupe.
+const SITE_REPORT_URL = opt("site-report-url", new URL("/admin/ingest/api/report", INGEST_URL).href);
+const SITE_REPORT = !flag("no-site-report");
 const STATE_PATH = opt(
   "state",
   "/home/ubuntu/War-Selection/datasets/replays/auto-ingest/state.json",
@@ -83,7 +87,9 @@ const report = {
   index: { status: null, etag: null, etagReused: null, entries: 0 },
   disk: { usedPct: null, backfillSkipped: false },
   fetches: 0,
-  ingest: { created: 0, conflict: 0, errors: 0 },
+  ingest: { created: 0, conflict: 0, errors: 0, http4xx: 0, http5xx: 0 },
+  // Refonte M6 : file restante après le run (codes pending de l'état).
+  pendingTotal: null,
   indexnow: { enabled: false, newProfiles: 0, submitted: 0, batches: [] },
   transient: 0,
   skippedInvalid: 0,
@@ -269,7 +275,44 @@ async function ingest(payload) {
   }
   if (res.status === 201) return { created: true };
   if (res.status === 409) return { conflict: true };
+  if (res.status >= 500) report.ingest.http5xx += 1;
+  else if (res.status >= 400) report.ingest.http4xx += 1;
   return { error: `ingest HTTP ${res.status}: ${(await res.text()).slice(0, 120)}` };
+}
+
+// ---------- supervision /admin/ingest (refonte M6) ----------
+/** Résumé NUMÉRIQUE du run (aucun code, aucun message) — best effort :
+ *  avant le déploiement de la page, le site répond 404 → simple log. */
+async function postSiteReport() {
+  if (!SITE_REPORT || DRY_RUN || !INGEST_SECRET) return;
+  const summary = {
+    kind: "nightly",
+    runId: report.runId,
+    durationMs: report.durationMs,
+    dryRun: report.dryRun,
+    fetches: report.fetches,
+    created: report.ingest.created,
+    conflict: report.ingest.conflict,
+    http4xx: report.ingest.http4xx,
+    http5xx: report.ingest.http5xx,
+    transient: report.transient,
+    parseFailed: report.parse.failed,
+    skippedInvalid: report.skippedInvalid,
+    // État non réécrit (salve 429, erreur fatale) : toute la file reste due.
+    pending: report.pendingTotal ?? report.newCodes,
+    errors: report.errors.length,
+  };
+  try {
+    const res = await fetch(SITE_REPORT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Ingest-Secret": INGEST_SECRET },
+      body: JSON.stringify(summary),
+      signal: AbortSignal.timeout(10_000),
+    });
+    log(`supervision: résumé du run → HTTP ${res.status}`);
+  } catch (e) {
+    log(`supervision: résumé non remis (${e instanceof Error ? e.message : String(e)}) — ignoré`);
+  }
 }
 
 // ---------- IndexNow : profils joueurs nouveaux ----------
@@ -493,6 +536,7 @@ try {
   // En salve 429 (disjoncteur ouvert) on n'écrit RIEN : reprise intégrale.
   if (!DRY_RUN) {
     state.pending = queue.filter((code) => !state.codes[code]);
+    report.pendingTotal = state.pending.length;
     saveState(state);
     // Best-effort, APRÈS saveState : ne peut ni faire échouer le run ni
     // perdre la progression.
@@ -503,6 +547,7 @@ try {
 } finally {
   report.durationMs = Date.now() - startedAt;
   process.exitCode = report.errors.length > 0 ? 1 : 0;
+  await postSiteReport();
   if (REPORT_FILE) {
     mkdirSync(path.dirname(REPORT_FILE), { recursive: true });
     writeFileSync(REPORT_FILE, JSON.stringify(report, null, 2));
