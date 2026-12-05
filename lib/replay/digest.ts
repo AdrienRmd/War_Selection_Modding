@@ -32,9 +32,47 @@ export interface DigestPlayer {
   ln?: number;
   /** Dernière recherche d'âge (id). */
   la?: number;
-  /** Médailles gagnées (clés lib/replay/medals.ts). */
+  /** Médailles gagnées (clés lib/replay/medals.ts). Conservées pour la
+   *  compatibilité ; plus affichées après la refonte (fiche de combat). */
   md?: string[];
+  /* --- V4 fiche de combat (refonte M0, 05/12/2026) — TOUS optionnels,
+   *  additifs, bornes miroir cleanDigest (DIGEST_V4_BOUNDS). Un digest v3
+   *  (sans ces champs) reste valide. Calcul : mission M1 (digest.ts). --- */
+  /** Ressources totales récoltées : nourriture. */
+  rf?: number;
+  /** Ressources totales récoltées : bois. */
+  rw?: number;
+  /** Ressources totales récoltées : fer. */
+  ri?: number;
+  /** Unités créées (dénombrement, faune/décor exclus, bâtiments exclus). */
+  c?: number;
+  /** Bâtiments construits (dénombrement). */
+  b?: number;
+  /** Recherches effectuées (dénombrement). */
+  rs?: number;
+  /** Armée maximale simultanée (pic d'unités vivantes). */
+  am?: number;
+  /** Note de match ×10, entier 0–100 (7,4 → 74) — lib/replay/rating.ts. */
+  rt?: number;
 }
+
+/** Version courante du schéma de digest produit par buildReplayDigest. */
+export const DIGEST_VERSION = 4;
+
+/** Bornes des champs V4 (miroir exact de cleanDigest, lib/replay-stats.ts). */
+export const DIGEST_V4_BOUNDS = {
+  rf: [0, 1_000_000_000],
+  rw: [0, 1_000_000_000],
+  ri: [0, 1_000_000_000],
+  c: [0, 1_000_000],
+  b: [0, 1_000_000],
+  rs: [0, 10_000],
+  am: [0, 1_000_000],
+  rt: [0, 100],
+} as const satisfies Record<string, readonly [number, number]>;
+
+export type DigestV4Field = keyof typeof DIGEST_V4_BOUNDS;
+export const DIGEST_V4_FIELDS = Object.keys(DIGEST_V4_BOUNDS) as DigestV4Field[];
 
 /** Unités favorites par bucket d'âge (V3) : [bucket, gameId, total]. */
 export type DigestUnitByAge = [string, string, number];
@@ -58,6 +96,9 @@ export interface ReplayDigest {
   unitsByAge?: Array<[string, DigestUnitByAge[]]>;
   /** Par joueur : records d'âge (première transition atteinte). */
   ageReach?: Array<[string, DigestAgeReach[]]>;
+  /* --- V4 --- */
+  /** Version du schéma (absent = v3 ou antérieur). Entier 1–99. */
+  v?: number;
 }
 
 /** Bornes miroir de la validation serveur (cleanDigest). */
