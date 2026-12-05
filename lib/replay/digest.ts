@@ -4,6 +4,8 @@
  *  serveur re-valide ce digest dans lib/replay-stats.ts (cleanDigest).
  *  Saison/catégorie/points : calculés côté serveur (cf. replay-stats). */
 import type { ReplayAnalysis } from "./analysis";
+import { playerMultiRow, playerSeries } from "./analysis";
+import { rateMatch, toDigestRating } from "./rating";
 import { computeMedals, medalsOfPlayer } from "./medals";
 import getAgeNation from "./age-nation";
 import { unitAgeBucket } from "./wsva-view";
@@ -50,9 +52,14 @@ export interface DigestPlayer {
   b?: number;
   /** Recherches effectuées (dénombrement). */
   rs?: number;
-  /** Armée maximale simultanée (pic d'unités vivantes). */
+  /** Armée maximale simultanée — en POINTS d'armée (pic de la série
+   *  « unit create points », stock courant du replay) : l'API publique ne
+   *  fournit aucun décompte d'unités vivantes par tranche (cf.
+   *  lib/replay/population.ts) ; métrique honnête = analysis.armyMax. */
   am?: number;
-  /** Note de match ×10, entier 0–100 (7,4 → 74) — lib/replay/rating.ts. */
+  /** Note de match ×10, entier 0–100 (7,4 → 74) — lib/replay/rating.ts.
+   *  Calculée à la construction en référentiel INTRA-PARTIE (le récolteur
+   *  n'a pas de benchmarks) : valeur stable, benchmarkée ensuite. */
   rt?: number;
 }
 
@@ -136,6 +143,7 @@ export function buildReplayDigest(
         ln: nation.last,
         la: p.player.lastAgeResearch,
         md: medalsOfPlayer(awards, p.player.nickname).map((a) => a.key),
+        ...v4Fields(result, p.player),
       });
       unitsByAge.push([p.player.nickname.slice(0, 40), topUnitsByAge(p.player)]);
       ageReach.push([p.player.nickname.slice(0, 40), ageReachTimes(p.player)]);
@@ -143,16 +151,99 @@ export function buildReplayDigest(
     }
     if (players.length >= DIGEST_MAX_PLAYERS) break;
   }
+  const durationS = Math.max(0, Math.round(result.match.duration / 1000));
+  // V4 : note de match intra-partie (rt) — après les métriques de tous les
+  // joueurs (percentiles relatifs). Un échec du calcul de note ne doit
+  // jamais empêcher la production du digest (contrat de récolte).
+  try {
+    const ratings = rateMatch({ players, durationS, ageReach });
+    ratings.forEach((rating, i) => {
+      if (rating.score !== null) players[i].rt = toDigestRating(rating.score);
+    });
+  } catch {
+    // note absente : champ v4 optionnel
+  }
   return {
     startedAt: typeof result.match.startTime === "number" ? result.match.startTime : null,
-    durationS: Math.max(0, Math.round(result.match.duration / 1000)),
+    durationS,
     region: result.match.region ?? null,
     mapCode: result.match.mapCode ?? null,
     players,
     units: topProducedUnits(result.players),
     unitsByAge,
     ageReach,
+    v: DIGEST_VERSION,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* V4 — fiche de combat (mission M1)                                   */
+/* ------------------------------------------------------------------ */
+
+/** Catégories du contexte de jeu comptées comme bâtiments (`b`). */
+const BUILDING_CATEGORIES = new Set([
+  "unitCategoryEcoBuild",
+  "unitCategoryProdBuild",
+  "unitCategoryDefBuild",
+  "unitCategoryGameplayBuild",
+  "unitCategoryTC",
+]);
+/** Préfixes jamais comptés comme unités créées par le joueur (`c`) :
+ *  faune, décor, entités techniques (aides invisibles, éclats de horde). */
+const NON_PLAYER_UNIT_PREFIXES = [
+  ...EXCLUDED_UNIT_PREFIXES,
+  "WarSelection/helpers/",
+  "WarSelection/horde/",
+];
+
+/** Entier borné selon DIGEST_V4_BOUNDS ; non fini ⇒ undefined (champ omis,
+ *  jamais de valeur inventée). */
+function v4Int(field: DigestV4Field, value: number | null | undefined): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  const [min, max] = DIGEST_V4_BOUNDS[field];
+  return Math.max(min, Math.min(max, Math.round(value)));
+}
+
+/** Champs v4 d'un joueur, chacun présent SEULEMENT si sa source existe dans
+ *  le replay :
+ *  - rf/rw/ri : série cumulée « ResourcesCollected » du parser (charts,
+ *    lignes nourriture/bois/fer) → valeur maximale (= finale, la série est
+ *    monotone) ; timeline absente ⇒ omis ;
+ *  - c / b : `unitsCreated` (stats activées) ventilé par catégorie du
+ *    contexte : bâtiments (*Build, TC) → b ; le reste → c, hors faune /
+ *    décor / entités techniques. Stats activées et rien créé ⇒ 0 réel ;
+ *  - rs : nombre de recherches (timeline de recherches activée) ;
+ *  - am : pic de la série « UnitCreatePoints » (points d'armée vivante). */
+function v4Fields(result: ReplayParseSuccess, player: Player): Partial<Record<DigestV4Field, number>> {
+  const out: Partial<Record<DigestV4Field, number>> = {};
+  const set = (field: DigestV4Field, value: number | null | undefined) => {
+    const v = v4Int(field, value);
+    if (v !== undefined) out[field] = v;
+  };
+  const rows = playerMultiRow(result, "replayDatasetResourcesCollected", player);
+  if (rows && rows.length >= 3 && rows.some((row) => row.length > 0)) {
+    const peak = (row: number[]) => (row.length > 0 ? Math.max(0, ...row) : 0);
+    set("rf", peak(rows[0]));
+    set("rw", peak(rows[1]));
+    set("ri", peak(rows[2]));
+  }
+  if (player.unitsCreated) {
+    let created = 0;
+    let buildings = 0;
+    for (const [category, list] of player.unitsCreated) {
+      for (const unit of list) {
+        const n = Number.isFinite(unit.number) ? Math.max(0, unit.number) : 0;
+        if (BUILDING_CATEGORIES.has(category)) buildings += n;
+        else if (!NON_PLAYER_UNIT_PREFIXES.some((prefix) => unit.id.startsWith(prefix))) created += n;
+      }
+    }
+    set("c", created);
+    set("b", buildings);
+  }
+  if (player.researchOn && Array.isArray(player.researches)) set("rs", player.researches.length);
+  const army = playerSeries(result, "replayDatasetUnitCreatePoints", player);
+  if (army && army.length > 1) set("am", Math.max(0, ...army));
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
