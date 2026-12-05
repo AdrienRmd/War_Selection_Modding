@@ -27,6 +27,7 @@
  *    POST /api/replay/stats-rebuild (admin). */
 import { bindings, HttpError } from "@/lib/atlas-server";
 import type { DigestAgeReach, DigestPlayer, DigestUnitByAge, ReplayDigest } from "@/lib/replay/digest";
+import { DIGEST_V4_BOUNDS, DIGEST_V4_FIELDS } from "@/lib/replay/digest";
 
 export const REPLAY_CATEGORIES = ["big", "solo"] as const;
 export type ReplayCategory = (typeof REPLAY_CATEGORIES)[number];
@@ -164,6 +165,16 @@ export function cleanDigest(value: unknown): ReplayDigest | null {
         if (typeof key === "string" && MEDAL_KEYS.has(key) && md.length < MAX_MEDALS) md.push(key);
       }
     }
+    // Champs V4 (fiche de combat, refonte M0) — additifs, optionnels :
+    // hors bornes / non entier → champ IGNORÉ (jamais 400) : un bogue de
+    // calcul v4 côté récolteur ne doit jamais bloquer l'ingestion.
+    const v4: Partial<Record<(typeof DIGEST_V4_FIELDS)[number], number>> = {};
+    for (const field of DIGEST_V4_FIELDS) {
+      if (p[field] === undefined || p[field] === null) continue;
+      const [min, max] = DIGEST_V4_BOUNDS[field];
+      const value = boundedInt(p[field], min, max);
+      if (value !== null) v4[field] = value;
+    }
     players.push({
       n: name,
       w: p.w ? 1 : 0,
@@ -176,6 +187,7 @@ export function cleanDigest(value: unknown): ReplayDigest | null {
       ...(ln !== null ? { ln } : {}),
       ...(la !== null ? { la } : {}),
       ...(md.length > 0 ? { md } : {}),
+      ...v4,
     });
     if (players.length >= MAX_PLAYERS) break;
   }
@@ -231,6 +243,8 @@ export function cleanDigest(value: unknown): ReplayDigest | null {
       if (name && entries.length > 0 && ageReach.length < MAX_PLAYERS) ageReach.push([name, entries]);
     }
   }
+  // V4 : version du schéma (absente = v3 ou antérieur), entier 1–99.
+  const version = boundedInt(d.v, 1, 99);
   return {
     startedAt,
     durationS,
@@ -240,6 +254,7 @@ export function cleanDigest(value: unknown): ReplayDigest | null {
     units,
     unitsByAge,
     ageReach,
+    ...(version !== null ? { v: version } : {}),
   };
 }
 

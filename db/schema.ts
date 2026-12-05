@@ -414,6 +414,37 @@ export const replayPlayerGames = sqliteTable(
   ],
 );
 
+// Refonte M0 (05/12/2026, migration 0019 additive) — benchmarks globaux de
+// la « fiche de combat » : quantiles d'une métrique par catégorie de mode
+// (big/solo) × saison (AAAA-MM, ou "all" = toutes saisons). Table DÉRIVÉE,
+// intégralement recalculable depuis replay_results (digests) : M1 la
+// remplit dans applyReplayStats et l'expose via GET /api/replay/benchmarks.
+// Quantiles en REAL (taux/minute, ratios) — exception assumée à la règle
+// « entiers ×10 » car aucune valeur n'est saisie par un humain.
+// Démarrage à froid : n < 30 ⇒ l'UI n'affiche pas de percentile global.
+export const replayBenchmarks = sqliteTable(
+  "replay_benchmarks",
+  {
+    /** Catégorie de mode : "big" (≥ 3 par équipe) | "solo" (categoryOf). */
+    mode: text("mode").notNull(),
+    /** Saison AAAA-MM (seasonOf) ou "all". */
+    season: text("season").notNull(),
+    /** Clé de métrique (BenchmarkMetric, lib/replay/rating.ts). */
+    metric: text("metric").notNull(),
+    /** Taille d'échantillon (joueurs-parties). */
+    n: integer("n").notNull().default(0),
+    p10: real("p10").notNull().default(0),
+    p25: real("p25").notNull().default(0),
+    p50: real("p50").notNull().default(0),
+    p75: real("p75").notNull().default(0),
+    p90: real("p90").notNull().default(0),
+    p95: real("p95").notNull().default(0),
+    p99: real("p99").notNull().default(0),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [uniqueIndex("pk_replay_benchmarks").on(t.mode, t.season, t.metric)],
+);
+
 // Replay phase 2 (B4, migration 0012 additive) — retours « ces données
 // sont-elles exactes ? » sur la page résultat : un vote par (replay,
 // compte), modifiable, quotas miroir de la couche soumissions.
