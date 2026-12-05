@@ -28,6 +28,7 @@
 import { bindings, HttpError } from "@/lib/atlas-server";
 import type { DigestAgeReach, DigestPlayer, DigestUnitByAge, ReplayDigest } from "@/lib/replay/digest";
 import { DIGEST_V4_BOUNDS, DIGEST_V4_FIELDS } from "@/lib/replay/digest";
+import { rebuildAllBenchmarks, refreshBenchmarksForReplay } from "@/lib/replay-benchmarks";
 
 export const REPLAY_CATEGORIES = ["big", "solo"] as const;
 export type ReplayCategory = (typeof REPLAY_CATEGORIES)[number];
@@ -396,6 +397,10 @@ export async function applyReplayStats(code: string): Promise<void> {
     ...ledgerStatements(row, digest, db),
     db.prepare("UPDATE replay_results SET aggregated_at = ? WHERE code = ?").bind(now, code),
   ]);
+  // Refonte M1 : benchmarks (mode, saison) et (mode, all) — table dérivée,
+  // recalcul idempotent sous garde de fraîcheur, APRÈS l'agrégation et sans
+  // jamais la faire échouer (refreshBenchmarksForReplay n'échoue pas).
+  await refreshBenchmarksForReplay(row);
 }
 
 /** Retire la contribution d'un replay (retrait/refus après publication). */
@@ -420,6 +425,7 @@ export async function removeReplayStats(code: string): Promise<void> {
       "DELETE FROM player_stats WHERE season = ? AND category = ? AND player_name IN (SELECT value FROM json_each(?)) AND games = 0",
     ).bind(row.season, row.category, JSON.stringify(digest.players.map((p) => p.n))),
   ]);
+  await refreshBenchmarksForReplay(row);
 }
 
 function parseStoredDigest(data: string): ReplayDigest {
@@ -481,6 +487,12 @@ export async function rebuildPlayerStats(): Promise<{ players: number; replays: 
     );
   }
   await db.batch(statements);
+  // Benchmarks reconstruits depuis la même source (dérivés, jamais bloquants).
+  try {
+    await rebuildAllBenchmarks();
+  } catch {
+    // recalculés au prochain replay publié
+  }
   return { players: aggregated.size, replays: (rows.results ?? []).length };
 }
 
