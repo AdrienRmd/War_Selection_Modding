@@ -1,0 +1,286 @@
+/** Lectures D1 du classement et du profil (refonte M5a) — serveur, LECTURE
+ *  SEULE. Requêtes bornées et mémoïsées par isolate :
+ *   - classement complet d'un mode/saison (player_stats, ≤ ~10 k lignes
+ *     légères) : 60 s, 6 entrées max — même fraîcheur que le rang toutes
+ *     périodes de lib/player-profile.ts ;
+ *   - faits par replay (digest parsé → note + métriques) : LRU 1 500 codes,
+ *     un digest publié étant immuable à code égal (republication ⇒ même
+ *     contenu ; au pire 1 h de décalage, cf. FACTS_TTL_MS).
+ *  La note de forme n'est calculée QUE pour les joueurs affichés (≤ 25 par
+ *  page × 8 parties) : jamais de parse d'une saison entière (25 Mo en 10/26). */
+import { bindings } from "@/lib/atlas-server";
+import type { ReplayCategory } from "@/lib/replay-stats";
+import { rankRows, type LadderRow } from "./ladder";
+import {
+  FORM_WINDOW,
+  factsFromDigest,
+  parseDigest,
+  ratingForm,
+  type GamePlayerFacts,
+  type RatingForm,
+} from "./ratings";
+import { standingFromCounts, standingOf, type PointsIndex, type RankStanding } from "./tiers";
+
+interface D1Statement {
+  bind: (...values: unknown[]) => D1Statement;
+  first: <T>() => Promise<T | null>;
+  all: <T>() => Promise<{ results: T[] }>;
+}
+interface D1Like {
+  prepare: (sql: string) => D1Statement;
+}
+const db = (): D1Like => bindings().DB as unknown as D1Like;
+
+/** Limite de paramètres liés par requête D1 (100) — marge. */
+const BIND_CHUNK = 90;
+
+/* ------------------------------------------------------------------ */
+/* Classement complet d'un mode / saison                               */
+/* ------------------------------------------------------------------ */
+
+const LADDER_TTL_MS = 60_000;
+const LADDER_MAX_ENTRIES = 6;
+const ladderCache = new Map<string, { at: number; rows: LadderRow[]; index: PointsIndex }>();
+
+export function resetRankingCachesForTests(): void {
+  ladderCache.clear();
+  factsCache.clear();
+}
+
+export async function seasonLadder(
+  season: string,
+  category: ReplayCategory,
+): Promise<{ rows: LadderRow[]; index: PointsIndex }> {
+  const key = `${season}|${category}`;
+  const hit = ladderCache.get(key);
+  if (hit && Date.now() - hit.at < LADDER_TTL_MS) return hit;
+  const res = await db()
+    .prepare(
+      "SELECT player_name, games, wins, mvps, kills, losses, points, last_played FROM player_stats WHERE season = ? AND category = ?",
+    )
+    .bind(season, category)
+    .all<{
+      player_name: string;
+      games: number;
+      wins: number;
+      mvps: number;
+      kills: number;
+      losses: number;
+      points: number;
+      last_played: string;
+    }>();
+  const ranked = rankRows(res.results ?? []);
+  ladderCache.delete(key);
+  ladderCache.set(key, { at: Date.now(), ...ranked });
+  while (ladderCache.size > LADDER_MAX_ENTRIES)
+    ladderCache.delete(ladderCache.keys().next().value as string);
+  return ranked;
+}
+
+/** Nombre de joueurs classés par mode pour une saison. */
+export async function categoryCounts(season: string): Promise<Record<ReplayCategory, number>> {
+  const res = await db()
+    .prepare("SELECT category, COUNT(*) AS n FROM player_stats WHERE season = ? GROUP BY category")
+    .bind(season)
+    .all<{ category: string; n: number }>();
+  const out: Record<ReplayCategory, number> = { big: 0, solo: 0 };
+  for (const r of res.results ?? [])
+    if (r.category === "big" || r.category === "solo") out[r.category] = Number(r.n) || 0;
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Faits par replay (note + métriques), cache LRU                      */
+/* ------------------------------------------------------------------ */
+
+const FACTS_MAX = 1500;
+const FACTS_TTL_MS = 3_600_000;
+const factsCache = new Map<string, { at: number; facts: Map<string, GamePlayerFacts> }>();
+
+async function factsByCodes(
+  codes: ReadonlyArray<string>,
+): Promise<Map<string, Map<string, GamePlayerFacts>>> {
+  const out = new Map<string, Map<string, GamePlayerFacts>>();
+  const missing: string[] = [];
+  const now = Date.now();
+  for (const code of new Set(codes)) {
+    const hit = factsCache.get(code);
+    if (hit && now - hit.at < FACTS_TTL_MS) {
+      factsCache.delete(code);
+      factsCache.set(code, hit);
+      out.set(code, hit.facts);
+    } else missing.push(code);
+  }
+  for (let i = 0; i < missing.length; i += BIND_CHUNK) {
+    const chunk = missing.slice(i, i + BIND_CHUNK);
+    const res = await db()
+      .prepare(
+        `SELECT code, data FROM replay_results WHERE code IN (${chunk.map(() => "?").join(",")})`,
+      )
+      .bind(...chunk)
+      .all<{ code: string; data: string }>();
+    for (const row of res.results ?? []) {
+      const digest = parseDigest(row.data);
+      const facts = digest ? factsFromDigest(digest) : new Map<string, GamePlayerFacts>();
+      out.set(row.code, facts);
+      factsCache.set(row.code, { at: now, facts });
+    }
+  }
+  while (factsCache.size > FACTS_MAX) factsCache.delete(factsCache.keys().next().value as string);
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Forme (note moyenne + tendance) des joueurs affichés                */
+/* ------------------------------------------------------------------ */
+
+export async function formsFor(
+  season: string,
+  category: ReplayCategory,
+  names: ReadonlyArray<string>,
+): Promise<Record<string, RatingForm>> {
+  const unique = [...new Set(names)].slice(0, 50);
+  const result: Record<string, RatingForm> = {};
+  if (unique.length === 0) return result;
+  const games = new Map<string, Array<{ code: string; at: string }>>();
+  for (let i = 0; i < unique.length; i += BIND_CHUNK - 2) {
+    const chunk = unique.slice(i, i + BIND_CHUNK - 2);
+    const res = await db()
+      .prepare(
+        `SELECT player_name, code, started_at FROM replay_player_games WHERE player_name IN (${chunk
+          .map(() => "?")
+          .join(",")}) AND season = ? AND category = ? ORDER BY started_at DESC`,
+      )
+      .bind(...chunk, season, category)
+      .all<{ player_name: string; code: string; started_at: string }>();
+    for (const r of res.results ?? []) {
+      const list = games.get(r.player_name) ?? [];
+      if (list.length < FORM_WINDOW) list.push({ code: r.code, at: r.started_at });
+      games.set(r.player_name, list);
+    }
+  }
+  const facts = await factsByCodes([...games.values()].flat().map((g) => g.code));
+  for (const name of unique) {
+    const chronological = [...(games.get(name) ?? [])].reverse();
+    result[name] = ratingForm(
+      chronological.map((g) => facts.get(g.code)?.get(name)?.rating ?? null),
+    );
+  }
+  return result;
+}
+
+/* ------------------------------------------------------------------ */
+/* Profil : insigne, historique des saisons, parties notées            */
+/* ------------------------------------------------------------------ */
+
+export interface SeasonStanding {
+  season: string;
+  category: ReplayCategory;
+  points: number;
+  games: number;
+  wins: number;
+  standing: RankStanding;
+}
+
+/** Saisons × modes d'un joueur, avec l'insigne de chacune (comptages SQL,
+ *  index (season, category) ; ≤ 24 lignes). Ordre : saison ↓. */
+export async function playerStandings(name: string): Promise<SeasonStanding[]> {
+  const res = await db()
+    .prepare(
+      "SELECT season, category, points, games, wins FROM player_stats WHERE player_name = ? ORDER BY season DESC LIMIT 24",
+    )
+    .bind(name)
+    .all<{ season: string; category: string; points: number; games: number; wins: number }>();
+  const out: SeasonStanding[] = [];
+  for (const r of res.results ?? []) {
+    if (r.category !== "big" && r.category !== "solo") continue;
+    const c = await db()
+      .prepare(
+        "SELECT COUNT(*) AS n, SUM(CASE WHEN points < ? THEN 1 ELSE 0 END) AS below, SUM(CASE WHEN points = ? THEN 1 ELSE 0 END) AS eq FROM player_stats WHERE season = ? AND category = ?",
+      )
+      .bind(r.points, r.points, r.season, r.category)
+      .first<{ n: number; below: number; eq: number }>();
+    out.push({
+      season: r.season,
+      category: r.category,
+      points: r.points,
+      games: r.games,
+      wins: r.wins,
+      standing: standingFromCounts(Number(c?.n) || 0, Number(c?.below) || 0, Number(c?.eq) || 0),
+    });
+  }
+  return out;
+}
+
+/** Insigne courant : saison la plus récente, mode le plus joué. Le standing
+ *  est recalculé sur le classement complet (points vers le palier suivant). */
+export async function currentStanding(
+  name: string,
+  standings: ReadonlyArray<SeasonStanding>,
+): Promise<SeasonStanding | null> {
+  if (standings.length === 0) return null;
+  const latest = standings[0].season;
+  const candidates = standings.filter((s) => s.season === latest).sort((a, b) => b.games - a.games);
+  const pick = candidates[0];
+  const { rows, index } = await seasonLadder(pick.season, pick.category);
+  const row = rows.find((r) => r.name === name);
+  return { ...pick, standing: standingOf(index, pick.points, row?.rank ?? pick.standing.rank) };
+}
+
+/** Parties munies de faits (records, moyennes de carrière). */
+export const withFacts = (games: ReadonlyArray<ProfileGame>) =>
+  games.flatMap((g) => (g.facts ? [{ code: g.code, at: g.at, facts: g.facts }] : []));
+
+/** Fenêtre de parties analysées au profil (notes, records v4). */
+export const PROFILE_GAMES_WINDOW = 40;
+
+export interface ProfileGame {
+  code: string;
+  at: string;
+  /** null : digest absent ou illisible (partie listée sans note). */
+  facts: GamePlayerFacts | null;
+  season: string;
+  category: string;
+  won: number;
+  mvp: number;
+  impactPct: number;
+  durationS: number;
+  teamSize: number;
+}
+
+export async function profileGames(name: string): Promise<ProfileGame[]> {
+  const res = await db()
+    .prepare(
+      "SELECT code, season, category, started_at, won, mvp, impact_pct, duration_s, team_size FROM replay_player_games WHERE player_name = ? ORDER BY started_at DESC LIMIT ?",
+    )
+    .bind(name, PROFILE_GAMES_WINDOW)
+    .all<{
+      code: string;
+      season: string;
+      category: string;
+      started_at: string;
+      won: number;
+      mvp: number;
+      impact_pct: number;
+      duration_s: number;
+      team_size: number;
+    }>();
+  const rows = res.results ?? [];
+  const facts = await factsByCodes(rows.map((r) => r.code));
+  const out: ProfileGame[] = [];
+  for (const r of rows) {
+    out.push({
+      code: r.code,
+      at: r.started_at,
+      facts: facts.get(r.code)?.get(name) ?? null,
+      season: r.season,
+      category: r.category,
+      won: r.won,
+      mvp: r.mvp,
+      impactPct: r.impact_pct,
+      durationS: r.duration_s,
+      teamSize: r.team_size,
+    });
+  }
+  return out;
+}
