@@ -11,6 +11,7 @@
  *  percentile global seulement si n ≥ BENCHMARK_MIN_N, sinon comparaison
  *  intra-partie. Module pur, sans binding serveur (importable par le
  *  récolteur via tsx et par le navigateur). */
+import type { CatalogKey } from "@/lib/i18n/catalog/types";
 import type { DigestPlayer, ReplayDigest } from "./digest";
 
 /* ------------------------------------------------------------------ */
@@ -224,7 +225,7 @@ export interface Exploit {
   personalBest?: boolean;
 }
 
-/* --- Implémentations M1 (signatures figées, corps à écrire par M1) --- */
+/* --- Extraction des métriques (helper M0, consommé par rateMatch/buildExploits/benchmarks) --- */
 
 /** Extrait les métriques brutes d'un joueur du digest (v4 ; v3 ⇒ partiel). */
 export function playerMetrics(p: DigestPlayer, digest: Pick<ReplayDigest, "durationS" | "ageReach">): PlayerMetrics {
@@ -244,4 +245,244 @@ export function playerMetrics(p: DigestPlayer, digest: Pick<ReplayDigest, "durat
     bronze_ms: bronze,
     rating: p.rt ?? null,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* M1 — note de match (axes) et exploits                               */
+/* ------------------------------------------------------------------ */
+
+/** Métriques de TOUS les joueurs d'une partie, avec la règle de mesure au
+ *  niveau du match : si AUCUN joueur n'a tué ni perdu une seule unité
+ *  (Σ k + l = 0), les kills n'ont pas été mesurés par le replay (extraData
+ *  des pertes absent — constaté sur 100 % des big de 2026-12 en production)
+ *  ⇒ kills et K/D valent null pour tous, jamais 0 inventé. Source unique
+ *  pour rateMatch, buildExploits et les benchmarks. */
+export function matchPlayerMetrics(digest: RatableDigest): PlayerMetrics[] {
+  const players = digest.players ?? [];
+  const killsMeasured = players.some((p) => p.k > 0 || p.l > 0);
+  return players.map((p) => {
+    const m = playerMetrics(p, digest);
+    return killsMeasured ? m : { ...m, kills: null, kd: null };
+  });
+}
+
+/** Options communes : benchmarks globaux du mode/saison (GET
+ *  /api/replay/benchmarks) ; absents ⇒ comparaison intra-partie. */
+export interface RateOptions {
+  benchmarks?: BenchmarksResponse | null;
+  /** Seuil de démarrage à froid (défaut BENCHMARK_MIN_N). */
+  minN?: number;
+}
+
+type RatableDigest = Pick<ReplayDigest, "players" | "durationS" | "ageReach">;
+
+const AXIS_METRIC_LIST: ReadonlyArray<BenchmarkMetric> = [
+  ...new Set(RATING_AXES.flatMap((axis) => AXIS_METRICS[axis].map(([m]) => m))),
+];
+
+/** Référentiel de comparaison d'une partie. Global UNIQUEMENT si chaque
+ *  métrique d'axe mesurée chez au moins un joueur dispose d'un benchmark
+ *  n ≥ seuil — sinon tout est intra-partie (pas de mélange de référentiels :
+ *  les notes d'une même partie restent comparables entre elles). */
+function matchScope(
+  metrics: ReadonlyArray<PlayerMetrics>,
+  opts: RateOptions,
+): { scope: ComparisonScope; sampleSize: number } {
+  const minN = opts.minN ?? BENCHMARK_MIN_N;
+  const bench = opts.benchmarks?.metrics;
+  if (!bench) return { scope: "match", sampleSize: 0 };
+  let sampleSize = Number.POSITIVE_INFINITY;
+  let measured = 0;
+  for (const metric of AXIS_METRIC_LIST) {
+    if (!metrics.some((m) => m[metric] !== null)) continue;
+    measured++;
+    const q = bench[metric];
+    if (!q || q.metric !== metric || !(q.n >= minN)) return { scope: "match", sampleSize: 0 };
+    sampleSize = Math.min(sampleSize, q.n);
+  }
+  return measured > 0 ? { scope: "global", sampleSize } : { scope: "match", sampleSize: 0 };
+}
+
+/** Percentile d'une métrique dans le référentiel choisi (null = non mesuré). */
+function metricPercentile(
+  metric: BenchmarkMetric,
+  index: number,
+  metrics: ReadonlyArray<PlayerMetrics>,
+  scope: ComparisonScope,
+  opts: RateOptions,
+): number | null {
+  const value = metrics[index][metric];
+  if (scope === "global")
+    return percentileFromQuantiles(value, opts.benchmarks?.metrics?.[metric], opts.minN ?? BENCHMARK_MIN_N);
+  return percentileWithin(
+    value,
+    metrics.map((m) => m[metric]),
+    LOWER_IS_BETTER.has(metric),
+  );
+}
+
+/** Axe = moyenne pondérée des percentiles de ses métriques mesurées (poids
+ *  renormalisés sur les métriques présentes) ; aucune ⇒ null. */
+function axisValue(percentiles: ReadonlyArray<readonly [number | null, number]>): number | null {
+  let weight = 0;
+  let total = 0;
+  for (const [pct, w] of percentiles) {
+    if (pct === null) continue;
+    weight += w;
+    total += pct * w;
+  }
+  return weight > 0 ? total / weight : null;
+}
+
+/** Notes de TOUS les joueurs d'une partie (ordre de `digest.players`).
+ *  Axes : percentiles (global si benchmarks suffisants, sinon intra-partie).
+ *  Impact (20 %) : percentile intra-partie de la part d'impact `s` (la part
+ *  est relative à l'équipe : elle ne se compare qu'au sein du match).
+ *  « Player of the Match » : meilleure note (ex æquo tous marqués). */
+export function rateMatch(digest: RatableDigest, opts: RateOptions = {}): PlayerRating[] {
+  const players = digest.players ?? [];
+  const metrics = matchPlayerMetrics(digest);
+  const { scope, sampleSize } = matchScope(metrics, opts);
+  const shares = players.map((p) => (typeof p.s === "number" ? p.s : null));
+  const ratings: PlayerRating[] = players.map((p, i) => {
+    const axes = {} as Record<RatingAxis, number | null>;
+    for (const axis of RATING_AXES) {
+      const value = axisValue(
+        AXIS_METRICS[axis].map(([metric, w]) => [metricPercentile(metric, i, metrics, scope, opts), w] as const),
+      );
+      axes[axis] = value === null ? null : Math.round(value * 10) / 10;
+    }
+    const impact = percentileWithin(shares[i], shares);
+    const score = combineScore(axes, impact ?? undefined);
+    return {
+      name: p.n,
+      score,
+      grade: score === null ? null : gradeOf(score),
+      axes,
+      scope,
+      sampleSize,
+      playerOfTheMatch: false,
+    };
+  });
+  const best = Math.max(...ratings.map((r) => (r.score === null ? Number.NEGATIVE_INFINITY : r.score)));
+  if (Number.isFinite(best)) for (const r of ratings) r.playerOfTheMatch = r.score === best;
+  return ratings;
+}
+
+/** Note d'UN joueur (par objet ou pseudo) dans sa partie ; null si absent.
+ *  La note dépend des autres joueurs (repli intra-partie, impact, POTM). */
+export function ratePlayer(
+  player: DigestPlayer | string,
+  digest: RatableDigest,
+  opts: RateOptions = {},
+): PlayerRating | null {
+  const name = typeof player === "string" ? player : player.n;
+  const index = (digest.players ?? []).findIndex((p) => p.n === name);
+  return index < 0 ? null : rateMatch(digest, opts)[index];
+}
+
+/* --- Exploits factuels --- */
+
+/** Gabarits i18n de la valeur d'un exploit (section replay.exploit.metric). */
+export const EXPLOIT_METRIC_KEYS = {
+  res_total: "replay.exploit.metric.res_total",
+  res_per_min: "replay.exploit.metric.res_per_min",
+  units_created: "replay.exploit.metric.units_created",
+  kills: "replay.exploit.metric.kills",
+  kd: "replay.exploit.metric.kd",
+  army_max: "replay.exploit.metric.army_max",
+  buildings: "replay.exploit.metric.buildings",
+  researches: "replay.exploit.metric.researches",
+  bronze_ms: "replay.exploit.metric.bronze_ms",
+} as const satisfies Partial<Record<BenchmarkMetric, CatalogKey>>;
+
+export type ExploitMetric = keyof typeof EXPLOIT_METRIC_KEYS;
+/** Métriques candidates aux exploits (la note a son propre affichage). */
+export const EXPLOIT_METRICS = Object.keys(EXPLOIT_METRIC_KEYS) as ExploitMetric[];
+
+/** Seuil d'un exploit global : top 25 % du mode sur la saison. */
+export const EXPLOIT_GLOBAL_MAX_TOP = 25;
+
+export interface ExploitOptions extends RateOptions {
+  /** Records personnels antérieurs (profil) : battu ⇒ personalBest. */
+  personalBests?: Partial<Record<BenchmarkMetric, number>>;
+  /** Nombre maximal d'exploits rendus (défaut : tous, triés). */
+  limit?: number;
+}
+
+const better = (metric: BenchmarkMetric, a: number, b: number): boolean =>
+  LOWER_IS_BETTER.has(metric) ? a < b : a > b;
+
+/** Exploits d'un joueur : chaque entrée = valeur mesurée + contexte + rang.
+ *  Règle « rien d'inventé » (cf. medals.ts) : métrique absente ou nulle ⇒
+ *  aucun exploit ; « meilleur de la partie » exige un joueur strictement
+ *  moins bon (pas d'exploit sur une égalité générale) ; « top X % » exige un
+ *  benchmark n ≥ seuil. Tri : du plus rare au plus commun ; ressources
+ *  totales et par minute dédoublonnées (la plus rare reste). */
+export function buildExploits(
+  player: DigestPlayer | string,
+  digest: RatableDigest,
+  opts: ExploitOptions = {},
+): Exploit[] {
+  const players = digest.players ?? [];
+  const name = typeof player === "string" ? player : player.n;
+  const index = players.findIndex((p) => p.n === name);
+  if (index < 0) return [];
+  const all = matchPlayerMetrics(digest);
+  const mine = all[index];
+  const minN = opts.minN ?? BENCHMARK_MIN_N;
+  const found: Array<{ exploit: Exploit; rarity: number }> = [];
+  for (const metric of EXPLOIT_METRICS) {
+    const value = mine[metric];
+    if (value === null || !Number.isFinite(value) || value <= 0) continue;
+    const others = all
+      .map((m, i) => (i === index ? null : m[metric]))
+      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    const position = 1 + others.filter((v) => better(metric, v, value)).length;
+    const of = others.length + 1;
+    const strictlyWorse = others.some((v) => better(metric, value, v));
+    const previous = opts.personalBests?.[metric];
+    const personalBest =
+      typeof previous === "number" && Number.isFinite(previous) && better(metric, value, previous);
+    const q = opts.benchmarks?.metrics?.[metric];
+    const pct = q && q.metric === metric ? percentileFromQuantiles(value, q, minN) : null;
+    const topPercent = pct === null ? null : Math.max(1, Math.ceil(100 - pct));
+    let rank: Exploit["rank"] | null = null;
+    let rarity = 100;
+    if (topPercent !== null && topPercent <= EXPLOIT_GLOBAL_MAX_TOP) {
+      rank = { scope: "global", topPercent };
+      rarity = topPercent;
+    } else if (position === 1 && strictlyWorse) {
+      rank = { scope: "match", position, of };
+      rarity = (100 * position) / of;
+    } else if (personalBest && of >= 2) {
+      rank = { scope: "match", position, of };
+      rarity = (100 * position) / of;
+    }
+    if (!rank) continue;
+    found.push({
+      exploit: {
+        key: EXPLOIT_METRIC_KEYS[metric],
+        metric,
+        value,
+        rank,
+        ...(personalBest ? { personalBest: true } : {}),
+      },
+      rarity,
+    });
+  }
+  const res = found.filter((f) => f.exploit.metric === "res_total" || f.exploit.metric === "res_per_min");
+  if (res.length === 2) {
+    const weaker = res[0].rarity <= res[1].rarity ? res[1] : res[0];
+    found.splice(found.indexOf(weaker), 1);
+  }
+  found.sort(
+    (a, b) =>
+      a.rarity - b.rarity ||
+      Number(b.exploit.personalBest ?? false) - Number(a.exploit.personalBest ?? false) ||
+      EXPLOIT_METRICS.indexOf(a.exploit.metric as ExploitMetric) -
+        EXPLOIT_METRICS.indexOf(b.exploit.metric as ExploitMetric),
+  );
+  const limit = opts.limit ?? Number.POSITIVE_INFINITY;
+  return found.slice(0, Math.max(0, limit)).map((f) => f.exploit);
 }
