@@ -1,13 +1,14 @@
 "use client";
-/** Graphique temporel des joueurs simultanés Steam (/steam).
+/** Graphique temporel des joueurs simultanés Steam (/steam, « Live »).
  *  Deux vues : « relevés » (échantillons collectés, plages 48 h / 7 j / 30 j /
  *  tout selon les données disponibles) et « historique mensuel » (moyenne par
- *  mois du seed). Couleurs : palette partagée components/replay/chart-palette
- *  (miroir des tokens --ws-*) — aucune couleur en dur. */
-import { useMemo, useState } from "react";
+ *  mois du seed). Refonte M5b : couleurs = jetons DS (var(--ds-*)), plus de
+ *  dépendance à components/replay (supprimé par M3), libellés du catalogue
+ *  typé, lecture clavier (flèches / Début / Fin), squelette avant mesure. */
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
-import { useElementWidth } from "@/components/replay/replay-charts";
-import { CHART_ROLES, WS, withAlpha } from "@/components/replay/chart-palette";
+import { useT } from "@/components/i18n-catalog";
+import type { CatalogKey } from "@/lib/i18n/catalog";
 import {
   availableRanges,
   axisTicks,
@@ -19,13 +20,33 @@ import {
   type SteamSample,
 } from "@/lib/steam";
 
-const RANGE_LABEL: Record<SteamRange, string> = {
-  "48h": "48 小时",
-  "7d": "7 天",
-  "30d": "30 天",
-  all: "全部采样",
+const RANGE_LABEL: Record<SteamRange, CatalogKey> = {
+  "48h": "pages.live.chart.r48h",
+  "7d": "pages.live.chart.r7d",
+  "30d": "pages.live.chart.r30d",
+  all: "pages.live.chart.rall",
 };
 type View = SteamRange | "monthly";
+
+/** Largeur du conteneur (ResizeObserver) ; 0 tant que non mesurée. */
+function useElementWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
+  const ref = useRef<T | null>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const apply = (w: number) => {
+      if (w <= 0) return;
+      setWidth((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+    };
+    apply(el.getBoundingClientRect().width);
+    const ro = new ResizeObserver((entries) => apply(entries[0]?.contentRect.width ?? 0));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width];
+}
+
 const H = 260;
 const PAD = { l: 48, r: 14, t: 14, b: 28 };
 
@@ -51,7 +72,8 @@ export function SteamChart({
   months: SteamMonth[];
   nowSec: number;
 }) {
-  const { t, locale } = useI18n();
+  const { locale } = useI18n();
+  const t = useT();
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const ranges = useMemo(() => availableRanges(samples, nowSec), [samples, nowSec]);
   // Vue par défaut : l'historique mensuel complet (86 mois) — c'est ce que
@@ -123,7 +145,27 @@ export function SteamChart({
           snap: view === "monthly" ? points.map((p) => p.x) : undefined,
         })
       : points.map((p) => p.x);
-  const [hover, setHover] = useState<Point | null>(null);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const hover = hoverIdx !== null ? (points[hoverIdx] ?? null) : null;
+  const setHover = (p: Point | null) => setHoverIdx(p ? points.indexOf(p) : null);
+  const onKey = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (!points.length) return;
+    const last = points.length - 1;
+    const cur = hoverIdx ?? last;
+    const next =
+      e.key === "ArrowLeft"
+        ? Math.max(0, cur - 1)
+        : e.key === "ArrowRight"
+          ? Math.min(last, cur + 1)
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    setHoverIdx(next);
+  };
 
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!points.length) return;
@@ -137,62 +179,69 @@ export function SteamChart({
   const views: View[] = [...(months.length ? (["monthly"] as const) : []), ...ranges];
   const title =
     view === "monthly"
-      ? t("每月平均在线（全部历史）")
-      : `${t("实时采样")} · ${t(RANGE_LABEL[view])}`;
+      ? t("pages.live.chart.monthlyTitle")
+      : t("pages.live.chart.liveTitle", { range: t(RANGE_LABEL[view]) });
   const subtitle =
     view === "monthly"
-      ? t("${n} 个月 · 每点为当月平均同时在线人数").replace("${n}", String(solid.length))
-      : t("Steam 官方 API 每 10 分钟采样一次");
+      ? t("pages.live.chart.monthlySub", { n: solid.length })
+      : t("pages.live.chart.liveSub");
 
   return (
-    <div className="steam-chart">
-      <div className="steam-chart-head">
-        <div className="steam-chart-titles">
+    <div className="pg-chart">
+      <div className="pg-panel-head pg-chart-head">
+        <div className="pg-panel-titles">
           <h2>{title}</h2>
           <p>{subtitle}</p>
         </div>
-        <div className="steam-ranges" role="tablist" aria-label={t("选择时间范围")}>
+        <div className="pg-segmented" role="group" aria-label={t("pages.live.chart.ranges")}>
           {views.map((v) => (
             <button
               key={v}
               type="button"
-              role="tab"
-              aria-selected={view === v}
-              className={view === v ? "on" : ""}
-              onClick={() => setView(v)}
+              aria-pressed={view === v}
+              onClick={() => {
+                setView(v);
+                setHoverIdx(null);
+              }}
             >
-              {v === "monthly" ? t("每月历史") : t(RANGE_LABEL[v])}
+              {v === "monthly" ? t("pages.live.chart.monthly") : t(RANGE_LABEL[v])}
             </button>
           ))}
         </div>
       </div>
       {view !== "monthly" && points.length < 2 ? (
-        <p className="steam-chart-note">{t("采样不足，图表将随采集逐步完善。")}</p>
+        <p className="pg-chart-note">{t("pages.live.chart.tooFew")}</p>
       ) : null}
-      <div ref={ref} className="steam-chart-frame">
+      <div ref={ref} className="pg-chart-frame" style={{ minHeight: H }}>
+        {width === 0 ? (
+          <span className="ds-skeleton pg-chart-skeleton" style={{ height: H }} aria-hidden="true" />
+        ) : (
         <svg
           width={w}
           height={H}
           role="img"
-          aria-label={t("在线人数走势")}
+          tabIndex={0}
+          aria-label={t("pages.live.chart.aria")}
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
+          onKeyDown={onKey}
+          onBlur={() => setHover(null)}
         >
           <defs>
-            <linearGradient id="steam-fill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={withAlpha(WS.amber500, 0.35)} />
-              <stop offset="100%" stopColor={withAlpha(WS.amber500, 0)} />
+            <linearGradient id="pg-live-fill" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="var(--ds-amber-500)" stopOpacity={0.32} />
+              <stop offset="100%" stopColor="var(--ds-amber-500)" stopOpacity={0} />
             </linearGradient>
           </defs>
           {yTicks.map((v) => (
             <g key={v}>
-              <line x1={PAD.l} x2={w - PAD.r} y1={sy(v)} y2={sy(v)} stroke={CHART_ROLES.grid} />
+              <line x1={PAD.l} x2={w - PAD.r} y1={sy(v)} y2={sy(v)} stroke="var(--ds-chart-grid)" />
               <text
                 x={PAD.l - 8}
                 y={sy(v) + 4}
                 textAnchor="end"
                 fontSize={11}
-                fill={CHART_ROLES.textSoft}
+                fill="var(--ds-ink-muted)"
               >
                 {fmt.format(v)}
               </text>
@@ -205,18 +254,18 @@ export function SteamChart({
               y={H - 8}
               textAnchor={i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle"}
               fontSize={11}
-              fill={CHART_ROLES.textSoft}
+              fill="var(--ds-ink-muted)"
             >
               {dateFmt.format(new Date(x * 1000))}
             </text>
           ))}
-          <line x1={PAD.l} x2={w - PAD.r} y1={sy(0)} y2={sy(0)} stroke={CHART_ROLES.axis} />
-          {area ? <path d={area} fill="url(#steam-fill)" /> : null}
+          <line x1={PAD.l} x2={w - PAD.r} y1={sy(0)} y2={sy(0)} stroke="var(--ds-chart-axis)" />
+          {area ? <path d={area} fill="url(#pg-live-fill)" /> : null}
           {line ? (
             <path
               d={line}
               fill="none"
-              stroke={WS.amber400}
+              stroke="var(--ds-amber-400)"
               strokeWidth={2}
               strokeLinejoin="round"
             />
@@ -225,7 +274,7 @@ export function SteamChart({
             <path
               d={partialLine}
               fill="none"
-              stroke={WS.amber400}
+              stroke="var(--ds-amber-400)"
               strokeWidth={2}
               strokeDasharray="4 4"
               opacity={0.8}
@@ -236,13 +285,13 @@ export function SteamChart({
               cx={sx(partialPt.x)}
               cy={sy(partialPt.y)}
               r={4}
-              fill={CHART_ROLES.panel}
-              stroke={WS.amber400}
+              fill="var(--ds-surface-1)"
+              stroke="var(--ds-amber-400)"
               strokeWidth={2}
             />
           ) : null}
           {points.length === 1 ? (
-            <circle cx={sx(points[0]!.x)} cy={sy(points[0]!.y)} r={4} fill={WS.amber400} />
+            <circle cx={sx(points[0]!.x)} cy={sy(points[0]!.y)} r={4} fill="var(--ds-amber-400)" />
           ) : null}
           {hover ? (
             <g pointerEvents="none">
@@ -251,32 +300,34 @@ export function SteamChart({
                 x2={sx(hover.x)}
                 y1={PAD.t}
                 y2={sy(0)}
-                stroke={CHART_ROLES.gridOver}
+                stroke="var(--ds-line-strong)"
               />
               <circle
                 cx={sx(hover.x)}
                 cy={sy(hover.y)}
                 r={4}
-                fill={WS.amber400}
-                stroke={CHART_ROLES.panel}
+                fill="var(--ds-amber-400)"
+                stroke="var(--ds-surface-1)"
                 strokeWidth={2}
               />
             </g>
           ) : null}
         </svg>
-        {hover ? (
+        )}
+        {hover && width > 0 ? (
           <div
-            className="steam-chart-tip"
+            className="pg-chart-tip ds-glass"
+            role="status"
             style={{
               left: Math.min(Math.max(sx(hover.x), 70), w - 70),
               top: Math.max(sy(hover.y) - 12, 8),
             }}
           >
             <strong>{fmt.format(hover.y)}</strong>{" "}
-            {view === "monthly" ? t("平均在线") : t("在线玩家")}
+            {view === "monthly" ? t("pages.live.chart.avgPlayers") : t("pages.live.chart.players")}
             <span>
               {dateFmt.format(new Date(hover.x * 1000))}
-              {hover.partial ? ` · ${t("部分（本月采集中）")}` : ""}
+              {hover.partial ? ` · ${t("pages.live.chart.partial")}` : ""}
             </span>
           </div>
         ) : null}
