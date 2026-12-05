@@ -1,12 +1,15 @@
 import { requireChatGPTUser } from "@/app/chatgpt-auth";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
-import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
+import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
+import { Tk } from "@/components/i18n-catalog";
+import { PageHero } from "@/components/pages-ds/page-hero";
 import { T } from "@/components/i18n";
 import { ModEditor } from "@/components/mod-editor";
 import { identity } from "@/lib/atlas-server";
 import { publicMod, rawMod } from "@/lib/mod-server";
 import type { ModEntry } from "@/lib/mod-types";
+import "../../../pages-ds.css";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,11 +43,11 @@ export default async function EditMod({ params }: { params: Promise<{ slug: stri
   return (
     <>
       <AtlasHeader />
-      <main className="shell">
-        <PageTitle
-          eyebrow="创作中心 / MOD 编辑"
-          title="编辑 Mod 档案"
-          text="维护分享码、使用说明与文件，让玩家看到可靠的当前版本。"
+      <main className="shell pg-page">
+        <PageHero
+          eyebrow={<Tk k="pages.mods.editEyebrow" />}
+          title={<Tk k="pages.mods.editTitle" />}
+          lead={<Tk k="pages.mods.editLead" />}
         />
         {content}
       </main>

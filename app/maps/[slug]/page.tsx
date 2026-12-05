@@ -12,8 +12,11 @@ import { ShareCode } from "@/components/share-code";
 import { TestStatusPanel } from "@/components/map-test-status";
 import { mapTestLabels, type MapTestState } from "@/lib/map-code";
 import { ArrowLeft, Download, ShieldCheck, BadgeCheck } from "lucide-react";
-import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
+import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
+import { Tk } from "@/components/i18n-catalog";
+import { PageHero } from "@/components/pages-ds/page-hero";
 import { bindings, publicMap, identity, type MapRecord } from "@/lib/atlas-server";
+import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -34,7 +37,7 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
       return (
         <>
           <AtlasHeader />
-          <main className="shell">
+          <main className="shell pg-page">
             <p className="notice error">
               <T text="收藏地图暂时无法读取，请稍后重试。" />
             </p>
@@ -47,7 +50,7 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
     return (
       <>
         <AtlasHeader />
-        <main className="shell">
+        <main className="shell pg-page">
           <CollectedMapDetail map={item} admin={viewer.admin} signedIn={!!viewer.user} />
         </main>
         <AtlasFooter />
@@ -64,7 +67,7 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
     return (
       <>
         <AtlasHeader />
-        <main className="shell">
+        <main className="shell pg-page">
           <div className="notice error">
             <T text={"地图资料暂时无法加载，请稍后刷新。"} />
           </div>
@@ -79,11 +82,15 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
   return (
     <>
       <AtlasHeader />
-      <main className="shell">
+      <main className="shell pg-page">
         <Link href="/" className="back-link">
           <ArrowLeft size={16} /> <T text={"返回地图档案"} />
         </Link>
-        <PageTitle eyebrow={`${m.category} / COMMUNITY MAP`} title={m.title} text={m.summary} />
+        <PageHero
+          eyebrow={<Tk k="pages.archives.mapEyebrow" vars={{ category: m.category }} />}
+          title={m.title}
+          lead={m.summary}
+        />
         {m.has_cover && (
           <LocalizedImage
             className="public-map-cover"
