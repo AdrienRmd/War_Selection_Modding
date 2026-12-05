@@ -71,6 +71,26 @@ export const fr: CatalogShape = {
       topPercent: "Top {pct} % des {mode} cette saison",
       bestInMatch: "Le meilleur de la partie",
       personalBest: "Record personnel",
+      rankInMatch: "{position}e sur {of} de la partie",
+      metric: {
+        res_total: "{value} ressources récoltées",
+        res_per_min: "{value} ressources par minute",
+        units_created: "{value} unités produites",
+        kills: "{value} unités tuées",
+        kd: "Ratio K/D {value}",
+        army_max: "Armée maximale {value} points",
+        buildings: "{value} bâtiments",
+        researches: "{value} recherches",
+        bronze_ms: "Âge du bronze à {value}",
+      },
+    },
+    modes: {
+      big: "parties en grande équipe",
+      solo: "parties solo/duo",
+    },
+    scope: {
+      global: "Comparé aux {mode} cette saison",
+      match: "Comparé au sein de la partie",
     },
   },
 };
