@@ -1,9 +1,17 @@
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import type { Metadata } from "next";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
-import { PlayerProfileView } from "@/components/replay/player-profile";
 import { playerProfile } from "@/lib/player-profile";
-import "../../wsva.css"; // Design-system wsva scopé .rp (profil joueur, V3 01/11)
+import {
+  PROFILE_GAMES_WINDOW,
+  currentStanding,
+  playerStandings,
+  profileGames,
+  withFacts,
+} from "../../players/_ranking/data";
+import { careerAverages, personalRecords, ratingForm } from "../../players/_ranking/ratings";
+import { ProfileView, type ProfileData } from "./profile-view";
+import "../../players/_ranking/ranking.css";
 
 export const dynamic = "force-dynamic";
 
@@ -57,22 +65,65 @@ export async function generateMetadata({
   };
 }
 
-/** Page /player/[name] — profil joueur complet « façon wsva » (V3).
- *  Données : registre replay_player_games (migration 0013). Joueur inconnu →
- *  état vide gracieux (« aucun replay publié »). */
-export default async function PlayerPage({
-  params,
-}: {
-  params: Promise<{ name: string }>;
-}) {
+/** /player/[name] — profil joueur (refonte M5a) : identité, insigne de rang
+ *  + progression, carrière (registre replay_player_games), performance
+ *  détaillée v4 quand disponible (repli v3 propre), dernières parties
+ *  notées, records personnels, historique des saisons. Joueur inconnu →
+ *  état vide gracieux. */
+export default async function PlayerPage({ params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
   const locale = await requestLocale();
-  const profile = await playerProfile(playerNameFromSegment(name), locale);
+  const playerName = playerNameFromSegment(name);
+  const profile = await playerProfile(playerName, locale);
+  let data: ProfileData = { name: profile.name, found: false };
+  if (profile.found) {
+    const [standings, games] = await Promise.all([
+      playerStandings(profile.name),
+      profileGames(profile.name),
+    ]);
+    const current = await currentStanding(profile.name, standings);
+    const all = profile.views.find((v) => v.key === "all") ?? profile.views[0];
+    const nations = new Map(all.recentGames.map((g) => [g.code, g.nationLabel]));
+    const factual = withFacts(games);
+    const form = ratingForm([...factual].reverse().map((g) => g.facts.rating));
+    data = {
+      name: profile.name,
+      found: true,
+      current,
+      history: standings,
+      rankAllTime: profile.rankAllTime,
+      career: {
+        games: all.games,
+        wins: all.wins,
+        losses: all.losses,
+        winRate: all.games > 0 ? all.wins / all.games : 0,
+        points: all.points,
+        medianImpactPct: all.medianImpactPct,
+        mvps: all.topTeamCount,
+        bestStreak: all.bestStreak,
+      },
+      form,
+      detailed: careerAverages(factual),
+      records: personalRecords(factual),
+      window: Math.min(PROFILE_GAMES_WINDOW, all.games),
+      recent: games.slice(0, 10).map((g) => ({
+        code: g.code,
+        at: g.at,
+        category: g.category,
+        won: g.won === 1,
+        mvp: g.mvp === 1,
+        impactPct: g.impactPct,
+        durationS: g.durationS,
+        nation: nations.get(g.code) ?? "",
+        rating: g.facts?.rating ?? null,
+      })),
+    };
+  }
   return (
     <>
       <AtlasHeader />
-      <main className="shell replay-page">
-        <PlayerProfileView profile={profile} />
+      <main className="shell pl-page pl-page--profile">
+        <ProfileView data={data} />
       </main>
       <AtlasFooter />
     </>
