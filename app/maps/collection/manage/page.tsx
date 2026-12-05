@@ -1,12 +1,15 @@
 import { requireChatGPTUser } from "@/app/chatgpt-auth";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
-import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
+import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
+import { Tk } from "@/components/i18n-catalog";
+import { PageHero } from "@/components/pages-ds/page-hero";
 import { Bilingual } from "@/components/i18n";
 import { CollectedMaps } from "@/components/collected-maps";
 import { collectedMaps } from "@/lib/collection-server";
 import { isAdmin } from "@/lib/atlas-server";
 import type { CollectedMap } from "@/lib/collection";
+import "../../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("mapsCollectionManage");
@@ -42,11 +45,11 @@ export default async function ManageCollection() {
   return (
     <>
       <AtlasHeader />
-      <main className="shell">
-        <PageTitle
-          eyebrow="CURATOR / MAP COLLECTION"
-          title="收藏地图管理"
-          text="补充原作者与玩法，记录实测结果，隐藏或恢复条目。"
+      <main className="shell pg-page">
+        <PageHero
+          eyebrow={<Tk k="pages.archives.manageEyebrow" />}
+          title={<Tk k="pages.archives.manageTitle" />}
+          lead={<Tk k="pages.archives.manageLead" />}
         />
         {content}
       </main>

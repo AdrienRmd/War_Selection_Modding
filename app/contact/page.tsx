@@ -1,9 +1,12 @@
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
-import { T } from "@/components/i18n";
+import { Tk } from "@/components/i18n-catalog";
+import { Reveal, Tilt } from "@/components/motion";
+import { PageHero } from "@/components/pages-ds/page-hero";
 import SiteLink from "@/components/site-link";
 import type { Metadata } from "next";
+import { GitBranch, Mail, Scale } from "lucide-react";
 import { pageMetadata } from "@/lib/page-metadata";
-import "../contact.css";
+import "../pages-ds.css";
 
 export const dynamic = "force-dynamic";
 
@@ -15,71 +18,79 @@ export async function generateMetadata(): Promise<Metadata> {
  *  ouvre une page développeurs au lieu d'un mailto brut). Cohérence
  *  /legal : l'e-mail publié (adrien.remond@protonmail.com) est celui des
  *  mentions légales ; GitHub AdrienRmd déjà référencé (mod-workbench),
- *  AustinLiu5567 déjà référencé (footer). Avatars initiales : patron
- *  .creator-avatar/.creator-initial du site (command.css), pas de photo. */
+ *  AustinLiu5567 déjà référencé (footer). Avatars initiales, pas de photo.
+ *  Refonte M5b : shell du site (absent auparavant), design system M0. */
 const DEVELOPERS = [
   {
     initial: "RA",
     name: "Remond Adrien",
-    role: { zh: "开发", fr: "Développeur", en: "Developer" },
     github: { label: "github.com/AdrienRmd", href: "https://github.com/AdrienRmd" },
     email: "adrien.remond@protonmail.com",
   },
   {
     initial: "A",
     name: "Austin",
-    role: { zh: "开发", fr: "Développeur", en: "Developer" },
     github: { label: "github.com/AustinLiu5567", href: "https://github.com/AustinLiu5567" },
   },
 ] as const;
 
 export default function ContactPage() {
   return (
-    <main className="contact-page">
-      <h1>
-        <T text="联系我们" />
-      </h1>
-      <p className="contact-intro">
-        <T text="有问题、建议或想参与项目？以下是本站的开发者。" />
-      </p>
-
-      <section>
-        <h2>
-          <T text="开发者" />
-        </h2>
-        <ul className="contact-dev-list">
-          {DEVELOPERS.map((dev) => (
-            <li key={dev.name} className="contact-dev-card">
-              <span className="creator-avatar creator-initial" aria-hidden="true">
-                {dev.initial}
-              </span>
-              <div className="contact-dev-body">
-                <p className="contact-dev-name">{dev.name}</p>
-                <p className="contact-dev-role">
-                  <T text={dev.role.zh} />
-                </p>
-                <p className="contact-dev-links">
-                  <a href={dev.github.href} target="_blank" rel="noopener noreferrer">
-                    {dev.github.label}
-                  </a>
-                  {"email" in dev ? (
-                    <>
-                      {" · "}
-                      <a href={`mailto:${dev.email}`}>{dev.email}</a>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="contact-legal label-text">
-          <T text="本站为非商业社区项目，详见法律信息页。" />
-          <SiteLink href="/legal">
-            <T text="法律信息" />
-          </SiteLink>
-        </p>
-      </section>
-    </main>
+    <>
+      <AtlasHeader />
+      <main className="shell pg-page">
+        <PageHero
+          eyebrow={<Tk k="pages.contact.eyebrow" />}
+          title={<Tk k="pages.contact.title" />}
+          lead={<Tk k="pages.contact.lead" />}
+        />
+        <section aria-labelledby="pg-contact-devs">
+          <h2 id="pg-contact-devs" className="pg-section-title">
+            <Tk k="pages.contact.developers" />
+          </h2>
+          <ul className="pg-grid pg-grid--wide">
+            {DEVELOPERS.map((dev, i) => (
+              <Reveal as="li" index={i} key={dev.name}>
+                <Tilt max={4} className="pg-card pg-dev-card">
+                  <span className="pg-avatar" aria-hidden="true">
+                    {dev.initial}
+                  </span>
+                  <div className="pg-dev-body">
+                    <p className="pg-dev-name">{dev.name}</p>
+                    <p className="pg-meta">
+                      <Tk k="pages.contact.developer" />
+                    </p>
+                    <p className="pg-dev-links">
+                      <a className="pg-link" href={dev.github.href} target="_blank" rel="noopener noreferrer">
+                        <GitBranch size={15} aria-hidden="true" />
+                        {dev.github.label}
+                      </a>
+                      {"email" in dev ? (
+                        <a className="pg-link" href={`mailto:${dev.email}`}>
+                          <Mail size={15} aria-hidden="true" />
+                          {dev.email}
+                        </a>
+                      ) : null}
+                    </p>
+                  </div>
+                </Tilt>
+              </Reveal>
+            ))}
+          </ul>
+        </section>
+        <Reveal index={2}>
+          <p className="pg-notice">
+            <Scale size={18} aria-hidden="true" />
+            <span>
+              <Tk k="pages.contact.legal" />{" "}
+              <SiteLink className="pg-link" href="/legal">
+                <Tk k="pages.contact.legalLink" />
+              </SiteLink>
+            </span>
+          </p>
+        </Reveal>
+      </main>
+      <AtlasFooter />
+    </>
   );
 }

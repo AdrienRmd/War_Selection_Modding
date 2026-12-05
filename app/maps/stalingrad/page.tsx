@@ -10,6 +10,7 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Dossier } from "@/components/dossier";
 import { getFeaturedMap } from "@/lib/featured-server";
 import { identity } from "@/lib/atlas-server";
+import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("mapsStalingrad");
@@ -23,7 +24,7 @@ export default async function Stalingrad() {
     return (
       <>
         <AtlasHeader />
-        <main className="shell">
+        <main className="shell pg-page">
           <p className="notice error">
             <T text={"地图档案暂时无法读取，请稍后刷新。"} />
           </p>
@@ -35,7 +36,7 @@ export default async function Stalingrad() {
   return (
     <>
       <AtlasHeader />
-      <main className="shell">
+      <main className="shell pg-page">
         <div className="detail-topline">
           <Link href="/maps" className="back-link">
             <ArrowLeft size={16} /> <T text={"地图档案"} />
