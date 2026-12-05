@@ -423,7 +423,11 @@ describe("couverture i18n des libellés /modding", () => {
   it("branche la page et la navigation sur /modding (source)", () => {
     const nav = readFileSync(new URL("../components/atlas-nav.tsx", import.meta.url), "utf8");
     expect(nav).toContain('"/modding"');
-    expect(nav).toContain("参数档案");
+    // Refonte M0 : la nav passe par le catalogue typé (clé nav.modding),
+    // libellé zh conservé dans lib/i18n/catalog/zh.ts.
+    expect(nav).toContain('"nav.modding"');
+    const zhCatalog = readFileSync(new URL("../lib/i18n/catalog/zh.ts", import.meta.url), "utf8");
+    expect(zhCatalog).toContain("参数档案");
     const page = readFileSync(new URL("../app/modding/page.tsx", import.meta.url), "utf8");
     expect(page).toContain("ModdingTreeBrowser");
     // Le titre de page passe par PageTitle/T : aucune chaîne codée en dur côté client.

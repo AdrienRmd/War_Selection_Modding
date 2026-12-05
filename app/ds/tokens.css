@@ -1,0 +1,202 @@
+/* ─────────────────────────────────────────────────────────────────
+   WS ATLAS — Design system « instrument de commandement » (refonte M0, 05/12/2026)
+   Jetons uniquement : aucune règle de sélecteur hors :root / @font-face.
+   Chargé APRÈS toutes les feuilles historiques (app/layout.tsx), juste avant
+   ds.css. Référence : docs/refonte/DS.md.
+
+   Espaces de noms :
+   - --ds-*  : jetons neufs (nouveau code M1-M6 : n'utiliser QUE ceux-ci) ;
+   - --ws-amber-400/500 : accent de marque conservé (déjà défini par globals) ;
+   - remap des sémantiques historiques (--background, --card, --border,
+     --text-*) vers la nouvelle palette : les pages non migrées héritent
+     du ton sombre sans toucher leur markup.
+   ───────────────────────────────────────────────────────────────── */
+
+/* — Polices auto-hébergées (Geist, SIL OFL 1.1 — public/fonts/OFL.txt) —
+   Fontes variables graisse 400–600, sous-ensembles latin + latin-ext. */
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/geist-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/geist-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/geist-mono-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/geist-mono-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* — Typo — (le chinois retombe sur les polices système CJK) */
+  --ds-font-sans:
+    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --ds-font-mono:
+    "Geist Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --ds-text-xs: 0.75rem;
+  --ds-text-sm: 0.875rem;
+  --ds-text-md: 1rem;
+  --ds-text-lg: 1.125rem;
+  --ds-text-xl: 1.375rem;
+  --ds-text-2xl: clamp(1.6rem, 1.2rem + 1.4vw, 2.1rem);
+  --ds-text-3xl: clamp(2rem, 1.4rem + 2.4vw, 3.2rem);
+  --ds-text-hero: clamp(2.6rem, 1.6rem + 4.6vw, 5.6rem);
+  --ds-tracking-tight: -0.025em;
+  --ds-tracking-caps: 0.14em;
+
+  /* — Surfaces (du plus profond au plus élevé) — */
+  --ds-bg: #07090c;
+  --ds-surface-1: #0d1117;
+  --ds-surface-2: #141a23;
+  --ds-surface-3: #1b2330;
+  --ds-glass: color-mix(in srgb, #07090c 62%, transparent);
+
+  /* — Filets — */
+  --ds-line: rgba(255, 255, 255, 0.08);
+  --ds-line-strong: rgba(255, 255, 255, 0.14);
+  --ds-line-highlight: rgba(255, 255, 255, 0.18); /* arête haute du verre (NDI) */
+
+  /* — Encres (contraste AA vérifié sur --ds-bg et --ds-surface-2, cf. DS.md) — */
+  --ds-ink-strong: #f0f3f7; /* titres, chiffres */
+  --ds-ink: #c9d1dc; /* texte courant */
+  --ds-ink-muted: #8b96a5; /* secondaire (≥ 4.5:1 sur surface-2) */
+  --ds-ink-faint: #6b7686; /* légendes non essentielles uniquement (≥ 3:1) */
+
+  /* — Marque : ambre — */
+  --ds-amber-300: var(--ws-amber-300, #fcd34d);
+  --ds-amber-400: var(--ws-amber-400, #fbbf24);
+  --ds-amber-500: var(--ws-amber-500, #f59e0b);
+  --ds-amber-soft: color-mix(in srgb, #f59e0b 12%, transparent);
+  --ds-amber-line: color-mix(in srgb, #f59e0b 35%, transparent);
+  --ds-amber-glow: 0 0 0 1px color-mix(in srgb, #fbbf24 45%, transparent),
+    0 0 18px -2px color-mix(in srgb, #f59e0b 55%, transparent);
+
+  /* — Équipes (validées CVD ΔE 23.2 / contraste ≥ 3:1) — */
+  --ds-team-blue: #4c8dff;
+  --ds-team-red: #ff5a5f;
+  --ds-team-blue-soft: color-mix(in srgb, #4c8dff 14%, transparent);
+  --ds-team-red-soft: color-mix(in srgb, #ff5a5f 14%, transparent);
+
+  /* — Dataviz catégorielle : ordre FIXE, jamais cyclé (skill dataviz,
+       validate_palette.js --mode dark --surface #0D1117 et #141A23 : ALL PASS).
+       Au-delà de 6 séries → « Autre » ou petits multiples. Nuages de points
+       (toutes paires) : 3 premières séries maximum. — */
+  --ds-viz-1: #338ced; /* bleu */
+  --ds-viz-2: #e76624; /* orange */
+  --ds-viz-3: #00a888; /* aqua */
+  --ds-viz-4: #d28e05; /* jaune */
+  --ds-viz-5: #e24d8b; /* magenta */
+  --ds-viz-6: #9887ef; /* violet */
+  /* Ressources (ordre figé pour AreaStack) : nourriture / bois / fer */
+  --ds-res-food: var(--ds-viz-4);
+  --ds-res-wood: var(--ds-viz-3);
+  --ds-res-iron: var(--ds-viz-1);
+  /* Statuts — réservés, toujours avec icône + libellé */
+  --ds-good: #3fb950;
+  --ds-warn: #d29922;
+  --ds-bad: #f85149;
+  /* Note de match : lettres S/A/B/C/D */
+  --ds-grade-s: var(--ds-amber-400);
+  --ds-grade-a: #3fb950;
+  --ds-grade-b: #338ced;
+  --ds-grade-c: #8b96a5;
+  --ds-grade-d: #f85149;
+  --ds-chart-grid: rgba(255, 255, 255, 0.06);
+  --ds-chart-axis: rgba(255, 255, 255, 0.22);
+
+  /* — Rayons / espaces — */
+  --ds-radius-xs: 4px;
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 14px;
+  --ds-radius-xl: 20px;
+  --ds-radius-pill: 999px;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 24px;
+  --ds-space-6: 32px;
+  --ds-space-7: 48px;
+  --ds-space-8: 72px;
+  --ds-shell-max: 1320px;
+  --ds-nav-h: 64px;
+
+  /* — Ombres — */
+  --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --ds-shadow-2: 0 10px 30px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --ds-shadow-float: 0 12px 40px rgba(0, 0, 0, 0.6);
+
+  /* — Mouvement (signature NDI) — */
+  --ds-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ds-dur-fast: 150ms;
+  --ds-dur: 200ms;
+  --ds-dur-slow: 250ms;
+  --ds-dur-reveal: 640ms;
+  --ds-stagger: 70ms;
+  --ds-blur-glass: 12px;
+
+  /* — Grain subtil (SVG feTurbulence, tuile 96 px, ~3 % d'opacité) — */
+  --ds-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* ── Remap des sémantiques historiques (pages non migrées) ── */
+  --background: var(--ds-bg);
+  --foreground: var(--ds-ink-strong);
+  --card: var(--ds-surface-1);
+  --card-foreground: var(--ds-ink-strong);
+  --card-raised: var(--ds-surface-2);
+  --popover: var(--ds-surface-2);
+  --popover-foreground: var(--ds-ink-strong);
+  --border: var(--ds-line);
+  --border-soft: rgba(255, 255, 255, 0.05);
+  --text-strong: var(--ds-ink-strong);
+  --text-body: var(--ds-ink);
+  --text-muted: var(--ds-ink-muted);
+  --text-faint: var(--ds-ink-faint);
+  --ring: var(--ds-amber-400);
+  --ease: var(--ds-ease);
+  --ease-out: var(--ds-ease);
+  --font-sans: var(--ds-font-sans);
+  --font-mono: var(--ds-font-mono);
+  --primary: var(--ds-amber-500);
+  --atlas-archive-veil: linear-gradient(
+    180deg,
+    color-mix(in srgb, #07090c 88%, transparent) 0%,
+    color-mix(in srgb, #07090c 94%, transparent) 40%,
+    color-mix(in srgb, #07090c 97%, transparent) 100%
+  );
+}
