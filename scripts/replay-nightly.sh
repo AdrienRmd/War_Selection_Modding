@@ -28,6 +28,9 @@
 #     wus-lib), backfill du plus récent au plus ancien, JAMAIS de
 #     contournement de défi humain ; index = 1 requête/jour avec ETag.
 #
+# Refonte M6 : après le crawl, backfill digest v4 si demandé depuis
+# /admin/ingest (scripts/backfill-digest-v4.mjs --if-requested, même flock).
+#
 # Ne touche AUCUN cron (installation = ws-data, protocole cron-edit).
 set -uo pipefail
 
@@ -79,14 +82,34 @@ if [ -n "${DF_PCT:-}" ] && [ "$DF_PCT" -gt 90 ]; then
   say "AVERTISSEMENT disque ${DF_PCT}% > 90% — le crawl sautera le backfill"
 fi
 
+# Backfill digest v4 (refonte M6) : exécuté APRÈS le crawl, sous le MÊME
+# flock, uniquement si une demande est posée depuis /admin/ingest
+# (--if-requested : sinon sortie immédiate). Best effort : son code de
+# sortie n'affecte JAMAIS celui de la récolte. Désactivable :
+# REPLAY_BACKFILL=0. Lot par cycle : REPLAY_BACKFILL_LIMIT (défaut 300).
+run_backfill() {
+  [ "${REPLAY_BACKFILL:-1}" = "0" ] && return 0
+  [[ " $* " == *" --dry-run "* ]] && return 0
+  local BF_REPORT="$REPORTS/backfill-$RUNID.json"
+  if INGEST_SECRET="${INGEST_SECRET:-}" "$NODE" --import tsx scripts/backfill-digest-v4.mjs \
+     --if-requested --limit "${REPLAY_BACKFILL_LIMIT:-300}" --report-file "$BF_REPORT" \
+     >>"$LOGS/replay-nightly.log" 2>&1; then
+    say "backfill v4 : terminé (rapport $BF_REPORT si exécuté)"
+  else
+    say "backfill v4 : sortie $? (ignorée — best effort)"
+  fi
+}
+
 # tsx : node --import tsx (résout les imports .ts de lib/replay).
 if REPLAY_NIGHTLY_REPORT_FILE="$REPORT" INGEST_SECRET="${INGEST_SECRET:-}" \
    "$NODE" --import tsx scripts/replay-nightly.mjs "$@" \
    --report-file "$REPORT" >>"$LOGS/replay-nightly.log" 2>&1; then
   say "fin OK — rapport $REPORT"
+  run_backfill "$@"
   exit 0
 else
   RC=$?
   say "fin en ÉCHEC (exit $RC) — rapport $REPORT (les codes non traités seront repris au prochain run)"
+  run_backfill "$@"
   exit "$RC"
 fi
