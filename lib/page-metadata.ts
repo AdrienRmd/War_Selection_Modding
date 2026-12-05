@@ -6,10 +6,16 @@ import { localizePageMeta, pageRoutes } from "./page-titles";
 export const SITE_ORIGIN = "https://stats.warselection.fr";
 import type { Locale } from "./i18n";
 
+/** og:locale d'une locale d'affichage (Open Graph : langue_PAYS). */
+export function ogLocaleOf(locale: Locale): string {
+  return locale === "zh" ? "zh_CN" : locale === "fr" ? "fr_FR" : "en_US";
+}
+
 /**
  * Locale d'affichage de la requête (serveur) — priorité SB2 :
  * cookie atlas_locale > préférence du compte connecté (nouvel appareil) >
- * Accept-Language > fr. Le mécanisme zh-source des clés internes n'est pas
+ * Accept-Language > **en** (repli final, refonte M4 du 05/12/2026 ; c'était
+ * fr auparavant — cf. DEFAULT_LOCALE dans lib/locale-negotiate). Le mécanisme zh-source des clés internes n'est pas
  * concerné : seule la locale d'affichage est négociée. La session n'est
  * consultée QUE si le cookie est absent : sur l'appareil courant le cookie
  * prime et aucune requête D1 supplémentaire n'est faite.
@@ -54,7 +60,7 @@ export async function pageMetadata(
       title: meta.title,
       description: meta.description,
       ...(canonical ? { url: canonical } : {}),
-      locale: locale === "zh" ? "zh_CN" : locale === "en" ? "en_US" : "fr_FR",
+      locale: ogLocaleOf(locale),
       images: [{ url: "/og-cover.jpg", width: 1200, height: 630, alt: "WS ATLAS" }],
     },
   };

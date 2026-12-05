@@ -1,10 +1,12 @@
 import type { Locale } from "./i18n";
 
-// D2 (décision orchestrée) : le français est la langue par défaut du site.
-// Sans cookie atlas_locale, la locale affichée se négocie depuis l'en-tête
+// Refonte M4 (05/12/2026, plan §2 « i18n EN par défaut ») : l'anglais est
+// la langue par défaut du site (auparavant fr, décision D2). Sans cookie
+// atlas_locale, la locale affichée se négocie depuis l'en-tête
 // Accept-Language du navigateur : première langue soutenue dans l'ordre des
-// q-values (fr* → fr, en* → en, zh*/cn → zh), sinon fr.
-export const DEFAULT_LOCALE: Locale = "fr";
+// q-values (fr* → fr, en* → en, zh*/cn → zh), sinon en. Un visiteur
+// francophone (fr-* dans Accept-Language) garde donc le français.
+export const DEFAULT_LOCALE: Locale = "en";
 
 /** Mappe un tag de langue (« fr-CA », « zh-Hant-TW », « cn ») à une locale. */
 export function tagToLocale(tag: string): Locale | undefined {
@@ -44,7 +46,7 @@ function parseAcceptLanguage(header: string): LanguageEntry[] {
  * Négocie la locale d'affichage depuis l'en-tête Accept-Language.
  * Première langue soutenue (par ordre de préférence q) gagne ; aucune
  * correspondance (en-tête absent, « * », langues non soutenues comme de-DE)
- * → fr, langue par défaut du site (D2).
+ * → en, langue par défaut du site (refonte M4).
  */
 export function negotiateLocale(header: string | null | undefined): Locale {
   if (!header) return DEFAULT_LOCALE;
@@ -64,7 +66,7 @@ export function negotiateLocale(header: string | null | undefined): Locale {
  *      c'est le cas « nouvel appareil » — elle s'applique puis devient le
  *      cookie de l'appareil au premier rendu client ;
  *   3. Accept-Language (fr → fr, en → en, zh/cn → zh) ;
- *   4. fr (défaut D2).
+ *   4. en (défaut, refonte M4 — fr auparavant).
  */
 export function resolveDisplayLocale(input: {
   cookie?: string | null;
