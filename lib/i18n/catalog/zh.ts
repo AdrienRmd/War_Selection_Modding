@@ -1,4 +1,5 @@
 import type { CatalogShape } from "./types";
+import { replayUiZh } from "./sections/replay-ui.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
 export const zh: CatalogShape = {
@@ -71,5 +72,6 @@ export const zh: CatalogShape = {
       bestInMatch: "本局最佳",
       personalBest: "个人纪录",
     },
+    ui: replayUiZh,
   },
 };

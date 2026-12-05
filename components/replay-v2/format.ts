@@ -1,0 +1,63 @@
+/** Formateurs d'affichage de replay-v2 (purs, locale explicite). */
+import type { BenchmarkMetric } from "@/lib/replay/rating";
+import type { CatalogLocale } from "@/lib/i18n/catalog";
+
+export const LOCALE_TAG: Record<CatalogLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN" };
+
+export function fmtInt(n: number, locale: CatalogLocale): string {
+  return new Intl.NumberFormat(LOCALE_TAG[locale], { maximumFractionDigits: 0 }).format(
+    Math.round(n),
+  );
+}
+
+export function fmtDec(n: number, locale: CatalogLocale, digits = 1): string {
+  return new Intl.NumberFormat(LOCALE_TAG[locale], {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(n);
+}
+
+export function fmtCompact(n: number, locale: CatalogLocale): string {
+  return new Intl.NumberFormat(LOCALE_TAG[locale], {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(n);
+}
+
+/** Horloge de partie m:ss (h:mm:ss au-delà d'une heure), en secondes. */
+export function fmtClock(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** Valeur d'une métrique benchmarkée, dans son unité naturelle. */
+export function fmtMetric(
+  metric: BenchmarkMetric,
+  value: number | null,
+  locale: CatalogLocale,
+): string {
+  if (value === null || !Number.isFinite(value)) return "—";
+  switch (metric) {
+    case "kd":
+      return fmtDec(value, locale, 2);
+    case "bronze_ms":
+      return fmtClock(value / 1000);
+    case "rating":
+      return fmtDec(value / 10, locale, 1);
+    default:
+      return fmtInt(value, locale);
+  }
+}
+
+/** Note 0–10 à une décimale (« 7,4 » en fr). */
+export const fmtScore = (score: number, locale: CatalogLocale) => fmtDec(score, locale, 1);
+
+/** URL partageable d'une fiche joueur. */
+export function sheetHref(code: string, player?: string | null): string {
+  const q = new URLSearchParams({ code });
+  if (player) q.set("p", player);
+  return `/replay?${q.toString()}`;
+}
