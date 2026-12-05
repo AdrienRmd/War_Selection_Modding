@@ -576,15 +576,28 @@ nav.atlas-nav {
   padding: 0;
   list-style: none;
 }
-.atlas-footer-col a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ds-ink-muted);
-  transition: color var(--ds-dur-fast) var(--ds-ease);
+/* nav.atlas-footer-col : neutralise « nav { display: flex } » de globals.css
+   (titre et liste sinon côte à côte). Le soulignement discret et la cible
+   tactile ≥ 44 px de .site-footer a (atlas.css, finitions 08/11) sont
+   conservés volontairement (liens identifiables). */
+nav.atlas-footer-col {
+  display: block;
+  font-size: 14px;
 }
-.atlas-footer-col a:hover {
+.atlas-footer .atlas-footer-col a {
+  font-size: 14px;
+  color: var(--ds-ink-muted);
+  text-decoration-color: rgba(255, 255, 255, 0.16);
+}
+.atlas-footer .atlas-footer-col a:hover {
   color: var(--ds-ink-strong);
+  text-decoration-color: var(--ds-amber-400);
+}
+.atlas-footer a.atlas-replay-pill {
+  display: inline-flex;
+  margin: var(--ds-space-3) 0 0;
+  padding: 0 14px;
+  text-decoration: none;
 }
 .atlas-footer-bottom {
   display: flex;
