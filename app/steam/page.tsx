@@ -11,6 +11,9 @@ import { STEAM_APP_ID, monthOf, type SteamMonth } from "@/lib/steam";
 import { readSteamData } from "@/lib/steam-server";
 import "../pages-ds.css";
 
+/** Horloge serveur (page force-dynamic, rendu RSC à chaque requête). */
+const nowEpochSec = () => Math.floor(Date.now() / 1000);
+
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,7 +61,7 @@ export default async function Steam() {
   const dash = "—";
   // Mois en cours : calculé sur les seuls relevés déjà collectés → « partiel »,
   // sans gain affiché (une comparaison sur quelques heures serait trompeuse).
-  const nowSec = data?.nowSec ?? Math.floor(Date.now() / 1000);
+  const nowSec = data?.nowSec ?? nowEpochSec();
   const currentMonth = monthOf(nowSec);
   const isPartial = (m: { month: string; source: string }) =>
     m.source === "samples" && m.month === currentMonth;

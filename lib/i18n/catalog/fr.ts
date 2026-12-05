@@ -444,6 +444,7 @@ export const fr: CatalogShape = {
     unranked: "Non classé",
     level: "Palier {level} sur 8",
     top: "Top {pct} % des joueurs {mode}, saison {season}",
+    topShort: " · top {pct} %",
     percentile: "Devant {pct} % des joueurs",
     next: "{pts} pts avant {tier}",
     max: "Rang le plus élevé atteint",

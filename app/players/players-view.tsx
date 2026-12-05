@@ -335,7 +335,7 @@ export function PlayersView(props: Props) {
                           <span className="pl-player-tier">
                             {t(`rank.tiers.${row.standing.tier}` as CatalogKey)}
                             {row.standing.topPercent !== null ? (
-                              <span className="ds-num"> · top {row.standing.topPercent}%</span>
+                              <span className="ds-num">{t("rank.topShort", { pct: row.standing.topPercent })}</span>
                             ) : null}
                           </span>
                           <RankProgress standing={row.standing} compact />
