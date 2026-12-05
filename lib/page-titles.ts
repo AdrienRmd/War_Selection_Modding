@@ -1,4 +1,5 @@
 import { translate, type Locale } from "./i18n";
+import { translateKey, type CatalogKey } from "./i18n/catalog";
 
 // Registre des <title> / descriptions meta par page, pour les trois locales.
 // Les chaînes sont des clés zh-source : en/fr se résolvent via les
@@ -11,6 +12,11 @@ export interface PageMeta {
   title: string;
   /** Clé zh de la meta description, si la page en expose une. */
   description?: string;
+  /** Refonte (05/12/2026, ajout compatible) : clés du catalogue typé qui
+   *  PRIMENT sur les clés zh pour les trois locales. Pages migrées
+   *  seulement ; serveur (pageMetadata) et client (LocaleProvider) lisent la
+   *  même source, donc le <title> ne change pas à l'hydratation. */
+  catalog?: { title: CatalogKey; description?: CatalogKey };
 }
 
 export interface PageRoute {
@@ -29,6 +35,7 @@ export const pageRoutes: Record<string, PageRoute> = {
     canonical: "/",
     path: /^\/$/,
     meta: {
+      catalog: { title: "home.meta.title", description: "home.meta.description" },
       title: "WS ATLAS · 战场档案",
       description:
         "War Selection 玩家地图与 Mod 社区档案。探索斯大林格勒战场，查阅配置、平衡数值与审核后的社区地图。",
@@ -196,6 +203,12 @@ export function resolvePageMeta(pathname: string | null | undefined): PageMeta |
 
 /** Localise title/description pour une locale (translate, zh = identité). */
 export function localizePageMeta(meta: PageMeta, locale: Locale): LocalizedPageMeta {
+  if (meta.catalog) {
+    const { title, description } = meta.catalog;
+    const fallback = meta.description ? translate(meta.description, locale) : undefined;
+    const desc = description ? translateKey(locale, description) : fallback;
+    return { title: translateKey(locale, title), ...(desc ? { description: desc } : {}) };
+  }
   return {
     title: translate(meta.title, locale),
     ...(meta.description ? { description: translate(meta.description, locale) } : {}),
