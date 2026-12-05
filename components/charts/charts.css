@@ -1,0 +1,397 @@
+/* Kit graphique SVG natif WS ATLAS (refonte M2, 05/12/2026).
+   Préfixe ch-. Jetons --ds-* uniquement (aucun hex). Mouvement : 250 ms,
+   --ds-ease, coupé par prefers-reduced-motion et html[data-motion="off"]. */
+
+.ch {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-xs);
+}
+.ch-plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--ds-radius-sm);
+}
+.ch-plot:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.ch-plot > svg {
+  display: block;
+  overflow: visible;
+}
+.ch-placeholder {
+  width: 100%;
+  height: 100%;
+}
+
+/* — Axes, grille (filet 1 px plein, récessif) — */
+.ch-grid {
+  stroke: var(--ds-line);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.ch-baseline {
+  stroke: var(--ds-line-strong);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.ch-tick {
+  fill: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ch-label {
+  fill: var(--ds-ink);
+  font-size: 12px;
+}
+.ch-label--strong {
+  fill: var(--ds-ink-strong);
+  font-weight: 600;
+}
+.ch-value {
+  fill: var(--ds-ink-strong);
+  font-family: var(--ds-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ch-faint {
+  fill: var(--ds-ink-muted);
+}
+
+/* — Marques — */
+.ch-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: opacity var(--ds-dur) var(--ds-ease);
+}
+.ch-line.is-dim {
+  opacity: 0.32;
+}
+.ch-dot {
+  stroke: var(--ds-surface-1);
+  stroke-width: 2;
+}
+.ch-crosshair {
+  stroke: var(--ds-ink-faint);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+  pointer-events: none;
+}
+.ch-marker {
+  stroke: var(--ds-line-strong);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.ch-mark {
+  transition:
+    opacity var(--ds-dur-fast) var(--ds-ease),
+    filter var(--ds-dur-fast) var(--ds-ease);
+}
+.ch-mark.is-active {
+  filter: brightness(1.25);
+}
+.ch-has-active .ch-mark:not(.is-active) {
+  opacity: 0.55;
+}
+.ch-hit {
+  fill: transparent;
+  cursor: default;
+}
+.ch-ref {
+  stroke-width: 1.5;
+  shape-rendering: crispEdges;
+}
+.ch-ref--match-best {
+  stroke: var(--ds-ink-muted);
+}
+.ch-ref--global-record {
+  stroke: var(--ds-amber-400);
+}
+.ch-track {
+  fill: var(--ds-surface-3);
+}
+.ch-gridline-ring {
+  fill: none;
+  stroke: var(--ds-line);
+  stroke-width: 1;
+}
+
+/* — Tooltip (verre DS) — */
+.ch-tooltip {
+  position: absolute;
+  z-index: 5;
+  min-width: 140px;
+  max-width: min(280px, 90%);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-sm);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-xs);
+  line-height: 1.35;
+}
+.ch-tooltip-title {
+  margin-bottom: var(--ds-space-1);
+  color: var(--ds-ink-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.ch-tooltip-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-tooltip-rows li {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+.ch-tooltip-rows li.is-dim {
+  opacity: 0.6;
+}
+.ch-tooltip-value {
+  min-width: 4ch;
+  color: var(--ds-ink-strong);
+  font-weight: 600;
+}
+.ch-tooltip-name {
+  color: var(--ds-ink-muted);
+}
+
+/* — Légende (clé = forme de la marque) — */
+.ch-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1) var(--ds-space-4);
+  margin: 0 0 var(--ds-space-2);
+  padding: 0;
+  list-style: none;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-xs);
+}
+.ch-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ch-legend li.is-dim {
+  color: var(--ds-ink-muted);
+}
+.ch--percentile .ch-legend,
+.ch--gantt .ch-legend {
+  margin: var(--ds-space-2) 0 0;
+}
+.ch-key {
+  flex: none;
+  display: inline-block;
+}
+.ch-key--line {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+.ch-key--box {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.ch-key--dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* — Méta (percentile, échantillon) — */
+.ch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ds-space-1) var(--ds-space-3);
+  margin-bottom: var(--ds-space-1);
+}
+.ch-meta-title {
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+}
+.ch-meta-value {
+  color: var(--ds-ink-strong);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ch-meta-note {
+  color: var(--ds-ink-muted);
+  font-size: 11px;
+}
+
+/* — Sparkline : en ligne dans une tuile ou un tableau — */
+.ch--sparkline {
+  display: inline-block;
+  vertical-align: middle;
+}
+.ch--sparkline .ch-tooltip {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* — Animation d'entrée (250 ms, --ds-ease) — */
+.ch--anim .ch-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ch-draw var(--ds-dur-slow) var(--ds-ease) forwards;
+  animation-delay: calc(var(--ch-i, 0) * 50ms);
+}
+.ch--anim .ch-fade {
+  opacity: 0;
+  animation: ch-fade var(--ds-dur-slow) var(--ds-ease) forwards;
+  animation-delay: calc(var(--ch-i, 0) * 50ms + 60ms);
+}
+.ch--anim .ch-grow-x,
+.ch--anim .ch-grow-y,
+.ch--anim .ch-pop {
+  transform-box: fill-box;
+  animation: ch-grow var(--ds-dur-slow) var(--ds-ease) both;
+  animation-delay: calc(var(--ch-i, 0) * 30ms);
+}
+.ch--anim .ch-grow-x {
+  transform-origin: left center;
+  --ch-from: scaleX(0);
+}
+.ch--anim .ch-grow-y {
+  transform-origin: center bottom;
+  --ch-from: scaleY(0);
+}
+.ch--anim .ch-pop {
+  transform-origin: center;
+  --ch-from: scale(0.6);
+}
+@keyframes ch-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ch-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ch-grow {
+  from {
+    transform: var(--ch-from);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch *,
+  .ch *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ch--anim .ch-draw {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+  .ch--anim .ch-fade {
+    opacity: 1;
+  }
+}
+html[data-motion="off"] .ch * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Contraste renforcé : filets et pistes plus visibles. */
+@media (prefers-contrast: more) {
+  .ch-grid,
+  .ch-gridline-ring {
+    stroke: var(--ds-line-strong);
+  }
+  .ch-tick {
+    fill: var(--ds-ink);
+  }
+}
+/* Couleurs forcées (Windows) : marques en couleurs système. */
+@media (forced-colors: active) {
+  .ch-line,
+  .ch-ref,
+  .ch-crosshair {
+    stroke: CanvasText;
+  }
+  .ch-mark,
+  .ch-area {
+    fill: Highlight;
+  }
+  .ch-key {
+    background: CanvasText !important;
+  }
+}
+
+/* Icônes (vignettes d'unité) dans les barres et le Gantt. */
+.ch-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: var(--ds-radius-xs);
+  color: var(--ds-ink);
+}
+.ch-icon > img,
+.ch-icon > svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* — PercentileBar — */
+.ch--percentile .ch-track {
+  fill: var(--ds-amber-soft);
+}
+.ch-pb-fill {
+  fill: var(--ds-amber-500);
+}
+.ch-pb-me {
+  fill: var(--ds-amber-400);
+}
+.ch-pb-mark {
+  fill: var(--ds-ink-strong);
+  stroke: var(--ds-surface-1);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.ch-pb-chip {
+  margin-left: var(--ds-space-2);
+  padding: 1px 6px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-400);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ch-pb-note {
+  margin: var(--ds-space-1) 0 0;
+}
+
+/* — Gantt — */
+.ch-gantt-group {
+  fill: var(--ds-ink-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
