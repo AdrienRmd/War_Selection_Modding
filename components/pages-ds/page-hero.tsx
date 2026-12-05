@@ -24,27 +24,27 @@ export function PageHero({
   return (
     <header className={aside ? "pg-hero pg-hero--aside" : "pg-hero"}>
       <div className="pg-hero-main">
-        <Reveal index={0}>
+        <Reveal priority index={0}>
           <p className="ds-eyebrow pg-hero-eyebrow">{eyebrow}</p>
         </Reveal>
-        <Reveal index={1}>
+        <Reveal priority index={1}>
           <h1 className="pg-hero-title" id={titleId}>
             {title}
           </h1>
         </Reveal>
         {lead ? (
-          <Reveal index={2}>
+          <Reveal priority index={2}>
             <p className="pg-hero-lead">{lead}</p>
           </Reveal>
         ) : null}
         {actions ? (
-          <Reveal index={3} className="pg-hero-actions">
+          <Reveal priority index={3} className="pg-hero-actions">
             {actions}
           </Reveal>
         ) : null}
       </div>
       {aside ? (
-        <Reveal index={2} className="pg-hero-aside">
+        <Reveal priority index={2} className="pg-hero-aside">
           {aside}
         </Reveal>
       ) : null}
