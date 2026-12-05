@@ -23,7 +23,7 @@ export async function AtlasHeader() {
       <LanguageSwitcher />
       <header className="atlas-shell-header" data-ds-shell="">
         <div className="atlas-shell-bar">
-          <Link className="atlas-shell-brand" href="/">
+          <Link className="atlas-shell-brand" href="/" aria-label="WS ATLAS">
             <img className="atlas-emblem" src="/atlas-emblem-96.png" alt="" width={36} height={36} />
             <span className="atlas-shell-wordmark">
               WS <b>ATLAS</b>
