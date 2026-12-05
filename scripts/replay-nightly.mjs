@@ -233,7 +233,6 @@ const { buildReplayDigest } = await import("../lib/replay/digest.ts");
 const gameContext = buildGameContext(JSON.parse(readFileSync(CONTEXT_PATH, "utf8")));
 
 function parseReplay(code, json) {
-  const isLegacy = json?.data?.extraData?.["7"] == null;
   const result = new ReplayInfoParser(gameContext, code).parse(json);
   if (result.error !== 0) return { error: result.message };
   const analysis = buildReplayAnalysis(result);
@@ -460,7 +459,6 @@ try {
   log(`codes à traiter : ${queue.length}${report.disk.backfillSkipped ? " (backfill SAUTÉ — disque)" : ""}`);
 
   const batch = report.disk.backfillSkipped ? [] : queue.slice(0, Math.min(BACKFILL, MAX_FETCH));
-  const processed = new Set(batch);
   for (const code of batch) {
     report.processed += 1;
     await sleep(MIN_DELAY_MS); // ≥ 1 s entre requêtes games-api (politesse)

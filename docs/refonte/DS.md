@@ -16,7 +16,7 @@ Refonte M0 du 05/12/2026. Ce design system est la source unique pour tout le cod
 ## Règles pour le nouveau code
 
 1. **Jetons `--ds-*` uniquement.** Ni hex en dur, ni `--ws-neutral-*`. Seul `--ws-amber-400/500` est toléré, via `--ds-amber-*`.
-2. **Classes neuves préfixées.** `ds-` pour les primitives, `atlas-` pour le shell, `<mission>-` pour une page (exemple : `rp-` pour replay-v2). Aucun sélecteur d'élément nu (`nav`, `h2`…) dans les nouvelles feuilles.
+2. **Classes neuves préfixées.** `ds-` pour les primitives, `atlas-` pour le shell, `<mission>-` pour une page (exemple : `rv-` pour replay-v2 — `rp-` est déjà pris par les feuilles historiques `replay.css`/`wsva.css`). Aucun sélecteur d'élément nu (`nav`, `h2`…) dans les nouvelles feuilles.
 3. **Libellés via le catalogue typé.** `t("replay.rating")`. Jamais de clé chinoise dans le nouveau code.
 4. **Mouvement uniquement via `components/motion`.** Le test reduced-motion n'est jamais réécrit ailleurs.
 

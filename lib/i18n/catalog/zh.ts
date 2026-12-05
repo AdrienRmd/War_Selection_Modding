@@ -443,6 +443,7 @@ export const zh: CatalogShape = {
     unranked: "未排名",
     level: "第 {level} / 8 级",
     top: "{season} 赛季{mode}玩家前 {pct}%",
+    topShort: " · 前 {pct}%",
     percentile: "领先 {pct}% 的玩家",
     next: "距 {tier} 还差 {pts} 分",
     max: "已达最高军衔",
