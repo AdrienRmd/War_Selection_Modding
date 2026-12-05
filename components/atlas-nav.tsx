@@ -1,85 +1,131 @@
 "use client";
+import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { T, useI18n } from "@/components/i18n";
+import { Menu, X } from "lucide-react";
 import { HeaderMenu } from "@/components/header-menu";
+import { useT } from "@/components/i18n-catalog";
+import type { CatalogKey } from "@/lib/i18n/catalog";
 import Link from "@/components/site-link";
 
-/** Groupe « Archives » : données de jeu publiées (cartes, unités, recherches, replay, modding). */
-const ARCHIVES_ITEMS = [
-  { href: "/maps", name: "地图档案" },
-  { href: "/units", name: "单位档案" },
-  { href: "/researches", name: "科技档案" },
-  { href: "/replay", name: "回放分析" },
-  { href: "/modding", name: "参数档案" },
-];
+/** Navigation principale (refonte M0, 05/12/2026).
+ *  Ordre imposé : WS ATLAS · REPLAY (pilule ambre, en premier) · Archives ·
+ *  Leaderboard · Créateurs · Mods · Live (ex-« Steam », chemin /steam conservé).
+ *  ≥ 1100 px : barre en ligne + menus déroulants (HeaderMenu, a11y clavier
+ *  existante). < 1100 px : pilule + bouton Menu → panneau déroulant à plat. */
 
-/** Groupe « Mods » : bibliothèque communautaire et atelier de création. */
-const MODS_ITEMS = [
-  { href: "/mods", name: "Mod 资料库" },
-  { href: "/workbench", name: "Mod 工作台" },
+interface NavItem {
+  href: string;
+  k: CatalogKey;
+  /** Préfixes supplémentaires considérés « actifs ». */
+  also?: string[];
+}
+
+const ARCHIVES: NavItem[] = [
+  { href: "/maps", k: "nav.maps" },
+  { href: "/units", k: "nav.units" },
+  { href: "/researches", k: "nav.researches" },
+  { href: "/modding", k: "nav.modding" },
 ];
+const MODS: NavItem[] = [
+  { href: "/mods", k: "nav.modLibrary" },
+  { href: "/workbench", k: "nav.workbench" },
+];
+const LEADERBOARD: NavItem = { href: "/players", k: "nav.leaderboard", also: ["/season-statistics", "/player"] };
+const CREATORS: NavItem = { href: "/createurs", k: "nav.creators" };
+const LIVE: NavItem = { href: "/steam", k: "nav.live" };
 
 export function AtlasNav() {
-  const { t } = useI18n();
+  const t = useT();
   const path = usePathname() || "/";
-  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const [open, setOpen] = useState(false);
+  const [lastPath, setLastPath] = useState(path);
+  const panelId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Changement de route → refermer le panneau mobile (ajustement au rendu).
+  if (lastPath !== path) {
+    setLastPath(path);
+    if (open) setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const isActive = (item: Pick<NavItem, "href" | "also">) =>
+    [item.href, ...(item.also ?? [])].some((h) => path === h || path.startsWith(h + "/") || path.startsWith(h + "?"));
+  const current = (item: Pick<NavItem, "href" | "also">) => (isActive(item) ? "page" : undefined);
+  const replayActive = isActive({ href: "/replay" });
+
+  const link = (item: NavItem, className = "atlas-nav-link") => (
+    <Link key={item.href} href={item.href} className={className} aria-current={current(item)}>
+      {item.href === "/steam" ? <span className="atlas-live-dot" aria-hidden="true" /> : null}
+      {t(item.k)}
+    </Link>
+  );
+  const menuItems = (items: NavItem[]) =>
+    items.map((i) => (
+      <Link key={i.href} role="menuitem" className="nav-menu-item" href={i.href} aria-current={current(i)}>
+        {t(i.k)}
+      </Link>
+    ));
+
   return (
-    <nav aria-label={t("主导航")}>
-      <HeaderMenu
-        ariaLabel="档案"
-        trigger={<span className="nav-menu-label">{t("档案")}</span>}
-        active={ARCHIVES_ITEMS.some((i) => isActive(i.href))}
-      >
-        {ARCHIVES_ITEMS.map((i) => (
-          <Link
-            key={i.href}
-            role="menuitem"
-            className="nav-menu-item"
-            href={i.href}
-            aria-current={isActive(i.href) ? "page" : undefined}
-          >
-            <T text={i.name} />
-          </Link>
-        ))}
-      </HeaderMenu>
-      {/* Replay phase 2 : entrée directe « Classement » — visible sans ouvrir
-          le menu Archives, entre Archives et Mods. */}
-      <Link
-        href="/players"
-        aria-current={isActive("/players") || isActive("/season-statistics") ? "page" : undefined}
-      >
-        {/* Mission 5 (02/12) : libellé court en mobile (≤ 480 px) — l'entrée
-            Steam ajoutée, la rangée nowrap faisait sortir « Mods » du viewport
-            (mesuré FR 390 px : 395 px utiles requis pour 351 disponibles). */}
-        <span className="nav-label-full">{t("玩家排行榜")}</span>
-        <span className="nav-label-short">{t("排行榜")}</span>
+    <nav className="atlas-nav" aria-label={t("nav.main")}>
+      <Link href="/replay" className="atlas-replay-pill" aria-current={replayActive ? "page" : undefined}>
+        <span className="atlas-replay-pill-glow" aria-hidden="true" />
+        <span className="atlas-replay-pill-full">{t("nav.replayPill")}</span>
+        <span className="atlas-replay-pill-short">{t("nav.replay")}</span>
       </Link>
-      {/* Mission 07/11 : annuaire des créateurs de contenu — entre le
-          classement et les mods. */}
-      <Link href="/createurs" aria-current={isActive("/createurs") ? "page" : undefined}>
-        {t("内容创作者")}
-      </Link>
-      {/* Mission 5 (02/12) : Steam Charts — joueurs simultanés Steam. */}
-      <Link href="/steam" aria-current={isActive("/steam") ? "page" : undefined}>
-        Steam
-      </Link>
-      <HeaderMenu
-        ariaLabel="Mod"
-        trigger={<span className="nav-menu-label">{t("Mod")}</span>}
-        active={MODS_ITEMS.some((i) => isActive(i.href))}
+
+      <div className="atlas-nav-inline">
+        <HeaderMenu
+          ariaLabel={t("nav.archives")}
+          trigger={<span className="nav-menu-label">{t("nav.archives")}</span>}
+          active={ARCHIVES.some(isActive)}
+        >
+          {menuItems(ARCHIVES)}
+        </HeaderMenu>
+        {link(LEADERBOARD)}
+        {link(CREATORS)}
+        <HeaderMenu
+          ariaLabel={t("nav.mods")}
+          trigger={<span className="nav-menu-label">{t("nav.mods")}</span>}
+          active={MODS.some(isActive)}
+        >
+          {menuItems(MODS)}
+        </HeaderMenu>
+        {link(LIVE)}
+      </div>
+
+      <button
+        ref={buttonRef}
+        type="button"
+        className="atlas-nav-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
       >
-        {MODS_ITEMS.map((i) => (
-          <Link
-            key={i.href}
-            role="menuitem"
-            className="nav-menu-item"
-            href={i.href}
-            aria-current={isActive(i.href) ? "page" : undefined}
-          >
-            <T text={i.name} />
-          </Link>
-        ))}
-      </HeaderMenu>
+        {open ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+        <span className="ds-sr-only">{open ? t("common.closeMenu") : t("common.menu")}</span>
+      </button>
+      <div id={panelId} className="atlas-nav-sheet" hidden={!open}>
+        <p className="atlas-nav-sheet-title">{t("nav.archives")}</p>
+        {ARCHIVES.map((i) => link(i, "atlas-nav-sheet-link"))}
+        <p className="atlas-nav-sheet-title">WS ATLAS</p>
+        {link(LEADERBOARD, "atlas-nav-sheet-link")}
+        {link(CREATORS, "atlas-nav-sheet-link")}
+        {link(LIVE, "atlas-nav-sheet-link")}
+        <p className="atlas-nav-sheet-title">{t("nav.mods")}</p>
+        {MODS.map((i) => link(i, "atlas-nav-sheet-link"))}
+      </div>
     </nav>
   );
 }
