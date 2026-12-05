@@ -1,0 +1,230 @@
+"use client";
+/** Landing /replay (M3) : recherche par code, derniers replays récoltés
+ *  (rafraîchis en continu), mode d'emploi de la fiche. L'emplacement du
+ *  hero 3D (M4, three.js) est réservé : `.rv-hero-slot[data-slot="hero3d"]`,
+ *  dimensions fixes (pas de CLS), repli statique en CSS. */
+import { useId, useState, type FormEvent } from "react";
+import { ArrowRight, Radio, Search } from "lucide-react";
+import { useI18n } from "@/components/i18n";
+import { useT } from "@/components/i18n-catalog";
+import { Reveal, Spotlight } from "@/components/motion";
+import { useLiveReplays, type LiveReplay } from "./data";
+import { sheetHref } from "./format";
+import type { CatalogKey } from "@/lib/i18n/catalog";
+
+export function modeKeyLabel(modeKey: string): CatalogKey {
+  const known = [
+    "replayMatchTypeTeamMatch",
+    "replayMatchTypeFFA",
+    "replayMatchTypeArmageddon",
+    "replayMatchTypeSurvival",
+    "replayMatchTypeCustom",
+    "replayMatchTypeRank1",
+    "replayMatchTypeRank2",
+  ];
+  return (
+    known.includes(modeKey) ? `replay.ui.modes.${modeKey}` : "replay.ui.modes.other"
+  ) as CatalogKey;
+}
+
+export function CodeForm({
+  initial = "",
+  busy = false,
+  error,
+  onSubmit,
+  compact = false,
+}: {
+  initial?: string;
+  busy?: boolean;
+  error?: string | null;
+  onSubmit: (code: string) => void;
+  compact?: boolean;
+}) {
+  const t = useT();
+  const id = useId();
+  const [value, setValue] = useState(initial);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (value.trim()) onSubmit(value.trim());
+  };
+  return (
+    <form
+      className={`rv-code${compact ? " rv-code--compact" : ""}`}
+      onSubmit={submit}
+      role="search"
+    >
+      <label htmlFor={`${id}-code`} className={compact ? "ds-sr-only" : "rv-code-label ds-eyebrow"}>
+        {t("replay.ui.landing.codeLabel")}
+      </label>
+      <div className="rv-code-row">
+        <Search className="rv-code-icon" aria-hidden="true" size={18} />
+        <input
+          id={`${id}-code`}
+          className="rv-code-input ds-mono"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={t("replay.ui.landing.codePlaceholder")}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          inputMode="text"
+          maxLength={24}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-hint`}
+        />
+        <button
+          type="submit"
+          className="rv-btn rv-btn--primary"
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          {busy ? t("replay.ui.landing.analyzing") : t("replay.ui.landing.analyze")}
+          <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </div>
+      <p
+        id={`${id}-hint`}
+        className={error ? "rv-code-error" : "rv-code-hint"}
+        role={error ? "alert" : undefined}
+      >
+        {error ?? t("replay.ui.landing.hint")}
+      </p>
+    </form>
+  );
+}
+
+function LiveCard({
+  item,
+  index,
+  onOpen,
+}: {
+  item: LiveReplay;
+  index: number;
+  onOpen: (code: string) => void;
+}) {
+  const t = useT();
+  return (
+    <Reveal as="li" index={index} className="rv-live-item">
+      <Spotlight className="rv-live-card ds-card">
+        <a
+          href={sheetHref(item.code)}
+          className="rv-live-link"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            onOpen(item.code);
+          }}
+          aria-label={t("replay.ui.landing.open", { code: item.code })}
+        >
+          <span className="rv-live-top">
+            <span className="rv-chip ds-mono">
+              {t("replay.ui.landing.teamSize", { n: item.teamSize })}
+            </span>
+            <span className="rv-live-mode">{t(modeKeyLabel(item.modeKey))}</span>
+            <span className="rv-live-src" data-src={item.source ?? "user"}>
+              {item.source === "auto"
+                ? t("replay.ui.landing.sourceAuto")
+                : t("replay.ui.landing.sourceUser")}
+            </span>
+          </span>
+          <span className="rv-live-code ds-mono">{item.code}</span>
+          {item.mvpName ? (
+            <span className="rv-live-mvp">
+              {t("replay.ui.landing.mvp", { name: item.mvpName })}
+            </span>
+          ) : null}
+          <ArrowRight className="rv-live-arrow" size={16} aria-hidden="true" />
+        </a>
+      </Spotlight>
+    </Reveal>
+  );
+}
+
+export function ReplayLanding({
+  onOpen,
+  busy,
+  error,
+}: {
+  onOpen: (code: string) => void;
+  busy?: boolean;
+  error?: string | null;
+}) {
+  const t = useT();
+  const { locale } = useI18n();
+  const live = useLiveReplays(9);
+  const time = live.updatedAt
+    ? new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : locale, {
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(live.updatedAt)
+    : null;
+  return (
+    <div className="rv-landing">
+      <section className="rv-hero" aria-labelledby="rv-hero-title">
+        <div className="rv-hero-copy">
+          <p className="ds-eyebrow rv-eyebrow">{t("replay.ui.landing.eyebrow")}</p>
+          <h1 id="rv-hero-title" className="rv-hero-title">
+            {t("replay.ui.landing.title")}
+          </h1>
+          <p className="rv-hero-lead">{t("replay.ui.landing.lead")}</p>
+          <CodeForm onSubmit={onOpen} busy={busy} error={error} />
+        </div>
+        {/* Emplacement réservé au hero 3D (M4) — décoratif, taille fixe. */}
+        <div className="rv-hero-slot" data-slot="hero3d" aria-hidden="true">
+          <div className="rv-hero-fallback" />
+        </div>
+      </section>
+
+      <section className="rv-live" aria-labelledby="rv-live-title">
+        <header className="rv-section-head">
+          <div>
+            <h2 id="rv-live-title" className="rv-h2">
+              <span className="rv-live-dot" aria-hidden="true" />
+              {t("replay.ui.landing.liveTitle")}
+            </h2>
+            <p className="rv-muted">{t("replay.ui.landing.liveLead")}</p>
+          </div>
+          <p className="rv-live-status" aria-live="polite">
+            <Radio size={14} aria-hidden="true" />
+            <span>{t("replay.ui.landing.liveBadge")}</span>
+            {time ? (
+              <span className="ds-num rv-faint">{t("replay.ui.landing.refreshed", { time })}</span>
+            ) : null}
+          </p>
+        </header>
+        {live.items === null && !live.failed ? (
+          <ul className="rv-live-grid" aria-busy="true">
+            {Array.from({ length: 6 }, (_, i) => (
+              <li key={i} className="ds-skeleton rv-live-skeleton" aria-hidden="true" />
+            ))}
+          </ul>
+        ) : live.items && live.items.length > 0 ? (
+          <ul className="rv-live-grid">
+            {live.items.map((item, i) => (
+              <LiveCard key={item.code} item={item} index={i} onOpen={onOpen} />
+            ))}
+          </ul>
+        ) : (
+          <p className="rv-empty">{t("replay.ui.landing.liveEmpty")}</p>
+        )}
+      </section>
+
+      <section className="rv-how" aria-labelledby="rv-how-title">
+        <h2 id="rv-how-title" className="rv-h2">
+          {t("replay.ui.landing.howTitle")}
+        </h2>
+        <ol className="rv-how-grid">
+          {(["1", "2", "3"] as const).map((n, i) => (
+            <Reveal as="li" index={i} key={n} className="rv-how-card ds-card">
+              <span className="rv-how-n ds-mono" aria-hidden="true">
+                0{n}
+              </span>
+              <h3 className="rv-h3">{t(`replay.ui.landing.how${n}Title` as CatalogKey)}</h3>
+              <p className="rv-muted">{t(`replay.ui.landing.how${n}` as CatalogKey)}</p>
+            </Reveal>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}

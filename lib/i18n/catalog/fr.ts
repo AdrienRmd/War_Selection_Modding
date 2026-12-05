@@ -1,4 +1,5 @@
 import type { CatalogShape } from "./types";
+import { replayUiFr } from "./sections/replay-ui.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
 export const fr: CatalogShape = {
@@ -72,5 +73,6 @@ export const fr: CatalogShape = {
       bestInMatch: "Le meilleur de la partie",
       personalBest: "Record personnel",
     },
+    ui: replayUiFr,
   },
 };
