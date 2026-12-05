@@ -245,6 +245,45 @@ describe("POST /api/replay/ingest — ingestion", () => {
   });
 });
 
+describe("POST /api/replay/ingest — digest v4 (refonte M0) et rétrocompat v3", () => {
+  it("digest v3 (sans champs v4) → 201, stocké sans champ v4 ni version", async () => {
+    const r = await replayPost(ingestReq(body()), ctx());
+    expect(r.status).toBe(201);
+    const stored = JSON.parse(state.results[0].data as string) as ReplayDigest;
+    expect(stored.v).toBeUndefined();
+    expect(stored.players[0]).toEqual({ n: "Vzgo", w: 1, m: 1, k: 120, l: 40, s: 30 });
+  });
+
+  it("digest v4 → 201, champs v4 et version conservés dans replay_results", async () => {
+    const v4 = {
+      ...digest,
+      v: 4,
+      players: [
+        { n: "Vzgo", w: 1, m: 1, k: 120, l: 40, s: 30, rf: 18420, rw: 9100, ri: 4400, c: 212, b: 37, rs: 41, am: 96, rt: 84 },
+        { n: "HANIBAL", w: 0, m: 0, k: 80, l: 60, s: 20, rf: 12000, rt: 51 },
+      ],
+    };
+    const r = await replayPost(ingestReq(body({ code: "V4digest001", digest: v4 })), ctx());
+    expect(r.status).toBe(201);
+    const stored = JSON.parse(state.results[0].data as string) as ReplayDigest;
+    expect(stored.v).toBe(4);
+    expect(stored.players[0]).toMatchObject({ rf: 18420, rw: 9100, ri: 4400, c: 212, b: 37, rs: 41, am: 96, rt: 84 });
+    expect(stored.players[1]).toMatchObject({ rf: 12000, rt: 51 });
+    expect(stored.players[1].rw).toBeUndefined();
+  });
+
+  it("champ v4 hors bornes → ignoré, JAMAIS 400 (un bogue v4 ne bloque pas la récolte)", async () => {
+    const bad = {
+      ...digest,
+      players: [{ n: "Vzgo", w: 1, m: 1, k: 120, l: 40, rt: 101, rf: -1, c: 1.5, b: "x", am: 2_000_000 }],
+    };
+    const r = await replayPost(ingestReq(body({ code: "V4bounds001", digest: bad })), ctx());
+    expect(r.status).toBe(201);
+    const stored = JSON.parse(state.results[0].data as string) as ReplayDigest;
+    expect(stored.players[0]).toEqual({ n: "Vzgo", w: 1, m: 1, k: 120, l: 40 });
+  });
+});
+
 describe("badge auto — liste récente", () => {
   it("recentReplays expose source (auto vs user)", async () => {
     state.replays.push(
