@@ -1,4 +1,5 @@
 import type { CatalogShape } from "./types";
+import { replayUiFr } from "./sections/replay-ui.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
 export const fr: CatalogShape = {
@@ -191,5 +192,6 @@ export const fr: CatalogShape = {
         age3: "Passage à l’âge 3",
       },
     },
+    ui: replayUiFr,
   },
 };
