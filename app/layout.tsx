@@ -13,7 +13,10 @@ import "./replay.css";
 import "./modding.css";
 import "./workbench.css";
 import "./simple.css";
-import "./pro.css"; // couche Pro (refonte 02/12) — toujours en dernier
+import "./pro.css"; // couche Pro (refonte 02/12)
+// Refonte M0 (05/12) : design system — TOUJOURS en dernier (jetons puis règles).
+import "./ds/tokens.css";
+import "./ds/ds.css";
 
 // Title/description localisés (cookie > Accept-Language > fr, voir
 // lib/page-metadata) pour l'accueil et toutes les pages sans metadata propre.
@@ -50,7 +53,21 @@ export default async function RootLayout({
   // Priorité D2 : cookie atlas_locale > en-tête Accept-Language > fr.
   const locale = await requestLocale();
   return (
-    <html lang={locale === "zh" ? "zh-CN" : locale}>
+    <html lang={locale === "zh" ? "zh-CN" : locale} suppressHydrationWarning>
+      <head>
+        {/* Refonte M0 : polices préchargées (latin, sous-ensemble principal). */}
+        <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
+        {/* Révélations (.ds-reveal) : masquage initial seulement avec JS.
+            Garde-fou : si aucune primitive de mouvement ne s'hydrate en 3 s
+            (bundle KO), ds-js est retiré — le contenu n'est jamais bloqué. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.documentElement.classList.add('ds-js');setTimeout(function(){if(!window.__dsMotion)document.documentElement.classList.remove('ds-js')},3000);",
+          }}
+        />
+      </head>
       <body className="antialiased">
         <LocaleProvider initial={locale}>
           {children}

@@ -1,48 +1,59 @@
 import Link from "@/components/site-link";
 import { ArrowUpRight } from "lucide-react";
 import { LanguageSwitcher, T } from "@/components/i18n";
+import { Tk } from "@/components/i18n-catalog";
 import { AtlasNav } from "@/components/atlas-nav";
 import { AccountMenu } from "@/components/account-menu";
 import { SiteFooter } from "@/components/site-footer";
 import { identity } from "@/lib/atlas-server";
 import { chatGPTSignInPath, chatGPTSignOutPath } from "@/app/chatgpt-auth";
+
+/** Shell WS ATLAS (refonte M0, 05/12/2026) : barre de navigation en verre
+ *  (seul usage du glassmorphism avec panneaux/tooltips), pilule ambre
+ *  WS ATLAS · REPLAY en tête, menu repliable < 1100 px. Styles : app/ds/ds.css
+ *  (.atlas-shell-*). Les exports AtlasHeader / AtlasFooter / PageTitle sont
+ *  conservés (37 pages consommatrices). */
 export async function AtlasHeader() {
   const { user, admin } = await identity();
   return (
     <>
+      <a className="ds-skip" href="#ds-content">
+        <Tk k="common.skipToContent" />
+      </a>
       <LanguageSwitcher />
-      <header className="header">
-        <Link className="brand" href="/">
-          <img className="atlas-emblem" src="/atlas-emblem-96.png" alt="" width={44} height={44} />
-          <span>
-            WS <b>ATLAS</b>
-            <small>WAR SELECTION · FIELD ARCHIVE</small>
-          </span>
-        </Link>
-        <AtlasNav />
-        <div className="header-actions">
-          {user ? (
-            <AccountMenu
-              displayName={user.displayName}
-              avatarKey={user.avatarKey ?? null}
-              admin={admin}
-              signOutHref={chatGPTSignOutPath()}
-            />
-          ) : (
-            <a className="account-link" href={chatGPTSignInPath("/")} target="_top">
-              <T text={"登录"} />
-            </a>
-          )}
-          <Link href="/submit" className="button primary">
-            {/* .button-label : compacté en icône seule sur téléphone (CSS) ;
-               le libellé reste le nom accessible du lien (masquage visuel). */}
-            <span className="button-label">
-              <T text="提交作品" />
-            </span>{" "}
-            <ArrowUpRight size={17} />
+      <header className="atlas-shell-header" data-ds-shell="">
+        <div className="atlas-shell-bar">
+          <Link className="atlas-shell-brand" href="/">
+            <img className="atlas-emblem" src="/atlas-emblem-96.png" alt="" width={36} height={36} />
+            <span className="atlas-shell-wordmark">
+              WS <b>ATLAS</b>
+              <small>WAR SELECTION · FIELD ARCHIVE</small>
+            </span>
           </Link>
+          <AtlasNav />
+          <div className="atlas-shell-actions header-actions">
+            {user ? (
+              <AccountMenu
+                displayName={user.displayName}
+                avatarKey={user.avatarKey ?? null}
+                admin={admin}
+                signOutHref={chatGPTSignOutPath()}
+              />
+            ) : (
+              <a className="account-link atlas-shell-signin" href={chatGPTSignInPath("/")} target="_top">
+                <Tk k="nav.signIn" />
+              </a>
+            )}
+            <Link href="/submit" className="atlas-shell-submit">
+              <span className="atlas-shell-submit-label">
+                <Tk k="nav.submit" />
+              </span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </header>
+      <span id="ds-content" tabIndex={-1} className="ds-skip-target" />
     </>
   );
 }
