@@ -1,14 +1,19 @@
 import Link from "@/components/site-link";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
-import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
-import { Bilingual, T } from "@/components/i18n";
+import type { CSSProperties } from "react";
+import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
+import { Tk } from "@/components/i18n-catalog";
+import { Reveal } from "@/components/motion";
+import { PageHero } from "@/components/pages-ds/page-hero";
+import { ArrowRight } from "lucide-react";
 import { CollectedMaps } from "@/components/collected-maps";
 import { InstallGuide } from "@/components/install-guide";
 import { CommunityMaps } from "@/components/community-maps";
 import { collectedMaps } from "@/lib/collection-server";
 import { identity } from "@/lib/atlas-server";
 import type { CollectedMap } from "@/lib/collection";
+import "../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("maps");
@@ -24,10 +29,7 @@ export default async function Maps() {
   const content =
     items === null ? (
       <p className="notice error">
-        <Bilingual
-          zh="收藏地图暂时无法读取，请稍后重试。"
-          en="Saved maps are temporarily unavailable. Please try again."
-        />
+        <Tk k="pages.archives.unavailable" />
       </p>
     ) : (
       <CollectedMaps items={items} admin={viewer.admin} />
@@ -35,26 +37,36 @@ export default async function Maps() {
   return (
     <>
       <AtlasHeader />
-      <main className="shell">
-        <PageTitle
-          eyebrow="WAR SELECTION / MAP ARCHIVE"
-          title="地图档案"
-          text="寻找下一张地图，查看原始预览与分享码；测试状态独立标注。"
+      <main className="shell pg-page">
+        <PageHero
+          eyebrow={<Tk k="pages.archives.eyebrow" />}
+          title={<Tk k="pages.archives.title" />}
+          lead={<Tk k="pages.archives.lead" />}
         />
         <InstallGuide page="maps" />
-        <div className="collection-management">
-          <div>
-            <h2>
-              <T text="精选战场 · 斯大林格勒" />
-            </h2>
-            <p>
-              <T text="30 人历史战役，独立维护的玩法与 Mod 档案。" />
-            </p>
-          </div>
-          <Link className="button" href="/maps/stalingrad">
-            <T text="查看斯大林格勒" />
-          </Link>
-        </div>
+        <Reveal index={1}>
+          <section
+            className="pg-featured"
+            aria-labelledby="pg-featured-title"
+            style={{ "--pg-featured-art": 'url("/stalingrad-map.webp")' } as CSSProperties}
+          >
+            <div className="pg-featured-text">
+              <p className="ds-eyebrow">
+                <Tk k="pages.archives.featuredEyebrow" />
+              </p>
+              <h2 id="pg-featured-title">
+                <Tk k="pages.archives.featuredTitle" />
+              </h2>
+              <p>
+                <Tk k="pages.archives.featuredText" />
+              </p>
+            </div>
+            <Link className="pg-btn pg-btn--primary" href="/maps/stalingrad">
+              <Tk k="pages.archives.featuredCta" />
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </section>
+        </Reveal>
         {content}
         <CommunityMaps />
       </main>

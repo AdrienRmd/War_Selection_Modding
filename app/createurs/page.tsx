@@ -1,14 +1,16 @@
-import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
-import { T } from "@/components/i18n";
+import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
+import { Tk } from "@/components/i18n-catalog";
+import { Reveal, Tilt } from "@/components/motion";
+import { PageHero } from "@/components/pages-ds/page-hero";
 import { LocalizedImage } from "@/components/localized-media";
 import Link from "@/components/site-link";
 import type { Metadata } from "next";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
-import { translate } from "@/lib/i18n";
+import { makeT } from "@/lib/i18n/catalog";
 import { identity } from "@/lib/atlas-server";
 import { listPublishedCreators, CREATOR_PLATFORMS, type CreatorCard } from "@/lib/creators-server";
-import { Users } from "lucide-react";
-import "../creators.css";
+import { ArrowUpRight, LogIn, Users } from "lucide-react";
+import "../pages-ds.css";
 
 export const dynamic = "force-dynamic";
 
@@ -22,19 +24,20 @@ function initials(name: string) {
 }
 
 /** Badge réseau d'une carte créateur (libellé localisé de la plateforme). */
-function CreatorLinks({ links, locale }: { links: CreatorCard["links"]; locale: "zh" | "en" | "fr" }) {
+function CreatorLinks({ links, label }: { links: CreatorCard["links"]; label: string }) {
   if (!links.length) return null;
   return (
-    <ul className="creators-links" aria-label={translate("社交网络", locale)}>
+    <ul className="pg-chips" aria-label={label}>
       {links.map((link) => (
         <li key={link.platform}>
           <a
-            className="creators-link-chip"
+            className="pg-chip"
             href={link.url}
             target="_blank"
             rel="noopener noreferrer nofollow"
           >
             {CREATOR_PLATFORMS[link.platform]?.label ?? link.platform}
+            <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </li>
       ))}
@@ -54,63 +57,75 @@ export default async function CreatorsPage() {
     creators = [];
   }
   const { user } = await identity();
+  const t = makeT(locale);
   return (
     <>
       <AtlasHeader />
-      <main className="shell">
-        <PageTitle
-          eyebrow="CREATORS"
-          title={translate("内容创作者", locale)}
-          text={translate("他们制作地图与 Mod，在这里被看见：作品、频道与社区。", locale)}
+      <main className="shell pg-page">
+        <PageHero
+          eyebrow={<Tk k="pages.creators.eyebrow" />}
+          title={<Tk k="pages.creators.title" />}
+          lead={<Tk k="pages.creators.lead" />}
+          actions={
+            !user ? (
+              <Link className="pg-btn pg-btn--primary" href="/signin?return_to=%2Fcreateurs">
+                <LogIn size={16} aria-hidden="true" />
+                <Tk k="pages.creators.signInToApply" />
+              </Link>
+            ) : (
+              <Link className="pg-btn pg-btn--primary" href="/createurs/candidature">
+                <Users size={16} aria-hidden="true" />
+                <Tk k="pages.creators.apply" />
+              </Link>
+            )
+          }
         />
-        <div className="creators-toolbar">
-          {!user ? (
-            <Link className="button" href="/signin?return_to=%2Fcreateurs">
-              <T text="登录后申请成为创作者" />
-            </Link>
-          ) : (
-            <Link className="button" href="/createurs/candidature">
-              <Users size={16} />
-              <T text="申请成为创作者" />
-            </Link>
-          )}
-        </div>
         {creators.length ? (
-          <ul className="creators-directory">
-            {creators.map((c) => (
-              <li className="creators-card panel" key={c.id}>
-                <Link className="creators-card-head" href={`/createurs/${c.id}`}>
-                  {c.has_photo ? (
-                    <LocalizedImage
-                      className="creator-avatar"
-                      src={`/api/creators/${c.id}`}
-                      alt={c.name}
-                      loading="lazy"
-                      width={72}
-                      height={72}
-                    />
-                  ) : (
-                    <span className="creator-avatar creator-initial" aria-hidden="true">
-                      {initials(c.name)}
+          <ul className="pg-grid">
+            {creators.map((c, i) => (
+              <Reveal as="li" index={i % 6} key={c.id}>
+                <Tilt max={4} className="pg-card pg-creator-card">
+                  <Link className="pg-creator-head" href={`/createurs/${c.id}`}>
+                    {c.has_photo ? (
+                      <LocalizedImage
+                        className="pg-avatar ds-skeleton"
+                        src={`/api/creators/${c.id}`}
+                        alt={c.name}
+                        loading="lazy"
+                        width={64}
+                        height={64}
+                      />
+                    ) : (
+                      <span className="pg-avatar" aria-hidden="true">
+                        {initials(c.name)}
+                      </span>
+                    )}
+                    <span className="pg-creator-name">
+                      <strong>{c.name}</strong>
+                      {c.role ? <small>{c.role}</small> : null}
                     </span>
-                  )}
-                  <span className="creators-card-name">
-                    <strong>{c.name}</strong>
-                    {c.role ? <small>{c.role}</small> : null}
-                  </span>
-                </Link>
-                {c.bio ? <p className="creators-card-bio">{c.bio}</p> : null}
-                <CreatorLinks links={c.links} locale={locale} />
-                <p className="creators-card-counts label-text">
-                  {translate(`${c.mapsCount} 张地图 · ${c.modsCount} 个 Mod`, locale)}
-                </p>
-              </li>
+                  </Link>
+                  {c.bio ? <p className="pg-creator-bio">{c.bio}</p> : null}
+                  <CreatorLinks links={c.links} label={t("pages.creators.socials")} />
+                  <p className="pg-meta">
+                    <Tk k="pages.creators.counts" vars={{ maps: c.mapsCount, mods: c.modsCount }} />
+                  </p>
+                </Tilt>
+              </Reveal>
             ))}
           </ul>
         ) : (
-          <p className="empty-surface">
-            <T text="还没有公开的创作者档案。" />
-          </p>
+          <Reveal>
+            <div className="pg-empty">
+              <Users size={28} aria-hidden="true" />
+              <p className="pg-empty-title">
+                <Tk k="pages.creators.empty" />
+              </p>
+              <p>
+                <Tk k="pages.creators.emptyHint" />
+              </p>
+            </div>
+          </Reveal>
         )}
       </main>
       <AtlasFooter />
