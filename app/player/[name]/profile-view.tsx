@@ -326,7 +326,7 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
                       ? t("rank.unranked")
                       : t(`rank.tiers.${s.standing.tier}` as CatalogKey)}
                     {s.standing.topPercent !== null ? (
-                      <span className="ds-num"> · top {s.standing.topPercent}%</span>
+                      <span className="ds-num">{t("rank.topShort", { pct: s.standing.topPercent })}</span>
                     ) : null}
                   </span>
                 </span>
