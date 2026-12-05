@@ -96,6 +96,7 @@ export const en = {
       global: "Compared with {mode} this season",
       match: "Compared within this match",
     },
+    ui: replayUiEn,
   },
   // Refonte M2 : kit graphique (components/charts) + page /dev/charts.
   charts: {
@@ -195,6 +196,5 @@ export const en = {
         age3: "Advance to Age 3",
       },
     },
-    ui: replayUiEn,
   },
 } as const;
