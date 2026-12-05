@@ -3,6 +3,8 @@
  *  fr.ts et zh.ts (le compilateur l'impose : CatalogShape).
  *  Interpolation : {nom} remplacé par vars.nom. Clés : domaine.sous.clé.
  *  Propriété des sections : docs/refonte/REGISTRE.md. */
+import { replayUiEn } from "./sections/replay-ui.en";
+
 export const en = {
   common: {
     skipToContent: "Skip to content",
@@ -193,5 +195,6 @@ export const en = {
         age3: "Advance to Age 3",
       },
     },
+    ui: replayUiEn,
   },
 } as const;
