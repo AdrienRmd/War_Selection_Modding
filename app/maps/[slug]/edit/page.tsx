@@ -2,7 +2,9 @@ import { T } from "@/components/i18n";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import { requireChatGPTUser } from "@/app/chatgpt-auth";
-import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
+import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
+import { Tk } from "@/components/i18n-catalog";
+import { PageHero } from "@/components/pages-ds/page-hero";
 import { MapEditor } from "@/components/map-editor";
 import { CollectedMapEditor } from "@/components/collected-map-editor";
 import { collectionSeed, type CollectedMap } from "@/lib/collection";
@@ -10,6 +12,7 @@ import { collectedMap } from "@/lib/collection-server";
 import { bindings, isAdmin, publicMap, type MapRecord } from "@/lib/atlas-server";
 import { getFeaturedMap } from "@/lib/featured-server";
 import type { EditableMap } from "@/lib/map-content";
+import "../../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("mapsSlugEdit");
@@ -65,11 +68,11 @@ async function EditorContent({ slug }: { slug: string }) {
   return (
     <>
       <AtlasHeader />
-      <main className="shell">
-        <PageTitle
-          eyebrow="CREATOR / MAP EDITOR"
-          title="编辑地图档案"
-          text="维护资料、更新文件，让玩家看到当前版本。"
+      <main className="shell pg-page">
+        <PageHero
+          eyebrow={<Tk k="pages.archives.editEyebrow" />}
+          title={<Tk k="pages.archives.editTitle" />}
+          lead={<Tk k="pages.archives.editLead" />}
         />
         <T text={content} />
       </main>
