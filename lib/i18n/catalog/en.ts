@@ -447,6 +447,7 @@ export const en = {
     unranked: "Unranked",
     level: "Level {level} of 8",
     top: "Top {pct}% of {mode} players, season {season}",
+    topShort: " · top {pct}%",
     percentile: "Ahead of {pct}% of players",
     next: "{pts} pts to {tier}",
     max: "Highest rank reached",
