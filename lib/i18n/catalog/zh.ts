@@ -70,6 +70,26 @@ export const zh: CatalogShape = {
       topPercent: "本赛季 {mode} 前 {pct}%",
       bestInMatch: "本局最佳",
       personalBest: "个人纪录",
+      rankInMatch: "本局第 {position} / {of}",
+      metric: {
+        res_total: "采集资源 {value}",
+        res_per_min: "每分钟资源 {value}",
+        units_created: "生产单位 {value}",
+        kills: "击杀单位 {value}",
+        kd: "击杀/损失比 {value}",
+        army_max: "军队峰值 {value}",
+        buildings: "建筑 {value}",
+        researches: "科技 {value}",
+        bronze_ms: "{value} 进入青铜时代",
+      },
+    },
+    modes: {
+      big: "大团队对局",
+      solo: "单人/双人对局",
+    },
+    scope: {
+      global: "与本赛季{mode}比较",
+      match: "本局内比较",
     },
   },
 };
