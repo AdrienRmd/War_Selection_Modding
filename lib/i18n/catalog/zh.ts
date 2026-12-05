@@ -92,6 +92,7 @@ export const zh: CatalogShape = {
       global: "与本赛季{mode}比较",
       match: "本局内比较",
     },
+    ui: replayUiZh,
   },
   // Refonte M2 : kit graphique (components/charts) + page /dev/charts.
   charts: {
@@ -191,6 +192,5 @@ export const zh: CatalogShape = {
         age3: "进入时代 3",
       },
     },
-    ui: replayUiZh,
   },
 };
