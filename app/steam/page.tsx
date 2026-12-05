@@ -1,14 +1,15 @@
-import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
-import { T } from "@/components/i18n";
+import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
+import { Tk } from "@/components/i18n-catalog";
+import { Reveal } from "@/components/motion";
 import { SteamChart } from "@/components/steam-chart";
-import { SteamLiveStats } from "@/components/steam-live";
 import { SteamTableToggle } from "@/components/steam-table-toggle";
+import { LiveBoard, type LiveTrend } from "@/components/pages-ds/live-board";
 import type { Metadata } from "next";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
-import { translate } from "@/lib/i18n";
-import { STEAM_APP_ID, monthOf } from "@/lib/steam";
+import { makeT } from "@/lib/i18n/catalog";
+import { STEAM_APP_ID, monthOf, type SteamMonth } from "@/lib/steam";
 import { readSteamData } from "@/lib/steam-server";
-import "../steam.css";
+import "../pages-ds.css";
 
 export const dynamic = "force-dynamic";
 
@@ -16,11 +17,24 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("steam");
 }
 
-/** Page /steam — joueurs simultanés Steam de War Selection (appid 1022450).
+/** Tendance du mois en cours (moyenne partielle) vs dernier mois complet.
+ *  Pure lecture des données déjà affichées ; null si l'un manque. */
+function monthTrend(months: SteamMonth[], currentMonth: string): LiveTrend | null {
+  const cur = months.find((m) => m.month === currentMonth);
+  const prev = [...months]
+    .filter((m) => m.month < currentMonth)
+    .sort((a, b) => (a.month < b.month ? 1 : -1))[0];
+  if (!cur || !prev || !(prev.avg > 0)) return null;
+  return { pct: ((cur.avg - prev.avg) / prev.avg) * 100, against: prev.month };
+}
+
+/** Page /steam — « Live » (refonte M5b) : état du jeu, joueurs simultanés
+ *  Steam de War Selection (appid 1022450), lien Steam conservé.
  *  Données : seed mensuel (historique importé) + relevés de l'API Steam
  *  officielle collectés toutes les 10 min (timer systemd user → D1). */
 export default async function Steam() {
   const locale = await requestLocale();
+  const t = makeT(locale);
   const data = await readSteamData();
   const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : "fr-FR";
   const n0 = new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
@@ -44,7 +58,8 @@ export default async function Steam() {
   const dash = "—";
   // Mois en cours : calculé sur les seuls relevés déjà collectés → « partiel »,
   // sans gain affiché (une comparaison sur quelques heures serait trompeuse).
-  const currentMonth = data ? monthOf(data.nowSec) : "";
+  const nowSec = data?.nowSec ?? Math.floor(Date.now() / 1000);
+  const currentMonth = monthOf(nowSec);
   const isPartial = (m: { month: string; source: string }) =>
     m.source === "samples" && m.month === currentMonth;
   const partialSamples = data
@@ -55,57 +70,55 @@ export default async function Steam() {
       ? Math.max(1, Math.round((partialSamples.at(-1)!.ts - partialSamples[0]!.ts) / 3600))
       : 0;
   const VISIBLE_MONTHS = 24;
-  const tone = (v: number | null) => (v === null || v === 0 ? "" : v > 0 ? " up" : " down");
+  const tone = (v: number | null) => (v === null || v === 0 ? undefined : v > 0 ? "up" : "down");
+  const steamUrl = `https://store.steampowered.com/app/${STEAM_APP_ID}/`;
+  const trend = data ? monthTrend(data.months, currentMonth) : null;
 
   return (
     <>
       <AtlasHeader />
-      <main className="shell steam-page">
-        <PageTitle
-          eyebrow="STEAM CHARTS · APP 1022450"
-          title="Steam 在线玩家"
-          text="War Selection 在 Steam 上的同时在线玩家：实时人数、24 小时峰值、历史纪录与每月趋势。"
-        />
-
-        <SteamLiveStats initial={summary} />
+      <main className="shell pg-page pg-live">
+        <LiveBoard initial={summary} nowSec={nowSec} steamUrl={steamUrl} trend={trend} />
 
         {data && (data.samples.length > 0 || data.months.length > 0) ? (
           <>
-            <section className="steam-panel">
-              <SteamChart samples={data.samples} months={data.months} nowSec={data.nowSec} />
-            </section>
+            <Reveal index={1}>
+              <section className="pg-panel">
+                <SteamChart samples={data.samples} months={data.months} nowSec={data.nowSec} />
+              </section>
+            </Reveal>
 
-            <section className="steam-panel">
-              <div className="steam-panel-head">
-                <h2>
-                  <T text="每月统计" />
-                </h2>
-                <p>
-                  {translate("${n} 个月 · 最新在前", locale).replace(
-                    "${n}",
-                    String(data.months.length),
-                  )}
-                </p>
+            <Reveal index={1}>
+              <section className="pg-panel" aria-labelledby="pg-live-monthly">
+              <div className="pg-panel-head">
+                <div className="pg-panel-titles">
+                  <h2 id="pg-live-monthly">
+                    <Tk k="pages.live.monthly" />
+                  </h2>
+                  <p>
+                    <Tk k="pages.live.monthlySub" vars={{ n: data.months.length }} />
+                  </p>
+                </div>
               </div>
               <SteamTableToggle hiddenCount={Math.max(0, data.months.length - VISIBLE_MONTHS)}>
-                <div className="steam-table-scroll">
-                  <table className="steam-table">
+                <div className="pg-table-scroll">
+                  <table className="pg-table">
                     <thead>
                       <tr>
                         <th scope="col">
-                          <T text="月份" />
+                          <Tk k="pages.live.colMonth" />
                         </th>
                         <th scope="col" className="num">
-                          <T text="平均玩家" />
+                          <Tk k="pages.live.colAvg" />
+                        </th>
+                        <th scope="col" className="num pg-col-gain">
+                          <Tk k="pages.live.colGain" />
                         </th>
                         <th scope="col" className="num">
-                          <T text="增减" />
+                          <Tk k="pages.live.colGainPct" />
                         </th>
                         <th scope="col" className="num">
-                          <T text="增减 %" />
-                        </th>
-                        <th scope="col" className="num">
-                          <T text="峰值" />
+                          <Tk k="pages.live.colPeak" />
                         </th>
                       </tr>
                     </thead>
@@ -122,56 +135,51 @@ export default async function Steam() {
                             }
                           >
                             <th scope="row">
-                              <span className="steam-month">
+                              <span className="pg-month">
                                 {monthFmt.format(new Date(`${m.month}-01T00:00:00Z`))}
                               </span>
                               {partial ? (
-                                <span className="steam-current-tag">
-                                  <T text="本月（采集中）" />
-                                  <span className="steam-partial-badge">
-                                    <T text="部分" />
+                                <span className="pg-current-tag">
+                                  <Tk k="pages.live.current" />
+                                  <span className="pg-partial-badge">
+                                    <Tk k="pages.live.partial" />
                                   </span>
                                 </span>
                               ) : null}
                             </th>
                             <td className="num">
-                              {partial ? <span className="steam-approx">≈ </span> : null}
+                              {partial ? <span className="pg-approx">≈ </span> : null}
                               {n1.format(m.avg)}
                               {partial && partialHours ? (
-                                <span className="steam-partial-note">
-                                  {translate("${n} 个样本 · ${h} 小时", locale)
-                                    .replace("${n}", String(partialSamples.length))
-                                    .replace("${h}", String(partialHours))}
+                                <span className="pg-partial-note">
+                                  <Tk
+                                    k="pages.live.partialSamples"
+                                    vars={{ n: partialSamples.length, h: partialHours }}
+                                  />
                                 </span>
                               ) : null}
                             </td>
                             {partial ? (
                               <>
-                                <td
-                                  className="num muted"
-                                  title={translate("本月尚未结束，不计算增减。", locale)}
-                                >
+                                <td className="num muted pg-col-gain" title={t("pages.live.partialNoGain")}>
                                   {dash}
                                 </td>
-                                <td
-                                  className="num muted"
-                                  title={translate("本月尚未结束，不计算增减。", locale)}
-                                >
+                                <td className="num muted" title={t("pages.live.partialNoGain")}>
                                   {dash}
                                 </td>
                               </>
                             ) : (
                               <>
-                                <td className={"num" + tone(m.gain)}>
+                                <td className="num pg-col-gain" data-tone={tone(m.gain)}>
                                   {m.gain === null ? dash : signed1.format(m.gain)}
                                 </td>
-                                <td className={"num" + tone(m.gainPct)}>
+                                <td className="num" data-tone={tone(m.gainPct)}>
                                   {m.gainPct === null ? dash : `${pct.format(m.gainPct)} %`}
                                 </td>
                               </>
                             )}
                             <td className="num">
-                              {partial ? <span className="steam-approx">≥ </span> : null}
+                              {partial ? <span className="pg-approx">≥ </span> : null}
                               {n0.format(m.peak)}
                             </td>
                           </tr>
@@ -181,30 +189,26 @@ export default async function Steam() {
                   </table>
                 </div>
               </SteamTableToggle>
-            </section>
+              </section>
+            </Reveal>
           </>
         ) : (
-          <div className="empty-surface">
+          <div className="pg-empty">
             <h2>
-              <T text="暂无 Steam 数据。" />
+              <Tk k="pages.live.empty" />
             </h2>
           </div>
         )}
 
-        <footer className="steam-attribution">
+        <footer className="pg-attribution">
           <p>
-            <T text="数据由 Steam 提供 — 与 Valve 无关联。" />{" "}
-            <a
-              href={`https://store.steampowered.com/app/${STEAM_APP_ID}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="name-link"
-            >
+            <Tk k="pages.live.attribution" />{" "}
+            <a href={steamUrl} target="_blank" rel="noopener noreferrer" className="pg-link">
               store.steampowered.com/app/{STEAM_APP_ID}
             </a>
           </p>
           <p>
-            {translate("月度历史为导入数据；实时数据每 10 分钟通过 Steam 官方 API 采集。", locale)}
+            <Tk k="pages.live.method" />
           </p>
         </footer>
       </main>
