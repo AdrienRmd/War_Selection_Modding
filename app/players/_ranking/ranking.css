@@ -78,6 +78,10 @@
 /* ─── Filtres ─── */
 .pl-toolbar {
   display: grid;
+  /* minmax(0,1fr) : la colonne implicite (auto) s'élargissait au contenu
+     (17 puces de saison) → débordement +148 px à 1440 (M7). La rangée de
+     saisons défile dans son ul (overflow-x: auto). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ds-space-3);
 }
 .pl-filter-row {
