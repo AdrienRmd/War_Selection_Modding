@@ -1,9 +1,6 @@
-/** POINT D'IMPORT UNIQUE des graphiques de replay-v2 (mission M3).
+/** POINT D'IMPORT UNIQUE des graphiques de replay-v2.
  *
- *  Aujourd'hui : bouchons locaux conformes à components/charts/types.ts.
- *  À l'intégration (M7), quand M2 a livré components/charts/<nom>.tsx :
- *  remplacer les deux lignes ci-dessous par les exports de M2, par ex.
- *    export { AreaStack } from "@/components/charts/area-stack"; …
- *  Les props étant figées par M0, aucune autre ligne de l'UI ne change. */
-export { AreaStack, LineMulti } from "./time-charts";
-export { Bars, Gantt, PercentileBar, Radar } from "./shape-charts";
+ *  Branché à l'intégration (M7) sur le kit SVG natif de M2
+ *  (components/charts), qui remplace les bouchons locaux de M3.
+ *  Les props sont figées par M0 (components/charts/types.ts). */
+export { AreaStack, Bars, Gantt, LineMulti, PercentileBar, Radar } from "@/components/charts";

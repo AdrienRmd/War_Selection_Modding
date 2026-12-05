@@ -93,6 +93,7 @@ export const fr: CatalogShape = {
       global: "Comparé aux {mode} cette saison",
       match: "Comparé au sein de la partie",
     },
+    ui: replayUiFr,
   },
   // Refonte M2 : kit graphique (components/charts) + page /dev/charts.
   charts: {
@@ -192,6 +193,5 @@ export const fr: CatalogShape = {
         age3: "Passage à l’âge 3",
       },
     },
-    ui: replayUiFr,
   },
 };
