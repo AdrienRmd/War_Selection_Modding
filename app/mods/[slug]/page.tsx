@@ -6,6 +6,7 @@ import { ModDetail } from "@/components/mod-detail";
 import { rawMod, publicMod } from "@/lib/mod-server";
 import { sourceReferences } from "@/lib/mod-seeds";
 import { identity } from "@/lib/atlas-server";
+import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -23,7 +24,7 @@ export default async function ModPage({ params }: { params: Promise<{ slug: stri
   return (
     <>
       <AtlasHeader />
-      <main className="shell">
+      <main className="shell pg-page">
         <ModDetail
           entry={publicMod(m, !!user && (admin || m.owner_id === user.userId))}
           reference={sourceReferences[slug]}
