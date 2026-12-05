@@ -21,6 +21,7 @@ export function Reveal({
   style,
   children,
   once = true,
+  priority = false,
 }: {
   as?: ElementType;
   /** Rang dans la séquence (décalage = index × --ds-stagger). */
@@ -29,12 +30,16 @@ export function Reveal({
   style?: CSSProperties;
   children: ReactNode;
   once?: boolean;
+  /** Contenu au-dessus de la ligne de flottaison (hero, élément LCP) :
+   *  révélé dès le SSR, sans attendre l'hydratation ni l'IntersectionObserver
+   *  (sinon le LCP est retardé jusqu'au JS). Ajout M7. */
+  priority?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     window.__dsMotion = true;
     const el = ref.current;
-    if (!el) return;
+    if (!el || priority) return;
     if (!isMotionOK() || typeof IntersectionObserver === "undefined") {
       el.dataset.revealed = "";
       return;
@@ -54,11 +59,12 @@ export function Reveal({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [once]);
+  }, [once, priority]);
   return (
     <Tag
       ref={ref}
       className={`ds-reveal ${className}`.trim()}
+      data-revealed={priority ? "" : undefined}
       style={{ ...style, "--ds-i": index } as CSSProperties}
     >
       {children}
