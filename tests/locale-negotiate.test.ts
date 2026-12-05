@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCALE, negotiateLocale, tagToLocale } from "@/lib/locale-negotiate";
 
-// D2 (décision orchestrée) : le français est la langue d'affichage par défaut
-// du site. Sans cookie atlas_locale, la locale se négocie depuis
+// Refonte M4 (05/12/2026) : l'anglais est la langue d'affichage par défaut
+// du site (ex-D2 : fr). Sans cookie atlas_locale, la locale se négocie depuis
 // Accept-Language : fr → fr, en → en, zh/cn → zh ; navigateur sans préférence
-// claire (langues non soutenues, « * », en-tête absent) → fr.
+// claire (langues non soutenues, « * », en-tête absent) → en.
 
 describe("tagToLocale", () => {
   it("mappe les variantes régionales et les séparateurs", () => {
@@ -28,12 +28,12 @@ describe("tagToLocale", () => {
   });
 });
 
-describe("negotiateLocale — défaut D2", () => {
-  it("retourne fr sans en-tête ou en-tête vide", () => {
-    expect(DEFAULT_LOCALE).toBe("fr");
-    expect(negotiateLocale(null)).toBe("fr");
-    expect(negotiateLocale(undefined)).toBe("fr");
-    expect(negotiateLocale("")).toBe("fr");
+describe("negotiateLocale — défaut EN (refonte M4, ex-D2 fr)", () => {
+  it("retourne en sans en-tête ou en-tête vide", () => {
+    expect(DEFAULT_LOCALE).toBe("en");
+    expect(negotiateLocale(null)).toBe("en");
+    expect(negotiateLocale(undefined)).toBe("en");
+    expect(negotiateLocale("")).toBe("en");
   });
 
   it("retourne fr pour un navigateur francophone", () => {
@@ -52,10 +52,10 @@ describe("negotiateLocale — défaut D2", () => {
     expect(negotiateLocale("en-GB")).toBe("en");
   });
 
-  it("retourne fr pour un navigateur sans préférence claire (D2)", () => {
-    expect(negotiateLocale("de-DE,de;q=0.9")).toBe("fr");
-    expect(negotiateLocale("ja-JP")).toBe("fr");
-    expect(negotiateLocale("*")).toBe("fr");
+  it("retourne en pour un navigateur sans préférence claire (refonte M4)", () => {
+    expect(negotiateLocale("de-DE,de;q=0.9")).toBe("en");
+    expect(negotiateLocale("ja-JP")).toBe("en");
+    expect(negotiateLocale("*")).toBe("en");
   });
 
   it("une préférence EN explicite (même à faible q) vaut EN", () => {
@@ -70,8 +70,8 @@ describe("negotiateLocale — défaut D2", () => {
   });
 
   it("tolère les q à zéro et les formats dégradés", () => {
-    expect(negotiateLocale("de;q=1.0,en;q=0")).toBe("fr");
-    expect(negotiateLocale("garbage")).toBe("fr");
+    expect(negotiateLocale("de;q=1.0,en;q=0")).toBe("en");
+    expect(negotiateLocale("garbage")).toBe("en");
     expect(negotiateLocale("fr-FR;q=notanumber,en")).toBe("fr");
     expect(negotiateLocale("  zh-CN ; q=0.9 ")).toBe("zh");
   });
@@ -116,13 +116,13 @@ describe("requestLocale — priorité cookie > Accept-Language > fr", () => {
     expect(await requestLocale()).toBe("fr");
   });
 
-  it("sans cookie ni en-tête clair : fr (D2), SSR inclus", async () => {
+  it("sans cookie ni en-tête clair : en (refonte M4), SSR inclus", async () => {
     const { requestLocale } = await import("@/lib/page-metadata");
-    expect(await requestLocale()).toBe("fr");
+    expect(await requestLocale()).toBe("en");
     mocks.headerValue = "de-DE,de;q=0.9";
-    expect(await requestLocale()).toBe("fr");
+    expect(await requestLocale()).toBe("en");
     mocks.headerValue = "*";
-    expect(await requestLocale()).toBe("fr");
+    expect(await requestLocale()).toBe("en");
   });
 
   it("ignore un cookie invalide et retombe sur la négociation", async () => {

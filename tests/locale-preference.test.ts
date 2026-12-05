@@ -23,12 +23,12 @@ describe("resolveDisplayLocale — priorités cookie > compte > négociation", (
 
   it("sans préférence de compte : négociation Accept-Language inchangée", () => {
     expect(resolveDisplayLocale({ cookie: null, accountLocale: null, acceptLanguage: "en-US,en;q=0.9" })).toBe("en");
-    expect(resolveDisplayLocale({ cookie: null, accountLocale: null, acceptLanguage: "de-DE,de;q=0.9" })).toBe("fr");
-    expect(resolveDisplayLocale({ cookie: null, accountLocale: null, acceptLanguage: null })).toBe("fr");
+    expect(resolveDisplayLocale({ cookie: null, accountLocale: null, acceptLanguage: "de-DE,de;q=0.9" })).toBe("en");
+    expect(resolveDisplayLocale({ cookie: null, accountLocale: null, acceptLanguage: null })).toBe("en");
   });
 
   it("cookie ou préférence invalide : ignorés (pas de crash, repli négociation)", () => {
     expect(resolveDisplayLocale({ cookie: "de", accountLocale: "zz", acceptLanguage: "zh-CN,zh;q=0.9" })).toBe("zh");
-    expect(resolveDisplayLocale({ cookie: "", accountLocale: "", acceptLanguage: null })).toBe("fr");
+    expect(resolveDisplayLocale({ cookie: "", accountLocale: "", acceptLanguage: null })).toBe("en");
   });
 });
