@@ -73,6 +73,26 @@ export const en = {
       topPercent: "Top {pct}% of {mode} this season",
       bestInMatch: "Best in the match",
       personalBest: "Personal best",
+      rankInMatch: "#{position} of {of} in the match",
+      metric: {
+        res_total: "{value} resources gathered",
+        res_per_min: "{value} resources per minute",
+        units_created: "{value} units produced",
+        kills: "{value} units killed",
+        kd: "K/D ratio {value}",
+        army_max: "Peak army value {value}",
+        buildings: "{value} buildings",
+        researches: "{value} researches",
+        bronze_ms: "Bronze Age at {value}",
+      },
+    },
+    modes: {
+      big: "big team games",
+      solo: "solo/duo games",
+    },
+    scope: {
+      global: "Compared with {mode} this season",
+      match: "Compared within this match",
     },
   },
 } as const;
