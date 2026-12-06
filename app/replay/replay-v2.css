@@ -590,6 +590,10 @@
   font-size: 26px;
   text-align: center;
 }
+.rv-roster-grade[data-grade="S+"] {
+  font-size: 22px;
+  letter-spacing: -0.06em;
+}
 .rv-roster-name {
   display: flex;
   align-items: center;
@@ -864,6 +868,9 @@
 }
 .rv-tile-sub {
   margin-top: var(--ds-space-1);
+}
+.rv-pct-grade {
+  margin-right: 2px;
 }
 .rv-pct {
   display: inline-block;

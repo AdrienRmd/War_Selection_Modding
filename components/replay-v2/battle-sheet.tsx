@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, Check, Download, Link2, ScrollText } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
-import { RATING_AXES } from "@/lib/replay/rating";
+import { RATING_AXES, gradeToken } from "@/lib/replay/rating";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import type { MatchSheet, PlayerSheet } from "./model";
 import type { RatedPlayer } from "./rate";
@@ -156,7 +156,7 @@ export function BattleSheet({
         },
         readPalette(
           player.side === 1 ? "--ds-team-red" : "--ds-team-blue",
-          `--ds-grade-${(rated.rating.grade ?? "c").toLowerCase()}`,
+          `--ds-grade-${rated.rating.grade ? gradeToken(rated.rating.grade) : "c"}`,
         ),
       );
       await downloadSvgAsPng(svg, cardFilename(sheet.code, player.name));

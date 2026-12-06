@@ -128,12 +128,15 @@
   --ds-good: #3fb950;
   --ds-warn: #d29922;
   --ds-bad: #f85149;
-  /* Note de match : lettres S/A/B/C/D */
+  /* Note de match : lettres S+/S/A/B/C/D/E (M14 — S+ or clair, D rouge
+     pâle, E rouge franc : plus c'est saturé en rouge, plus c'est faible) */
+  --ds-grade-splus: var(--ds-amber-300);
   --ds-grade-s: var(--ds-amber-400);
   --ds-grade-a: #3fb950;
   --ds-grade-b: #338ced;
   --ds-grade-c: #8b96a5;
-  --ds-grade-d: #f85149;
+  --ds-grade-d: var(--ws-red-300, #fca5a5);
+  --ds-grade-e: #f85149;
   --ds-chart-grid: rgba(255, 255, 255, 0.06);
   --ds-chart-axis: rgba(255, 255, 255, 0.22);
 
