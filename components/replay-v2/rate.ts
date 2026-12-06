@@ -19,6 +19,7 @@ import {
   RATING_AXES,
   combineScore,
   gradeOf,
+  isUsableBenchmark,
   percentileFromQuantiles,
   percentileWithin,
   type BenchmarkMetric,
@@ -74,6 +75,7 @@ function metricView(
   me: PlayerSheet,
   players: PlayerSheet[],
   bench: BenchmarksResponse | null,
+  forceMatch = false,
 ): MetricView {
   const lower = LOWER_IS_BETTER.has(metric);
   const value = me.metrics[metric];
@@ -82,7 +84,9 @@ function metricView(
     .filter((x): x is { name: string; v: number } => known(x.v));
   const values = all.map((x) => x.v);
   const q = bench?.metrics[metric];
-  const globalOk = !!q && q.n >= BENCHMARK_MIN_N;
+  // Global seulement si le benchmark est significatif (n ≥ seuil ET non
+  // dégénéré) ; sinon repli intra-partie — jamais de P100 global mensonger.
+  const globalOk = !forceMatch && isUsableBenchmark(q, metric, BENCHMARK_MIN_N);
   const global = globalOk ? percentileFromQuantiles(value, q) : null;
   const within = percentileWithin(value, values, lower);
   const best = all.length
@@ -108,15 +112,36 @@ function metricView(
   };
 }
 
+/** Métriques dont le percentile GLOBAL est saturé (≥ 99) pour TOUS les
+ *  joueurs mesurés de la partie (≥ 3) : non discriminantes (benchmark
+ *  obsolète ou biaisé) ⇒ dépréciées au profit du rang intra-partie. */
+export function saturatedMetrics(
+  players: PlayerSheet[],
+  bench: BenchmarksResponse | null,
+): Set<BenchmarkMetric> {
+  const out = new Set<BenchmarkMetric>();
+  if (!bench) return out;
+  for (const m of BENCHMARK_METRICS) {
+    const views = players
+      .map((p) => metricView(m, p, players, bench))
+      .filter((v) => v.value !== null);
+    if (views.length >= 3 && views.every((v) => v.scope === "global" && (v.percentile ?? 0) >= 99))
+      out.add(m);
+  }
+  return out;
+}
+
 /** Note la partie entière : un RatedPlayer par joueur, PotM marqué. */
 export function rateMatch(
   sheet: MatchSheet,
   bench: BenchmarksResponse | null = null,
 ): Map<string, RatedPlayer> {
   const out = new Map<string, RatedPlayer>();
+  const saturated = saturatedMetrics(sheet.players, bench);
   for (const p of sheet.players) {
     const metrics = {} as Record<BenchmarkMetric, MetricView>;
-    for (const m of BENCHMARK_METRICS) metrics[m] = metricView(m, p, sheet.players, bench);
+    for (const m of BENCHMARK_METRICS)
+      metrics[m] = metricView(m, p, sheet.players, bench, saturated.has(m));
     const axes = {} as Record<RatingAxis, number | null>;
     for (const axis of RATING_AXES) {
       let acc = 0;

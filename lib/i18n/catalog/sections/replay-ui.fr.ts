@@ -125,7 +125,7 @@ export const replayUiFr: ReplayUiShape = {
     total: "Total récolté",
     perMin: "Par minute",
     efficiency: "Efficacité de récolte",
-    efficiencyHint: "100 % = médiane de la partie",
+    efficiencyHint: "100 % = rendement théorique maximum",
     vsMatch: "vs médiane de la partie",
     stackTitle: "Ressources récoltées dans le temps",
     split: "Répartition",
