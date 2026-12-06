@@ -1,10 +1,16 @@
-/** Insigne de rang de carrière (refonte M5a, 05/12/2026) — module PUR.
+/** Insigne de rang de carrière (refonte M5a, 05/12/2026 ; M14 06/12/2026 :
+ *  11 paliers + garde de population) — module PUR.
  *
- *  8 paliers Recrue → Maréchal indexés sur le PERCENTILE DES POINTS DE LA
+ *  11 paliers Recrue → Maréchal indexés sur le PERCENTILE DES POINTS DE LA
  *  SAISON dans un mode (big/solo). Le percentile suit la même convention que
  *  `percentileWithin` (lib/replay/rating.ts, M1) : 0 = dernier, 100 =
  *  premier, égalités au rang moyen — calculé ici par comptage sur la liste
  *  complète du mode (pas d'échantillon), donc exact.
+ *
+ *  Seuils resserrés vers le haut (le haut de tableau se lit en plusieurs
+ *  rôles au lieu d'un mur de Maréchaux) ; Maréchal STRICT : percentile ≥ 99
+ *  ET au moins MARSHAL_MIN_N joueurs classés, sinon le palier plafonne à
+ *  Colonel (début de saison : 2e sur 40 n'est pas « top 1 % »).
  *
  *  Aucune donnée inventée : moins de 2 joueurs classés ⇒ pas de percentile
  *  (`null`), l'insigne s'affiche « non classé » (palier Recrue, sans barre). */
@@ -14,9 +20,12 @@ export const RANK_TIERS = [
   "private",
   "corporal",
   "sergeant",
+  "staffSergeant",
   "lieutenant",
   "captain",
+  "major",
   "colonel",
+  "general",
   "marshal",
 ] as const;
 export type RankTier = (typeof RANK_TIERS)[number];
@@ -24,35 +33,54 @@ export type RankTier = (typeof RANK_TIERS)[number];
 /** Borne basse (percentile inclus) de chaque palier, même ordre que RANK_TIERS. */
 export const TIER_THRESHOLDS: Readonly<Record<RankTier, number>> = {
   recruit: 0,
-  private: 15,
-  corporal: 35,
-  sergeant: 55,
-  lieutenant: 70,
-  captain: 82,
-  colonel: 92,
-  marshal: 98,
+  private: 10,
+  corporal: 22,
+  sergeant: 34,
+  staffSergeant: 46,
+  lieutenant: 58,
+  captain: 70,
+  major: 80,
+  colonel: 88,
+  general: 95,
+  marshal: 99,
 };
 
-/** Palier (1–8) d'un percentile 0–100 ; null ⇒ recrue. */
-export function tierOf(percentile: number | null): RankTier {
+/** Population minimale (joueurs classés du mode) pour dépasser Colonel. */
+export const MARSHAL_MIN_N = 30;
+/** Palier plafond quand la population est trop petite. */
+export const SMALL_POOL_CAP: RankTier = "colonel";
+
+/** Palier le plus haut atteignable pour une population `total` (inconnue ⇒
+ *  pas de plafond). */
+export function topTierFor(total?: number): RankTier {
+  return total !== undefined && total < MARSHAL_MIN_N ? SMALL_POOL_CAP : "marshal";
+}
+
+/** Palier d'un percentile 0–100 (null ⇒ recrue), plafonné selon `total`. */
+export function tierOf(percentile: number | null, total?: number): RankTier {
   if (percentile === null || !Number.isFinite(percentile)) return "recruit";
+  const cap = RANK_TIERS.indexOf(topTierFor(total));
   let tier: RankTier = "recruit";
-  for (const t of RANK_TIERS) if (percentile >= TIER_THRESHOLDS[t]) tier = t;
+  RANK_TIERS.forEach((t, i) => {
+    if (i <= cap && percentile >= TIER_THRESHOLDS[t]) tier = t;
+  });
   return tier;
 }
 
 export const tierLevel = (tier: RankTier): number => RANK_TIERS.indexOf(tier) + 1;
 
-export function nextTier(tier: RankTier): RankTier | null {
+/** Palier suivant (null au sommet, ou au plafond de population). */
+export function nextTier(tier: RankTier, total?: number): RankTier | null {
   const i = RANK_TIERS.indexOf(tier);
-  return i >= 0 && i < RANK_TIERS.length - 1 ? RANK_TIERS[i + 1] : null;
+  if (i < 0 || i >= RANK_TIERS.indexOf(topTierFor(total))) return null;
+  return RANK_TIERS[i + 1];
 }
 
-/** Progression 0–1 dans le palier courant vers le suivant (Maréchal ⇒ 1). */
-export function tierProgress(percentile: number | null): number {
+/** Progression 0–1 dans le palier courant vers le suivant (sommet ⇒ 1). */
+export function tierProgress(percentile: number | null, total?: number): number {
   if (percentile === null || !Number.isFinite(percentile)) return 0;
-  const tier = tierOf(percentile);
-  const next = nextTier(tier);
+  const tier = tierOf(percentile, total);
+  const next = nextTier(tier, total);
   if (!next) return 1;
   const lo = TIER_THRESHOLDS[tier];
   const hi = TIER_THRESHOLDS[next];
@@ -120,12 +148,13 @@ function percentileIf(index: PointsIndex, current: number, candidate: number): n
 }
 
 /** Points supplémentaires nécessaires pour atteindre le palier suivant
- *  (les autres joueurs figés). null si Maréchal, non classé ou < 2 joueurs. */
+ *  (les autres joueurs figés). null au sommet (ou plafond de population),
+ *  non classé ou < 2 joueurs. */
 export function pointsToNextTier(index: PointsIndex, points: number): number | null {
   const n = index.asc.length;
   if (n < 2) return null;
   const pct = pointsPercentile(index, points);
-  const next = nextTier(tierOf(pct));
+  const next = nextTier(tierOf(pct, n), n);
   if (pct === null || !next) return null;
   const target = TIER_THRESHOLDS[next];
   const max = index.asc[n - 1];
@@ -140,7 +169,8 @@ export function pointsToNextTier(index: PointsIndex, points: number): number | n
   return lo - points;
 }
 
-/** « Top X % » affiché (rang 1 sur 200 ⇒ top 1 %), toujours ≥ 1. */
+/** « Top X % » affiché = VRAI rang relatif arrondi au supérieur (rang 1 sur
+ *  200 ⇒ top 1 % ; rang 2 sur 40 ⇒ top 5 %, jamais « top 1 % »), ≥ 1. */
 export function topPercentOf(rank: number, total: number): number | null {
   if (!(total > 0) || !(rank > 0)) return null;
   return Math.max(1, Math.ceil((100 * rank) / total));
@@ -161,14 +191,14 @@ export interface RankStanding {
 
 export function standingOf(index: PointsIndex, points: number, rank: number | null): RankStanding {
   const percentile = pointsPercentile(index, points);
-  const tier = tierOf(percentile);
   const total = index.asc.length;
+  const tier = tierOf(percentile, total);
   return {
     tier,
     level: tierLevel(tier),
     percentile: percentile === null ? null : Math.round(percentile * 10) / 10,
-    progress: tierProgress(percentile),
-    next: percentile === null ? null : nextTier(tier),
+    progress: tierProgress(percentile, total),
+    next: percentile === null ? null : nextTier(tier, total),
     pointsToNext: pointsToNextTier(index, points),
     rank,
     total,
@@ -181,14 +211,14 @@ export function standingOf(index: PointsIndex, points: number, rank: number | nu
 export function standingFromCounts(total: number, below: number, equal: number): RankStanding {
   const percentile =
     total >= 2 ? (100 * (below + (Math.max(1, equal) - 1) / 2)) / (total - 1) : null;
-  const tier = tierOf(percentile);
+  const tier = tierOf(percentile, total);
   const rank = total - below - Math.max(1, equal) + 1;
   return {
     tier,
     level: tierLevel(tier),
     percentile: percentile === null ? null : Math.round(percentile * 10) / 10,
-    progress: tierProgress(percentile),
-    next: percentile === null ? null : nextTier(tier),
+    progress: tierProgress(percentile, total),
+    next: percentile === null ? null : nextTier(tier, total),
     pointsToNext: null,
     rank: total > 0 ? rank : null,
     total,

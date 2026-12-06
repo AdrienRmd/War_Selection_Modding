@@ -16,20 +16,20 @@ import { killMatrix } from "@/components/replay-v2/kill-matrix";
 // Mission m11 — notes S+ → E par métrique (seuils) + matrice des kills.
 
 describe("gradeFromPercentile — seuils globaux", () => {
-  it("bornes basses incluses : 99/95/90/50/25/5", () => {
+  it("bornes basses incluses : échelle unifiée M14 97/90/75/50/25/10", () => {
     expect(gradeFromPercentile(100)).toBe("S+");
-    expect(gradeFromPercentile(99)).toBe("S+");
-    expect(gradeFromPercentile(98.9)).toBe("S");
-    expect(gradeFromPercentile(95)).toBe("S");
-    expect(gradeFromPercentile(94.9)).toBe("A");
-    expect(gradeFromPercentile(90)).toBe("A");
-    expect(gradeFromPercentile(89.9)).toBe("B");
+    expect(gradeFromPercentile(97)).toBe("S+");
+    expect(gradeFromPercentile(96.9)).toBe("S");
+    expect(gradeFromPercentile(90)).toBe("S");
+    expect(gradeFromPercentile(89.9)).toBe("A");
+    expect(gradeFromPercentile(75)).toBe("A");
+    expect(gradeFromPercentile(74.9)).toBe("B");
     expect(gradeFromPercentile(50)).toBe("B");
     expect(gradeFromPercentile(49.9)).toBe("C");
     expect(gradeFromPercentile(25)).toBe("C");
     expect(gradeFromPercentile(24.9)).toBe("D");
-    expect(gradeFromPercentile(5)).toBe("D");
-    expect(gradeFromPercentile(4.9)).toBe("E");
+    expect(gradeFromPercentile(10)).toBe("D");
+    expect(gradeFromPercentile(9.9)).toBe("E");
     expect(gradeFromPercentile(0)).toBe("E");
   });
   it("table ordonnée et complète (7 lettres)", () => {
@@ -37,9 +37,10 @@ describe("gradeFromPercentile — seuils globaux", () => {
     const mins = METRIC_GRADE_THRESHOLDS.map(([, m]) => m);
     expect([...mins].sort((a, b) => b - a)).toEqual(mins);
   });
-  it("la note de fiche (gradeOf) reste inchangée", () => {
-    expect(gradeOf(8.5)).toBe("S");
-    expect(gradeOf(3.9)).toBe("D");
+  it("même échelle que la note de fiche (gradeOf, M14)", () => {
+    expect(gradeOf(8.5)).toBe("S+");
+    expect(gradeOf(3.9)).toBe("C");
+    expect(gradeOf(1.9)).toBe("E");
   });
 });
 
@@ -183,7 +184,7 @@ describe("rateMatch (UI) — note par métrique", () => {
     };
     const r = rateMatch(sheetOf([a, b, c]), bench);
     expect(r.get("A")!.metrics.res_total.grade).toEqual({ grade: "S+", scope: "global" });
-    expect(r.get("B")!.metrics.res_total.grade?.grade).toBe("A"); // ≈ P93
+    expect(r.get("B")!.metrics.res_total.grade?.grade).toBe("S"); // ≈ P93 (S ≥ 90, échelle M14)
     expect(r.get("C")!.metrics.res_total.grade?.grade).toBe("B"); // = p50
     expect(r.get("A")!.metrics.kills.grade?.scope).toBe("match"); // pas de benchmark kills
   });
