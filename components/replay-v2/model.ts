@@ -17,7 +17,7 @@
  *  CLIENT équivalente pour l'affichage, en réutilisant `playerMetrics`
  *  (signature figée M0) sur un DigestPlayer reconstruit. */
 import type { ReplayAnalysis } from "@/lib/replay/analysis";
-import { playerMultiRow, playerSeries } from "@/lib/replay/analysis";
+import { clampEfficiencyPct, playerMultiRow, playerSeries } from "@/lib/replay/analysis";
 import { buildReplayDigest, type DigestPlayer } from "@/lib/replay/digest";
 import { playerMetrics, type PlayerMetrics } from "@/lib/replay/rating";
 import type { Player, ReplayParseSuccess } from "@/lib/replay/structure";
@@ -82,7 +82,7 @@ export interface PlayerSheet {
     iron: SheetPoint[];
     totals: { food: number; wood: number; iron: number; total: number } | null;
     perMin: number | null;
-    /** Efficacité de récolte (%), normalisée par la médiane du match. */
+    /** Efficacité de récolte (%) : part du rendement théorique max, bornée [0,100]. */
     efficiencyPct: number | null;
   };
   units: {
@@ -352,7 +352,7 @@ function buildPlayer(
       iron,
       totals,
       perMin,
-      efficiencyPct: impact?.efficiencyPct !== undefined ? impact.efficiencyPct : null,
+      efficiencyPct: clampEfficiencyPct(impact?.efficiencyPct) ?? null,
     },
     units: {
       total: dp.c ?? 0,

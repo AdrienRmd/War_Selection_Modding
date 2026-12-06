@@ -260,10 +260,48 @@ export function playerMetrics(p: DigestPlayer, digest: Pick<ReplayDigest, "durat
 export function matchPlayerMetrics(digest: RatableDigest): PlayerMetrics[] {
   const players = digest.players ?? [];
   const killsMeasured = players.some((p) => p.k > 0 || p.l > 0);
-  return players.map((p) => {
+  const rows = players.map((p) => {
     const m = playerMetrics(p, digest);
     return killsMeasured ? m : { ...m, kills: null, kd: null };
   });
+  // Même règle pour les métriques de comptage (mission m10) : une métrique
+  // nulle chez TOUS les joueurs de la partie n'a pas été mesurée (digests
+  // archivés avec c = b = 0 faute de stats d'unités) ⇒ null, pas 0.
+  for (const metric of MATCH_MEASURED_COUNTS) {
+    if (!rows.some((m) => (m[metric] ?? 0) > 0)) for (const m of rows) m[metric] = null;
+  }
+  return rows;
+}
+
+/** Métriques de comptage dont le « tout à 0 dans la partie » signifie
+ *  « non mesuré » (cf. matchPlayerMetrics). */
+const MATCH_MEASURED_COUNTS: ReadonlyArray<BenchmarkMetric> = ["units_created", "buildings", "army_max", "researches"];
+
+/** Métriques de comptage (valeurs ≥ 0, une médiane globale à 0 est
+ *  non significative). */
+export const COUNT_METRICS: ReadonlySet<BenchmarkMetric> = new Set([
+  "res_total",
+  "res_per_min",
+  "units_created",
+  "kills",
+  "army_max",
+  "buildings",
+  "researches",
+]);
+
+/** Benchmark exploitable pour un percentile global : présent, de la bonne
+ *  métrique, n ≥ seuil, et NON dégénéré (médiane à 0 sur une métrique de
+ *  comptage). Sinon le client retombe sur
+ *  la comparaison intra-partie : jamais de « P100 / médiane 0 » mensonger. */
+export function isUsableBenchmark(
+  q: BenchmarkQuantiles | undefined | null,
+  metric: BenchmarkMetric,
+  minN: number = BENCHMARK_MIN_N,
+): q is BenchmarkQuantiles {
+  if (!q || q.metric !== metric || !(q.n >= minN)) return false;
+  if (!Number.isFinite(q.p50) || !Number.isFinite(q.p10) || !Number.isFinite(q.p99)) return false;
+  if (COUNT_METRICS.has(metric) && q.p50 <= 0) return false;
+  return true;
 }
 
 /** Options communes : benchmarks globaux du mode/saison (GET
@@ -297,7 +335,7 @@ function matchScope(
     if (!metrics.some((m) => m[metric] !== null)) continue;
     measured++;
     const q = bench[metric];
-    if (!q || q.metric !== metric || !(q.n >= minN)) return { scope: "match", sampleSize: 0 };
+    if (!isUsableBenchmark(q, metric, minN)) return { scope: "match", sampleSize: 0 };
     sampleSize = Math.min(sampleSize, q.n);
   }
   return measured > 0 ? { scope: "global", sampleSize } : { scope: "match", sampleSize: 0 };

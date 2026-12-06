@@ -211,7 +211,7 @@ function v4Int(field: DigestV4Field, value: number | null | undefined): number |
  *    monotone) ; timeline absente ⇒ omis ;
  *  - c / b : `unitsCreated` (stats activées) ventilé par catégorie du
  *    contexte : bâtiments (*Build, TC) → b ; le reste → c, hors faune /
- *    décor / entités techniques. Stats activées et rien créé ⇒ 0 réel ;
+ *    décor / entités techniques. Rien de comptable (table vide) ⇒ omis ;
  *  - rs : nombre de recherches (timeline de recherches activée) ;
  *  - am : pic de la série « UnitCreatePoints » (points d'armée vivante). */
 function v4Fields(result: ReplayParseSuccess, player: Player): Partial<Record<DigestV4Field, number>> {
@@ -237,8 +237,14 @@ function v4Fields(result: ReplayParseSuccess, player: Player): Partial<Record<Di
         else if (!NON_PLAYER_UNIT_PREFIXES.some((prefix) => unit.id.startsWith(prefix))) created += n;
       }
     }
-    set("c", created);
-    set("b", buildings);
+    // Table de stats vide (ou sans aucune unité/bâtiment comptable) : la
+    // donnée n'est PAS mesurée par le replay (un joueur réel crée toujours
+    // au moins des ouvriers) ⇒ champs omis, jamais de 0 inventé — sinon les
+    // benchmarks dégénèrent (médiane 0 ⇒ P100 pour tous, mission m10).
+    if (created + buildings > 0) {
+      set("c", created);
+      set("b", buildings);
+    }
   }
   if (player.researchOn && Array.isArray(player.researches)) set("rs", player.researches.length);
   const army = playerSeries(result, "replayDatasetUnitCreatePoints", player);

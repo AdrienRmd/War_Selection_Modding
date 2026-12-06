@@ -123,7 +123,7 @@ export const replayUiEn = {
     total: "Total gathered",
     perMin: "Per minute",
     efficiency: "Gathering efficiency",
-    efficiencyHint: "100% = match median",
+    efficiencyHint: "100% = theoretical maximum yield",
     vsMatch: "vs match median",
     stackTitle: "Resources gathered over time",
     split: "Split",
