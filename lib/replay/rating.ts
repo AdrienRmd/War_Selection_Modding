@@ -103,6 +103,15 @@ const QUANTILE_POINTS: ReadonlyArray<readonly [keyof BenchmarkQuantiles, number]
   ["p99", 99],
 ];
 
+/** Benchmark exploitable pour un référentiel global : n ≥ seuil ET
+ *  distribution non dégénérée (p10 < p99). Des quantiles tous égaux (ex.
+ *  units_created/buildings à 0 partout quand les digests ne portent pas
+ *  le champ, constaté en prod 2026-12) placeraient n'importe quelle valeur
+ *  au top 1 % : on retombe alors sur l'intra-partie (mission m11). */
+export function benchmarkUsable(q: BenchmarkQuantiles | undefined, minN: number = BENCHMARK_MIN_N): boolean {
+  return !!q && q.n >= minN && Number.isFinite(q.p10) && Number.isFinite(q.p99) && q.p99 > q.p10;
+}
+
 /** Percentile (0–100) d'une valeur par interpolation linéaire entre les
  *  quantiles stockés. Sous p10 : interpolation 0→10 depuis 0 (métriques
  *  positives) ; au-delà de p99 : 99→100 plafonné. `null` si n < seuil ou
