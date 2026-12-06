@@ -1,14 +1,19 @@
 "use client";
 /** Insigne de rang SVG (refonte M5a) — remplace les badges côté joueurs.
- *  Écusson + device par palier (point, chevrons, barrettes, étoile,
- *  lauriers), couleur bronze → argent → or via jetons DS (data-tier).
+ *  Écusson + device par palier (point, chevrons, chevrons+arc, barrettes,
+ *  étoile, deux étoiles, lauriers — 11 paliers M14), couleur bronze → argent → or via jetons DS (data-tier).
  *  Rendu vectoriel pur, aucune image. A11y : nom accessible complet
  *  (role="img" + aria-label) ; en mode `interactive`, l'insigne est
  *  focalisable et affiche un tooltip (survol / focus, Échap le ferme —
  *  WCAG 1.4.13), relié par aria-describedby. */
 import { useId, useState, type KeyboardEvent } from "react";
 import { useT } from "@/components/i18n-catalog";
-import type { RankStanding, RankTier } from "./tiers";
+import { MARSHAL_MIN_N, RANK_TIERS, type RankStanding, type RankTier } from "./tiers";
+
+/** Texte « sommet » : vrai sommet (Maréchal) ou plafond de population. */
+function maxLine(t: ReturnType<typeof useT>, standing: RankStanding): string {
+  return standing.tier === "marshal" ? t("rank.max") : t("rank.capped", { n: MARSHAL_MIN_N });
+}
 import type { CatalogKey } from "@/lib/i18n/catalog";
 
 const SHIELD = "M24 3 L43 10 V27 C43 39.5 35 48 24 53 C13 48 5 39.5 5 27 V10 Z";
@@ -46,6 +51,15 @@ function Device({ tier }: { tier: RankTier }) {
           <path d={chevron(33)} className="pl-ins-stroke" />
         </>
       );
+    case "staffSergeant":
+      return (
+        <>
+          <path d={chevron(15)} className="pl-ins-stroke" />
+          <path d={chevron(22)} className="pl-ins-stroke" />
+          <path d={chevron(29)} className="pl-ins-stroke" />
+          <path d="M14.5 37 Q24 43.5 33.5 37" className="pl-ins-stroke" />
+        </>
+      );
     case "lieutenant":
       return <rect x="14.5" y="25" width="19" height="6" rx="1.5" className="pl-ins-fill" />;
     case "captain":
@@ -55,11 +69,27 @@ function Device({ tier }: { tier: RankTier }) {
           <rect x="14.5" y="30" width="19" height="6" rx="1.5" className="pl-ins-fill" />
         </>
       );
+    case "major":
+      return (
+        <>
+          <rect x="14.5" y="16" width="19" height="5.5" rx="1.5" className="pl-ins-fill" />
+          <rect x="14.5" y="25" width="19" height="5.5" rx="1.5" className="pl-ins-fill" />
+          <rect x="14.5" y="34" width="19" height="5.5" rx="1.5" className="pl-ins-fill" />
+        </>
+      );
     case "colonel":
       return (
         <>
           <path d={starPath(24, 22, 8)} className="pl-ins-fill" />
           <rect x="14.5" y="33" width="19" height="5" rx="1.5" className="pl-ins-fill" />
+        </>
+      );
+    case "general":
+      return (
+        <>
+          <path d={starPath(17, 26, 6.5)} className="pl-ins-fill" />
+          <path d={starPath(31, 26, 6.5)} className="pl-ins-fill" />
+          <rect x="14.5" y="35" width="19" height="4.5" rx="1.5" className="pl-ins-fill" />
         </>
       );
     case "marshal":
@@ -108,7 +138,7 @@ export function useStandingLines(standing: RankStanding, mode: ModeKey, season: 
     standing.percentile === null
       ? t("rank.unranked")
       : t(`rank.tiers.${standing.tier}` as CatalogKey);
-  const lines: string[] = [t("rank.level", { level: standing.level })];
+  const lines: string[] = [t("rank.level", { level: standing.level, max: RANK_TIERS.length })];
   if (standing.topPercent !== null && standing.percentile !== null)
     lines.push(
       t("rank.top", {
@@ -124,8 +154,8 @@ export function useStandingLines(standing: RankStanding, mode: ModeKey, season: 
         tier: t(`rank.tiers.${standing.next}` as CatalogKey),
       }),
     );
-  else if (!standing.next && standing.percentile !== null) lines.push(t("rank.max"));
-  return { tierName, lines, aria: t("rank.aria", { tier: tierName, level: standing.level }) };
+  else if (!standing.next && standing.percentile !== null) lines.push(maxLine(t, standing));
+  return { tierName, lines, aria: t("rank.aria", { tier: tierName, level: standing.level, max: RANK_TIERS.length }) };
 }
 
 export function RankInsignia({
@@ -198,7 +228,7 @@ export function RankProgress({
   if (standing.percentile === null) return null;
   const pct = Math.round(standing.progress * 100);
   const nextName = standing.next ? t(`rank.tiers.${standing.next}` as CatalogKey) : null;
-  const label = nextName ? t("rank.progress", { tier: nextName }) : t("rank.max");
+  const label = nextName ? t("rank.progress", { tier: nextName }) : maxLine(t, standing);
   const valueText =
     nextName && standing.pointsToNext !== null
       ? `${pct}% · ${t("rank.next", { pts: standing.pointsToNext, tier: nextName })}`
@@ -230,7 +260,7 @@ export function RankProgress({
           ) : nextName ? (
             <span>{label}</span>
           ) : (
-            <span>{t("rank.max")}</span>
+            <span>{label}</span>
           )}
         </p>
       ) : null}
