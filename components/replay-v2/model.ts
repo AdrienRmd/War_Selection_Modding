@@ -22,6 +22,8 @@ import { buildReplayDigest, type DigestPlayer } from "@/lib/replay/digest";
 import { playerMetrics, type PlayerMetrics } from "@/lib/replay/rating";
 import type { Player, ReplayParseSuccess } from "@/lib/replay/structure";
 import { researchesIndex } from "@/lib/researches";
+import { buildContributions, type PlayerContributions } from "@/lib/replay/contributions";
+import { buildSheetEvents, type SheetEvent } from "@/lib/replay/team-events";
 import {
   BUILDING_SUBGROUP_ORDER,
   UNIT_GROUP_ORDER,
@@ -115,6 +117,11 @@ export interface PlayerSheet {
     steps: ResearchStep[];
     ages: ResearchStep[];
   };
+  /** Contributions d'équipe par catégorie de destruction (m13) — optionnel
+   *  (fiches sérialisées antérieures). */
+  contributions?: PlayerContributions;
+  /** Index d'équipe dans l'analyse (= `SheetEvent.team`) — optionnel. */
+  teamIdx?: number;
 }
 
 export interface MatchSheet {
@@ -131,6 +138,11 @@ export interface MatchSheet {
   /** Métadonnées de partie (M12) — optionnelles, rétrocompatibles : une
    *  fiche sérialisée avant M12 ne les porte pas, l'UI les masque alors. */
   meta?: MatchMeta;
+  /** Événements décisifs tous modes (m13, lib/replay/team-events) —
+   *  optionnel ; `team` = index d'équipe (0 bleue / 1 rouge en duel). */
+  events?: SheetEvent[];
+  /** Nombre d'équipes avec joueurs (libellés d'équipe des événements). */
+  teamCount?: number;
 }
 
 export interface MatchMeta {
@@ -408,6 +420,7 @@ function buildPlayer(
 export function buildMatchSheet(result: ReplayParseSuccess, analysis: ReplayAnalysis): MatchSheet {
   const digest = buildReplayDigest(result, analysis);
   const ctx = { durationS: digest.durationS, ageReach: digest.ageReach };
+  const contributions = buildContributions(result);
   const players = result.players
     .filter((p) => analysis.teams.some((t) => t.players.some((x) => x.player === p)))
     .map((p) =>
@@ -419,6 +432,10 @@ export function buildMatchSheet(result: ReplayParseSuccess, analysis: ReplayAnal
         ctx,
       ),
     );
+  for (const p of players) {
+    p.contributions = contributions.get(p.id);
+    p.teamIdx = analysis.teams.findIndex((t) => t.players.some((x) => x.player.id === p.id));
+  }
   const teamSize = analysis.verdict.teamSize;
   return {
     code: result.match.replayCode,
@@ -431,6 +448,8 @@ export function buildMatchSheet(result: ReplayParseSuccess, analysis: ReplayAnal
     winnerSide: analysis.verdict.winnerSide,
     players,
     meta: buildMatchMeta(result.match),
+    events: buildSheetEvents(result, analysis, contributions),
+    teamCount: analysis.teams.length,
   };
 }
 

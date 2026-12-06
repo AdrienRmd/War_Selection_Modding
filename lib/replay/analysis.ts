@@ -712,7 +712,9 @@ function buildEvents(
   const smooth = ema(power.blue.map((b) => 1 - b), 4); // power rouge lissée
   const swings = findSwings(smooth, period, untilMs);
   for (const s of swings.slice(0, 2)) {
-    const side: Side = s.delta > 0 ? 1 : 0; // rouge qui monte → bénéficiaire rouge
+    // `delta` est une amplitude (toujours ≥ 0, multipliée par la direction
+    // dans findSwings) : le sens se lit sur from → to de la power ROUGE.
+    const side: Side = s.to > s.from ? 1 : 0; // rouge qui monte → bénéficiaire rouge
     const fromPct = s.from * 100;
     const toPct = s.to * 100;
     const topKillers = topKillersInWindow(result, teams, side === 1 ? 1 : 0, s.fromIdx, s.toIdx);
