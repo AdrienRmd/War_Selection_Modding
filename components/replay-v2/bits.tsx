@@ -6,7 +6,7 @@ import { Info } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { Counter } from "@/components/motion";
-import { LOWER_IS_BETTER, type BenchmarkMetric } from "@/lib/replay/rating";
+import { LOWER_IS_BETTER, gradeOfPercentile, type BenchmarkMetric } from "@/lib/replay/rating";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import { PercentileBar } from "./charts";
 import type { MetricView } from "./rate";
@@ -46,8 +46,18 @@ export function StatTile({
 }
 
 /** Percentile formaté « P87 » ou « — ». */
+/** Badge de métrique : lettre de l'échelle unique (M14) + percentile. */
 export function Pct({ value }: { value: number | null }) {
-  return <span className="rv-pct ds-num">{value === null ? "—" : `P${Math.round(value)}`}</span>;
+  if (value === null) return <span className="rv-pct ds-num">—</span>;
+  const grade = gradeOfPercentile(value);
+  return (
+    <span className="rv-pct ds-num">
+      <span className="ds-grade rv-pct-grade" data-grade={grade}>
+        {grade}
+      </span>{" "}
+      {`P${Math.round(value)}`}
+    </span>
+  );
 }
 
 export function SourceNote({ children }: { children: ReactNode }) {

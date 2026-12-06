@@ -3,9 +3,16 @@ import {
   AXIS_METRICS,
   BENCHMARK_MIN_N,
   RATING_AXES,
+  GRADE_THRESHOLDS,
+  RATING_GRADES,
+  benchmarkUsable,
+  blendPercentile,
   combineScore,
   fromDigestRating,
   gradeOf,
+  gradeOfPercentile,
+  gradeToken,
+  withMatchRank,
   percentileFromQuantiles,
   percentileWithin,
   playerMetrics,
@@ -51,10 +58,13 @@ describe("percentileFromQuantiles", () => {
   it("métrique « plus bas = meilleur » inversée (bronze_ms)", () => {
     expect(percentileFromQuantiles(1000, q({ metric: "bronze_ms" }))).toBe(90);
   });
-  it("quantiles plats (tous égaux) ⇒ pas de division par zéro", () => {
+  it("quantiles plats (tous égaux) ⇒ benchmark inexploitable (null, repli intra-partie)", () => {
     const flat = q({ p10: 3, p25: 3, p50: 3, p75: 3, p90: 3, p95: 3, p99: 3 });
-    expect(percentileFromQuantiles(3, flat)).toBeGreaterThanOrEqual(0);
-    expect(Number.isFinite(percentileFromQuantiles(3, flat)!)).toBe(true);
+    expect(benchmarkUsable(flat)).toBe(false);
+    expect(percentileFromQuantiles(3, flat)).toBeNull();
+    expect(percentileFromQuantiles(0, q({ p10: 0, p25: 0, p50: 0, p75: 0, p90: 0, p95: 0, p99: 0 }))).toBeNull();
+    expect(benchmarkUsable(q())).toBe(true);
+    expect(benchmarkUsable(undefined)).toBe(false);
   });
 });
 
@@ -71,14 +81,65 @@ describe("percentileWithin (repli intra-partie)", () => {
 });
 
 describe("note et lettre", () => {
-  it("lettres aux seuils", () => {
-    expect(gradeOf(10)).toBe("S");
-    expect(gradeOf(8.5)).toBe("S");
-    expect(gradeOf(8.49)).toBe("A");
-    expect(gradeOf(7)).toBe("A");
-    expect(gradeOf(5.5)).toBe("B");
-    expect(gradeOf(4)).toBe("C");
-    expect(gradeOf(0)).toBe("D");
+  it("échelle unique S+ → E (7 lettres), seuils aux bornes basses", () => {
+    expect(RATING_GRADES).toEqual(["S+", "S", "A", "B", "C", "D", "E"]);
+    expect(GRADE_THRESHOLDS.map(([g]) => g)).toEqual([...RATING_GRADES]);
+    expect(gradeOf(10)).toBe("S+");
+    expect(gradeOf(8.2)).toBe("S+");
+    expect(gradeOf(8.19)).toBe("S");
+    expect(gradeOf(7.4)).toBe("S");
+    expect(gradeOf(7.39)).toBe("A");
+    expect(gradeOf(6.4)).toBe("A");
+    expect(gradeOf(6.39)).toBe("B");
+    expect(gradeOf(5)).toBe("B");
+    expect(gradeOf(3.5)).toBe("C");
+    expect(gradeOf(2)).toBe("D");
+    expect(gradeOf(1.99)).toBe("E");
+    expect(gradeOf(0)).toBe("E");
+  });
+  it("lettre d'un percentile de métrique : S+ top 3 %, E sous P10", () => {
+    expect(gradeOfPercentile(100)).toBe("S+");
+    expect(gradeOfPercentile(97)).toBe("S+");
+    expect(gradeOfPercentile(96.9)).toBe("S");
+    expect(gradeOfPercentile(80)).toBe("A");
+    expect(gradeOfPercentile(50)).toBe("B");
+    expect(gradeOfPercentile(30)).toBe("C");
+    expect(gradeOfPercentile(12)).toBe("D");
+    expect(gradeOfPercentile(0)).toBe("E");
+    // Loi uniforme : parts S+ 3 %, S 7 %, A 15 %, B 25 %, C 25 %, D 15 %, E 10 %.
+    const counts = new Map<string, number>();
+    for (let p = 0; p < 100; p++) counts.set(gradeOfPercentile(p + 0.5), (counts.get(gradeOfPercentile(p + 0.5)) ?? 0) + 1);
+    expect(Object.fromEntries(counts)).toEqual({ "S+": 3, S: 7, A: 15, B: 25, C: 25, D: 15, E: 10 });
+  });
+  it("jeton CSS : « + » remplacé (--ds-grade-splus)", () => {
+    expect(gradeToken("S+")).toBe("splus");
+    expect(gradeToken("E")).toBe("e");
+  });
+  it("blendPercentile : max(global, intra), repli sur le connu", () => {
+    expect(blendPercentile(40, 100)).toBe(100);
+    expect(blendPercentile(90, 10)).toBe(90);
+    expect(blendPercentile(null, 30)).toBe(30);
+    expect(blendPercentile(70, null)).toBe(70);
+    expect(blendPercentile(null, null)).toBeNull();
+  });
+  it("withMatchRank : 1er de partie relevé, dernier abaissé, ordre préservé, null conservé", () => {
+    const base = [6.6, 6.0, 5.5, 5.0, 4.6, null];
+    const out = withMatchRank(base);
+    expect(out[5]).toBeNull();
+    for (let i = 1; i < 5; i++) expect(out[i]!).toBeLessThan(out[i - 1]!);
+    expect(out[0]).toBeCloseTo(0.6 * 6.6 + 4, 1); // rang 100 ⇒ +4
+    expect(out[4]).toBeCloseTo(0.6 * 4.6, 1); // rang 0
+    expect(gradeOf(out[0]!)).toBe("S");
+    expect(gradeOf(out[4]!)).toBe("D");
+    expect(withMatchRank([5.2])).toEqual([5.2]);
+  });
+  it("répartition : partie de 16 joueurs compressés (6,6 → 2,2) ⇒ A/S en haut, E en bas", () => {
+    const base = Array.from({ length: 16 }, (_, i) => Math.round((6.6 - (i * 4.4) / 15) * 10) / 10);
+    const grades = withMatchRank(base).map((s) => gradeOf(s!));
+    expect(["S", "S+"]).toContain(grades[0]);
+    expect(grades.slice(0, 4).some((g) => g === "A" || g === "S" || g === "S+")).toBe(true);
+    expect(grades[15]).toBe("E");
+    expect(new Set(grades).size).toBeGreaterThanOrEqual(5);
   });
   it("combineScore : 80 % axes + 20 % impact, axes null ignorés", () => {
     expect(combineScore({ economy: 100, production: 100, combat: 100, construction: 100, technology: 100 }, 100)).toBe(10);
