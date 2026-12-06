@@ -168,7 +168,7 @@ export interface PlayerImpact {
   resFood: number;
   resWood: number;
   resIron: number;
-  /** Efficacité de récolte moyenne en pourcentage (≈100 = optimal). */
+  /** Efficacité de récolte : % du rendement théorique max (brut, peut dépasser 100 → borner via clampEfficiencyPct). */
   efficiencyPct?: number;
   killed: number;
   created: number;
@@ -225,6 +225,16 @@ export interface ReplayAnalysis {
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const share = (a: number, b: number) => (a + b > 0 ? a / (a + b) : 0.5);
+/**
+ * Borne l'efficacité de récolte à [0, 100] pour l'affichage. Une valeur > 100
+ * est une erreur d'estimation du modèle de rendement théorique, pas une
+ * performance réelle. Non fini → undefined.
+ */
+export function clampEfficiencyPct(value: number | undefined | null): number | undefined {
+  if (value === undefined || value === null || !Number.isFinite(value)) return undefined;
+  return Math.min(100, Math.max(0, value));
+}
+
 const median = (values: number[]): number | null => {
   if (values.length === 0) return null;
   const s = [...values].sort((x, y) => x - y);
@@ -353,16 +363,10 @@ export function buildReplayAnalysis(result: ReplayParseSuccess): ReplayAnalysis 
     };
   });
 
-  // Efficacité de récolte : recalibrée sur la médiane du match (≈100 %).
-  const effs = teams
-    .flatMap((t) => t.players.map((p) => p.efficiencyPct))
-    .filter((x): x is number => x !== undefined && x > 0);
-  const medEff = median(effs);
-  if (medEff && medEff > 0) {
-    for (const t of teams)
-      for (const p of t.players)
-        if (p.efficiencyPct !== undefined) p.efficiencyPct = (p.efficiencyPct / medEff) * 100;
-  }
+  // Efficacité de récolte : % du rendement théorique des récolteurs (0-100),
+  // valeur d'origine NON recalibrée (l'ancien recalibrage sur la médiane du
+  // match produisait des valeurs > 100 %). Bornage à l'affichage :
+  // `clampEfficiencyPct`.
 
   /* --- Événements décisifs ----------------------------------------- */
   const events = isDuel && power && winChanceBlue
