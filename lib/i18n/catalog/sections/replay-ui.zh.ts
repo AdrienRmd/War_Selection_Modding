@@ -123,7 +123,7 @@ export const replayUiZh: ReplayUiShape = {
     total: "采集总量",
     perMin: "每分钟",
     efficiency: "采集效率",
-    efficiencyHint: "100% = 本局中位数",
+    efficiencyHint: "100% = 理论最大产量",
     vsMatch: "对比本局中位数",
     stackTitle: "资源采集随时间变化",
     split: "构成",

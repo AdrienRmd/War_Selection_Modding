@@ -15,6 +15,7 @@ import Link from "@/components/site-link";
 import { useBilingual, useI18n } from "@/components/i18n";
 import { medalName } from "./medal-name";
 import type { PlayerImpact, ReplayAnalysis, Side, TeamImpact } from "@/lib/replay/analysis";
+import { clampEfficiencyPct } from "@/lib/replay/analysis";
 import type { TransfersAnalysis } from "@/lib/replay/transfers";
 import { TransfersPanel } from "./replay-transfers";
 import { PlayerStatsTabs } from "./player-stats-tabs";
@@ -686,7 +687,7 @@ function TeamRow({
                 {impact.efficiencyPct !== undefined ? (
                   <span className="icon-value label-text icon-value-small">
                     <img className="icon icon-sm" src="/icons/worker.png" alt="" aria-hidden="true" />
-                    <span className="hint-term-value">{Math.round(impact.efficiencyPct)}%</span>
+                    <span className="hint-term-value">{Math.round(clampEfficiencyPct(impact.efficiencyPct) ?? 0)}%</span>
                   </span>
                 ) : null}
               </span>
