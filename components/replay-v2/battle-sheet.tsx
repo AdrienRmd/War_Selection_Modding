@@ -21,6 +21,8 @@ import {
 import { Comparator } from "./comparator";
 import { MatchMeta } from "./match-meta";
 import { MvpPodium } from "./mvp-podium";
+import { TeamContributions } from "./team-contributions";
+import { DecisiveEvents } from "./decisive-events";
 import { buildCardSvg, cardFilename, downloadSvgAsPng, readPalette } from "./export-card";
 import { fmtMetric, fmtScore, sheetHref } from "./format";
 
@@ -241,6 +243,8 @@ export function BattleSheet({
       <MatchMeta sheet={sheet} />
       <MvpPodium sheet={sheet} ratedAll={ratedAll} focus={player.name} onOpen={onOpen} />
       <SheetTabs sheet={sheet} player={player} rated={rated} />
+      <TeamContributions sheet={sheet} player={player} />
+      <DecisiveEvents sheet={sheet} player={player} />
       <Comparator sheet={sheet} player={player} rated={rated} ratedAll={ratedAll} />
     </article>
   );
