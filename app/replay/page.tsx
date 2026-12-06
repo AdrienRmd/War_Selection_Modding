@@ -5,6 +5,7 @@ import { makeT } from "@/lib/i18n/catalog";
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { ReplayPortal } from "@/components/replay/replay-portal";
 import { ReplayV2 } from "@/components/replay-v2/replay-v2";
+import { normalizeReplayCode, REPLAY_API_BASE } from "@/lib/replay";
 import "../wsva.css"; // Vue classique (components/replay) — conservée jusqu'à l'intégration
 import "./replay-v2.css"; // Fiche de combat (refonte M3) — classes rv-*, jetons --ds-*
 
@@ -13,6 +14,25 @@ export const dynamic = "force-dynamic";
 type Params = { code?: string; p?: string; view?: string };
 
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+
+/** Revue M8 P2 — préchargement du replay pendant le parse HTML : le fetch
+ *  vers l'API officielle part avant le téléchargement du JS (au lieu
+ *  d'attendre hydratation + effet). Repris une fois par data.ts
+ *  (window.__wsrp, même code). Le code est normalisé ([A-Za-z0-9]{11})
+ *  et sérialisé en JSON : aucune donnée libre dans le script. */
+function ReplayPrefetch({ code }: { code: string }) {
+  const url = JSON.stringify(`${REPLAY_API_BASE}${code}`);
+  const js =
+    `window.__wsrp={c:${JSON.stringify(code)},p:fetch(${url})` +
+    `.then(function(r){return r.ok?r.json():{__http:r.status}})` +
+    `.catch(function(){return{__net:1}})};`;
+  return (
+    <>
+      <link rel="preconnect" href="https://games-api.warselect.io" crossOrigin="anonymous" />
+      <script dangerouslySetInnerHTML={{ __html: js }} />
+    </>
+  );
+}
 
 export async function generateMetadata({
   searchParams,
@@ -58,8 +78,10 @@ export default async function Replay({ searchParams }: { searchParams: Promise<P
       </>
     );
   }
+  const prefetch = code ? normalizeReplayCode(code) : null;
   return (
     <>
+      {prefetch ? <ReplayPrefetch code={prefetch} /> : null}
       <AtlasHeader />
       <main className="rv-page">
         <ReplayV2 initialCode={code || null} initialPlayer={player || null} />

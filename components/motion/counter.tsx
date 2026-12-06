@@ -6,9 +6,8 @@
  *  (.ds-num) : pas de saut de largeur pendant l'animation. */
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n";
+import { fixedNumberFormat } from "@/lib/intl-cache";
 import { isMotionOK } from "./use-motion-ok";
-
-const LOCALE_TAG = { en: "en-US", fr: "fr-FR", zh: "zh-CN" } as const;
 
 /** Approximation de cubic-bezier(.2,.8,.2,1) (sortie rapide, fin douce). */
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3.2);
@@ -28,13 +27,10 @@ export function Counter({
   className?: string;
 }) {
   const { locale } = useI18n();
-  const fmt =
-    format ??
-    ((n: number) =>
-      new Intl.NumberFormat(LOCALE_TAG[locale], {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      }).format(n));
+  // Instance Intl partagée par (locale, décimales) : jamais reconstruite
+  // par rendu ni par frame d'animation (revue M8 P1).
+  const nf = fixedNumberFormat(locale, decimals);
+  const fmt = format ?? ((n: number) => nf.format(n));
   const [shown, setShown] = useState(value);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
