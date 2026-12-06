@@ -125,6 +125,7 @@ export function ReplayV2({
         ratedAll={ratedAll}
         benchN={bench ? Math.max(0, ...Object.values(bench.metrics).map((q) => q?.n ?? 0)) : 0}
         onBack={() => go({ code: sheet.code, player: null })}
+        onOpen={(name) => go({ code: sheet.code, player: name })}
       />
     ) : (
       <MatchRoster
