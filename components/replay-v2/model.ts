@@ -128,6 +128,34 @@ export interface MatchSheet {
   teamSize: number;
   winnerSide: 0 | 1 | null;
   players: PlayerSheet[];
+  /** Métadonnées de partie (M12) — optionnelles, rétrocompatibles : une
+   *  fiche sérialisée avant M12 ne les porte pas, l'UI les masque alors. */
+  meta?: MatchMeta;
+}
+
+export interface MatchMeta {
+  /** Région du serveur telle que le replay l'expose (« europe »…). */
+  region: string | null;
+  /** Version du jeu (« 297.4027.9e91a377d193e3e7_29234.0 »). */
+  gameVersion: string | null;
+  /** Hall d'entrée : partie de matchmaking ou salon personnalisé. */
+  lobby: "matchmaking" | "custom";
+  /** Créateur du salon personnalisé (null en matchmaking ou inconnu). */
+  creator: string | null;
+}
+
+const cleanStr = (v: unknown): string | null =>
+  typeof v === "string" && v.trim() ? v.trim().slice(0, 80) : null;
+
+/** Métadonnées de partie depuis `result.match` (rien d'inventé : null si absent). */
+export function buildMatchMeta(match: ReplayParseSuccess["match"]): MatchMeta {
+  const mm = match.isMatchmaking === true;
+  return {
+    region: cleanStr(match.region),
+    gameVersion: cleanStr(match.gameVersion),
+    lobby: mm ? "matchmaking" : "custom",
+    creator: mm ? null : cleanStr(match.creator === "0" ? null : match.creator),
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -402,6 +430,7 @@ export function buildMatchSheet(result: ReplayParseSuccess, analysis: ReplayAnal
     teamSize,
     winnerSide: analysis.verdict.winnerSide,
     players,
+    meta: buildMatchMeta(result.match),
   };
 }
 
