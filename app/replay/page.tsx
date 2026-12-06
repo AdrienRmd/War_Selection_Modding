@@ -29,6 +29,14 @@ function ReplayPrefetch({ code }: { code: string }) {
   return (
     <>
       <link rel="preconnect" href="https://games-api.warselect.io" crossOrigin="anonymous" />
+      {/* Préchargement déclaratif de l'appel API : part dès le <head>, alors
+          que le script inline attend les feuilles de style qui le précèdent
+          (fetch() réutilise la réponse préchargée : une seule requête). */}
+      <link rel="preload" href={`${REPLAY_API_BASE}${code}`} as="fetch" crossOrigin="anonymous" />
+      {/* P3 : contexte de jeu et ids legacy téléchargés en parallèle de
+          l'API (repris par fetch() depuis le cache de préchargement). */}
+      <link rel="preload" href="/wus-data/content/context.json" as="fetch" crossOrigin="anonymous" />
+      <link rel="preload" href="/legacy-ids.json" as="fetch" crossOrigin="anonymous" />
       <script dangerouslySetInnerHTML={{ __html: js }} />
     </>
   );
