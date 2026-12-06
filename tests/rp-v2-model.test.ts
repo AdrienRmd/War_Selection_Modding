@@ -251,10 +251,12 @@ describe("rateMatch — synthétique", () => {
   it("n ≥ 30 sur toutes les métriques ⇒ portée globale, sampleSize = n minimal", () => {
     const metrics: BenchmarksResponse["metrics"] = {};
     for (const m of BENCHMARK_METRICS) metrics[m] = q(m, m === "kills" ? 40 : 120, 1000);
+    // res_total : médiane réaliste (sinon A/B/C tous > p99 ⇒ saturé ⇒ intra-partie, m10).
+    metrics.res_total = q("res_total", 120, 20000);
     const bench: BenchmarksResponse = { mode: "big", season: "2026-12", metrics, updatedAt: null };
     const r = rateMatch(fakeSheet([a, b, c]), bench).get("A")!;
     expect(r.metrics.res_total.scope).toBe("global");
-    expect(r.metrics.res_total.globalMedian).toBe(1000);
+    expect(r.metrics.res_total.globalMedian).toBe(20000);
     expect(r.rating.scope).toBe("global");
     expect(r.rating.sampleSize).toBe(40);
     expect(
