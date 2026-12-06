@@ -7,13 +7,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import { useT } from "@/components/i18n-catalog";
-import { useBenchmarks, useReplay } from "./data";
+import { canonicalReplayHref, prefetchFromLocation, useBenchmarks, useReplay } from "./data";
 import { findPlayer } from "./model";
 import { rateMatch } from "./rate";
 import { CodeForm, ReplayLanding } from "./landing";
 import { MatchRoster } from "./match-roster";
 import { BattleSheet } from "./battle-sheet";
 import { sheetHref } from "./format";
+
+// Revue M8 P2 : le chargement du code de l'URL démarre à l'évaluation du
+// module (avant l'hydratation) ; useReplay reprend la même promesse.
+prefetchFromLocation();
 
 interface Route {
   code: string | null;
@@ -66,11 +70,12 @@ export function ReplayV2({
     requestAnimationFrame(() => mainRef.current?.focus({ preventScroll: true }));
   }, []);
 
-  // Code canonique (préfixe rep- retiré, badge de mode) reporté dans l'URL.
+  // Code canonique (préfixe rep- retiré, badge de mode) reporté dans l'URL —
+  // seulement si l'état porte le code de la route (revue M8 C1 : sinon un
+  // état périmé A réécrivait l'URL d'un code B fraîchement saisi).
   useEffect(() => {
-    if (state.status === "ready" && route.code && state.code !== route.code) {
-      window.history.replaceState(null, "", sheetHref(state.code, route.player));
-    }
+    const href = canonicalReplayHref(state, route);
+    if (href) window.history.replaceState(null, "", href);
   }, [state, route]);
 
   // Titre du document : suit la vue (partage, historique).
