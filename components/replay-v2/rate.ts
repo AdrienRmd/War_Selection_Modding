@@ -16,14 +16,16 @@ import {
   BENCHMARK_METRICS,
   BENCHMARK_MIN_N,
   LOWER_IS_BETTER,
-  benchmarkUsable,
   RATING_AXES,
+  benchmarkUsable,
+  blendPercentile,
   combineScore,
   gradeOf,
   isUsableBenchmark,
   metricGrade,
   percentileFromQuantiles,
   percentileWithin,
+  withMatchRank,
   type BenchmarkMetric,
   type BenchmarksResponse,
   type ComparisonScope,
@@ -92,7 +94,7 @@ function metricView(
   const values = all.map((x) => x.v);
   const q = bench?.metrics[metric];
   // Global seulement si le benchmark est significatif : n ≥ seuil, non
-  // dégénéré (m10 : comptage à p50 ≤ 0) ET non plat (m11 : p99 > p10) ;
+  // dégénéré (m10 : comptage à p50 ≤ 0) ET non plat (m11/m14 : p99 > p10) ;
   // sinon repli intra-partie — jamais de P100 global mensonger.
   const globalOk =
     !forceMatch && isUsableBenchmark(q, metric, BENCHMARK_MIN_N) && benchmarkUsable(q, BENCHMARK_MIN_N);
@@ -113,7 +115,8 @@ function metricView(
     ? others.reduce((b, v) => (lower ? Math.min(b, v) : Math.max(b, v)))
     : null;
   const scope: ComparisonScope = global !== null ? "global" : "match";
-  const percentile = global ?? within;
+  // M14 : max(global, intra) — la domination intra-partie compte (S/A atteignables).
+  const percentile = blendPercentile(global, within);
   const grade = metricGrade({
     metric,
     value: known(value) ? value : null,
@@ -154,7 +157,11 @@ export function saturatedMetrics(
     const views = players
       .map((p) => metricView(m, p, players, bench))
       .filter((v) => v.value !== null);
-    if (views.length >= 3 && views.every((v) => v.scope === "global" && (v.percentile ?? 0) >= 99))
+    const q = bench.metrics[m];
+    if (
+      views.length >= 3 &&
+      views.every((v) => v.scope === "global" && (percentileFromQuantiles(v.value, q) ?? 0) >= 99)
+    )
       out.add(m);
   }
   return out;
@@ -203,6 +210,14 @@ export function rateMatch(
       exploits: [],
     });
   }
+  // M14 : domination intra-partie (rang de la note de base) puis lettre.
+  const names = sheet.players.map((p) => p.name);
+  const finals = withMatchRank(names.map((n) => out.get(n)!.rating.score));
+  names.forEach((n, i) => {
+    const r = out.get(n)!.rating;
+    r.score = finals[i];
+    r.grade = finals[i] === null ? null : gradeOf(finals[i]!);
+  });
   // Player of the Match : meilleure note (égalité → part d'impact).
   let potm: string | null = null;
   let bestScore = -1;
