@@ -4,7 +4,7 @@
  *  aérées (valeur + note S+→E + rang n/N + repères meilleur/médiane, mini
  *  barre de percentile) puis détails et mini-graphes (kit charts/).
  *  Rien d'inventé : un détail absent du replay n'est pas affiché. */
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import type { CatalogKey } from "@/lib/i18n/catalog";
@@ -16,6 +16,7 @@ import {
   type MetricGradeResult,
 } from "@/lib/replay/rating";
 import { unitAgeBucketIcon, unitDisplayName, unitIconUrl } from "@/lib/replay/wsva-view";
+import type { SeriesColor } from "@/components/charts/types";
 import { AreaStack, Bars, LineMulti, PercentileBar } from "./charts";
 import type { MatchSheet, PlayerSheet, SheetPoint, UnitCount } from "./model";
 import type { MetricView, RatedPlayer } from "./rate";
@@ -24,6 +25,7 @@ import { ResearchTimeline } from "./research-timeline";
 import { killMatrix } from "./kill-matrix";
 import { medianSeries } from "./tabs";
 import { fmtClock, fmtCompact, fmtDec, fmtInt, fmtMetric } from "./format";
+import { ME_COLOR } from "./compare-selection";
 
 /* ------------------------------------------------------------------ */
 /* Note S+ → E                                                         */
@@ -100,24 +102,45 @@ export function GradeLegend() {
 /* Tuiles                                                              */
 /* ------------------------------------------------------------------ */
 
+/** Joueur comparé (m15) : emplacement = couleur fixe (compare-selection). */
+export interface Compared {
+  player: PlayerSheet;
+  rated: RatedPlayer | null;
+  slot: number;
+  color: SeriesColor;
+}
+
 interface CompareCtx {
   sheet: MatchSheet;
   player: PlayerSheet;
   rated: RatedPlayer;
-  opp: PlayerSheet | null;
-  oppRated: RatedPlayer | null;
+  compared: Compared[];
 }
 
-/** Tuile d'une métrique benchmarkée : valeur, note, rang, repères. */
+/** Valeurs d'une métrique pour chaque comparé (tuile). */
+export interface TileOpponent {
+  name: string;
+  slot: number;
+  view: MetricView | null;
+}
+
+const tileOpponents = (ctx: CompareCtx, metric: BenchmarkMetric): TileOpponent[] =>
+  ctx.compared.map((c) => ({
+    name: c.player.name,
+    slot: c.slot,
+    view: c.rated?.metrics[metric] ?? null,
+  }));
+
+/** Tuile d'une métrique benchmarkée : valeur, note, rang, repères. Avec
+ *  UN comparé, son repère est aussi placé sur la barre (lisible) ; au-delà,
+ *  seule la liste (pastille couleur + valeur + rang) le porte. */
 export function MetricTile({
   view,
-  opponent,
-  opponentName,
+  opponents = [],
   label,
 }: {
   view: MetricView;
-  opponent?: MetricView | null;
-  opponentName?: string | null;
+  opponents?: TileOpponent[];
   label?: string;
 }) {
   const t = useT();
@@ -150,8 +173,9 @@ export function MetricTile({
       value: median,
       kind: view.globalMedian !== null ? "median" : "average",
     });
-  if (opponent && opponent.value !== null && opponentName)
-    marks.push({ id: "opp", label: opponentName, value: opponent.value, kind: "opponent" });
+  const solo = opponents.length === 1 ? opponents[0] : null;
+  if (solo && solo.view && solo.view.value !== null)
+    marks.push({ id: "opp", label: solo.name, value: solo.view.value, kind: "opponent" });
   return (
     <div className="rv-mtile" data-metric={metric}>
       <div className="rv-mtile-head">
@@ -169,7 +193,7 @@ export function MetricTile({
       </div>
       {view.value !== null ? (
         <PercentileBar
-          className="rv-mtile-bar"
+          className={solo ? `rv-mtile-bar rv-vs-slot-${solo.slot}` : "rv-mtile-bar"}
           label={name}
           value={view.value}
           marks={marks}
@@ -195,12 +219,25 @@ export function MetricTile({
               : t("replay.ui.compare.median", { v: fmt(median) })}
           </li>
         ) : null}
-        {opponent && opponent.value !== null && opponentName ? (
-          <li data-kind="opponent">
-            {t("replay.ui.compare.vs", { name: opponentName, v: fmt(opponent.value) })}
-          </li>
-        ) : null}
       </ul>
+      {opponents.length ? (
+        <ul className="rv-mtile-vs">
+          {opponents.map((o) => (
+            <li key={o.name}>
+              <span className="rv-swatch" data-slot={o.slot} aria-hidden="true" />
+              <span className="rv-mtile-vs-name">{o.name}</span>
+              <span className="ds-num rv-mtile-vs-value">
+                {o.view && o.view.value !== null ? fmt(o.view.value) : "—"}
+              </span>
+              <span className="ds-num rv-faint">
+                {o.view && o.view.position !== null
+                  ? t("replay.ui.compare.position", { pos: o.view.position, of: o.view.of })
+                  : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -240,9 +277,17 @@ function Section({
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Panel({
+  title,
+  children,
+  multi,
+}: {
+  title: string;
+  children: ReactNode;
+  multi?: boolean;
+}) {
   return (
-    <div className="rv-cpanel">
+    <div className={multi ? "rv-cpanel rv-lines--multi" : "rv-cpanel"}>
       <h4 className="rv-cpanel-title">{title}</h4>
       {children}
     </div>
@@ -282,72 +327,84 @@ function UnitList({ units }: { units: UnitCount[] }) {
   );
 }
 
-const meColor = (p: PlayerSheet) => (p.side === 1 ? "team-red" : "team-blue");
-const otherColor = (p: PlayerSheet) => (p.side === 1 ? "team-blue" : "team-red");
-
-/** Série « moi » + adversaire choisi, sinon médiane de la partie. */
+/** Séries « moi » (ambre, dessinée en dernier = au-dessus) + chaque joueur
+ *  comparé (couleur d'emplacement) ; sans comparé : médiane de la partie. */
 function duel(
   ctx: CompareCtx,
   pick: (p: PlayerSheet) => SheetPoint[],
   medianLabel: string,
-): Array<{
-  id: string;
-  name: string;
-  color: "team-red" | "team-blue" | "muted";
-  points: SheetPoint[];
-}> {
+): Array<{ id: string; name: string; color: SeriesColor; points: SheetPoint[] }> {
   const mine = pick(ctx.player);
-  const ref = ctx.opp
-    ? {
-        id: "opp",
-        name: ctx.opp.name,
-        color: (ctx.opp.side === ctx.player.side ? "muted" : otherColor(ctx.player)) as
-          "team-red" | "team-blue" | "muted",
-        points: pick(ctx.opp),
-      }
-    : {
-        id: "median",
-        name: medianLabel,
-        color: "muted" as const,
-        points: medianSeries(ctx.sheet.players.map(pick), mine),
-      };
-  return [ref, { id: "me", name: ctx.player.name, color: meColor(ctx.player), points: mine }];
+  const refs = ctx.compared.length
+    ? ctx.compared.map((c) => ({
+        id: `vs-${c.slot}`,
+        name: c.player.name,
+        color: c.color,
+        points: pick(c.player),
+      }))
+    : [
+        {
+          id: "median",
+          name: medianLabel,
+          color: "muted" as SeriesColor,
+          points: medianSeries(ctx.sheet.players.map(pick), mine),
+        },
+      ];
+  return [...refs, { id: "me", name: ctx.player.name, color: ME_COLOR, points: mine }];
 }
+
+/** Courbe comparée : en multi-sélection, les comparés ne sont PAS atténués
+ *  (classe rv-lines--multi : contraste ≥ 3:1 conservé), « moi » reste en
+ *  avant par l'épaisseur, l'ambre et l'ordre de tracé. */
+function CompareLines({
+  ctx,
+  title,
+  pick,
+}: {
+  ctx: CompareCtx;
+  title: string;
+  pick: (p: PlayerSheet) => SheetPoint[];
+}) {
+  const t = useT();
+  const { locale } = useI18n();
+  return (
+    <Panel title={title} multi={ctx.compared.length > 0}>
+      <LineMulti
+        label={title}
+        height={ctx.compared.length > 2 ? 240 : 200}
+        durationS={ctx.sheet.durationS}
+        formatTime={fmtClock}
+        format={(n) => fmtCompact(n, locale)}
+        highlightId="me"
+        series={duel(ctx, pick, t("replay.ui.units.matchMedian"))}
+      />
+    </Panel>
+  );
+}
+
+const pickArmy = (p: PlayerSheet) => p.units.armySeries;
+const pickKills = (p: PlayerSheet) => p.kills.pointsSeries;
+const pickTerritory = (p: PlayerSheet) => p.buildings.territorySeries;
 
 /* ------------------------------------------------------------------ */
 /* Sections                                                            */
 /* ------------------------------------------------------------------ */
 
-function ResourcesSection(ctx: CompareCtx & { id: string }) {
+/* Panneaux qui ne dépendent PAS de la sélection « Se mesurer à » (m15) :
+ * mémoïsés pour qu'un ajout/retrait de comparé ne re-rende pas les longues
+ * listes d'unités (icônes) ni les graphes du joueur seul. */
+const ResourcePanels = memo(function ResourcePanels({
+  player,
+  durationS,
+}: {
+  player: PlayerSheet;
+  durationS: number;
+}) {
   const t = useT();
   const { locale } = useI18n();
-  const { player, rated, oppRated, opp } = ctx;
   const r = player.resources;
-  const oppName = opp?.name ?? null;
   return (
-    <Section
-      id={ctx.id}
-      title={t("replay.ui.compare.sections.resources")}
-      tiles={
-        <>
-          <MetricTile
-            view={rated.metrics.res_total}
-            opponent={oppRated?.metrics.res_total}
-            opponentName={oppName}
-          />
-          <MetricTile
-            view={rated.metrics.res_per_min}
-            opponent={oppRated?.metrics.res_per_min}
-            opponentName={oppName}
-          />
-          <PlainTile
-            label={t("replay.ui.res.efficiency")}
-            value={r.efficiencyPct === null ? "—" : `${fmtDec(r.efficiencyPct, locale, 0)} %`}
-            sub={<span className="rv-faint">{t("replay.ui.res.efficiencyHint")}</span>}
-          />
-        </>
-      }
-    >
+    <>
       {r.totals ? (
         <>
           <Panel title={t("replay.ui.compare.resByType")}>
@@ -381,7 +438,7 @@ function ResourcesSection(ctx: CompareCtx & { id: string }) {
             <AreaStack
               label={t("replay.ui.compare.resCurve")}
               height={200}
-              durationS={ctx.sheet.durationS}
+              durationS={durationS}
               format={(n) => fmtCompact(n, locale)}
               formatTime={fmtClock}
               series={[
@@ -395,6 +452,112 @@ function ResourcesSection(ctx: CompareCtx & { id: string }) {
       ) : (
         <SourceNote>{t("common.unavailable")}</SourceNote>
       )}
+    </>
+  );
+});
+
+const UnitsByAge = memo(function UnitsByAge({ player }: { player: PlayerSheet }) {
+  const t = useT();
+  const { locale } = useI18n();
+  const u = player.units;
+  return (
+          <div className="rv-cpanel rv-cpanel--wide">
+            <h4 className="rv-cpanel-title">{t("replay.ui.compare.unitsByAge")}</h4>
+            <ol className="rv-age-grid">
+              {u.byAge.map((a) => (
+                <li key={a.bucket} className="rv-age-col">
+                  <header className="rv-age-head">
+                    <img
+                      src={unitAgeBucketIcon(a.bucket)}
+                      alt=""
+                      width={22}
+                      height={22}
+                      loading="lazy"
+                    />
+                    <span>{t(`replay.ui.units.ages.${a.bucket}` as CatalogKey)}</span>
+                    <b className="ds-num">{fmtInt(a.total, locale)}</b>
+                  </header>
+                  <UnitList units={a.units} />
+                </li>
+              ))}
+            </ol>
+          </div>
+  );
+});
+
+const BuildingsBySub = memo(function BuildingsBySub({ player }: { player: PlayerSheet }) {
+  const t = useT();
+  const { locale } = useI18n();
+  const b = player.buildings;
+  return (
+    <>
+      {b.bySubgroup.length > 0 ? (
+        <div className="rv-cpanel rv-cpanel--wide">
+          <h4 className="rv-cpanel-title">{t("replay.ui.compare.buildingsBySub")}</h4>
+          <ol className="rv-age-grid">
+            {b.bySubgroup.map((g) => (
+              <li key={g.group} className="rv-age-col">
+                <header className="rv-age-head">
+                  <span>{t(`replay.ui.buildings.sub.${g.group}` as CatalogKey)}</span>
+                  <b className="ds-num">{fmtInt(g.total, locale)}</b>
+                </header>
+                <UnitList units={g.units} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : (
+        <SourceNote>{t("replay.ui.buildings.none")}</SourceNote>
+      )}
+    </>
+  );
+});
+
+const ResearchPanel = memo(function ResearchPanel({ player }: { player: PlayerSheet }) {
+  const t = useT();
+  return (
+    <>
+      {player.researches.steps.length === 0 ? (
+        <SourceNote>{t("replay.ui.research.none")}</SourceNote>
+      ) : (
+        <div className="rv-cpanel rv-cpanel--wide">
+          <h4 className="rv-cpanel-title">{t("replay.ui.compare.timeline")}</h4>
+          <ResearchTimeline steps={player.researches.steps} />
+        </div>
+      )}
+    </>
+  );
+});
+
+
+function ResourcesSection(ctx: CompareCtx & { id: string }) {
+  const t = useT();
+  const { locale } = useI18n();
+  const { player, rated } = ctx;
+  const r = player.resources;
+  return (
+    <Section
+      id={ctx.id}
+      title={t("replay.ui.compare.sections.resources")}
+      tiles={
+        <>
+          <MetricTile
+            view={rated.metrics.res_total}
+            opponents={tileOpponents(ctx, "res_total")}
+          />
+          <MetricTile
+            view={rated.metrics.res_per_min}
+            opponents={tileOpponents(ctx, "res_per_min")}
+          />
+          <PlainTile
+            label={t("replay.ui.res.efficiency")}
+            value={r.efficiencyPct === null ? "—" : `${fmtDec(r.efficiencyPct, locale, 0)} %`}
+            sub={<span className="rv-faint">{t("replay.ui.res.efficiencyHint")}</span>}
+          />
+        </>
+      }
+    >
+      <ResourcePanels player={player} durationS={ctx.sheet.durationS} />
     </Section>
   );
 }
@@ -402,9 +565,8 @@ function ResourcesSection(ctx: CompareCtx & { id: string }) {
 function UnitsSection(ctx: CompareCtx & { id: string }) {
   const t = useT();
   const { locale } = useI18n();
-  const { player, rated, oppRated, opp } = ctx;
+  const { player, rated } = ctx;
   const u = player.units;
-  const oppName = opp?.name ?? null;
   return (
     <Section
       id={ctx.id}
@@ -413,13 +575,11 @@ function UnitsSection(ctx: CompareCtx & { id: string }) {
         <>
           <MetricTile
             view={rated.metrics.units_created}
-            opponent={oppRated?.metrics.units_created}
-            opponentName={oppName}
+            opponents={tileOpponents(ctx, "units_created")}
           />
           <MetricTile
             view={rated.metrics.army_max}
-            opponent={oppRated?.metrics.army_max}
-            opponentName={oppName}
+            opponents={tileOpponents(ctx, "army_max")}
           />
           <PlainTile
             label={t("replay.ui.units.top")}
@@ -457,39 +617,9 @@ function UnitsSection(ctx: CompareCtx & { id: string }) {
             </Panel>
           ) : null}
           {u.armySeries.length > 1 ? (
-            <Panel title={t("replay.ui.compare.armyCurve")}>
-              <LineMulti
-                label={t("replay.ui.compare.armyCurve")}
-                height={200}
-                durationS={ctx.sheet.durationS}
-                formatTime={fmtClock}
-                format={(n) => fmtCompact(n, locale)}
-                highlightId="me"
-                series={duel(ctx, (p) => p.units.armySeries, t("replay.ui.units.matchMedian"))}
-              />
-            </Panel>
+            <CompareLines ctx={ctx} title={t("replay.ui.compare.armyCurve")} pick={pickArmy} />
           ) : null}
-          <div className="rv-cpanel rv-cpanel--wide">
-            <h4 className="rv-cpanel-title">{t("replay.ui.compare.unitsByAge")}</h4>
-            <ol className="rv-age-grid">
-              {u.byAge.map((a) => (
-                <li key={a.bucket} className="rv-age-col">
-                  <header className="rv-age-head">
-                    <img
-                      src={unitAgeBucketIcon(a.bucket)}
-                      alt=""
-                      width={22}
-                      height={22}
-                      loading="lazy"
-                    />
-                    <span>{t(`replay.ui.units.ages.${a.bucket}` as CatalogKey)}</span>
-                    <b className="ds-num">{fmtInt(a.total, locale)}</b>
-                  </header>
-                  <UnitList units={a.units} />
-                </li>
-              ))}
-            </ol>
-          </div>
+          <UnitsByAge player={player} />
         </>
       )}
     </Section>
@@ -499,10 +629,12 @@ function UnitsSection(ctx: CompareCtx & { id: string }) {
 function KillsSection(ctx: CompareCtx & { id: string }) {
   const t = useT();
   const { locale } = useI18n();
-  const { sheet, player, rated, oppRated, opp } = ctx;
+  const { sheet, player, rated } = ctx;
   const k = player.kills;
-  const oppName = opp?.name ?? null;
   const rows = killMatrix(sheet, player);
+  // Lignes des joueurs comparés surlignées (la pastille d'équipe reste seule :
+  // une 2e pastille de couleur d'emplacement à côté prêtait à confusion).
+  const selectedNames = new Set(ctx.compared.map((c) => c.player.name));
   const max = Math.max(1, ...rows.map((r) => Math.max(r.killed, r.killedBy)));
   return (
     <Section
@@ -512,13 +644,11 @@ function KillsSection(ctx: CompareCtx & { id: string }) {
         <>
           <MetricTile
             view={rated.metrics.kills}
-            opponent={oppRated?.metrics.kills}
-            opponentName={oppName}
+            opponents={tileOpponents(ctx, "kills")}
           />
           <MetricTile
             view={rated.metrics.kd}
-            opponent={oppRated?.metrics.kd}
-            opponentName={oppName}
+            opponents={tileOpponents(ctx, "kd")}
           />
           <PlainTile label={t("replay.ui.kills.lost")} value={fmtInt(k.lost, locale)} />
         </>
@@ -536,7 +666,7 @@ function KillsSection(ctx: CompareCtx & { id: string }) {
                 <li
                   key={r.player.name}
                   className="rv-kmx-row"
-                  data-selected={opp && opp.name === r.player.name ? "" : undefined}
+                  data-selected={selectedNames.has(r.player.name) ? "" : undefined}
                 >
                   <span
                     className="rv-kmx-name"
@@ -585,17 +715,7 @@ function KillsSection(ctx: CompareCtx & { id: string }) {
         </Panel>
       ) : null}
       {k.pointsSeries.length > 1 ? (
-        <Panel title={t("replay.ui.compare.killsCurve")}>
-          <LineMulti
-            label={t("replay.ui.compare.killsCurve")}
-            height={200}
-            durationS={sheet.durationS}
-            formatTime={fmtClock}
-            format={(n) => fmtCompact(n, locale)}
-            highlightId="me"
-            series={duel(ctx, (p) => p.kills.pointsSeries, t("replay.ui.units.matchMedian"))}
-          />
-        </Panel>
+        <CompareLines ctx={ctx} title={t("replay.ui.compare.killsCurve")} pick={pickKills} />
       ) : null}
     </Section>
   );
@@ -604,7 +724,7 @@ function KillsSection(ctx: CompareCtx & { id: string }) {
 function BuildingsSection(ctx: CompareCtx & { id: string }) {
   const t = useT();
   const { locale } = useI18n();
-  const { player, rated, oppRated, opp } = ctx;
+  const { player, rated } = ctx;
   const b = player.buildings;
   const destroyed = player.kills.byGroup.find((g) => g.group === "buildings")?.total ?? null;
   return (
@@ -615,8 +735,7 @@ function BuildingsSection(ctx: CompareCtx & { id: string }) {
         <>
           <MetricTile
             view={rated.metrics.buildings}
-            opponent={oppRated?.metrics.buildings}
-            opponentName={opp?.name ?? null}
+            opponents={tileOpponents(ctx, "buildings")}
           />
           <PlainTile
             label={t("replay.ui.compare.destroyed")}
@@ -627,36 +746,13 @@ function BuildingsSection(ctx: CompareCtx & { id: string }) {
         </>
       }
     >
-      {b.bySubgroup.length > 0 ? (
-        <div className="rv-cpanel rv-cpanel--wide">
-          <h4 className="rv-cpanel-title">{t("replay.ui.compare.buildingsBySub")}</h4>
-          <ol className="rv-age-grid">
-            {b.bySubgroup.map((g) => (
-              <li key={g.group} className="rv-age-col">
-                <header className="rv-age-head">
-                  <span>{t(`replay.ui.buildings.sub.${g.group}` as CatalogKey)}</span>
-                  <b className="ds-num">{fmtInt(g.total, locale)}</b>
-                </header>
-                <UnitList units={g.units} />
-              </li>
-            ))}
-          </ol>
-        </div>
-      ) : (
-        <SourceNote>{t("replay.ui.buildings.none")}</SourceNote>
-      )}
+      <BuildingsBySub player={player} />
       {b.territorySeries.length > 1 ? (
-        <Panel title={t("replay.ui.compare.territoryCurve")}>
-          <LineMulti
-            label={t("replay.ui.compare.territoryCurve")}
-            height={200}
-            durationS={ctx.sheet.durationS}
-            formatTime={fmtClock}
-            format={(n) => fmtCompact(n, locale)}
-            highlightId="me"
-            series={duel(ctx, (p) => p.buildings.territorySeries, t("replay.ui.units.matchMedian"))}
-          />
-        </Panel>
+        <CompareLines
+          ctx={ctx}
+          title={t("replay.ui.compare.territoryCurve")}
+          pick={pickTerritory}
+        />
       ) : null}
     </Section>
   );
@@ -664,8 +760,7 @@ function BuildingsSection(ctx: CompareCtx & { id: string }) {
 
 function ResearchSection(ctx: CompareCtx & { id: string }) {
   const t = useT();
-  const { player, rated, oppRated, opp } = ctx;
-  const oppName = opp?.name ?? null;
+  const { player, rated } = ctx;
   return (
     <Section
       id={ctx.id}
@@ -674,13 +769,11 @@ function ResearchSection(ctx: CompareCtx & { id: string }) {
         <>
           <MetricTile
             view={rated.metrics.researches}
-            opponent={oppRated?.metrics.researches}
-            opponentName={oppName}
+            opponents={tileOpponents(ctx, "researches")}
           />
           <MetricTile
             view={rated.metrics.bronze_ms}
-            opponent={oppRated?.metrics.bronze_ms}
-            opponentName={oppName}
+            opponents={tileOpponents(ctx, "bronze_ms")}
           />
           <PlainTile
             label={t("replay.ui.research.ages")}
@@ -689,14 +782,7 @@ function ResearchSection(ctx: CompareCtx & { id: string }) {
         </>
       }
     >
-      {player.researches.steps.length === 0 ? (
-        <SourceNote>{t("replay.ui.research.none")}</SourceNote>
-      ) : (
-        <div className="rv-cpanel rv-cpanel--wide">
-          <h4 className="rv-cpanel-title">{t("replay.ui.compare.timeline")}</h4>
-          <ResearchTimeline steps={player.researches.steps} />
-        </div>
-      )}
+      <ResearchPanel player={player} />
     </Section>
   );
 }
