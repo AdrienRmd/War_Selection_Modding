@@ -1739,3 +1739,291 @@
     fill: var(--ds-ink);
   }
 }
+
+/* --- « Se mesurer à » multi-sélection (m15) ------------------------------------
+   Couleurs d'emplacement fixes (compare-selection.ts) : moi = ambre (pastille
+   carrée), comparés = viz-1 → viz-5 dans l'ordre fixe du DS.
+   Texte toujours en encres --ds-ink-* ; la couleur ne vit que dans la pastille. */
+.rv-swatch {
+  --rv-sw: var(--ds-ink-faint);
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rv-sw);
+  box-shadow: 0 0 0 1px var(--ds-surface-1);
+}
+.rv-swatch[data-slot="me"] {
+  --rv-sw: var(--ds-amber-400);
+  border-radius: 2px;
+}
+.rv-swatch[data-slot="0"],
+.rv-vs-slot-0 {
+  --rv-sw: var(--ds-viz-1);
+}
+.rv-swatch[data-slot="1"],
+.rv-vs-slot-1 {
+  --rv-sw: var(--ds-viz-2);
+}
+.rv-swatch[data-slot="2"],
+.rv-vs-slot-2 {
+  --rv-sw: var(--ds-viz-3);
+}
+.rv-swatch[data-slot="3"],
+.rv-vs-slot-3 {
+  --rv-sw: var(--ds-viz-4);
+}
+.rv-swatch[data-slot="4"],
+.rv-vs-slot-4 {
+  --rv-sw: var(--ds-viz-5);
+}
+/* Repère du comparé unique sur la barre de percentile (cercle = « opponent »). */
+.rv-mtile-bar[class*="rv-vs-slot-"] circle.ch-pb-mark {
+  fill: var(--rv-sw);
+}
+
+.rv-compare-head {
+  margin-bottom: var(--ds-space-4);
+}
+.rv-vs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  margin-bottom: var(--ds-space-6);
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+}
+.rv-vs-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ds-space-4) var(--ds-space-6);
+}
+.rv-vs-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.rv-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--ds-space-4);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+  font: 500 var(--ds-text-sm) var(--ds-font-sans);
+  cursor: pointer;
+  transition:
+    background var(--ds-dur-fast) var(--ds-ease),
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    transform var(--ds-dur-fast) var(--ds-ease);
+}
+.rv-preset:hover {
+  background: var(--ds-surface-3);
+  border-color: var(--ds-amber-line);
+}
+.rv-preset:active {
+  transform: scale(0.96);
+}
+.rv-preset[aria-pressed="true"] {
+  color: var(--ds-ink-strong);
+  border-color: var(--ds-amber-400);
+  background: var(--ds-amber-soft);
+}
+.rv-preset-n {
+  min-width: 1.6em;
+  padding: 0 6px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-3);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  text-align: center;
+}
+.rv-preset[aria-pressed="true"] .rv-preset-n {
+  color: var(--ds-ink-strong);
+}
+.rv-vs-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2) var(--ds-space-3);
+}
+.rv-vs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+.rv-vs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-sm);
+}
+.rv-vs-chip--me {
+  padding-right: 12px;
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+}
+.rv-vs-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rv-vs-ref {
+  font-family: var(--ds-font-mono);
+  font-size: 10.5px;
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+}
+.rv-vs-remove {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ds-ink-muted);
+  cursor: pointer;
+}
+.rv-vs-remove:hover {
+  background: var(--ds-surface-3);
+  color: var(--ds-ink-strong);
+}
+.rv-vs-clear {
+  min-height: 36px;
+  padding: 0 var(--ds-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ds-ink-muted);
+  font: 500 var(--ds-text-sm) var(--ds-font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.rv-vs-clear:hover {
+  color: var(--ds-ink-strong);
+}
+.rv-preset:focus-visible,
+.rv-vs-remove:focus-visible,
+.rv-vs-clear:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.rv-vs-hint {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+}
+.rv-vs-hint[data-full] {
+  color: var(--ds-ink);
+}
+
+/* Radar en petits multiples (≥ 2 comparés). */
+.rv-compare-grid[data-multi] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rv-radar-multi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--ds-space-3);
+}
+.rv-radar-cell {
+  min-width: 0;
+  padding: var(--ds-space-3);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+}
+.rv-radar-cell-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--ds-space-2);
+  min-width: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Comparés dans les tuiles. */
+.rv-mtile-vs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: var(--ds-space-2);
+  border-top: 1px solid var(--ds-line);
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink);
+}
+.rv-mtile-vs li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.rv-mtile-vs-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rv-mtile-vs-value {
+  color: var(--ds-ink-strong);
+}
+
+/* Multi-sélection : les comparés ne sont pas atténués (contraste ≥ 3:1). */
+.rv-lines--multi .ch-line.is-dim,
+.rv-lines--multi .ch-dot {
+  opacity: 1;
+}
+.rv-lines--multi .ch-tooltip-rows li.is-dim {
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  .rv-vs {
+    padding: var(--ds-space-3);
+  }
+  .rv-vs-controls > .rv-field {
+    flex: 1 1 100%;
+  }
+  .rv-preset {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-preset {
+    transition: none;
+  }
+  .rv-preset:active {
+    transform: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .rv-vs,
+  .rv-vs-chip,
+  .rv-radar-cell {
+    border-color: var(--ds-line-strong);
+  }
+}
