@@ -16,6 +16,7 @@ import {
   HttpError,
   identity,
   ingestSecret,
+  discardUnusedBody,
   json,
   limitedBody,
   sameOrigin,
@@ -46,6 +47,19 @@ async function requireSecret(req: Request): Promise<void> {
   }
 }
 
+/** Secret vérifié AVANT de bufferiser le corps (revue M8 C2 : un anonyme
+ *  faisait lire jusqu'à 512 Ko avant le 403) ; au refus, le corps est
+ *  drainé sans être conservé (connexion propre), puis l'erreur renvoyée. */
+async function secretThenBody(req: Request, cap: number): Promise<Uint8Array> {
+  try {
+    await requireSecret(req);
+  } catch (e) {
+    await discardUnusedBody(req, cap);
+    throw e;
+  }
+  return limitedBody(req, cap);
+}
+
 function parseJson(bytes: Uint8Array): unknown {
   try {
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
@@ -61,8 +75,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
 
     if (SECRET_ACTIONS.has(action)) {
       if (req.method === "POST" && action === "report") {
-        const bytes = await limitedBody(req, 8 * 1024);
-        await requireSecret(req);
+        const bytes = await secretThenBody(req, 8 * 1024);
         const run = sanitizeRunSummary(parseJson(bytes));
         if (!run) throw new HttpError(400, "Invalid run summary.");
         return json({ ok: true, ...(await recordRun(run)) }, 201);
@@ -75,8 +88,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       if (req.method === "POST" && action === "digest") {
         // Digest v4 complet ~11 Ko sur un 8v8 (borne de /api/replay/submit
         // : 32 Ko) — même borne large que l'ingest.
-        const bytes = await limitedBody(req, 512 * 1024);
-        await requireSecret(req);
+        const bytes = await secretThenBody(req, 512 * 1024);
         return json(await refreshStoredDigest(parseJson(bytes)));
       }
       throw new HttpError(405, "Method not allowed.");

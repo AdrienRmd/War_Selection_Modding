@@ -19,6 +19,17 @@ export function parseReplayCode(input: string | undefined | null): string | null
   return match ? match[1] : null;
 }
 
+/** Normalise un code saisi : parseReplayCode, plus tolérance au badge de
+ *  mode recopié collé au code (« rep-XXXXXXXXXXX6v6 ») — on ne retire le
+ *  suffixe que si le reste forme un code complet. Pur, sûr côté serveur. */
+export function normalizeReplayCode(input: string): string | null {
+  const trimmed = input.trim();
+  const direct = parseReplayCode(trimmed);
+  if (direct) return direct;
+  const m = /^(.*?)(\d{1,2}v\d{1,2})$/.exec(trimmed.replace(/\s+/g, ""));
+  return m ? parseReplayCode(m[1]) : null;
+}
+
 let legacyUnitIdsPromise: Promise<Record<string, string>> | undefined;
 
 /** Charge (une fois) le mapping ids numériques legacy → ids de chemin
@@ -44,7 +55,12 @@ let gameContextPromise: Promise<ReplayGameContext> | undefined;
 
 /** Contexte de jeu (unités + recherches), chargé une fois par session. */
 export function getGameContext(fetchImpl: typeof fetch = fetch): Promise<ReplayGameContext> {
-  gameContextPromise ??= loadGameContext(fetchImpl);
+  gameContextPromise ??= loadGameContext(fetchImpl).catch((error: unknown) => {
+    // Un échec réseau ne doit pas condamner la session : nouvelle tentative
+    // au prochain appel (bouton « réessayer »).
+    gameContextPromise = undefined;
+    throw error;
+  });
   return gameContextPromise;
 }
 
