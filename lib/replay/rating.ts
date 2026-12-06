@@ -174,6 +174,101 @@ export function gradeOf(score: number): RatingGrade {
   return "D";
 }
 
+/* --- Notes PAR MÉTRIQUE S+ → E (mission m11, 06/12/2026) ---
+ *
+ *  Distincte de la lettre de fiche (`gradeOf`, note 0–10 → S…D) : ici une
+ *  lettre par métrique, attribuée par SEUILS explicites (« S+ = tel
+ *  exploit »), jamais par un percentile flottant affiché tel quel.
+ *
+ *  Référentiel global (benchmark n ≥ seuil) — percentile ORIENTÉ (déjà
+ *  inversé par percentileFromQuantiles pour LOWER_IS_BETTER, donc bronze_ms
+ *  « plus bas = mieux » applique les seuils inversés sans cas particulier) :
+ *    S+ ≥ 99 (top 1 %) · S ≥ 95 (top 5 %) · A ≥ 90 (top 10 %)
+ *    B ≥ 50 (au-dessus de la médiane) · C ≥ 25 (sous la médiane)
+ *    D ≥ 5 (quartile bas) · E < 5 (bottom 5 %) ou valeur nulle.
+ *  Repli intra-partie (pas de benchmark) :
+ *    S+ = 1er de la partie avec écart franc (≥ 25 %) sur le 2e ;
+ *    S  = 1er de la partie (égalité comprise) ;
+ *    A…D = mêmes seuils sur le percentile de rang intra-partie ;
+ *    E  = valeur nulle, ou dernier/bottom 5 % d'une partie d'au moins
+ *         METRIC_GRADE_MIN_E_PLAYERS joueurs (en 1v1, le 2e reste D).
+ *  Valeur nulle : 0 pour une métrique « plus haut = mieux » (aucune
+ *  ressource, aucun kill…). Valeur absente (non mesurée) ⇒ pas de note. */
+export const METRIC_GRADES = ["S+", "S", "A", "B", "C", "D", "E"] as const;
+export type MetricGrade = (typeof METRIC_GRADES)[number];
+
+/** Seuils sur le percentile orienté 0–100 (bornes basses incluses). */
+export const METRIC_GRADE_THRESHOLDS: ReadonlyArray<readonly [MetricGrade, number]> = [
+  ["S+", 99],
+  ["S", 95],
+  ["A", 90],
+  ["B", 50],
+  ["C", 25],
+  ["D", 5],
+  ["E", 0],
+];
+
+/** Écart « franc » du 1er sur le 2e en intra-partie (S+) : +25 %. */
+export const METRIC_GRADE_CLEAR_MARGIN = 0.25;
+/** Taille minimale de partie pour un E de rang en intra-partie. */
+export const METRIC_GRADE_MIN_E_PLAYERS = 8;
+
+export interface MetricGradeInput {
+  metric: BenchmarkMetric;
+  value: number | null;
+  /** Percentile orienté 0–100 (global ou intra-partie selon `scope`). */
+  percentile: number | null;
+  scope: ComparisonScope;
+  /** Rang dans la partie (1 = meilleur) et nombre de valeurs connues. */
+  position: number | null;
+  of: number;
+  /** Meilleure valeur des AUTRES joueurs (2e si je suis 1er) — S+ intra. */
+  runnerUp?: number | null;
+}
+
+export interface MetricGradeResult {
+  grade: MetricGrade;
+  scope: ComparisonScope;
+}
+
+/** Lettre d'un percentile orienté selon METRIC_GRADE_THRESHOLDS. */
+export function gradeFromPercentile(pct: number): MetricGrade {
+  for (const [grade, min] of METRIC_GRADE_THRESHOLDS) if (pct >= min) return grade;
+  return "E";
+}
+
+/** Écart franc du 1er : (meilleur − 2e) / 2e ≥ marge (sens inversé si
+ *  plus bas = mieux). 2e nul et meilleur > 0 ⇒ écart franc. */
+function clearLead(metric: BenchmarkMetric, best: number, runnerUp: number): boolean {
+  if (LOWER_IS_BETTER.has(metric)) return best > 0 && runnerUp / best >= 1 + METRIC_GRADE_CLEAR_MARGIN;
+  if (runnerUp <= 0) return best > 0;
+  return best / runnerUp >= 1 + METRIC_GRADE_CLEAR_MARGIN;
+}
+
+/** Note S+ → E d'une métrique (null = non mesurée ou incomparable). */
+export function metricGrade(input: MetricGradeInput): MetricGradeResult | null {
+  const { metric, value, percentile, scope, position, of } = input;
+  if (value === null || !Number.isFinite(value)) return null;
+  const lower = LOWER_IS_BETTER.has(metric);
+  if (!lower && value <= 0) return { grade: "E", scope };
+  if (scope === "global") {
+    return percentile === null || !Number.isFinite(percentile)
+      ? null
+      : { grade: gradeFromPercentile(percentile), scope };
+  }
+  if (of < 2 || position === null) return null;
+  if (position === 1) {
+    const r = input.runnerUp;
+    const clear =
+      typeof r === "number" && Number.isFinite(r) && r !== value && clearLead(metric, value, r);
+    return { grade: clear ? "S+" : "S", scope };
+  }
+  const pct = percentile ?? 0;
+  let grade = gradeFromPercentile(Math.min(pct, 94.99)); // S/S+ réservés au 1er
+  if (grade === "E" && of < METRIC_GRADE_MIN_E_PLAYERS) grade = "D";
+  return { grade, scope };
+}
+
 /** Note 0–10 (1 décimale) à partir des percentiles d'axes et de la part
  *  d'impact `s` (0–100). Axes null ignorés ; aucun axe ⇒ null.
  *  Formule figée : moyenne des axes (0–100) pondérée 80 %, impact 20 %. */
