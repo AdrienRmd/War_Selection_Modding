@@ -11,6 +11,7 @@ import {
 } from "@/lib/replay/contributions";
 import { buildSheetEvents, findDrops, findRises } from "@/lib/replay/team-events";
 import { buildMatchSheet } from "@/components/replay-v2/model";
+import { gaugeTeam, visibleName } from "@/components/replay-v2/decisive-events";
 
 // m13 — contributions d'équipe, événements décisifs tous modes.
 // Cas synthétiques + fixtures réelles du VPS (skip hors VPS).
@@ -193,9 +194,33 @@ function splitTeams(r: ReplayParseSuccess): ReplayParseSuccess {
 
 const real = available ? describe : describe.skip;
 
+describe("affichage des événements", () => {
+  it("visibleName : pseudo fait de caractères invisibles → repli", () => {
+    expect(visibleName("pytu", "?")).toBe("pytu");
+    expect(visibleName("\u{E0021}\u{E0021}", "?")).toBe("?");
+    expect(visibleName(" \u200B ", "?")).toBe("?");
+    expect(visibleName(undefined, "?")).toBe("?");
+    expect(visibleName("亮帝D1", "?")).toBe("亮帝D1");
+  });
+  it("gaugeTeam : la jauge d'une élimination/chute de travailleurs annote l'adversaire", () => {
+    const base = { t: 0, before: 0.4, after: 0.6, contributors: [] };
+    expect(gaugeTeam({ ...base, kind: "elimination", team: 1, gauge: "win" })).toBe(0);
+    expect(gaugeTeam({ ...base, kind: "workers", team: 0, gauge: "win" })).toBe(1);
+    expect(gaugeTeam({ ...base, kind: "swing", team: 1, gauge: "win" })).toBe(1);
+    expect(gaugeTeam({ ...base, kind: "swing", team: 2, gauge: "army" })).toBe(2);
+  });
+});
+
 real("fixture réelle 8v8 — duel", () => {
   const r = load()!;
-  const sheet = buildMatchSheet(r, buildReplayAnalysis(r));
+  const analysis = buildReplayAnalysis(r);
+  const sheet = buildMatchSheet(r, analysis);
+
+  it("analysis.ts : bénéficiaire d'une bascule = sens de la power rouge (régression delta ≥ 0)", () => {
+    const swings = analysis.events.filter((e) => e.kind === "swing");
+    expect(swings.length).toBeGreaterThan(0);
+    for (const e of swings) expect(e.side).toBe(e.swing!.toPct > e.swing!.fromPct ? 1 : 0);
+  });
 
   it("contributions présentes et parts d'équipe sommant à 1 par catégorie", () => {
     for (const side of [0, 1]) {
