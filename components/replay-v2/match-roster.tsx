@@ -8,8 +8,10 @@ import { Reveal } from "@/components/motion";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import type { MatchSheet, PlayerSheet } from "./model";
 import type { RatedPlayer } from "./rate";
-import { fmtClock, fmtScore, sheetHref } from "./format";
+import { fmtScore, sheetHref } from "./format";
 import { modeKeyLabel } from "./landing";
+import { MatchMeta } from "./match-meta";
+import { MvpPodium } from "./mvp-podium";
 
 function Row({
   sheet,
@@ -76,7 +78,6 @@ export function MatchRoster({
   notice?: string | null;
 }) {
   const t = useT();
-  const { locale } = useI18n();
   const sides: Array<{ side: 0 | 1 | null; key: CatalogKey }> = [
     { side: 0, key: "replay.ui.match.teamBlue" },
     { side: 1, key: "replay.ui.match.teamRed" },
@@ -85,12 +86,6 @@ export function MatchRoster({
   if (hasNull) sides.push({ side: null, key: "replay.ui.match.players" });
   const byScore = (a: PlayerSheet, b: PlayerSheet) =>
     (ratedAll.get(b.name)?.rating.score ?? -1) - (ratedAll.get(a.name)?.rating.score ?? -1);
-  const played = sheet.startedAt
-    ? new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : locale, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(sheet.startedAt * 1000)
-    : null;
   return (
     <section className="rv-match" aria-labelledby="rv-match-title">
       <header className="rv-match-head ds-card">
@@ -106,16 +101,6 @@ export function MatchRoster({
             <dt>{t("replay.ui.match.mode")}</dt>
             <dd>{`${t(modeKeyLabel(sheet.modeKey))} · ${sheet.teamSize}v${sheet.teamSize}`}</dd>
           </div>
-          <div>
-            <dt>{t("replay.ui.match.duration")}</dt>
-            <dd className="ds-num">{fmtClock(sheet.durationS)}</dd>
-          </div>
-          {played ? (
-            <div>
-              <dt>{t("replay.ui.match.played")}</dt>
-              <dd className="ds-num">{played}</dd>
-            </div>
-          ) : null}
         </dl>
         <a
           href={`/replay?code=${encodeURIComponent(sheet.code)}&view=classic`}
@@ -125,11 +110,13 @@ export function MatchRoster({
           {t("replay.ui.match.classic")}
         </a>
       </header>
+      <MatchMeta sheet={sheet} />
       {notice ? (
         <p className="rv-notice" role="status">
           {notice}
         </p>
       ) : null}
+      <MvpPodium sheet={sheet} ratedAll={ratedAll} onOpen={onOpen} />
       <div className="rv-roster">
         {sides.map(({ side, key }) => {
           const players = sheet.players.filter((p) => p.side === side).sort(byScore);
