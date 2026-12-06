@@ -269,6 +269,7 @@ export const replayUiZh: ReplayUiShape = {
     killedWorkers: "{name} 击杀了约 {n} 名村民",
     eliminatedBy: "{name}：淘汰贡献 {pct}",
     top: "主要贡献者：{list}",
+    unnamed: "（无名）",
     onlyMine: "仅显示与 {name} 相关的事件",
     source: "近似模型：胜率仅适用于两队对战（实力平衡）；否则为存活军队价值占比。击杀村民数由村民数量的净下降估算。",
   },

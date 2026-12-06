@@ -272,6 +272,7 @@ export const replayUiFr: ReplayUiShape = {
     killedWorkers: "{name} a tué environ {n} travailleurs",
     eliminatedBy: "{name} : {pct} de l'élimination",
     top: "Principaux acteurs : {list}",
+    unnamed: "(sans nom)",
     onlyMine: "Seulement les événements de {name}",
     source: "Modèles approximatifs : chance de gagner uniquement en duel d'équipes (équilibre de puissance) ; sinon part de la valeur d'armée vivante. Travailleurs tués estimés depuis la baisse nette des effectifs.",
   },
