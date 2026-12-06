@@ -1,4 +1,4 @@
-/** Fiche de combat — note de match 0–10, lettre S/A/B/C/D, ADN 5 axes en
+/** Fiche de combat — note de match 0–10, lettre S+/S/A/B/C/D/E (M14), ADN 5 axes en
  *  percentile (refonte M0, 05/12/2026 : SIGNATURES FIGÉES).
  *
  *  Propriété : M0 fige les types et les helpers purs ci-dessous (testés,
@@ -103,16 +103,24 @@ const QUANTILE_POINTS: ReadonlyArray<readonly [keyof BenchmarkQuantiles, number]
   ["p99", 99],
 ];
 
+/** Benchmark exploitable : n ≥ seuil ET quantiles non plats (p99 > p10).
+ *  Un benchmark plat (ex. units_created/buildings à 0 partout en 2026-12 :
+ *  métrique absente des digests) ne discrimine personne — M14 : traité
+ *  comme absent (repli intra-partie) au lieu de donner 100 à tous. */
+export function benchmarkUsable(q: BenchmarkQuantiles | undefined, minN: number = BENCHMARK_MIN_N): boolean {
+  return !!q && q.n >= minN && q.p99 > q.p10;
+}
+
 /** Percentile (0–100) d'une valeur par interpolation linéaire entre les
  *  quantiles stockés. Sous p10 : interpolation 0→10 depuis 0 (métriques
- *  positives) ; au-delà de p99 : 99→100 plafonné. `null` si n < seuil ou
- *  valeur absente. Inversé pour LOWER_IS_BETTER. */
+ *  positives) ; au-delà de p99 : 99→100 plafonné. `null` si n < seuil,
+ *  benchmark plat ou valeur absente. Inversé pour LOWER_IS_BETTER. */
 export function percentileFromQuantiles(
   value: number | null | undefined,
   q: BenchmarkQuantiles | undefined,
   minN: number = BENCHMARK_MIN_N,
 ): number | null {
-  if (value === null || value === undefined || !Number.isFinite(value) || !q || q.n < minN) return null;
+  if (value === null || value === undefined || !Number.isFinite(value) || !q || !benchmarkUsable(q, minN)) return null;
   const pts = QUANTILE_POINTS.map(([k, p]) => [q[k] as number, p] as const);
   let pct: number;
   const p10 = pts[0][0];
@@ -154,25 +162,67 @@ export function percentileWithin(
   return (100 * (below + (equal - 1) / 2)) / (xs.length - 1);
 }
 
+/** Percentile retenu pour une métrique (M14) : max(global, intra-partie).
+ *  Le global seul tasse une partie entière vers le centre (5,5–6,6 ⇒ B) ;
+ *  le max récompense la DOMINATION intra-partie (1er de sa partie ⇒ 100)
+ *  sans pénaliser un joueur bon dans l'absolu au sein d'un lobby fort.
+ *  Un seul des deux connu ⇒ celui-là ; aucun ⇒ null. */
+export function blendPercentile(global: number | null, within: number | null): number | null {
+  if (global === null) return within;
+  if (within === null) return global;
+  return Math.max(global, within);
+}
+
 /* ------------------------------------------------------------------ */
 /* Note et lettre                                                      */
 /* ------------------------------------------------------------------ */
 
-export type RatingGrade = "S" | "A" | "B" | "C" | "D";
+/** Échelle UNIQUE de lettres (M14) : S+ (le max) → E (le plus faible).
+ *  Réutilisée partout : note de fiche, roster, forme du classement. La
+ *  lettre est DÉRIVÉE de la note (jamais stockée : digest `rt` inchangé). */
+export const RATING_GRADES = ["S+", "S", "A", "B", "C", "D", "E"] as const;
+export type RatingGrade = (typeof RATING_GRADES)[number];
 
-/** Seuils de lettre sur la note 0–10 (bornes basses incluses). */
+/** Seuils de lettre sur la note 0–10 (bornes basses incluses). Calibrés
+ *  M14 sur 290 joueurs / 20 parties big réelles (2026-12) après domination
+ *  intra-partie : ≈ S+ 2–7 %, S 12 %, A 14 %, B 20–23 %, C 19–23 %,
+ *  D 18 %, E 8–11 % ; le meilleur d'une partie finit S/S+, le dernier E. */
 export const GRADE_THRESHOLDS: ReadonlyArray<readonly [RatingGrade, number]> = [
-  ["S", 8.5],
-  ["A", 7],
-  ["B", 5.5],
-  ["C", 4],
-  ["D", 0],
+  ["S+", 8.2],
+  ["S", 7.4],
+  ["A", 6.4],
+  ["B", 5],
+  ["C", 3.5],
+  ["D", 2],
+  ["E", 0],
 ];
 
 export function gradeOf(score: number): RatingGrade {
   for (const [grade, min] of GRADE_THRESHOLDS) if (score >= min) return grade;
-  return "D";
+  return "E";
 }
+
+/** Même échelle pour un PERCENTILE de métrique (badges par métrique de la
+ *  fiche) : bornes calées sur une loi uniforme — S+ = top 3 %, S = top 10 %,
+ *  A = top 25 %, B = au-dessus de la médiane, C ≥ P25, D ≥ P10, E sinon. */
+export const PERCENTILE_GRADE_THRESHOLDS: ReadonlyArray<readonly [RatingGrade, number]> = [
+  ["S+", 97],
+  ["S", 90],
+  ["A", 75],
+  ["B", 50],
+  ["C", 25],
+  ["D", 10],
+  ["E", 0],
+];
+
+export function gradeOfPercentile(percentile: number): RatingGrade {
+  for (const [grade, min] of PERCENTILE_GRADE_THRESHOLDS) if (percentile >= min) return grade;
+  return "E";
+}
+
+/** Suffixe de jeton CSS d'une lettre (`--ds-grade-splus`, `--ds-grade-e`…) :
+ *  « + » n'est pas permis dans un nom de propriété personnalisée. */
+export const gradeToken = (grade: RatingGrade): string => (grade === "S+" ? "splus" : grade.toLowerCase());
 
 /** Note 0–10 (1 décimale) à partir des percentiles d'axes et de la part
  *  d'impact `s` (0–100). Axes null ignorés ; aucun axe ⇒ null.
@@ -186,6 +236,25 @@ export function combineScore(axes: Partial<Record<RatingAxis, number | null>>, s
   const impact = typeof share === "number" && Number.isFinite(share) ? Math.max(0, Math.min(100, share)) : mean;
   const raw = (0.8 * mean + 0.2 * impact) / 10;
   return Math.round(Math.max(0, Math.min(10, raw)) * 10) / 10;
+}
+
+/** Poids de la domination intra-partie dans la note finale (M14). La note
+ *  de base (combineScore) moyenne 5 axes : des percentiles peu corrélés se
+ *  compensent et TOUT le monde finit vers 4–7 (constaté : 290 joueurs de
+ *  20 parties big 2026-12, max 7,0, 1 seul A). On mêle donc le rang de la
+ *  note de base DANS la partie : note = (1−w)·base + w·rang/10. */
+export const MATCH_RANK_WEIGHT = 0.4;
+
+/** Applique la domination intra-partie à toutes les notes de base d'une
+ *  partie (même ordre ; null conservé ; < 2 notes ⇒ inchangées). */
+export function withMatchRank(scores: ReadonlyArray<number | null>): Array<number | null> {
+  return scores.map((base) => {
+    if (base === null) return null;
+    const rank = percentileWithin(base, scores);
+    if (rank === null) return base;
+    const raw = (1 - MATCH_RANK_WEIGHT) * base + (MATCH_RANK_WEIGHT * rank) / 10;
+    return Math.round(Math.max(0, Math.min(10, raw)) * 10) / 10;
+  });
 }
 
 /** Note ×10 entière pour le champ digest `rt` (7,4 → 74). */
@@ -312,13 +381,17 @@ function metricPercentile(
   opts: RateOptions,
 ): number | null {
   const value = metrics[index][metric];
-  if (scope === "global")
-    return percentileFromQuantiles(value, opts.benchmarks?.metrics?.[metric], opts.minN ?? BENCHMARK_MIN_N);
-  return percentileWithin(
+  const within = percentileWithin(
     value,
     metrics.map((m) => m[metric]),
     LOWER_IS_BETTER.has(metric),
   );
+  if (scope === "global")
+    return blendPercentile(
+      percentileFromQuantiles(value, opts.benchmarks?.metrics?.[metric], opts.minN ?? BENCHMARK_MIN_N),
+      within,
+    );
+  return within;
 }
 
 /** Axe = moyenne pondérée des percentiles de ses métriques mesurées (poids
@@ -344,7 +417,7 @@ export function rateMatch(digest: RatableDigest, opts: RateOptions = {}): Player
   const metrics = matchPlayerMetrics(digest);
   const { scope, sampleSize } = matchScope(metrics, opts);
   const shares = players.map((p) => (typeof p.s === "number" ? p.s : null));
-  const ratings: PlayerRating[] = players.map((p, i) => {
+  const allAxes = players.map((_, i) => {
     const axes = {} as Record<RatingAxis, number | null>;
     for (const axis of RATING_AXES) {
       const value = axisValue(
@@ -352,8 +425,14 @@ export function rateMatch(digest: RatableDigest, opts: RateOptions = {}): Player
       );
       axes[axis] = value === null ? null : Math.round(value * 10) / 10;
     }
-    const impact = percentileWithin(shares[i], shares);
-    const score = combineScore(axes, impact ?? undefined);
+    return axes;
+  });
+  const scores = withMatchRank(
+    allAxes.map((axes, i) => combineScore(axes, percentileWithin(shares[i], shares) ?? undefined)),
+  );
+  const ratings: PlayerRating[] = players.map((p, i) => {
+    const axes = allAxes[i];
+    const score = scores[i];
     return {
       name: p.n,
       score,
