@@ -616,18 +616,23 @@ tr[data-top="1"] .pl-rank {
   --pl-tier: var(--ds-ink-muted);
 }
 .pl-page [data-tier="corporal"],
-.pl-page [data-tier="sergeant"] {
+.pl-page [data-tier="sergeant"],
+.pl-page [data-tier="staffSergeant"] {
   --pl-tier: var(--ds-viz-2);
 }
 .pl-page [data-tier="lieutenant"],
-.pl-page [data-tier="captain"] {
+.pl-page [data-tier="captain"],
+.pl-page [data-tier="major"] {
   --pl-tier: var(--ds-ink);
 }
 .pl-page [data-tier="colonel"] {
   --pl-tier: var(--ds-amber-500);
 }
-.pl-page [data-tier="marshal"] {
+.pl-page [data-tier="general"] {
   --pl-tier: var(--ds-amber-400);
+}
+.pl-page [data-tier="marshal"] {
+  --pl-tier: var(--ds-amber-300);
 }
 .pl-ins-svg {
   overflow: visible;
@@ -657,6 +662,7 @@ tr[data-top="1"] .pl-rank {
   fill: var(--pl-tier);
 }
 .pl-insignia[data-tier="marshal"] .pl-ins-svg,
+.pl-insignia[data-tier="general"] .pl-ins-svg,
 .pl-insignia[data-tier="colonel"] .pl-ins-svg {
   filter: drop-shadow(0 0 6px var(--ds-amber-glow));
 }
