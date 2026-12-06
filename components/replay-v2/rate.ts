@@ -17,10 +17,13 @@ import {
   BENCHMARK_MIN_N,
   LOWER_IS_BETTER,
   RATING_AXES,
+  benchmarkUsable,
+  blendPercentile,
   combineScore,
   gradeOf,
   percentileFromQuantiles,
   percentileWithin,
+  withMatchRank,
   type BenchmarkMetric,
   type BenchmarksResponse,
   type ComparisonScope,
@@ -82,7 +85,7 @@ function metricView(
     .filter((x): x is { name: string; v: number } => known(x.v));
   const values = all.map((x) => x.v);
   const q = bench?.metrics[metric];
-  const globalOk = !!q && q.n >= BENCHMARK_MIN_N;
+  const globalOk = benchmarkUsable(q, BENCHMARK_MIN_N);
   const global = globalOk ? percentileFromQuantiles(value, q) : null;
   const within = percentileWithin(value, values, lower);
   const best = all.length
@@ -95,7 +98,8 @@ function metricView(
   return {
     metric,
     value: known(value) ? value : null,
-    percentile: global ?? within,
+    // M14 : max(global, intra) — la domination intra-partie compte (S/A atteignables).
+    percentile: blendPercentile(global, within),
     scope: global !== null ? "global" : "match",
     matchBest: best?.v ?? null,
     matchBestName: best?.name ?? null,
@@ -149,6 +153,14 @@ export function rateMatch(
       exploits: [],
     });
   }
+  // M14 : domination intra-partie (rang de la note de base) puis lettre.
+  const names = sheet.players.map((p) => p.name);
+  const finals = withMatchRank(names.map((n) => out.get(n)!.rating.score));
+  names.forEach((n, i) => {
+    const r = out.get(n)!.rating;
+    r.score = finals[i];
+    r.grade = finals[i] === null ? null : gradeOf(finals[i]!);
+  });
   // Player of the Match : meilleure note (égalité → part d'impact).
   let potm: string | null = null;
   let bestScore = -1;
