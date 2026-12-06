@@ -6,46 +6,15 @@ import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import type { RatingForm } from "./ratings";
 import type { RatingGrade } from "@/lib/replay/rating";
+import { formattersFor, LOCALE_TAG } from "@/lib/intl-cache";
 
-export const LOCALE_TAG = { en: "en-US", fr: "fr-FR", zh: "zh-CN" } as const;
+export { LOCALE_TAG };
 
+/** Formateurs de la locale active — instance partagée par locale (cache
+ *  module, lib/intl-cache) : plus aucune construction Intl par ligne. */
 export function useFormatters() {
   const { locale } = useI18n();
-  const tag = LOCALE_TAG[locale];
-  const int = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 });
-  const one = new Intl.NumberFormat(tag, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const pct = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 0 });
-  // UTC fixe : rendu serveur et client identiques (pas d'écart d'hydratation).
-  const day = new Intl.DateTimeFormat(tag, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-  const dayShort = new Intl.DateTimeFormat(tag, {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-  const month = new Intl.DateTimeFormat(tag, { month: "long", year: "numeric", timeZone: "UTC" });
-  const safe = (f: Intl.DateTimeFormat, iso: string) => {
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? "—" : f.format(d);
-  };
-  return {
-    int: (n: number) => int.format(n),
-    one: (n: number) => one.format(n),
-    pct: (ratio: number) => pct.format(ratio),
-    day: (iso: string) => safe(day, iso),
-    dayShort: (iso: string) => safe(dayShort, iso),
-    /** « 2026-11 » → « novembre 2026 ». */
-    season: (season: string) =>
-      /^\d{4}-\d{2}$/.test(season) ? safe(month, `${season}-01T00:00:00Z`) : season,
-    duration: (ms: number) => {
-      const s = Math.round(ms / 1000);
-      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    },
-  };
+  return formattersFor(locale);
 }
 
 /** Mini-courbe 0–10 (décorative : l'information est dans le texte). */

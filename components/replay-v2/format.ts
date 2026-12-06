@@ -4,24 +4,32 @@ import type { CatalogLocale } from "@/lib/i18n/catalog";
 
 export const LOCALE_TAG: Record<CatalogLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN" };
 
+// Instances Intl mises en cache par (locale, variante) : la fiche formate
+// des centaines de valeurs par rendu (revue M8 P1, même motif que /players).
+const nfCache = new Map<string, Intl.NumberFormat>();
+function nf(locale: CatalogLocale, variant: string, opts: Intl.NumberFormatOptions) {
+  const key = `${locale}|${variant}`;
+  let f = nfCache.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat(LOCALE_TAG[locale], opts);
+    nfCache.set(key, f);
+  }
+  return f;
+}
+
 export function fmtInt(n: number, locale: CatalogLocale): string {
-  return new Intl.NumberFormat(LOCALE_TAG[locale], { maximumFractionDigits: 0 }).format(
-    Math.round(n),
-  );
+  return nf(locale, "int", { maximumFractionDigits: 0 }).format(Math.round(n));
 }
 
 export function fmtDec(n: number, locale: CatalogLocale, digits = 1): string {
-  return new Intl.NumberFormat(LOCALE_TAG[locale], {
+  return nf(locale, `dec${digits}`, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(n);
 }
 
 export function fmtCompact(n: number, locale: CatalogLocale): string {
-  return new Intl.NumberFormat(LOCALE_TAG[locale], {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(n);
+  return nf(locale, "compact", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
 /** Horloge de partie m:ss (h:mm:ss au-delà d'une heure), en secondes. */

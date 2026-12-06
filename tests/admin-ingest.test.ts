@@ -243,6 +243,39 @@ describe("route /admin/ingest/api — secret", () => {
     expect(r2.size).toBe(0);
   });
 
+  it("secret vérifié AVANT la lecture du corps (C2) : 403 et non 413, corps drainé sans être bufferisé", async () => {
+    // Corps annoncé > borne : l'ancien ordre (limitedBody puis secret)
+    // répondait 413 → preuve que le corps était examiné avant le secret.
+    const big = JSON.stringify({ pad: "x".repeat(600 * 1024) });
+    let res = await POST(
+      secretReq("digest", { method: "POST", body: big, headers: { "Content-Length": String(big.length) } }, "faux-secret-0000000000"),
+      ctx("digest"),
+    );
+    expect(res.status).toBe(403);
+    // Corps en flux : rien n'est lu avant le refus (le drain commence après
+    // le 403 décidé), puis le flux est consommé (connexion propre).
+    const events: string[] = [];
+    const warn = vi.mocked(console.warn);
+    warn.mockImplementation(() => void events.push("refus"));
+    const stream = new ReadableStream<Uint8Array>({
+      pull(c) {
+        events.push("lecture");
+        c.enqueue(new TextEncoder().encode("{}"));
+        c.close();
+      },
+    }, { highWaterMark: 0 });
+    const req = new Request(`${ORIGIN}/admin/ingest/api/report`, {
+      method: "POST",
+      body: stream,
+      headers: { "X-Ingest-Secret": "faux-secret-0000000000" },
+      duplex: "half",
+    } as RequestInit);
+    res = await POST(req, ctx("report"));
+    expect(res.status).toBe(403);
+    expect(events).toEqual(["refus", "lecture"]);
+    expect(r2.size).toBe(0);
+  });
+
   it("report : 201 stocké dans l'objet roulant, 400 si invalide", async () => {
     let res = await POST(secretReq("report", { method: "POST", body: JSON.stringify(run()) }), ctx("report"));
     expect(res.status).toBe(201);
