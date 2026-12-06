@@ -19,6 +19,8 @@ import {
   type TabId,
 } from "./tabs";
 import { Comparator } from "./comparator";
+import { TeamContributions } from "./team-contributions";
+import { DecisiveEvents } from "./decisive-events";
 import { buildCardSvg, cardFilename, downloadSvgAsPng, readPalette } from "./export-card";
 import { fmtMetric, fmtScore, sheetHref } from "./format";
 
@@ -234,6 +236,8 @@ export function BattleSheet({
         benchN={benchN}
       />
       <SheetTabs sheet={sheet} player={player} rated={rated} />
+      <TeamContributions sheet={sheet} player={player} />
+      <DecisiveEvents sheet={sheet} player={player} />
       <Comparator sheet={sheet} player={player} rated={rated} ratedAll={ratedAll} />
     </article>
   );

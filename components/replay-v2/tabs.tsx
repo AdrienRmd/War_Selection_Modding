@@ -18,6 +18,7 @@ import type { MatchSheet, PlayerSheet, SheetPoint, UnitCount } from "./model";
 import type { RatedPlayer } from "./rate";
 import { CompareRow, Pct, SourceNote, StatTile } from "./bits";
 import { fmtClock, fmtCompact, fmtDec, fmtInt } from "./format";
+import { ResearchSteps } from "./research-steps";
 
 export type TabId = "resources" | "unitsProduced" | "unitsKilled" | "buildings" | "researches";
 export const TAB_IDS: TabId[] = [
@@ -618,6 +619,7 @@ export function ResearchTab({ sheet, player, rated }: TabProps) {
               })}
             </ol>
           </div>
+          <ResearchSteps sheet={sheet} player={player} />
           <div className="rv-panel">
             <h3 className="rv-h3">{t("replay.ui.research.gantt")}</h3>
             <Gantt
