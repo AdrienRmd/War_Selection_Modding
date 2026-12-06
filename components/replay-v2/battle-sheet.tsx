@@ -21,6 +21,7 @@ import {
 import { Comparator } from "./comparator";
 import { buildCardSvg, cardFilename, downloadSvgAsPng, readPalette } from "./export-card";
 import { fmtMetric, fmtScore, sheetHref } from "./format";
+import { readVs, withVs } from "./compare-selection";
 
 function SheetTabs({
   sheet,
@@ -110,7 +111,9 @@ export function BattleSheet({
 
   const share = async () => {
     try {
-      await navigator.clipboard.writeText(new URL(href, window.location.origin).toString());
+      // m15 : le lien partagé embarque la sélection « Se mesurer à » (?vs=).
+      const shared = withVs(href, readVs(window.location.search));
+      await navigator.clipboard.writeText(new URL(shared, window.location.origin).toString());
       setCopy("ok");
     } catch {
       setCopy("fail");
@@ -234,7 +237,14 @@ export function BattleSheet({
         benchN={benchN}
       />
       <SheetTabs sheet={sheet} player={player} rated={rated} />
-      <Comparator sheet={sheet} player={player} rated={rated} ratedAll={ratedAll} />
+      {/* key : changer de joueur repart d'une sélection vierge (lue dans l'URL). */}
+      <Comparator
+        key={player.name}
+        sheet={sheet}
+        player={player}
+        rated={rated}
+        ratedAll={ratedAll}
+      />
     </article>
   );
 }

@@ -14,6 +14,7 @@ import { CodeForm, ReplayLanding } from "./landing";
 import { MatchRoster } from "./match-roster";
 import { BattleSheet } from "./battle-sheet";
 import { sheetHref } from "./format";
+import { readVs, withVs } from "./compare-selection";
 
 // Revue M8 P2 : le chargement du code de l'URL démarre à l'évaluation du
 // module (avant l'hydratation) ; useReplay reprend la même promesse.
@@ -75,7 +76,8 @@ export function ReplayV2({
   // état périmé A réécrivait l'URL d'un code B fraîchement saisi).
   useEffect(() => {
     const href = canonicalReplayHref(state, route);
-    if (href) window.history.replaceState(null, "", href);
+    // m15 : la sélection « Se mesurer à » (?vs=) survit à la canonisation.
+    if (href) window.history.replaceState(null, "", withVs(href, readVs(window.location.search)));
   }, [state, route]);
 
   // Titre du document : suit la vue (partage, historique).
