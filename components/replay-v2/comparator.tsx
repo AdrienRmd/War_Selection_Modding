@@ -1,28 +1,17 @@
 "use client";
-/** Comparateur : pour chaque métrique, barre « moi / meilleur de la partie /
- *  médiane globale » (médiane de la partie à froid), + sélecteur
- *  d'adversaire (2 radars superposés). */
+/** Comparateur : radar ADN (moi vs adversaire choisi ou moyenne), puis
+ *  SECTIONS détaillées (m11 : Ressources, Unités produites, Unités tuées,
+ *  Bâtiments, Recherche) avec tuiles notées S+ → E et mini-graphes —
+ *  cf. comparator-sections.tsx. */
 import { useId, useState } from "react";
 import { useT } from "@/components/i18n-catalog";
-import { RATING_AXES, type BenchmarkMetric } from "@/lib/replay/rating";
+import { RATING_AXES } from "@/lib/replay/rating";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import { Radar } from "./charts";
 import type { MatchSheet, PlayerSheet } from "./model";
 import type { RatedPlayer } from "./rate";
-import { CompareRow } from "./bits";
+import { ComparatorSections, GradeLegend } from "./comparator-sections";
 import { averageAxes } from "./sheet-header";
-
-const ROWS: BenchmarkMetric[] = [
-  "res_total",
-  "res_per_min",
-  "units_created",
-  "kills",
-  "kd",
-  "army_max",
-  "buildings",
-  "researches",
-  "bronze_ms",
-];
 
 export function Comparator({
   sheet,
@@ -116,17 +105,18 @@ export function Comparator({
             ]}
           />
         </div>
-        <ul className="rv-cmp" aria-live="polite">
-          {ROWS.map((m) => (
-            <CompareRow
-              key={m}
-              view={rated.metrics[m]}
-              opponent={oppRated?.metrics[m] ?? null}
-              opponentName={oppSheet?.name ?? null}
-            />
-          ))}
-        </ul>
+        <div className="rv-compare-aside">
+          <GradeLegend />
+        </div>
       </div>
+      <ComparatorSections
+        idPrefix={id}
+        sheet={sheet}
+        player={player}
+        rated={rated}
+        opp={oppSheet}
+        oppRated={oppRated}
+      />
     </section>
   );
 }
