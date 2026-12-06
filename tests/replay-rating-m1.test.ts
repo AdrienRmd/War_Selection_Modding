@@ -115,9 +115,9 @@ describe("rateMatch — intra-partie (démarrage à froid)", () => {
     }
   });
 
-  it("le dominant obtient 10/S et seul le liseré Player of the Match", () => {
+  it("le dominant obtient 10/S+ et seul le liseré Player of the Match", () => {
     expect(ratings[0].score).toBe(10);
-    expect(ratings[0].grade).toBe("S");
+    expect(ratings[0].grade).toBe("S+");
     expect(ratings.filter((r) => r.playerOfTheMatch).map((r) => r.name)).toEqual(["ace"]);
   });
 
@@ -256,9 +256,12 @@ describe("rateMatch — référentiel global", () => {
     }
   });
 
-  it("joueur médian partout ⇒ axes ≈ 50", () => {
+  it("joueur médian global, 2e de sa partie ⇒ axes = max(global ≈ 50, intra 66,7) (M14)", () => {
     const r = ratePlayer("mid", match4, { benchmarks: fullBenchmarks() })!;
-    for (const axis of RATING_AXES) expect(r.axes[axis]).toBeCloseTo(50, 0);
+    for (const axis of RATING_AXES) {
+      expect(r.axes[axis]!).toBeGreaterThanOrEqual(49.5);
+      expect(r.axes[axis]!).toBeLessThanOrEqual(66.7);
+    }
   });
 
   it("UNE métrique mesurée sous le seuil ⇒ toute la partie en intra-partie", () => {

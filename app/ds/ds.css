@@ -737,17 +737,19 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   }
 }
 
-/* Lettres de note (S/A/B/C/D) */
+/* Lettres de note (S+/S/A/B/C/D/E) */
 .ds-grade {
   font-family: var(--ds-font-mono);
   font-weight: 600;
   line-height: 1;
 }
+.ds-grade[data-grade="S+"] { color: var(--ds-grade-splus); text-shadow: 0 0 12px color-mix(in oklab, var(--ds-amber-400) 45%, transparent); }
 .ds-grade[data-grade="S"] { color: var(--ds-grade-s); }
 .ds-grade[data-grade="A"] { color: var(--ds-grade-a); }
 .ds-grade[data-grade="B"] { color: var(--ds-grade-b); }
 .ds-grade[data-grade="C"] { color: var(--ds-grade-c); }
 .ds-grade[data-grade="D"] { color: var(--ds-grade-d); }
+.ds-grade[data-grade="E"] { color: var(--ds-grade-e); }
 
 /* ═══ 4. Préférences ═══ */
 @media (prefers-reduced-motion: reduce) {
