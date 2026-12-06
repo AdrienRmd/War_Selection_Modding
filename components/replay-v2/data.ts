@@ -112,6 +112,10 @@ export async function loadMatchSheet(
   // parallèle (une fois par session ; un échec n'est pas mis en cache).
   const contextP = getGameContext(fetchImpl);
   contextP.catch(() => {});
+  // legacy-ids (14 Ko gz, préchargé par la page) : lancé aussi en parallèle,
+  // attendu seulement si le replay est ancien (sans extraData['7']).
+  const legacyP = loadLegacyUnitIds(fetchImpl);
+  legacyP.catch(() => {});
   const json = await fetchReplayJson(code, fetchImpl);
   if ("key" in json) return json;
   if (json.error === 2) return { key: "replay.ui.errors.notFound" };
@@ -125,13 +129,10 @@ export async function loadMatchSheet(
     /* préchargement facultatif */
   }
   try {
-    // legacy-ids (104 Ko) n'est utile qu'aux replays anciens (sans
-    // extraData['7']) : court-circuité pour les replays récents, sinon
-    // téléchargé en parallèle du contexte déjà en vol.
     const isLegacy = json.data?.extraData?.["7"] == null;
     const [context, legacy] = await Promise.all([
       contextP,
-      isLegacy ? loadLegacyUnitIds(fetchImpl) : Promise.resolve(undefined),
+      isLegacy ? legacyP : Promise.resolve(undefined),
     ]);
     const result = new ReplayInfoParser(context, code, legacy).parse(json);
     if (!isReplaySuccess(result)) return { key: "replay.ui.errors.parse" };
