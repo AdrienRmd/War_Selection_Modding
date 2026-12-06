@@ -19,6 +19,8 @@ import {
   type TabId,
 } from "./tabs";
 import { Comparator } from "./comparator";
+import { MatchMeta } from "./match-meta";
+import { MvpPodium } from "./mvp-podium";
 import { buildCardSvg, cardFilename, downloadSvgAsPng, readPalette } from "./export-card";
 import { fmtMetric, fmtScore, sheetHref } from "./format";
 
@@ -93,6 +95,7 @@ export function BattleSheet({
   ratedAll,
   benchN = 0,
   onBack,
+  onOpen,
 }: {
   sheet: MatchSheet;
   player: PlayerSheet;
@@ -100,6 +103,8 @@ export function BattleSheet({
   /** Taille max de l'échantillon global disponible (mention à froid). */
   benchN?: number;
   onBack: () => void;
+  /** Ouvre la fiche d'un autre joueur (podium M12) — navigation client. */
+  onOpen?: (name: string) => void;
 }) {
   const t = useT();
   const { locale } = useI18n();
@@ -233,6 +238,8 @@ export function BattleSheet({
         all={[...ratedAll.values()]}
         benchN={benchN}
       />
+      <MatchMeta sheet={sheet} />
+      <MvpPodium sheet={sheet} ratedAll={ratedAll} focus={player.name} onOpen={onOpen} />
       <SheetTabs sheet={sheet} player={player} rated={rated} />
       <Comparator sheet={sheet} player={player} rated={rated} ratedAll={ratedAll} />
     </article>
