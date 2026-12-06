@@ -16,6 +16,7 @@ import {
   BENCHMARK_METRICS,
   BENCHMARK_MIN_N,
   LOWER_IS_BETTER,
+  benchmarkUsable,
   RATING_AXES,
   combineScore,
   gradeOf,
@@ -88,7 +89,7 @@ function metricView(
     .filter((x): x is { name: string; v: number } => known(x.v));
   const values = all.map((x) => x.v);
   const q = bench?.metrics[metric];
-  const globalOk = !!q && q.n >= BENCHMARK_MIN_N;
+  const globalOk = benchmarkUsable(q, BENCHMARK_MIN_N);
   const global = globalOk ? percentileFromQuantiles(value, q) : null;
   const within = percentileWithin(value, values, lower);
   const best = all.length

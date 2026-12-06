@@ -207,3 +207,33 @@ describe("killMatrix", () => {
     ]);
   });
 });
+
+describe("benchmark dégénéré (quantiles tous à 0)", () => {
+  it("ignoré : repli intra-partie, pas de S+ global abusif", () => {
+    const zero = (metric: BenchmarkMetric) => ({
+      mode: "big" as const,
+      season: "2026-12",
+      metric,
+      n: 229,
+      p10: 0,
+      p25: 0,
+      p50: 0,
+      p75: 0,
+      p90: 0,
+      p95: 0,
+      p99: 0,
+    });
+    const bench: BenchmarksResponse = {
+      mode: "big",
+      season: "2026-12",
+      metrics: { units_created: zero("units_created") },
+      updatedAt: null,
+    };
+    const x = fake("X", { units_created: 151 });
+    const y = fake("Y", { units_created: 624 });
+    const v = rateMatch(sheetOf([x, y]), bench).get("X")!.metrics.units_created;
+    expect(v.scope).toBe("match");
+    expect(v.globalMedian).toBeNull();
+    expect(v.grade?.grade).toBe("D");
+  });
+});
