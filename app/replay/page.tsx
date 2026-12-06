@@ -9,6 +9,7 @@ import { normalizeReplayCode, REPLAY_API_BASE } from "@/lib/replay";
 import "../wsva.css"; // Vue classique (components/replay) — conservée jusqu'à l'intégration
 import "./replay-v2.css"; // Fiche de combat (refonte M3) — classes rv-*, jetons --ds-*
 import "./replay-m12.css"; // En-tête de partie + podium MVP (M12)
+import "./replay-v2-impact.css"; // m13 : contributions, événements décisifs, journal des recherches
 
 export const dynamic = "force-dynamic";
 
