@@ -23,6 +23,13 @@ export function clock2(seconds: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+/** Pseudo affichable : un pseudo composé uniquement de caractères invisibles
+ *  (étiquettes Unicode U+E0000–E007F, formats, espaces) est remplacé. */
+export function visibleName(name: string | undefined, fallback: string): string {
+  if (!name) return fallback;
+  return name.replace(/[\p{Cf}\p{Z}\u{E0000}-\u{E007F}]/gu, "") ? name : fallback;
+}
+
 const ICON = {
   elimination: Skull,
   swing: TrendingUp,
@@ -34,7 +41,9 @@ const ICON = {
 /** Le joueur figure-t-il dans l'événement (acteur, victime, contributeur) ? */
 export function involves(e: SheetEvent, name: string): boolean {
   return (
-    e.victim === name || e.actor === name || e.contributors.some((c) => c.name === name && c.value > 0)
+    e.victim === name ||
+    e.actor === name ||
+    e.contributors.some((c) => c.name === name && c.value > 0)
   );
 }
 
@@ -42,7 +51,9 @@ export function involves(e: SheetEvent, name: string): boolean {
  *  ou une chute de travailleurs (`team` = victime), c'est l'adversaire en
  *  duel. */
 export function gaugeTeam(e: SheetEvent): number {
-  return e.gauge === "win" && (e.kind === "elimination" || e.kind === "workers") ? 1 - e.team : e.team;
+  return e.gauge === "win" && (e.kind === "elimination" || e.kind === "workers")
+    ? 1 - e.team
+    : e.team;
 }
 
 export function DecisiveEvents({ sheet, player }: { sheet: MatchSheet; player: PlayerSheet }) {
@@ -59,6 +70,7 @@ export function DecisiveEvents({ sheet, player }: { sheet: MatchSheet; player: P
         ? t("replay.ui.match.teamRed")
         : t("replay.ui.match.teamN", { n: k + 1 });
   const pct = (x: number) => `${Math.round(x * 100)} %`;
+  const nm = (name: string | undefined) => visibleName(name, t("replay.ui.events.unnamed"));
   const events = mine ? all.filter((e) => involves(e, player.name)) : all;
   const mineCount = all.filter((e) => involves(e, player.name)).length;
 
@@ -78,15 +90,15 @@ export function DecisiveEvents({ sheet, player }: { sheet: MatchSheet; player: P
         });
       case "elimination":
         return t(e.leftGame ? "replay.ui.events.left" : "replay.ui.events.elimination", {
-          victim: e.victim ?? "",
+          victim: nm(e.victim),
           team,
           left: e.downTo ?? 0,
         });
       case "wonder":
-        return t("replay.ui.events.wonder", { actor: e.actor ?? "", team });
+        return t("replay.ui.events.wonder", { actor: nm(e.actor), team });
       case "age":
         return t("replay.ui.events.age", {
-          actor: e.actor ?? "",
+          actor: nm(e.actor),
           team,
           age: e.researchId !== undefined ? researchDisplayName(e.researchId, locale) : "",
           lead: clock2(e.leadS ?? 0),
@@ -127,11 +139,14 @@ export function DecisiveEvents({ sheet, player }: { sheet: MatchSheet; player: P
               duel && (e.team === 0 || e.team === 1) ? (e.team === 0 ? "blue" : "red") : "neutral";
             const gauge =
               e.gauge && e.before !== null && e.after !== null
-                ? t(e.gauge === "win" ? "replay.ui.events.gaugeWin" : "replay.ui.events.gaugeArmy", {
-                    team: teamName(gaugeTeam(e)),
-                    before: pct(e.before),
-                    after: pct(e.after),
-                  })
+                ? t(
+                    e.gauge === "win" ? "replay.ui.events.gaugeWin" : "replay.ui.events.gaugeArmy",
+                    {
+                      team: teamName(gaugeTeam(e)),
+                      before: pct(e.before),
+                      after: pct(e.after),
+                    },
+                  )
                 : null;
             return (
               <li
@@ -162,10 +177,10 @@ export function DecisiveEvents({ sheet, player }: { sheet: MatchSheet; player: P
                         list: others
                           .map((c) =>
                             e.kind === "swing"
-                              ? `${c.name} ${c.value}`
+                              ? `${nm(c.name)} ${c.value}`
                               : e.kind === "workers"
-                                ? `${c.name} ≈${c.value}`
-                                : `${c.name} ${c.value} %`,
+                                ? `${nm(c.name)} ≈${c.value}`
+                                : `${nm(c.name)} ${c.value} %`,
                           )
                           .join(" · "),
                       })}

@@ -9,13 +9,11 @@ import { ChartBar } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import type { CatalogKey } from "@/lib/i18n/catalog";
-import {
-  CONTRIBUTION_CATEGORIES,
-  type ContributionCategory,
-} from "@/lib/replay/contributions";
+import { CONTRIBUTION_CATEGORIES, type ContributionCategory } from "@/lib/replay/contributions";
 import type { MatchSheet, PlayerSheet } from "./model";
 import { SourceNote } from "./bits";
 import { fmtCompact, fmtDec, fmtInt } from "./format";
+import { visibleName } from "./decisive-events";
 
 /** Teintes de la distribution : ordre FIXE de la charte (viz-1…6), le
  *  joueur courant en ambre, le reste de l'équipe regroupé (« autres »). */
@@ -33,7 +31,12 @@ interface Slice {
  *  regroupé dans « autres » (gris). */
 export function teamColors(team: PlayerSheet[], self: string): Map<string, string> {
   const total = (p: PlayerSheet) =>
-    p.contributions ? CONTRIBUTION_CATEGORIES.reduce((s, k) => s + (k === "elim" ? 0 : p.contributions!.cats[k].value), 0) : 0;
+    p.contributions
+      ? CONTRIBUTION_CATEGORIES.reduce(
+          (s, k) => s + (k === "elim" ? 0 : p.contributions!.cats[k].value),
+          0,
+        )
+      : 0;
   const mates = team
     .filter((p) => p.name !== self)
     .sort((a, b) => total(b) - total(a) || a.name.localeCompare(b.name));
@@ -81,6 +84,7 @@ export function TeamContributions({ sheet, player }: { sheet: MatchSheet; player
       : p.side === player.side && p.teamId === player.teamId,
   );
   const catLabel = (cat: ContributionCategory) => t(`replay.ui.contrib.cats.${cat}` as CatalogKey);
+  const nm = (name: string) => visibleName(name, t("replay.ui.events.unnamed"));
   const pct = (x: number | null) => (x === null ? "—" : `${fmtDec(x * 100, locale)} %`);
   const nothing = CONTRIBUTION_CATEGORIES.every((cat) => c.cats[cat].value <= 0);
   const maxVictim = Math.max(1, ...c.byVictim.map((v) => v.army + v.eco + v.buildings));
@@ -174,7 +178,7 @@ export function TeamContributions({ sheet, player }: { sheet: MatchSheet; player
                         className="rv-dist-bar"
                         role="img"
                         aria-label={`${catLabel(cat)} : ${slices
-                          .map((s) => `${s.name} ${fmtDec(s.share * 100, locale)} %`)
+                          .map((s) => `${nm(s.name)} ${fmtDec(s.share * 100, locale)} %`)
                           .join(", ")}`}
                       >
                         {slices.map((s) => (
@@ -184,7 +188,7 @@ export function TeamContributions({ sheet, player }: { sheet: MatchSheet; player
                             data-color={s.color}
                             data-self={s.self ? "" : undefined}
                             style={{ flexGrow: s.share }}
-                            title={`${s.name} · ${fmtDec(s.share * 100, locale)} %`}
+                            title={`${nm(s.name)} · ${fmtDec(s.share * 100, locale)} %`}
                           >
                             {s.share >= 0.12 ? (
                               <span className="rv-dist-seg-txt">{`${Math.round(s.share * 100)} %`}</span>
@@ -203,7 +207,7 @@ export function TeamContributions({ sheet, player }: { sheet: MatchSheet; player
                 .map(([name, color]) => (
                   <li key={name}>
                     <span className="rv-dist-swatch" data-color={color} aria-hidden="true" />
-                    {name}
+                    {nm(name)}
                   </li>
                 ))}
               {team.length > VIZ.length + 1 ? (
@@ -217,46 +221,50 @@ export function TeamContributions({ sheet, player }: { sheet: MatchSheet; player
           {c.byVictim.length > 0 ? (
             <div>
               <h4 className="rv-h4">{t("replay.ui.contrib.distVictims", { name: player.name })}</h4>
-              <table className="rv-victims">
-                <thead>
-                  <tr>
-                    <th scope="col">{t("replay.ui.contrib.victim")}</th>
-                    <th scope="col">{catLabel("army")}</th>
-                    <th scope="col">{catLabel("eco")}</th>
-                    <th scope="col">{catLabel("buildings")}</th>
-                    <th scope="col">{catLabel("elim")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {c.byVictim.map((v) => {
-                    const tot = v.army + v.eco + v.buildings;
-                    return (
-                      <tr key={v.name}>
-                        <th scope="row">
-                          <span className="rv-victim-name">{v.name}</span>
-                          <span className="rv-victim-bar" aria-hidden="true">
-                            {(["army", "eco", "buildings"] as const).map((k) => (
-                              <span
-                                key={k}
-                                data-cat={k}
-                                style={{ width: `${(v[k] / maxVictim) * 100}%` }}
-                              />
-                            ))}
-                          </span>
-                        </th>
-                        <td className="ds-num">{v.army > 0 ? fmtCompact(v.army, locale) : "—"}</td>
-                        <td className="ds-num">{v.eco > 0 ? fmtCompact(v.eco, locale) : "—"}</td>
-                        <td className="ds-num">
-                          {v.buildings > 0 ? fmtCompact(v.buildings, locale) : "—"}
-                        </td>
-                        <td className="ds-num">
-                          {v.elim > 0 ? `${Math.round(v.elim * 100)} %` : tot > 0 ? "—" : ""}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="rv-contrib-scroll">
+                <table className="rv-victims">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t("replay.ui.contrib.victim")}</th>
+                      <th scope="col">{catLabel("army")}</th>
+                      <th scope="col">{catLabel("eco")}</th>
+                      <th scope="col">{catLabel("buildings")}</th>
+                      <th scope="col">{catLabel("elim")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {c.byVictim.map((v) => {
+                      const tot = v.army + v.eco + v.buildings;
+                      return (
+                        <tr key={v.name}>
+                          <th scope="row">
+                            <span className="rv-victim-name">{nm(v.name)}</span>
+                            <span className="rv-victim-bar" aria-hidden="true">
+                              {(["army", "eco", "buildings"] as const).map((k) => (
+                                <span
+                                  key={k}
+                                  data-cat={k}
+                                  style={{ width: `${(v[k] / maxVictim) * 100}%` }}
+                                />
+                              ))}
+                            </span>
+                          </th>
+                          <td className="ds-num">
+                            {v.army > 0 ? fmtCompact(v.army, locale) : "—"}
+                          </td>
+                          <td className="ds-num">{v.eco > 0 ? fmtCompact(v.eco, locale) : "—"}</td>
+                          <td className="ds-num">
+                            {v.buildings > 0 ? fmtCompact(v.buildings, locale) : "—"}
+                          </td>
+                          <td className="ds-num">
+                            {v.elim > 0 ? `${Math.round(v.elim * 100)} %` : tot > 0 ? "—" : ""}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : null}
         </div>

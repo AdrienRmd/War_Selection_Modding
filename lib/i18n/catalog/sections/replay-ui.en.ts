@@ -270,6 +270,7 @@ export const replayUiEn = {
     killedWorkers: "{name} killed about {n} workers",
     eliminatedBy: "{name}: {pct} of the elimination",
     top: "Main contributors: {list}",
+    unnamed: "(unnamed)",
     onlyMine: "Only events involving {name}",
     source: "Approximate models: win chance only for two-team matches (power balance); otherwise share of living army value. Workers killed are estimated from the net drop of the worker count.",
   },
