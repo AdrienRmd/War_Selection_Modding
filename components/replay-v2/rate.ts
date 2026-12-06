@@ -16,16 +16,19 @@ import {
   BENCHMARK_METRICS,
   BENCHMARK_MIN_N,
   LOWER_IS_BETTER,
+  benchmarkUsable,
   RATING_AXES,
   combineScore,
   gradeOf,
   isUsableBenchmark,
+  metricGrade,
   percentileFromQuantiles,
   percentileWithin,
   type BenchmarkMetric,
   type BenchmarksResponse,
   type ComparisonScope,
   type Exploit,
+  type MetricGradeResult,
   type PlayerRating,
   type RatingAxis,
 } from "@/lib/replay/rating";
@@ -49,6 +52,10 @@ export interface MetricView {
   /** Rang dans la partie (1 = meilleur) parmi `of` valeurs connues. */
   position: number | null;
   of: number;
+  /** Meilleure valeur des AUTRES joueurs (écart franc du 1er). */
+  runnerUp: number | null;
+  /** Note S+ → E de la métrique (seuils lib/replay/rating.ts). */
+  grade: MetricGradeResult | null;
 }
 
 export interface RatedPlayer {
@@ -84,9 +91,11 @@ function metricView(
     .filter((x): x is { name: string; v: number } => known(x.v));
   const values = all.map((x) => x.v);
   const q = bench?.metrics[metric];
-  // Global seulement si le benchmark est significatif (n ≥ seuil ET non
-  // dégénéré) ; sinon repli intra-partie — jamais de P100 global mensonger.
-  const globalOk = !forceMatch && isUsableBenchmark(q, metric, BENCHMARK_MIN_N);
+  // Global seulement si le benchmark est significatif : n ≥ seuil, non
+  // dégénéré (m10 : comptage à p50 ≤ 0) ET non plat (m11 : p99 > p10) ;
+  // sinon repli intra-partie — jamais de P100 global mensonger.
+  const globalOk =
+    !forceMatch && isUsableBenchmark(q, metric, BENCHMARK_MIN_N) && benchmarkUsable(q, BENCHMARK_MIN_N);
   const global = globalOk ? percentileFromQuantiles(value, q) : null;
   const within = percentileWithin(value, values, lower);
   const best = all.length
@@ -96,11 +105,29 @@ function metricView(
   if (known(value) && values.length > 0) {
     position = 1 + values.filter((v) => (lower ? v < value : v > value)).length;
   }
+  const others = players
+    .filter((p) => p !== me)
+    .map((p) => p.metrics[metric])
+    .filter(known);
+  const runnerUp = others.length
+    ? others.reduce((b, v) => (lower ? Math.min(b, v) : Math.max(b, v)))
+    : null;
+  const scope: ComparisonScope = global !== null ? "global" : "match";
+  const percentile = global ?? within;
+  const grade = metricGrade({
+    metric,
+    value: known(value) ? value : null,
+    percentile,
+    scope,
+    position,
+    of: values.length,
+    runnerUp,
+  });
   return {
     metric,
     value: known(value) ? value : null,
-    percentile: global ?? within,
-    scope: global !== null ? "global" : "match",
+    percentile,
+    scope,
     matchBest: best?.v ?? null,
     matchBestName: best?.name ?? null,
     matchMedian: median(values),
@@ -109,6 +136,8 @@ function metricView(
     sampleSize: globalOk ? q!.n : 0,
     position,
     of: values.length,
+    runnerUp,
+    grade,
   };
 }
 
