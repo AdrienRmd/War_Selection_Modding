@@ -107,6 +107,10 @@ real("loadReplayView — parallélisme (P3) et rendu unique (P4)", () => {
         log.push("context");
         return jsonRes(contextJson);
       }
+      if (url.endsWith("/legacy-ids.json")) {
+        log.push("legacy");
+        return jsonRes({ units: {} });
+      }
       if (url.startsWith("/api/replay/benchmarks")) {
         log.push(`bench:${new URL(url, "http://x").searchParams.get("mode")}`);
         return jsonRes(benchBody);
@@ -117,8 +121,9 @@ real("loadReplayView — parallélisme (P3) et rendu unique (P4)", () => {
 
     const view = loadReplayView(FIXTURE, fetchImpl, 5_000);
     await new Promise((r) => setTimeout(r, 10));
-    // P3 : le contexte est déjà en vol alors que l'API n'a pas répondu.
+    // P3 : contexte et ids legacy déjà en vol alors que l'API n'a pas répondu.
     expect(log).toContain("context");
+    expect(log).toContain("legacy");
     expect(log).toContain("api");
     expect(log.some((l) => l.startsWith("bench"))).toBe(false);
     api.resolve(jsonRes(replayJson));
@@ -128,8 +133,6 @@ real("loadReplayView — parallélisme (P3) et rendu unique (P4)", () => {
     // déjà en cache quand la fiche est rendue → aucun second rendu.
     expect(log.filter((l) => l.startsWith("bench"))).toEqual([`bench:${out.mode}`]);
     expect(peekBenchmarks(out.mode, out.season)).toMatchObject({ metrics: benchBody.metrics });
-    // Replay récent (extraData['7']) : legacy-ids court-circuité.
-    expect(log.some((l) => l.includes("legacy-ids"))).toBe(false);
   });
 
   it("benchmarks lents : la fiche n'attend pas au-delà du délai borné", async () => {
