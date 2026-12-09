@@ -15,6 +15,14 @@ import type {
 import { RankInsignia, RankProgress, useStandingLines } from "../../players/_ranking/insignia";
 import { GradeChip, Sparkline, useFormatters } from "../../players/_ranking/form";
 import type { PrefChoice, ProfilePreferences } from "@/lib/player-preferences";
+import { useI18n } from "@/components/i18n";
+import {
+  compactCount,
+  eliminationsLabel,
+  resourceShares,
+  type CareerMetricTotal,
+  type CareerTotals,
+} from "@/lib/career-totals";
 
 export type ProfileData =
   | { name: string; found: false }
@@ -39,6 +47,8 @@ export type ProfileData =
       records: PersonalRecord[];
       window: number;
       preferences: ProfilePreferences;
+      /** Totaux de carrière (null : lecture indisponible). */
+      totals: CareerTotals | null;
       recent: Array<{
         code: string;
         at: string;
@@ -174,6 +184,8 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
           </Tile>
         </dl>
       </section>
+
+      <CareerTotalsSection totals={data.totals} />
 
       <section className="pl-section" aria-labelledby="pl-detail-title">
         <div className="pl-section-head">
@@ -550,6 +562,197 @@ function UnitsCard({ prefs }: { prefs: ProfilePreferences }) {
           })}
         </ul>
       )}
+    </Reveal>
+  );
+}
+
+/* ─── Totaux de carrière (09/12/2026) ─── */
+
+function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
+  const t = useT();
+  const { locale } = useI18n();
+  const f = useFormatters();
+  if (!totals || totals.games === 0) {
+    return (
+      <section className="pl-section pl-tot" aria-labelledby="pl-tot-title">
+        <div className="pl-section-head">
+          <h2 id="pl-tot-title">{t("players.profile.totals.title")}</h2>
+        </div>
+        <p className="pl-notice">{t("players.profile.totals.empty")}</p>
+      </section>
+    );
+  }
+  const big = (n: number) => compactCount(n, locale);
+  const exact = (n: number) => f.int(n);
+  /** Couverture : « sur N parties » seulement si partielle. */
+  const coverage = (m: CareerMetricTotal) =>
+    m.games > 0 && m.games < totals.games
+      ? t("players.profile.totals.coverage", { n: f.int(m.games), total: f.int(totals.games) })
+      : null;
+  const [food, wood, iron] = resourceShares(
+    totals.resources.food,
+    totals.resources.wood,
+    totals.resources.iron,
+  );
+  const res = totals.resources;
+  return (
+    <section className="pl-section pl-tot" aria-labelledby="pl-tot-title">
+      <div className="pl-section-head">
+        <h2 id="pl-tot-title">{t("players.profile.totals.title")}</h2>
+        <p>{t("players.profile.totals.note", { n: f.int(totals.games) })}</p>
+      </div>
+      <dl className="pl-tot-grid">
+        <TotalCard
+          index={0}
+          wide
+          label={t("players.profile.totals.resources.label")}
+          metric={res}
+          display={big(res.value)}
+          exact={exact(res.value)}
+          coverage={coverage(res)}
+        >
+          {res.games > 0 && res.value > 0 ? (
+            <>
+              <span className="pl-tot-stack" aria-hidden="true">
+                <span className="pl-tot-seg" data-res="food" style={{ width: `${food}%` }} />
+                <span className="pl-tot-seg" data-res="wood" style={{ width: `${wood}%` }} />
+                <span className="pl-tot-seg" data-res="iron" style={{ width: `${iron}%` }} />
+              </span>
+              <ul className="pl-tot-legend">
+                {(
+                  [
+                    ["food", res.food, food],
+                    ["wood", res.wood, wood],
+                    ["iron", res.iron, iron],
+                  ] as const
+                ).map(([key, value, pct]) => (
+                  <li key={key} data-res={key}>
+                    <span className="pl-tot-swatch" aria-hidden="true" />
+                    <span className="pl-tot-legend-name">
+                      {t(`players.profile.totals.resources.${key}` as CatalogKey)}
+                    </span>
+                    <span className="pl-tot-legend-value ds-num" title={exact(value)}>
+                      {big(value)} · {pct} %
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </TotalCard>
+        <TotalCard
+          index={1}
+          label={t("players.profile.totals.researches.label")}
+          metric={totals.researches}
+          display={big(totals.researches.value)}
+          exact={exact(totals.researches.value)}
+          coverage={coverage(totals.researches)}
+        />
+        <TotalCard
+          index={2}
+          label={t("players.profile.totals.unitsBuilt.label")}
+          metric={totals.unitsBuilt}
+          display={big(totals.unitsBuilt.value)}
+          exact={exact(totals.unitsBuilt.value)}
+          coverage={coverage(totals.unitsBuilt)}
+          notMeasured={t("players.profile.totals.unitsBuilt.notMeasured")}
+          sub={
+            totals.unitsBuilt.games > 0
+              ? t("players.profile.totals.unitsBuilt.buildings", {
+                  n: big(totals.unitsBuilt.buildings),
+                })
+              : null
+          }
+        />
+        <TotalCard
+          index={3}
+          label={t("players.profile.totals.unitsKilled.label")}
+          metric={totals.unitsKilled}
+          display={big(totals.unitsKilled.value)}
+          exact={exact(totals.unitsKilled.value)}
+          coverage={coverage(totals.unitsKilled)}
+          notMeasured={t("players.profile.totals.unitsKilled.notMeasured")}
+          sub={
+            totals.enemyUnitsKilled.games > 0
+              ? t("players.profile.totals.unitsKilled.enemy", {
+                  n: big(totals.enemyUnitsKilled.value),
+                  games: f.int(totals.enemyUnitsKilled.games),
+                })
+              : t("players.profile.totals.unitsKilled.hint")
+          }
+        />
+        <TotalCard
+          index={4}
+          label={t("players.profile.totals.buildingsDestroyed.label")}
+          metric={totals.buildingsDestroyed}
+          display={big(totals.buildingsDestroyed.value)}
+          exact={exact(totals.buildingsDestroyed.value)}
+          coverage={coverage(totals.buildingsDestroyed)}
+        />
+        <TotalCard
+          index={5}
+          label={t("players.profile.totals.eliminations.label")}
+          metric={totals.eliminations}
+          display={eliminationsLabel(totals.eliminations.value, locale)}
+          exact={eliminationsLabel(totals.eliminations.value, locale)}
+          coverage={coverage(totals.eliminations)}
+          sub={totals.eliminations.games > 0 ? t("players.profile.totals.eliminations.hint") : null}
+        />
+      </dl>
+      <p className="pl-note">{t("players.profile.totals.method")}</p>
+    </section>
+  );
+}
+
+function TotalCard({
+  index,
+  label,
+  metric,
+  display,
+  exact,
+  coverage,
+  sub,
+  notMeasured,
+  wide,
+  children,
+}: {
+  index: number;
+  label: string;
+  metric: CareerMetricTotal;
+  display: string;
+  exact: string;
+  coverage: string | null;
+  sub?: string | null;
+  /** Message « non mesuré » propre à la métrique (défaut : date de début). */
+  notMeasured?: string;
+  wide?: boolean;
+  children?: React.ReactNode;
+}) {
+  const t = useT();
+  const measured = metric.games > 0;
+  return (
+    <Reveal index={index} className={`pl-tot-card ds-card${wide ? " pl-tot-card--wide" : ""}`}>
+      <dt className="pl-tot-label">{label}</dt>
+      <dd className="pl-tot-body">
+        {measured ? (
+          <span className="pl-tot-value ds-num" title={display !== exact ? exact : undefined}>
+            <span aria-hidden={display !== exact ? true : undefined}>{display}</span>
+            {display !== exact ? <span className="ds-sr-only">{exact}</span> : null}
+          </span>
+        ) : (
+          <>
+            <span className="pl-tot-value pl-tot-value--none" aria-hidden="true">
+              —
+            </span>
+            <span className="pl-tot-sub">
+              {notMeasured ?? t("players.profile.totals.notMeasured")}
+            </span>
+          </>
+        )}
+        {measured && sub ? <span className="pl-tot-sub">{sub}</span> : null}
+        {measured && coverage ? <span className="pl-tot-cov">{coverage}</span> : null}
+        {measured ? children : null}
+      </dd>
     </Reveal>
   );
 }

@@ -154,7 +154,7 @@ for (const row of results[0]?.results ?? []) {
   for (const p of digest.players ?? []) {
     const points = 1 + 2 * (p.w ?? 0) + 2 * (p.m ?? 0) + Math.floor((p.k ?? 0) / 100);
     phase2.push(
-      `INSERT OR REPLACE INTO replay_player_games (code, season, category, player_name, won, mvp, impact_pct, mmr, kills, units_lost, points, region, bronze_nation, last_nation, last_age_research, medals, units_by_age, age_reach, started_at, duration_s, team_size, mode_key) VALUES (${[
+      `INSERT OR REPLACE INTO replay_player_games (code, season, category, player_name, won, mvp, impact_pct, mmr, kills, units_lost, points, region, bronze_nation, last_nation, last_age_research, medals, units_by_age, age_reach, started_at, duration_s, team_size, mode_key, res_food, res_wood, res_iron, researches, units_built, buildings_built, enemy_units_killed, buildings_destroyed, eliminations_x100) VALUES (${[
         row.code,
         row.season,
         row.category,
@@ -177,6 +177,16 @@ for (const row of results[0]?.results ?? []) {
         row.duration_s,
         row.team_size,
         row.mode_key,
+        // Totaux de carrière (0023) — NULL = non mesuré (miroir de
+        // careerLedgerValues, lib/replay-stats.ts).
+        ...["rf", "rw", "ri", "rs", "c", "b", "ke", "kb", "el"].map((f) =>
+          typeof p[f] === "number" &&
+          Number.isFinite(p[f]) &&
+          // c = b = 0 : table de création vide = non mesurée.
+          !((f === "c" || f === "b") && (p.c ?? 0) + (p.b ?? 0) === 0)
+            ? p[f]
+            : null,
+        ),
       ]
         .map(sqlLiteral)
         .join(", ")})`,

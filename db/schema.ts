@@ -465,6 +465,25 @@ export const replayPlayerGames = sqliteTable(
     durationS: integer("duration_s").notNull().default(0),
     teamSize: integer("team_size").notNull().default(0),
     modeKey: text("mode_key").notNull().default(""),
+    /* Totaux de carrière (migration 0023, 09/12/2026) — NULL = non mesuré
+     *  par le replay (digest v3, données tués/perdus absentes) ; jamais 0
+     *  par défaut (un 0 fausserait la couverture affichée). */
+    /** Ressources récoltées (digest rf/rw/ri). */
+    resFood: integer("res_food"),
+    resWood: integer("res_wood"),
+    resIron: integer("res_iron"),
+    /** Recherches effectuées (digest rs). */
+    researches: integer("researches"),
+    /** Troupes créées, bâtiments exclus (digest c). */
+    unitsBuilt: integer("units_built"),
+    /** Bâtiments construits (digest b). */
+    buildingsBuilt: integer("buildings_built"),
+    /** Troupes ennemies tuées, hors bâtiments/faune/alliés (digest ke). */
+    enemyUnitsKilled: integer("enemy_units_killed"),
+    /** Bâtiments ennemis détruits (digest kb). */
+    buildingsDestroyed: integer("buildings_destroyed"),
+    /** Crédits d'élimination ×100 (digest el). */
+    eliminationsX100: integer("eliminations_x100"),
   },
   (t) => [
     uniqueIndex("pk_replay_player_games").on(t.code, t.playerName),

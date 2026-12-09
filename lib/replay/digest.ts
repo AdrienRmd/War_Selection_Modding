@@ -10,6 +10,7 @@ import { computeMedals, medalsOfPlayer } from "./medals";
 import getAgeNation from "./age-nation";
 import { unitAgeBucket } from "./wsva-view";
 import { researchesIndex } from "@/lib/researches";
+import { buildContributions, destructionCategory } from "./contributions";
 import type { Player, ReplayParseSuccess } from "./structure";
 
 export interface DigestPlayer {
@@ -61,6 +62,18 @@ export interface DigestPlayer {
    *  Calculée à la construction en référentiel INTRA-PARTIE (le récolteur
    *  n'a pas de benchmarks) : valeur stable, benchmarkée ensuite. */
   rt?: number;
+  /* --- Totaux de carrière (09/12/2026) — optionnels, additifs, bornes
+   *  miroir cleanDigest (DIGEST_CAREER_BOUNDS). Absents = non mesurés par
+   *  le replay (données tués/perdus absentes) : jamais de 0 inventé. --- */
+  /** Troupes ENNEMIES tuées (dénombrement) : hors bâtiments, faune/décor,
+   *  et hors tirs alliés/autodestruction (k, lui, compte tout). */
+  ke?: number;
+  /** Bâtiments ENNEMIS détruits (dénombrement, groupe `buildings`). */
+  kb?: number;
+  /** Éliminations : crédits ×100 (une victime morte en cours de partie =
+   *  100, répartis entre ses bourreaux au prorata de la valeur détruite —
+   *  même règle que la fiche replay, lib/replay/contributions.ts). */
+  el?: number;
 }
 
 /** Version courante du schéma de digest produit par buildReplayDigest. */
@@ -80,6 +93,19 @@ export const DIGEST_V4_BOUNDS = {
 
 export type DigestV4Field = keyof typeof DIGEST_V4_BOUNDS;
 export const DIGEST_V4_FIELDS = Object.keys(DIGEST_V4_BOUNDS) as DigestV4Field[];
+
+/** Bornes des champs « totaux de carrière » (09/12/2026) — ensemble SÉPARÉ
+ *  des champs v4 : ils n'alimentent ni les benchmarks ni la note de match
+ *  (DIGEST_V4_FIELDS inchangé) ; DIGEST_VERSION reste 4 (présence du champ
+ *  = mesuré). Miroir exact de cleanDigest. */
+export const DIGEST_CAREER_BOUNDS = {
+  ke: [0, 1_000_000],
+  kb: [0, 1_000_000],
+  el: [0, 3_200],
+} as const satisfies Record<string, readonly [number, number]>;
+
+export type DigestCareerField = keyof typeof DIGEST_CAREER_BOUNDS;
+export const DIGEST_CAREER_FIELDS = Object.keys(DIGEST_CAREER_BOUNDS) as DigestCareerField[];
 
 /** Unités favorites par bucket d'âge (V3) : [bucket, gameId, total]. */
 export type DigestUnitByAge = [string, string, number];
@@ -128,6 +154,7 @@ export function buildReplayDigest(
   const ageReach: Array<[string, DigestAgeReach[]]> = [];
   // Médailles du match (V3) — calque documenté lib/replay/medals.ts.
   const awards = computeMedals(result, analysis);
+  const career = careerFieldsOf(result);
   for (const team of analysis.teams) {
     for (const p of team.players) {
       const nation = nationTrack(p.player.researches ?? []);
@@ -144,6 +171,7 @@ export function buildReplayDigest(
         la: p.player.lastAgeResearch,
         md: medalsOfPlayer(awards, p.player.nickname).map((a) => a.key),
         ...v4Fields(result, p.player),
+        ...career.get(p.player.id),
       });
       unitsByAge.push([p.player.nickname.slice(0, 40), topUnitsByAge(p.player)]);
       ageReach.push([p.player.nickname.slice(0, 40), ageReachTimes(p.player)]);
@@ -249,6 +277,71 @@ function v4Fields(result: ReplayParseSuccess, player: Player): Partial<Record<Di
   if (player.researchOn && Array.isArray(player.researches)) set("rs", player.researches.length);
   const army = playerSeries(result, "replayDatasetUnitCreatePoints", player);
   if (army && army.length > 1) set("am", Math.max(0, ...army));
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Totaux de carrière (09/12/2026)                                     */
+/* ------------------------------------------------------------------ */
+
+/** Destructions ENNEMIES d'un joueur : troupes (armée + économie) et
+ *  bâtiments, en dénombrement. Même périmètre que contributions.ts : faune,
+ *  décor et victimes de la même équipe (ou soi-même) exclus. */
+export function enemyKillTally(
+  result: ReplayParseSuccess,
+  player: Player,
+): { troops: number; buildings: number } {
+  const byFaction = new Map(result.players.map((p) => [p.factionId, p]));
+  const teamOf = (p: Player) => (typeof p.team === "number" ? `t${p.team}` : `p${p.id}`);
+  let troops = 0;
+  let buildings = 0;
+  for (const entry of player.unitsKilledByFaction ?? []) {
+    const victim = byFaction.get(entry.factionId);
+    if (!victim || victim.id === player.id || teamOf(victim) === teamOf(player)) continue;
+    for (const units of entry.units.values()) {
+      for (const u of units) {
+        const n = Number.isFinite(u.number) ? Math.max(0, u.number) : 0;
+        const cat = destructionCategory(u.id);
+        if (cat === "buildings") buildings += n;
+        else if (cat) troops += n;
+      }
+    }
+  }
+  return { troops, buildings };
+}
+
+/** Champs de carrière de chaque joueur (id → champs). Mesurés SEULEMENT si
+ *  le replay porte la matrice tués/perdus (au moins un joueur a des tués) ;
+ *  les éliminations exigent en plus les temps de survie. Sinon : carte vide
+ *  (champs omis, jamais de 0 inventé). */
+export function careerFieldsOf(
+  result: ReplayParseSuccess,
+): Map<number, Partial<Record<DigestCareerField, number>>> {
+  const out = new Map<number, Partial<Record<DigestCareerField, number>>>();
+  if (!result.players.some((p) => p.unitsKilledOn)) return out;
+  const survival = result.players.some((p) => p.survivalOn);
+  let contributions: ReturnType<typeof buildContributions> | null = null;
+  if (survival) {
+    try {
+      contributions = buildContributions(result);
+    } catch {
+      contributions = null; // éliminations omises, le reste reste mesuré
+    }
+  }
+  const clamp = (field: DigestCareerField, v: number) => {
+    const [min, max] = DIGEST_CAREER_BOUNDS[field];
+    return Math.max(min, Math.min(max, Math.round(v)));
+  };
+  for (const p of result.players) {
+    const tally = enemyKillTally(result, p);
+    const fields: Partial<Record<DigestCareerField, number>> = {
+      ke: clamp("ke", tally.troops),
+      kb: clamp("kb", tally.buildings),
+    };
+    const elim = contributions?.get(p.id)?.cats.elim.value;
+    if (typeof elim === "number" && Number.isFinite(elim)) fields.el = clamp("el", elim * 100);
+    out.set(p.id, fields);
+  }
   return out;
 }
 

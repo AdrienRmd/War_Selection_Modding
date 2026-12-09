@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
 import { playerProfile } from "@/lib/player-profile";
 import { profilePreferences } from "@/lib/player-preferences";
+import { playerCareerTotals } from "@/lib/player-career-totals";
 import {
   PROFILE_GAMES_WINDOW,
   currentStanding,
@@ -14,6 +15,7 @@ import { careerAverages, personalRecords, ratingForm } from "../../players/_rank
 import { ProfileView, type ProfileData } from "./profile-view";
 import "../../players/_ranking/ranking.css";
 import "./preferences.css";
+import "./totals.css";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +73,8 @@ export async function generateMetadata({
  *  + progression, carrière (registre replay_player_games), performance
  *  détaillée v4 quand disponible (repli v3 propre), dernières parties
  *  notées, records personnels, préférences de jeu (pays, nations, unités
- *  par âge, médailles — 09/12), historique des saisons. Joueur inconnu →
+ *  par âge, médailles — 09/12), totaux de carrière (ressources, recherches,
+ *  troupes, destructions, éliminations — 09/12), historique des saisons. Joueur inconnu →
  *  état vide gracieux. */
 export default async function PlayerPage({ params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
@@ -80,9 +83,10 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
   const profile = await playerProfile(playerName, locale);
   let data: ProfileData = { name: profile.name, found: false };
   if (profile.found) {
-    const [standings, games] = await Promise.all([
+    const [standings, games, totals] = await Promise.all([
       playerStandings(profile.name),
       profileGames(profile.name),
+      playerCareerTotals(profile.name),
     ]);
     const current = await currentStanding(profile.name, standings);
     const all = profile.views.find((v) => v.key === "all") ?? profile.views[0];
@@ -110,6 +114,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
       records: personalRecords(factual),
       window: Math.min(PROFILE_GAMES_WINDOW, all.games),
       preferences: profilePreferences(all, locale),
+      totals,
       recent: games.slice(0, 10).map((g) => ({
         code: g.code,
         at: g.at,

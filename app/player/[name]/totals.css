@@ -1,0 +1,144 @@
+/* Profil joueur — section « Totaux de carrière » (09/12/2026).
+   Jetons --ds-* uniquement (charte « instrument de commandement ») :
+   ressources = --ds-res-food/wood/iron (viz-4/3/1, ordre fixe), texte
+   toujours dans les encres --ds-ink-*, jamais dans la couleur d'une série. */
+
+.pl-tot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--ds-space-3);
+  margin: 0;
+}
+.pl-tot-card {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+}
+@media (min-width: 640px) {
+  .pl-tot-card--wide {
+    grid-column: span 2;
+  }
+}
+.pl-tot-label {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+}
+.pl-tot-body {
+  display: grid;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  margin: 0;
+}
+.pl-tot-value {
+  font-family: var(--ds-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ds-text-2xl);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ds-ink-strong);
+  overflow-wrap: anywhere;
+}
+.pl-tot-value--none {
+  color: var(--ds-ink-muted);
+}
+.pl-tot-sub,
+.pl-tot-cov {
+  font-size: var(--ds-text-sm);
+  line-height: 1.5;
+  color: var(--ds-ink-muted);
+  overflow-wrap: anywhere;
+}
+.pl-tot-cov {
+  font-size: var(--ds-text-xs);
+}
+
+/* Ressources : barre empilée + légende chiffrée */
+.pl-tot-stack {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-line);
+}
+.pl-tot-seg {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+.pl-tot-seg[data-res="food"],
+.pl-tot-legend li[data-res="food"] .pl-tot-swatch {
+  background: var(--ds-res-food);
+}
+.pl-tot-seg[data-res="wood"],
+.pl-tot-legend li[data-res="wood"] .pl-tot-swatch {
+  background: var(--ds-res-wood);
+}
+.pl-tot-seg[data-res="iron"],
+.pl-tot-legend li[data-res="iron"] .pl-tot-swatch {
+  background: var(--ds-res-iron);
+}
+.pl-tot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ds-text-sm);
+}
+.pl-tot-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+.pl-tot-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.pl-tot-legend-name {
+  color: var(--ds-ink);
+}
+.pl-tot-legend-value {
+  color: var(--ds-ink-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .pl-tot-card {
+    padding: var(--ds-space-3);
+  }
+  .pl-tot-value {
+    font-size: var(--ds-text-xl);
+  }
+}
+@media (prefers-contrast: more) {
+  .pl-tot-card {
+    border-color: var(--ds-ink-muted);
+  }
+  .pl-tot-sub,
+  .pl-tot-cov {
+    color: var(--ds-ink);
+  }
+}
+@media (forced-colors: active) {
+  .pl-tot-stack {
+    border: 1px solid CanvasText;
+  }
+  .pl-tot-seg,
+  .pl-tot-swatch {
+    forced-color-adjust: none;
+  }
+}

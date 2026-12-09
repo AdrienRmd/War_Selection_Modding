@@ -27,7 +27,12 @@
  *    POST /api/replay/stats-rebuild (admin). */
 import { bindings, HttpError } from "@/lib/atlas-server";
 import type { DigestAgeReach, DigestPlayer, DigestUnitByAge, ReplayDigest } from "@/lib/replay/digest";
-import { DIGEST_V4_BOUNDS, DIGEST_V4_FIELDS } from "@/lib/replay/digest";
+import {
+  DIGEST_CAREER_BOUNDS,
+  DIGEST_CAREER_FIELDS,
+  DIGEST_V4_BOUNDS,
+  DIGEST_V4_FIELDS,
+} from "@/lib/replay/digest";
 import { rebuildAllBenchmarks, refreshBenchmarksForReplay } from "@/lib/replay-benchmarks";
 
 export const REPLAY_CATEGORIES = ["big", "solo"] as const;
@@ -176,6 +181,14 @@ export function cleanDigest(value: unknown): ReplayDigest | null {
       const value = boundedInt(p[field], min, max);
       if (value !== null) v4[field] = value;
     }
+    // Totaux de carrière (09/12) — même politique : hors bornes ⇒ ignoré.
+    const career: Partial<Record<(typeof DIGEST_CAREER_FIELDS)[number], number>> = {};
+    for (const field of DIGEST_CAREER_FIELDS) {
+      if (p[field] === undefined || p[field] === null) continue;
+      const [min, max] = DIGEST_CAREER_BOUNDS[field];
+      const value = boundedInt(p[field], min, max);
+      if (value !== null) career[field] = value;
+    }
     players.push({
       n: name,
       w: p.w ? 1 : 0,
@@ -189,6 +202,7 @@ export function cleanDigest(value: unknown): ReplayDigest | null {
       ...(la !== null ? { la } : {}),
       ...(md.length > 0 ? { md } : {}),
       ...v4,
+      ...career,
     });
     if (players.length >= MAX_PLAYERS) break;
   }
@@ -336,8 +350,11 @@ function ledgerStatements(
         `INSERT INTO replay_player_games
            (code, season, category, player_name, won, mvp, impact_pct, mmr, kills, units_lost,
             points, region, bronze_nation, last_nation, last_age_research, medals, units_by_age,
-            age_reach, started_at, duration_s, team_size, mode_key)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            age_reach, started_at, duration_s, team_size, mode_key,
+            res_food, res_wood, res_iron, researches, units_built, buildings_built,
+            enemy_units_killed, buildings_destroyed, eliminations_x100)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                 ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(code, player_name) DO UPDATE SET
            won = excluded.won, mvp = excluded.mvp, impact_pct = excluded.impact_pct,
            mmr = excluded.mmr, kills = excluded.kills, units_lost = excluded.units_lost,
@@ -346,7 +363,13 @@ function ledgerStatements(
            last_age_research = excluded.last_age_research, medals = excluded.medals,
            units_by_age = excluded.units_by_age, age_reach = excluded.age_reach,
            started_at = excluded.started_at, duration_s = excluded.duration_s,
-           team_size = excluded.team_size, mode_key = excluded.mode_key`,
+           team_size = excluded.team_size, mode_key = excluded.mode_key,
+           res_food = excluded.res_food, res_wood = excluded.res_wood,
+           res_iron = excluded.res_iron, researches = excluded.researches,
+           units_built = excluded.units_built, buildings_built = excluded.buildings_built,
+           enemy_units_killed = excluded.enemy_units_killed,
+           buildings_destroyed = excluded.buildings_destroyed,
+           eliminations_x100 = excluded.eliminations_x100`,
       )
       .bind(
         row.code,
@@ -371,8 +394,31 @@ function ledgerStatements(
         row.duration_s,
         row.team_size,
         row.mode_key,
+        // Totaux de carrière (migration 0023) : NULL = non mesuré par le
+        // replay (digest v3 / données absentes), jamais 0 par défaut.
+        ...careerLedgerValues(p),
       );
   });
+}
+
+/** Colonnes « totaux de carrière » d'un joueur du digest (ordre SQL de
+ *  ledgerStatements / migration 0023). Pure, testée. */
+export function careerLedgerValues(p: DigestPlayer): Array<number | null> {
+  const v = (x: number | undefined) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+  // c = b = 0 : table de création VIDE = non mesurée (règle du digest v4,
+  // mission m10 — d'anciens digests stockaient encore 0/0) ⇒ NULL.
+  const built = (v(p.c) ?? 0) + (v(p.b) ?? 0) > 0;
+  return [
+    v(p.rf),
+    v(p.rw),
+    v(p.ri),
+    v(p.rs),
+    built ? v(p.c) : null,
+    built ? v(p.b) : null,
+    v(p.ke),
+    v(p.kb),
+    v(p.el),
+  ];
 }
 
 /** Applique les stats d'un replay publié (idempotent via aggregated_at).
