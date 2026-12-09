@@ -185,6 +185,13 @@ function SubmissionCard({
     [feedback, setFeedback] = useState(m.feedback || ""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  // SB5-c/D6 — la publication exige les 4 vérifications + un avis tracé.
+  // Garde inchangée ; on expose simplement ce qui manque (indice vivant).
+  const feedbackLength = feedback.trim().length;
+  const checksDone = checks.length >= checklist.length;
+  const feedbackDone = feedbackLength >= 5;
+  const publishReady = checksDone && feedbackDone;
+  const hintId = `review-hint-${m.id}`;
   async function act(status: string) {
     if (busy) return;
     setBusy(true);
@@ -368,12 +375,39 @@ function SubmissionCard({
               placeholder={t("记录测试版本、检查结果，或具体修改要求。")}
             />
           </label>
+          <p
+            id={hintId}
+            className={`review-hint${publishReady ? " ready" : ""}`}
+            role="status"
+            aria-live="polite"
+            data-ready={publishReady ? "true" : "false"}
+          >
+            {publishReady ? (
+              <T text={"检查项与审核意见已齐全，可以发布。"} />
+            ) : (
+              <>
+                <T text={"发布前还需："} />{" "}
+                <span data-hint="checks" data-done={checksDone ? "true" : "false"}>
+                  <T text={`检查项 ${checks.length}/${checklist.length}`} />
+                </span>
+                {" · "}
+                <span data-hint="feedback" data-done={feedbackDone ? "true" : "false"}>
+                  {feedbackDone ? (
+                    <T text={"审核意见已填写"} />
+                  ) : (
+                    <T text={`审核意见待填写（至少 5 字，当前 ${feedbackLength} 字）`} />
+                  )}
+                </span>
+              </>
+            )}
+          </p>
           <div className="review-buttons">
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
                   className="button primary"
-                  disabled={busy || checks.length < 4 || feedback.trim().length < 5}
+                  disabled={busy || !publishReady}
+                  aria-describedby={hintId}
                 >
                   <T text={"审核通过并发布"} />
                 </Button>

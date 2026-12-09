@@ -1060,6 +1060,12 @@ export const french: Record<string, string> = {
   "审核意见（必填，至少 5 字）": "Commentaires de modération (obligatoires, 5 caractères minimum)",
   "记录测试版本、检查结果，或具体修改要求。":
     "Notez la version testée, les résultats des vérifications ou les changements demandés.",
+  // Indice vivant du bouton « Approuver et publier » (09/12/2026)
+  "检查项与审核意见已齐全，可以发布。": "Vérifications et avis complets : publication possible.",
+  "发布前还需：": "Pour publier :",
+  "检查项 ${done}/${total}": "vérifications ${done}/${total}",
+  "审核意见已填写": "avis rédigé",
+  "审核意见待填写（至少 5 字，当前 ${n} 字）": "avis à rédiger (5 caractères min., ${n} actuellement)",
   审核通过并发布: "Approuver et publier",
   "发布「": "Publier « ",
   "」？": " » ?",

@@ -1039,6 +1039,12 @@ export const english: Record<string, string> = {
   "审核意见（必填，至少 5 字）": "Review notes (required, at least 5 characters)",
   "记录测试版本、检查结果，或具体修改要求。":
     "Record the tested version, inspection results, or specific changes needed.",
+  // Indice vivant du bouton « Approuver et publier » (09/12/2026)
+  "检查项与审核意见已齐全，可以发布。": "Checks and review notes complete: ready to publish.",
+  "发布前还需：": "Before publishing:",
+  "检查项 ${done}/${total}": "checks ${done}/${total}",
+  "审核意见已填写": "review notes written",
+  "审核意见待填写（至少 5 字，当前 ${n} 字）": "review notes required (at least 5 characters, ${n} so far)",
   审核通过并发布: "Approve and publish",
   "发布「": "Publish “",
   "」？": "”?",
