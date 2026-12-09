@@ -216,7 +216,7 @@ export const fr: CatalogShape = {
       eyebrow: "Compteurs en direct",
       title: "L’archive, en temps réel",
       replays: "Replays récoltés",
-      players: "Joueurs suivis",
+      players: "Joueurs suivis cette année",
       playerGames: "Parties joueur analysées",
       hours: "Heures de combat",
       last24h: "+{n} ces dernières 24 h",

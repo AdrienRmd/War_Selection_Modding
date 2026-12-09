@@ -219,7 +219,7 @@ export const en = {
       eyebrow: "Live counters",
       title: "The archive, as it grows",
       replays: "Replays harvested",
-      players: "Players tracked",
+      players: "Players tracked this year",
       playerGames: "Player-games analysed",
       hours: "Hours of battle",
       last24h: "+{n} in the last 24 h",

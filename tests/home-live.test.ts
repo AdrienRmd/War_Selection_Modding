@@ -3,27 +3,46 @@ import { describe, expect, it, vi } from "vitest";
 // Stub D1 minimal (lecture seule) : chaque requête renvoie les lignes de
 // `rows` selon un motif SQL ; `fail` simule une panne D1.
 const { state, envStub } = vi.hoisted(() => {
-const state: { fail: boolean; sql: string[] } = { fail: false, sql: [] };
-const rowsFor = (sql: string): Record<string, unknown>[] => {
+const state: { fail: boolean; sql: string[]; binds: Array<{ sql: string; args: unknown[] }> } = { fail: false, sql: [], binds: [] };
+// Mini-table `replay_player_games` : la requête « joueurs » est évaluée
+// réellement sur (player_name, started_at) avec la borne liée.
+const rpg = [
+  { player_name: "old2025", started_at: "2025-12-31T23:59:59.000Z" },
+  { player_name: "kaktus", started_at: "2025-06-01T10:00:00.000Z" },
+  { player_name: "kaktus", started_at: "2026-01-01T00:00:00.000Z" },
+  { player_name: "zwierzak40", started_at: "2026-05-21T21:03:34.000Z" },
+  { player_name: "zwierzak40", started_at: "2026-12-05T19:00:00.000Z" },
+];
+const rowsFor = (sql: string, args: unknown[]): Record<string, unknown>[] => {
   if (sql.includes("FROM replays r")) return [
     { code: "ZoGZhtFPewj", team_size: 6, mode_key: "replayMatchTypeTeamMatch", mvp_name: "kaktus", created_at: "2026-12-05T19:00:00Z", duration_s: 2605, region: "europe", data: '{"players":[{"n":"kaktus","s":30,"r":210}]}' },
     { code: "dkz9HPz4V7c", team_size: 2, mode_key: "replayMatchTypeUndef", mvp_name: null, created_at: "2026-12-05T18:00:00Z", duration_s: null, region: null, data: null },
   ];
   if (sql.includes("COUNT(*) AS replays")) return [{ replays: 7189, last24h: 41 }];
-  if (sql.includes("COUNT(DISTINCT")) return [{ players: 14360, games: 96630 }];
+  if (sql.includes("COUNT(DISTINCT player_name) AS players")) {
+    const from = String(args[0] ?? "");
+    const names = new Set(rpg.filter((r) => /started_at >= \?/.test(sql) && r.started_at >= from).map((r) => r.player_name));
+    return [{ players: names.size }];
+  }
+  if (sql.includes("COUNT(*) AS games")) return [{ games: 96630 }];
   if (sql.includes("SUM(duration_s)")) return [{ secs: 7443 * 3600 + 1200 }];
   if (sql.includes("MAX(season)")) return [{ s: "2026-12" }];
   if (sql.includes("FROM player_stats")) return [{ player_name: "zwierzak40", points: 31, games: 9, wins: 7 }];
   return [];
 };
 const stmt = (sql: string) => {
+  let args: unknown[] = [];
   const run = () => {
     state.sql.push(sql);
+    state.binds.push({ sql, args });
     if (state.fail) throw new Error("D1 down");
-    return rowsFor(sql);
+    return rowsFor(sql, args);
   };
   const s = {
-    bind: () => s,
+    bind: (...a: unknown[]) => {
+      args = a;
+      return s;
+    },
     all: async () => ({ results: run() }),
     first: async () => run()[0] ?? null,
     _all: () => ({ results: run() }),
@@ -41,7 +60,7 @@ const envStub = {
 });
 vi.mock("cloudflare:workers", () => ({ env: envStub }));
 
-import { homeLeaders, homeRecentMatches, homeStats, modeOf, summarizeMatch } from "@/lib/home-live";
+import { homeLeaders, homeRecentMatches, homeStats, modeOf, summarizeMatch, yearStartIso } from "@/lib/home-live";
 import { formatDuration, regionKey, relativeTime } from "@/components/home/format";
 import { translateKey } from "@/lib/i18n/catalog";
 
@@ -82,7 +101,27 @@ describe("home-live — fonctions pures (refonte M4)", () => {
 describe("home-live — lecteurs D1 (stub, lecture seule)", () => {
   it("homeStats agrège replays, joueurs, participations, heures et 24 h", async () => {
     state.fail = false;
-    expect(await homeStats()).toEqual({ replays: 7189, last24h: 41, players: 14360, playerGames: 96630, hours: 7443 });
+    const now = Date.parse("2026-12-09T22:55:00Z");
+    // 2026 : kaktus + zwierzak40 (old2025 et la partie 2025 de kaktus exclues).
+    expect(await homeStats(now)).toEqual({ replays: 7189, last24h: 41, players: 2, playerGames: 96630, hours: 7443 });
+  });
+
+  it("homeStats : joueurs filtrés depuis le 1er janvier UTC de l'année de now, participations tout-venant", async () => {
+    state.fail = false;
+    state.binds = [];
+    await homeStats(Date.parse("2026-12-09T22:55:00Z"));
+    const players = state.binds.find((b) => b.sql.includes("COUNT(DISTINCT player_name)"));
+    expect(players?.sql).toMatch(/FROM replay_player_games WHERE started_at >= \?/);
+    expect(players?.args).toEqual(["2026-01-01T00:00:00.000Z"]);
+    const games = state.binds.find((b) => b.sql.includes("COUNT(*) AS games"));
+    expect(games?.sql).not.toMatch(/WHERE/);
+    expect(games?.args).toEqual([]);
+    // Bascule d'année : le 1er janvier 00:00 UTC ouvre la nouvelle fenêtre.
+    expect(yearStartIso(Date.parse("2027-01-01T00:00:00Z"))).toBe("2027-01-01T00:00:00.000Z");
+    expect(yearStartIso(Date.parse("2026-12-31T23:59:59Z"))).toBe("2026-01-01T00:00:00.000Z");
+    // Fin 2025 : borne 2025-01-01 → old2025, kaktus, zwierzak40 (3) ; 2027 : aucun.
+    expect((await homeStats(Date.parse("2025-12-31T23:59:59.999Z")))?.players).toBe(3);
+    expect((await homeStats(Date.parse("2027-02-01T00:00:00Z")))?.players).toBe(0);
   });
 
   it("homeRecentMatches résume chaque replay, digest manquant toléré", async () => {

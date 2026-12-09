@@ -215,7 +215,7 @@ export const zh: CatalogShape = {
       eyebrow: "实时计数",
       title: "不断增长的档案",
       replays: "已收录回放",
-      players: "追踪玩家",
+      players: "今年追踪玩家",
       playerGames: "已分析玩家对局",
       hours: "战斗小时数",
       last24h: "最近 24 小时 +{n}",
