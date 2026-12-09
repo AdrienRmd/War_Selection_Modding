@@ -1168,6 +1168,20 @@ button.account-link:disabled {
   grid-template-columns: 1fr 1fr;
   gap: 0 15px;
 }
+.review-hint {
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--ws-amber-400);
+  color: var(--ws-amber-200);
+  font-size: 0.9rem;
+}
+.review-hint [data-done="true"] {
+  color: var(--muted-foreground);
+}
+.review-hint.ready {
+  border-left-color: var(--border);
+  color: var(--muted-foreground);
+}
 .review-buttons {
   display: flex;
   flex-wrap: wrap;
