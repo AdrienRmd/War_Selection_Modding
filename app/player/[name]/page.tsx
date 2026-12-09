@@ -2,6 +2,7 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import type { Metadata } from "next";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
 import { playerProfile } from "@/lib/player-profile";
+import { profilePreferences } from "@/lib/player-preferences";
 import {
   PROFILE_GAMES_WINDOW,
   currentStanding,
@@ -12,6 +13,7 @@ import {
 import { careerAverages, personalRecords, ratingForm } from "../../players/_ranking/ratings";
 import { ProfileView, type ProfileData } from "./profile-view";
 import "../../players/_ranking/ranking.css";
+import "./preferences.css";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +70,8 @@ export async function generateMetadata({
 /** /player/[name] — profil joueur (refonte M5a) : identité, insigne de rang
  *  + progression, carrière (registre replay_player_games), performance
  *  détaillée v4 quand disponible (repli v3 propre), dernières parties
- *  notées, records personnels, historique des saisons. Joueur inconnu →
+ *  notées, records personnels, préférences de jeu (pays, nations, unités
+ *  par âge, médailles — 09/12), historique des saisons. Joueur inconnu →
  *  état vide gracieux. */
 export default async function PlayerPage({ params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
@@ -106,6 +109,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
       detailed: careerAverages(factual),
       records: personalRecords(factual),
       window: Math.min(PROFILE_GAMES_WINDOW, all.games),
+      preferences: profilePreferences(all, locale),
       recent: games.slice(0, 10).map((g) => ({
         code: g.code,
         at: g.at,

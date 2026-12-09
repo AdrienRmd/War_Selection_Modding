@@ -1,0 +1,194 @@
+/* Profil joueur — section « Préférences de jeu » (09/12/2026).
+   Jetons --ds-* uniquement (charte « instrument de commandement ») ;
+   variations par color-mix/opacité, aucune couleur hors palette. */
+
+.pl-pref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--ds-space-3);
+}
+.pl-pref-card {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  padding: var(--ds-space-4);
+}
+.pl-pref-units {
+  margin-top: var(--ds-space-3);
+}
+.pl-pref-card-title {
+  margin: 0;
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+}
+.pl-pref-hint,
+.pl-pref-none {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+  line-height: 1.5;
+}
+.pl-pref-none {
+  padding-top: var(--ds-space-2);
+}
+
+/* Barres proportionnelles (pays / nations) */
+.pl-pref-bars,
+.pl-pref-medals,
+.pl-pref-ages,
+.pl-pref-unit-list {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-pref-bars {
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-1);
+}
+.pl-pref-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px var(--ds-space-3);
+  align-items: baseline;
+  font-size: var(--ds-text-sm);
+}
+.pl-pref-bar-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ds-ink);
+}
+.pl-pref-bar[data-first] .pl-pref-bar-label {
+  color: var(--ds-ink-strong);
+  font-weight: 600;
+}
+.pl-pref-bar-value {
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+  white-space: nowrap;
+}
+.pl-pref-track {
+  grid-column: 1 / -1;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-line);
+}
+.pl-pref-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ds-amber-400) 55%, transparent);
+}
+.pl-pref-bar[data-first] .pl-pref-fill {
+  background: var(--ds-amber-400);
+}
+
+/* Médailles */
+.pl-pref-medal {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ds-space-3);
+  font-size: var(--ds-text-sm);
+}
+.pl-pref-medal img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.pl-pref-medal-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ds-ink);
+}
+.pl-pref-medal-count {
+  color: var(--ds-ink-strong);
+  font-weight: 600;
+}
+.pl-pref-medal[data-tier="gold"] .pl-pref-medal-count {
+  color: var(--ds-amber-300);
+}
+
+/* Unités favorites par âge */
+.pl-pref-ages {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-1);
+}
+.pl-pref-age {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+.pl-pref-age-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding-bottom: var(--ds-space-2);
+  border-bottom: 1px solid var(--ds-line);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+}
+.pl-pref-age-title img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.pl-pref-unit {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--ds-space-3);
+  align-items: center;
+}
+.pl-pref-unit-icon {
+  grid-row: span 2;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+}
+.pl-pref-unit-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink);
+}
+.pl-pref-unit:first-child .pl-pref-unit-name {
+  color: var(--ds-ink-strong);
+  font-weight: 600;
+}
+.pl-pref-unit-games {
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+}
+
+@media (max-width: 520px) {
+  .pl-pref-card {
+    padding: var(--ds-space-3);
+  }
+  .pl-pref-unit-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (forced-colors: active) {
+  .pl-pref-track {
+    border: 1px solid CanvasText;
+  }
+  .pl-pref-fill {
+    background: Highlight;
+  }
+}
