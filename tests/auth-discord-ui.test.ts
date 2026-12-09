@@ -6,6 +6,12 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/components/i18n";
 import { DiscordAuthBlock, DiscordIcon } from "@/components/auth/discord-button";
+import { AuthPrivacyNote } from "@/components/auth/privacy-note";
+import {
+  avatarImportTarget,
+  ProfileForm,
+  startDiscordAvatarImport,
+} from "@/components/account/profile-form";
 import {
   DISCORD_LOGIN_CN,
   DISCORD_SIGNIN_HINT_CN,
@@ -30,6 +36,8 @@ const { permanentRedirect } = vi.hoisted(() => ({ permanentRedirect: vi.fn() }))
 vi.mock("next/navigation", async (orig) => ({
   ...(await orig<typeof import("next/navigation")>()),
   permanentRedirect,
+  useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }),
+  usePathname: () => "/account",
 }));
 
 type Locale = "zh" | "en" | "fr";
@@ -213,5 +221,136 @@ describe("charte : CSS Discord en jetons --ds-* seulement", () => {
     expect(block).not.toMatch(/rgba?\(|hsla?\(|oklch\(/);
     expect(block).not.toMatch(/--ws-/);
     expect(block).not.toMatch(/auth-divider|account-discord-link-button/);
+  });
+});
+
+// Refonte profil + encart confidentialité (09/12/2026).
+describe("ProfileForm — bloc identité, avatar, segmented control", () => {
+  const base = {
+    displayName: "Ada",
+    hasAvatar: true,
+    locale: "fr",
+    discordUsername: "tankcommander",
+  };
+  it("avatar présent → <img> /api/account/avatar ; absent → initiales", () => {
+    const withAvatar = renderIn(h(ProfileForm, { initial: base }));
+    expect(withAvatar).toContain('src="/api/account/avatar"');
+    const without = renderIn(h(ProfileForm, { initial: { ...base, hasAvatar: false } }));
+    expect(without).not.toContain("/api/account/avatar");
+    expect(without).toContain("profile-initials");
+  });
+
+  it("identité : pseudo, @Discord, badge connecté avec Discord (3 locales)", () => {
+    for (const [locale, badge] of [
+      ["zh", "已通过 Discord 连接"],
+      ["en", "Connected with Discord"],
+      ["fr", "Connecté avec Discord"],
+    ] as const) {
+      const html = renderIn(h(ProfileForm, { initial: { ...base, admin: true } }), locale);
+      expect(html).toContain("@tankcommander");
+      expect(html).toContain(badge);
+      expect(html).toContain('data-auth-provider="discord"');
+    }
+  });
+
+  it("import Discord : bouton type=button, aucun <form> vers /api/auth/discord/avatar (CSP form-action)", () => {
+    const html = renderIn(h(ProfileForm, { initial: base }), "fr");
+    expect(html).not.toMatch(/<form[^>]*\/api\/auth\/discord\/avatar/);
+    const button = html.match(/<button[^>]*data-action="discord-avatar-import"[^>]*>/)?.[0];
+    expect(button).toContain('type="button"');
+    expect(button).not.toContain("form=");
+    expect(html).toContain("Importer depuis Discord");
+    // Aucun <form> à l'intérieur d'un autre <form>.
+    const depth = html.split(/(<form\b|<\/form>)/).reduce(
+      (acc, tok) => {
+        if (tok === "<form") acc.cur++;
+        else if (tok === "</form>") acc.cur--;
+        acc.max = Math.max(acc.max, acc.cur);
+        return acc;
+      },
+      { cur: 0, max: 0 },
+    );
+    expect(depth.max).toBe(1);
+  });
+
+  describe("startDiscordAvatarImport — fetch same-origin puis navigation script", () => {
+    const run = async (respond: () => Promise<Response>) => {
+      const calls: Array<{ url: string; init?: RequestInit }> = [];
+      const assigned: string[] = [];
+      const fetchImpl = (async (url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        return respond();
+      }) as unknown as typeof fetch;
+      await startDiscordAvatarImport(fetchImpl, (u) => assigned.push(u));
+      return { calls, assigned };
+    };
+    const GOTRUE = "https://warselection.fr/api/auth/v1/authorize?provider=discord&code_challenge=x";
+
+    it("POST same-origin vers la route, puis location.assign(url gotrue)", async () => {
+      const { calls, assigned } = await run(async () => Response.json({ url: GOTRUE }));
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.url).toBe("/api/auth/discord/avatar");
+      expect(calls[0]!.init).toMatchObject({ method: "POST", credentials: "same-origin" });
+      expect(assigned).toEqual([GOTRUE]);
+    });
+
+    it("401 { url: /signin?return_to } → navigation vers /signin", async () => {
+      const { assigned } = await run(async () =>
+        Response.json({ url: "/signin?return_to=%2Faccount" }, { status: 401 }),
+      );
+      expect(assigned).toEqual(["/signin?return_to=%2Faccount"]);
+    });
+
+    it("403 { error } / non-JSON / réseau KO → /account?avatar=failed", async () => {
+      for (const respond of [
+        async () => Response.json({ error: "跨站请求被拒绝。" }, { status: 403 }),
+        async () => new Response("<html>502</html>", { status: 502 }),
+        async () => {
+          throw new TypeError("network down");
+        },
+      ]) {
+        const { assigned } = await run(respond);
+        expect(assigned).toEqual(["/account?avatar=failed"]);
+      }
+    });
+
+    it("avatarImportTarget : chemins relatifs et https seulement", () => {
+      expect(avatarImportTarget({ url: "/account?avatar=failed" })).toBe("/account?avatar=failed");
+      expect(avatarImportTarget({ url: GOTRUE })).toBe(GOTRUE);
+      for (const url of ["//evil.example/x", "/\\evil.example", "javascript:alert(1)", "http://x.test/", "", 42])
+        expect(avatarImportTarget({ url })).toBeNull();
+      expect(avatarImportTarget(null)).toBeNull();
+      expect(avatarImportTarget("x")).toBeNull();
+    });
+  });
+
+  it("langue : 3 radios natifs (segmented), choix courant coché, aide reliée", () => {
+    const html = renderIn(h(ProfileForm, { initial: base }), "fr");
+    expect(html.match(/type="radio"/g)).toHaveLength(3);
+    expect(html).toMatch(/value="fr" checked=""|checked="" value="fr"/);
+    expect(html).toContain('class="segmented"');
+    const nameInput = html.match(/<input[^>]*name="displayName"[^>]*>/)?.[0];
+    expect(nameInput).toContain("aria-describedby=");
+    // Règles du pseudo en aide discrète (hint), traduites.
+    expect(html).toContain("profile-hint");
+  });
+});
+
+describe("/signin — encart confidentialité", () => {
+  it("monté sous le bouton Discord", () => {
+    const src = readFileSync("app/signin/page.tsx", "utf8");
+    expect(src).toMatch(/<DiscordAuthBlock[\s\S]*<AuthPrivacyNote \/>/);
+  });
+
+  it("3 locales : traduit, lien /privacy, contact du responsable de traitement", () => {
+    for (const locale of ["zh", "en", "fr"] as const) {
+      const html = renderIn(h(AuthPrivacyNote, {}), locale);
+      expect(html).toContain('href="/privacy"');
+      expect(html).toContain("mailto:adrien.remond@protonmail.com");
+      if (locale !== "zh") expect(html).not.toMatch(/[\u4e00-\u9fff]/);
+    }
+    const fr = renderIn(h(AuthPrivacyNote, {}), "fr");
+    expect(fr).toContain("RGPD");
+    expect(fr).toContain("Aucune donnée superflue");
   });
 });

@@ -36,7 +36,9 @@ import {
   GotrueError,
   serverDiscordConfig,
   syncDiscordAvatar,
+  userIdByDiscordId,
 } from "@/lib/discord-auth-server";
+import { AVATAR_IMPORT_RESULT_PARAM, type AvatarImportResult } from "@/lib/discord-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -116,6 +118,95 @@ async function discordStart(req: Request, secure: boolean): Promise<Response> {
   }
 }
 
+// POST /api/auth/discord/avatar — ré-import EXPLICITE de l'avatar Discord
+// depuis /account (09/12/2026). POST same-origin (contrôlé en tête de route :
+// pas de déclenchement CSRF par simple lien) + session obligatoire. Même
+// flux PKCE que /start, état en mode « avatar » : le callback relit
+// l'identité Discord (avatar_url des métadonnées gotrue, fraîches à chaque
+// passage OAuth) et remplace l'avatar du compte COURANT, sans créer de
+// compte ni changer de session. Budget partagé avec /start (oauth-start:<ip>).
+//
+// Réponse JSON { url } (fix B1, 09/12/2026) et NON un 302 : la CSP
+// `form-action 'self'` s'applique aussi aux redirections d'une soumission de
+// formulaire, et Chrome bloquait le 302 vers gotrue (autre origine). Le client
+// appelle cette route en fetch same-origin puis fait location.assign(url) —
+// navigation par script, hors du champ de form-action. Le cookie atlas_oauth
+// est posé sur cette réponse (Set-Cookie honoré par fetch same-origin).
+//   200 { url: <gotrue /authorize> }        démarrage OK
+//   401 { url: "/signin?return_to=%2Faccount" }  pas de session
+//   429 { url: <page d'erreur> } + Retry-After   budget épuisé
+//   200 { url: "/account?avatar=failed" }   config absente / erreur interne
+function navigateJson(
+  url: string,
+  status = 200,
+  cookies: string[] = [],
+  extra: Record<string, string> = {},
+) {
+  const headers = new Headers({
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    ...extra,
+  });
+  for (const cookie of cookies) headers.append("Set-Cookie", cookie);
+  return Response.json({ url }, { status, headers });
+}
+
+async function discordAvatarStart(req: Request, secure: boolean): Promise<Response> {
+  try {
+    const user = await sessionUserByToken(readSessionToken(req));
+    if (!user) return navigateJson("/signin?return_to=%2Faccount", 401);
+    const limited = await oauthRateLimited(
+      discordStartAttemptKey(clientIp(req)),
+      DISCORD_START_IP_BUDGET,
+    );
+    if (limited) {
+      const retryAfter = limited.headers.get("Retry-After");
+      return navigateJson(
+        limited.headers.get("Location") || avatarResultPath("failed"),
+        429,
+        [],
+        retryAfter ? { "Retry-After": retryAfter } : {},
+      );
+    }
+    const config = serverDiscordConfig();
+    if (!config) return navigateJson(avatarResultPath("failed"));
+    const verifier = createCodeVerifier();
+    const token = await createOAuthState(verifier, "/account", "avatar");
+    return navigateJson(authorizeUrl(config, await codeChallengeS256(verifier)), 200, [
+      oauthCookie(token, secure),
+    ]);
+  } catch (e) {
+    console.error(
+      "Discord avatar start failed",
+      e instanceof Error ? e.message : "Unknown failure",
+    );
+    return navigateJson(avatarResultPath("failed"));
+  }
+}
+
+function avatarResultPath(result: AvatarImportResult): string {
+  return `/account?${AVATAR_IMPORT_RESULT_PARAM}=${result}`;
+}
+
+/** Callback en mode « avatar » : session courante obligatoire et identité
+ *  Discord = celle du compte courant ; aucune création de compte, aucune
+ *  nouvelle session. Résultat rendu par /account (?avatar=…). */
+async function discordAvatarCallback(
+  req: Request,
+  identity: Awaited<ReturnType<typeof exchangeDiscordCode>>,
+): Promise<AvatarImportResult> {
+  const user = await sessionUserByToken(readSessionToken(req));
+  if (!user || !identity) return "failed";
+  if ((await userIdByDiscordId(identity.discordId)) !== user.userId) return "mismatch";
+  if (!identity.avatarUrl) return "none";
+  const ok = await syncDiscordAvatar(
+    { userId: user.userId, avatarKey: user.avatarKey ?? null, outcome: "login" },
+    identity,
+    { force: true },
+  );
+  return ok ? "ok" : "failed";
+}
+
 // GET /api/auth/discord/callback?code=… — échange PKCE contre l'identité
 // gotrue (loopback) ; discord_id connu → mise à jour + session, sinon
 // création d'un compte (aucune liaison par email : il n'existe plus de compte
@@ -123,6 +214,7 @@ async function discordStart(req: Request, secure: boolean): Promise<Response> {
 // épuisé → oauth_rate.
 async function discordCallback(req: Request, secure: boolean): Promise<Response> {
   const clearOAuth = clearedOAuthCookie(secure);
+  let mode: "login" | "avatar" = "login";
   try {
     const limited = await oauthRateLimited(
       discordCallbackAttemptKey(clientIp(req)),
@@ -132,12 +224,15 @@ async function discordCallback(req: Request, secure: boolean): Promise<Response>
     if (limited) return limited;
     const state = await consumeOAuthState(readOAuthToken(req));
     if (!state) throw new OAuthFlowError("oauth_state");
+    mode = state.mode;
     const config = serverDiscordConfig();
     if (!config) throw new OAuthFlowError("oauth_disabled");
     const code = new URL(req.url).searchParams.get("code");
     // Absent (refus sur Discord : gotrue renvoie ?error=…) ou malformé.
     if (!code || code.length > 512) throw new OAuthFlowError("oauth_exchange");
     const identity = await exchangeDiscordCode(config, code, state.verifier);
+    if (mode === "avatar")
+      return redirectTo(avatarResultPath(await discordAvatarCallback(req, identity)), [clearOAuth]);
     if (!identity) throw new OAuthFlowError("oauth_provider");
 
     const account = await findOrCreateDiscordUser(identity);
@@ -149,6 +244,15 @@ async function discordCallback(req: Request, secure: boolean): Promise<Response>
       clearOAuth,
     ]);
   } catch (e) {
+    // Ré-import d'avatar : l'utilisateur est déjà connecté → retour /account.
+    if (mode === "avatar") {
+      if (!(e instanceof OAuthFlowError || e instanceof GotrueError))
+        console.error(
+          "Discord avatar import failed",
+          e instanceof Error ? e.message : "Unknown failure",
+        );
+      return redirectTo(avatarResultPath("failed"), [clearOAuth]);
+    }
     const key: OAuthErrorKey =
       e instanceof OAuthFlowError
         ? e.key
@@ -172,6 +276,8 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       if (path[1] === "start") return await discordStart(req, secure);
       if (path[1] === "callback") return await discordCallback(req, secure);
     }
+    if (action === "discord" && req.method === "POST" && path.length === 2 && path[1] === "avatar")
+      return await discordAvatarStart(req, secure);
 
     if (action === "me" && req.method === "GET") {
       // Same identity source as the server-rendered header (identity()), so

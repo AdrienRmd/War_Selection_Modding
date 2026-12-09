@@ -88,6 +88,49 @@ describe("invariants éditoriaux", () => {
     }
   });
 
+  // Refonte confidentialité (09/12/2026) : données réellement stockées,
+  // responsable de traitement, suppression self-service, réclamation CNIL.
+  it("détaille les données stockées, le responsable du traitement et la CNIL", () => {
+    const facts: Record<Locale, string[]> = {
+      zh: ["Discord 账号 ID", "15 分钟", "大约一小时后自动删除", "数据处理负责人", "CNIL", "联赛认证服务"],
+      en: [
+        "Discord account ID",
+        "15-minute",
+        "automatically deleted after about one hour",
+        "data controller",
+        "CNIL",
+        "authentication service",
+      ],
+      fr: [
+        "identifiant",
+        "15 minutes",
+        "supprimés automatiquement après environ une heure",
+        "responsable du traitement",
+        "CNIL",
+        "service d'authentification",
+      ],
+    };
+    for (const locale of locales) {
+      const text = stringsOf(legalDocs.privacy[locale]).join("\n");
+      for (const fact of facts[locale]) expect(text, `${locale} : ${fact}`).toContain(fact);
+      expect(text).toContain("adrien.remond@protonmail.com");
+    }
+  });
+
+  // Fix B2 (09/12/2026) : 15 min = fenêtre de COMPTAGE, pas durée de
+  // conservation (purge paresseuse des lignes > 1 h, lib/auth-server.ts).
+  it("ne présente plus la fenêtre de 15 minutes comme une durée de conservation de l'IP", () => {
+    const stale: Record<Locale, string> = {
+      zh: "临时保存（15 分钟窗口）",
+      en: "kept temporarily as sign-in attempt counters (15-minute window)",
+      fr: "conservée temporairement sous forme de compteurs de tentatives de connexion (fenêtre de 15 minutes)",
+    };
+    for (const locale of locales) {
+      const text = stringsOf(legalDocs.privacy[locale]).join("\n");
+      expect(text).not.toContain(stale[locale]);
+    }
+  });
+
   it("décrit les droits des créateurs (correction/retrait) dans chaque locale des mentions légales", () => {
     const headings: Record<Locale, string> = {
       zh: "创作者权利",

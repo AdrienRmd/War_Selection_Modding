@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { T } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,82 +47,87 @@ export function DeleteAccountForm({ displayName }: { displayName: string }) {
     }
   }
   return (
-    <section className="panel deletion-zone">
-      <h3>
+    // Refonte 09/12/2026 : zone repliée par défaut (<details> natif, clavier
+    // et lecteurs d'écran OK) — accessible mais peu voyante.
+    <details className="panel deletion-zone">
+      <summary>
+        <ChevronRight className="deletion-zone-chevron" size={16} aria-hidden="true" />
         <T text="删除账号" />
-      </h3>
-      <p className="meta muted">
-        <T text="此操作不可撤销。删除账号后：" />
-      </p>
-      <ul className="account-delete-effects">
-        <li>
-          <T text="永久删除所有待审核与未发布的地图、Mod 及其文件（含 ZIP、封面）。" />
-        </li>
-        <li>
-          <T text="已发布的作品继续公开展示，作者名保持不变，但不再带“已验证创作者”标记。" />
-        </li>
-        <li>
-          <T text="清除全部登录会话，所有设备立即退出登录。" />
-        </li>
-        <li>
-          <T text="删除头像与账号记录（邮箱不再保留）。" />
-        </li>
-      </ul>
-      {error && (
-        <p role="alert" className="notice error">
-          <T text={error} />
+      </summary>
+      <div className="deletion-zone-body">
+        <p className="meta muted">
+          <T text="此操作不可撤销。删除账号后：" />
         </p>
-      )}
-      <div className="review-buttons">
-        <AlertDialog
-          open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            if (!next) setConfirm("");
-          }}
-        >
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" disabled={busy}>
-              <Trash2 size={16} /> <T text="删除账号" />
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogTitle>
-              <T text="永久删除账号？" />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <T text="此操作不可撤销。删除账号后：" />
-              <br />
-              <T text="永久删除所有待审核与未发布的地图、Mod 及其文件（含 ZIP、封面）。" />
-              <br />
-              <T text="已发布的作品继续公开展示，作者名保持不变，但不再带“已验证创作者”标记。" />
-            </AlertDialogDescription>
-            <label className="confirm-field">
-              <T text={`输入昵称「${displayName}」以确认：`} />
-              <Input
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="当前昵称"
-                aria-invalid={!matched && confirm.trim().length > 0}
-              />
-            </label>
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                <T text="取消" />
-              </AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                onClick={remove}
-                disabled={busy || !matched}
-              >
-                <T text="确认永久删除账号" />
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ul className="account-delete-effects">
+          <li>
+            <T text="永久删除所有待审核与未发布的地图、Mod 及其文件（含 ZIP、封面）。" />
+          </li>
+          <li>
+            <T text="已发布的作品继续公开展示，作者名保持不变，但不再带“已验证创作者”标记。" />
+          </li>
+          <li>
+            <T text="清除全部登录会话，所有设备立即退出登录。" />
+          </li>
+          <li>
+            <T text="删除头像与账号记录（邮箱不再保留）。" />
+          </li>
+        </ul>
+        {error && (
+          <p role="alert" className="notice error">
+            <T text={error} />
+          </p>
+        )}
+        <div className="review-buttons">
+          <AlertDialog
+            open={open}
+            onOpenChange={(next) => {
+              setOpen(next);
+              if (!next) setConfirm("");
+            }}
+          >
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" disabled={busy}>
+                <Trash2 size={16} /> <T text="删除账号" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogTitle>
+                <T text="永久删除账号？" />
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                <T text="此操作不可撤销。删除账号后：" />
+                <br />
+                <T text="永久删除所有待审核与未发布的地图、Mod 及其文件（含 ZIP、封面）。" />
+                <br />
+                <T text="已发布的作品继续公开展示，作者名保持不变，但不再带“已验证创作者”标记。" />
+              </AlertDialogDescription>
+              <label className="confirm-field">
+                <T text={`输入昵称「${displayName}」以确认：`} />
+                <Input
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="当前昵称"
+                  aria-invalid={!matched && confirm.trim().length > 0}
+                />
+              </label>
+              <AlertDialogFooter>
+                <AlertDialogCancel>
+                  <T text="取消" />
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={remove}
+                  disabled={busy || !matched}
+                >
+                  <T text="确认永久删除账号" />
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </div>
-    </section>
+    </details>
   );
 }

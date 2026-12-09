@@ -890,3 +890,373 @@ html.ds-js .ds-reveal:not([data-revealed]) {
     transform: none;
   }
 }
+
+/* ── Profil /account (refonte 09/12/2026) ────────────────────────────────
+   Bloc identité (avatar rond, pseudo, @Discord, badges), actions avatar,
+   champ pseudo avec aide discrète, langue en segmented control, zone de
+   suppression repliée. Charte §4 : jetons --ds-* UNIQUEMENT, variations par
+   opacité (color-mix … transparent) et états ; aucune couleur hors palette. */
+.profile-card {
+  display: grid;
+  gap: var(--ds-space-4);
+}
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  min-width: 0;
+}
+.profile-avatar {
+  position: relative;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--ds-surface-3);
+  box-shadow:
+    0 0 0 1px var(--ds-line-strong),
+    0 0 0 4px color-mix(in srgb, var(--ds-amber-400) 14%, transparent);
+}
+.profile-avatar[data-pending="true"] {
+  box-shadow:
+    0 0 0 1px var(--ds-amber-400),
+    0 0 0 4px color-mix(in srgb, var(--ds-amber-400) 28%, transparent);
+}
+.profile-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.profile-who {
+  display: grid;
+  gap: var(--ds-space-1);
+  min-width: 0;
+}
+.panel .profile-who > p {
+  margin: 0;
+  line-height: 1.3;
+}
+.profile-name {
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+  overflow-wrap: anywhere;
+}
+.panel .profile-handle {
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-sm);
+  overflow-wrap: anywhere;
+}
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-1);
+}
+.profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  line-height: 1.6;
+}
+.profile-badge-accent {
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-300);
+}
+.profile-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.profile-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+  font: inherit;
+  font-size: var(--ds-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--ds-dur-fast) var(--ds-ease),
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    color var(--ds-dur-fast) var(--ds-ease);
+}
+.profile-action:hover {
+  background: var(--ds-surface-3);
+  border-color: var(--ds-line-highlight);
+  color: var(--ds-ink-strong);
+}
+.profile-action:focus-visible,
+.profile-action:focus-within {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.profile-action-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ds-ink-muted);
+}
+.profile-action-quiet[aria-pressed="true"] {
+  border-color: var(--ds-line-strong);
+  color: var(--ds-ink-strong);
+}
+.panel .profile-hint {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  line-height: 1.55;
+}
+.profile-card .notice {
+  margin: 0;
+}
+.profile-form {
+  display: grid;
+  gap: var(--ds-space-5);
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-line);
+}
+.profile-field {
+  display: grid;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.profile-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+}
+.profile-field-head label,
+.profile-locale legend {
+  padding: 0;
+  margin-bottom: var(--ds-space-1);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+}
+.profile-counter {
+  color: var(--ds-ink-faint);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.panel .profile-field-error {
+  margin: 0;
+  color: var(--ds-bad);
+  font-size: var(--ds-text-xs);
+}
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-1);
+}
+.segmented-option {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.segmented-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segmented-option span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--ds-space-2);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--ds-dur-fast) var(--ds-ease),
+    color var(--ds-dur-fast) var(--ds-ease);
+}
+.segmented-option:hover span {
+  color: var(--ds-ink-strong);
+  background: color-mix(in srgb, var(--ds-ink-strong) 4%, transparent);
+}
+.segmented-option input:checked + span {
+  background: var(--ds-surface-3);
+  color: var(--ds-ink-strong);
+  box-shadow:
+    inset 0 0 0 1px var(--ds-amber-line),
+    var(--ds-shadow-1);
+}
+.segmented-option input:focus-visible + span {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 1px;
+}
+.profile-submit {
+  display: flex;
+  justify-content: flex-end;
+}
+/* Zone de suppression : repliée par défaut, accessible (summary = bouton
+   natif clavier) mais visuellement discrète. */
+.panel.deletion-zone {
+  padding-block: var(--ds-space-3);
+  border-color: var(--ds-line);
+  background: transparent;
+  box-shadow: none;
+}
+.deletion-zone > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 40px;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  cursor: pointer;
+  list-style: none;
+}
+.deletion-zone > summary::-webkit-details-marker {
+  display: none;
+}
+.deletion-zone > summary:hover,
+.deletion-zone[open] > summary {
+  color: var(--ds-ink-strong);
+}
+.deletion-zone > summary:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+  border-radius: var(--ds-radius-xs);
+}
+.deletion-zone-chevron {
+  transition: transform var(--ds-dur-fast) var(--ds-ease);
+}
+.deletion-zone[open] .deletion-zone-chevron {
+  transform: rotate(90deg);
+}
+.deletion-zone-body {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding-top: var(--ds-space-3);
+}
+.panel.deletion-zone .deletion-zone-body > p {
+  margin: 0;
+}
+.account-sessions .meta {
+  margin: 0 0 var(--ds-space-3);
+}
+@media (max-width: 480px) {
+  .profile-identity {
+    gap: var(--ds-space-3);
+  }
+  .profile-avatar {
+    width: 72px;
+    height: 72px;
+  }
+  .profile-action {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .profile-submit .button {
+    width: 100%;
+  }
+}
+@media (forced-colors: active) {
+  .segmented-option input:checked + span {
+    outline: 2px solid Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-action,
+  .segmented-option span,
+  .deletion-zone-chevron {
+    transition: none;
+  }
+}
+
+/* ── /signin : encart confidentialité (09/12/2026) ───────────────────── */
+.auth-privacy {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-4);
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: color-mix(in srgb, var(--ds-surface-2) 60%, transparent);
+}
+.auth-privacy-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+}
+.auth-privacy-title svg {
+  color: var(--ds-amber-400);
+  flex: none;
+}
+.auth-privacy ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  line-height: 1.55;
+}
+.auth-privacy li::marker {
+  color: var(--ds-ink-faint);
+}
+.auth-privacy-rights {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  line-height: 1.6;
+}
+.auth-privacy a {
+  color: var(--ds-amber-300);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.auth-privacy a:hover {
+  color: var(--ds-amber-400);
+}

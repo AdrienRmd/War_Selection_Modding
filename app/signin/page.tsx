@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
 import { DiscordAuthBlock } from "@/components/auth/discord-button";
+import { AuthPrivacyNote } from "@/components/auth/privacy-note";
 import { safeRelativeReturnPath } from "@/lib/safe-return-path";
 import { DISCORD_LOGIN_CN, DISCORD_SIGNIN_HINT_CN, oauthErrorMessage } from "@/lib/discord-auth";
 import { T } from "@/components/i18n";
@@ -52,6 +53,7 @@ export default async function SignInPage({
               label={DISCORD_LOGIN_CN}
               hint={DISCORD_SIGNIN_HINT_CN}
             />
+            <AuthPrivacyNote />
           </section>
         </div>
       </main>

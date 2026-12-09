@@ -208,6 +208,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
           paragraphs: [
             "账户：本站只通过 Discord 登录（经由 War Selection 联赛站 warselection.fr 的认证服务），不设置也不存储任何密码。账户数据来自 Discord：Discord 账号 ID、用户名、头像，以及 Discord 提供的已验证邮箱（如有，仅用于识别账户与管理员权限，不公开）。你可以在账号页修改公开显示名与头像。",
             "投稿：你提交的地图或 Mod 的内容、文件与元数据会存储在本站，用于审核与发布流程。",
+            "具体而言，账户记录只包含：内部编号、Discord 账号 ID、Discord 用户名、公开显示名、邮箱（若 Discord 未提供已验证邮箱，则为一个无法收信的技术地址）、联赛认证服务的技术编号、界面语言偏好与创建日期；头像以图片形式单独存储。登录会话只保存会话令牌的哈希值及其过期时间。为防止滥用，登录尝试计数器会连同 IP 地址一起被临时保存（按 15 分钟窗口计数），并在大约一小时后自动删除。",
+            "登录经由 War Selection 联赛的认证服务（与本站部署在同一台服务器上），该服务会保存登录时 Discord 传来的身份信息（ID、用户名、头像链接、邮箱）。本站不使用 Discord 提供的任何其他数据，也不读取你的服务器、好友或消息。",
           ],
         },
         {
@@ -238,6 +240,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
           heading: "你的权利",
           paragraphs: [
             "你可以通过 adrien.remond@protonmail.com 行使访问、更正、删除与数据可携带的权利。我们会尽快答复每一项请求。",
+            "数据处理负责人为网站运营者 Adrien（联系邮箱 adrien.remond@protonmail.com）。你可以随时在账号页自行更正显示名与头像，或删除账号：账户记录、头像、全部会话以及未发布的投稿会被立即删除（已发布的作品继续以原作者名展示）。如需同时删除联赛认证服务中保存的 Discord 身份，请发邮件告知。",
+            "如认为你的权利未得到尊重，你可以向法国数据保护机构 CNIL（www.cnil.fr）提出申诉。",
           ],
         },
         {
@@ -265,6 +269,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
           paragraphs: [
             "Account: sign-in is through Discord only (via the authentication service of the War Selection league site, warselection.fr); no password is set or stored. Account data comes from Discord: your Discord account ID, username, avatar and, if Discord provides one, your verified email address (used only to identify your account and administrator rights, never shown publicly). You can change your public display name and avatar on your account page.",
             "Submissions: the content, files and metadata of the maps or mods you submit are stored on the site for the review and publication workflow.",
+            "In practice, an account record only holds: an internal ID, your Discord account ID, your Discord username, your public display name, an email address (an undeliverable technical address if Discord provides no verified one), the technical ID used by the league's authentication service, your interface language preference and the creation date; the avatar is stored separately as an image. Sign-in sessions only keep a hash of the session token and its expiry date. To prevent abuse, sign-in attempt counters are kept temporarily together with the IP address (counted over a 15-minute window) and are automatically deleted after about one hour.",
+            "Sign-in goes through the authentication service of the War Selection league (hosted on the same server as this site), which keeps the identity Discord sends at sign-in (ID, username, avatar link, email). The site uses no other Discord data and never reads your servers, friends or messages.",
           ],
         },
         {
@@ -295,6 +301,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
           heading: "Your rights",
           paragraphs: [
             "You can exercise your rights of access, rectification, erasure and data portability by writing to adrien.remond@protonmail.com. Every request receives a reply as soon as possible.",
+            "The data controller is the site operator, Adrien (contact: adrien.remond@protonmail.com). You can correct your display name and avatar yourself at any time on your account page, or delete your account: the account record, avatar, all sessions and unpublished submissions are erased immediately (published works stay online under their author name). To also erase the Discord identity kept by the league's authentication service, send an email.",
+            "If you believe your rights have not been respected, you can lodge a complaint with the French data protection authority, the CNIL (www.cnil.fr).",
           ],
         },
         {
@@ -322,6 +330,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
           paragraphs: [
             "Compte : la connexion se fait uniquement par Discord (via le service d'authentification du site de la ligue War Selection, warselection.fr) ; aucun mot de passe n'est défini ni stocké. Les données du compte proviennent de Discord : identifiant du compte Discord, nom d'utilisateur, avatar et, si Discord la fournit, l'adresse e-mail vérifiée (utilisée uniquement pour identifier le compte et les droits d'administration, jamais affichée publiquement). Le nom d'affichage public et l'avatar sont modifiables depuis la page compte.",
             "Soumissions : les contenus, fichiers et métadonnées des cartes ou mods que vous soumettez sont conservés sur le site pour les étapes de modération et de publication.",
+            "Concrètement, la fiche de compte ne contient que : un identifiant interne, l'identifiant et le nom d'utilisateur Discord, le nom d'affichage public, une adresse e-mail (adresse technique non joignable si Discord n'en fournit pas de vérifiée), l'identifiant technique du service d'authentification de la ligue, la préférence de langue et la date de création ; l'avatar est conservé à part sous forme d'image. Les sessions ne conservent qu'une empreinte (hachage) du jeton de session et sa date d'expiration. Pour limiter les abus, des compteurs de tentatives de connexion sont conservés temporairement avec l'adresse IP (comptage sur une fenêtre de 15 minutes), puis supprimés automatiquement après environ une heure.",
+            "La connexion passe par le service d'authentification de la ligue War Selection (hébergé sur le même serveur que ce site), qui conserve l'identité transmise par Discord lors de la connexion (identifiant, nom d'utilisateur, lien de l'avatar, e-mail). Le site n'utilise aucune autre donnée Discord et n'accède jamais à vos serveurs, amis ou messages.",
           ],
         },
         {
@@ -352,6 +362,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
           heading: "Vos droits",
           paragraphs: [
             "Vous pouvez exercer vos droits d'accès, de rectification, d'effacement et de portabilité en écrivant à adrien.remond@protonmail.com. Chaque demande reçoit une réponse dans les meilleurs délais.",
+            "Le responsable du traitement est l'opérateur du site, Adrien (contact : adrien.remond@protonmail.com). Vous pouvez à tout moment rectifier vous-même votre nom d'affichage et votre avatar depuis la page compte, ou supprimer votre compte : la fiche de compte, l'avatar, toutes les sessions et les contributions non publiées sont effacés immédiatement (les œuvres publiées restent en ligne sous leur nom d'auteur). Pour effacer aussi l'identité Discord conservée par le service d'authentification de la ligue, écrivez à l'adresse ci-dessus.",
+            "Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la CNIL (www.cnil.fr).",
           ],
         },
         {
