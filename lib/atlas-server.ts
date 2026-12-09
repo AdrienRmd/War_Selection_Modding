@@ -124,14 +124,31 @@ export function publicMap(m: MapRecord) {
     author_verified: !!m.author_verified,
   };
 }
-export async function approvedMaps(offset = 0) {
+export async function approvedMaps(offset = 0, viewerId: string | null = null) {
   const r = await bindings()
     .DB.prepare(
       "SELECT * FROM maps WHERE status = 'approved' ORDER BY reviewed_at DESC, id DESC LIMIT 25 OFFSET ?",
     )
     .bind(offset)
     .all<MapRecord>();
-  return { items: r.results.slice(0, 24).map(publicMap), hasMore: r.results.length > 24 };
+  const items = r.results.slice(0, 24).map(publicMap);
+  // 0022 — votes de la PAGE (compteurs restreints aux ids affichés + état du
+  // lecteur) : 2 requêtes, ordre serveur inchangé (pas de tri par votes en
+  // v1 : la pagination OFFSET suit reviewed_at).
+  const { voteSummary, withVotes } = await import("@/lib/votes");
+  const summary = await voteSummary(
+    "map",
+    viewerId,
+    items.map((m) => m.id),
+  );
+  // `mine` (lecteur = auteur) calculé ici : owner_id n'est jamais exposé.
+  const owned = new Set(
+    r.results.filter((m) => !!viewerId && m.owner_id === viewerId).map((m) => m.id),
+  );
+  return {
+    items: withVotes(items, summary).map((m) => ({ ...m, mine: owned.has(m.id) })),
+    hasMore: r.results.length > 24,
+  };
 }
 export class HttpError extends Error {
   constructor(

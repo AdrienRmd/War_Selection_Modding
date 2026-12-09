@@ -59,6 +59,10 @@ function makeDB(results: MapRecord[]) {
   return {
     seen,
     prepare(sql: string) {
+      // 0022 : approvedMaps enchaîne l'agrégat de votes de la page — seule
+      // la requête maps est observée ; les votes répondent vide.
+      if (sql.includes("FROM votes"))
+        return { bind: () => ({ all: async () => ({ results: [] }) }) };
       seen.sql = sql;
       return {
         bind(offset: number) {

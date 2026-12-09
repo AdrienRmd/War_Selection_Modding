@@ -11,6 +11,8 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Bilingual, T, useBilingual, useI18n } from "@/components/i18n";
+import { useT } from "@/components/i18n-catalog";
+import { VoteButton } from "@/components/vote-button";
 import { usageLabels, kindLabels, type ModEntry } from "@/lib/mod-types";
 export function UsageBadge({ value }: { value: string }) {
   const { locale, t } = useI18n();
@@ -32,13 +34,24 @@ export function UsageBadge({ value }: { value: string }) {
     </span>
   );
 }
-export function ModLibrary({ entries }: { entries: ModEntry[] }) {
+export function ModLibrary({
+  entries,
+  signedIn = false,
+}: {
+  entries: ModEntry[];
+  /** Lecteur connecté (vote direct) ; sinon lien de connexion. */
+  signedIn?: boolean;
+}) {
   const { locale, t } = useI18n(),
-    l = useBilingual();
+    l = useBilingual(),
+    tk = useT();
   const [query, setQuery] = useState(""),
     [status, setStatus] = useState("all"),
-    [source, setSource] = useState("all");
-  const items = entries.filter(
+    [source, setSource] = useState("all"),
+    // 0022 — tri optionnel CÔTÉ CLIENT ; l'ordre par défaut reste celui du
+    // serveur (pas d'enterrement des nouveautés).
+    [sort, setSort] = useState<"default" | "top">("default");
+  const filtered = entries.filter(
     (m) =>
       (status === "all" || m.usage_status === status) &&
       (source === "all" || m.origin === source) &&
@@ -47,6 +60,13 @@ export function ModLibrary({ entries }: { entries: ModEntry[] }) {
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
+  const items =
+    sort === "top"
+      ? filtered
+          .map((m, index) => ({ m, index }))
+          .sort((a, b) => (b.m.votes ?? 0) - (a.m.votes ?? 0) || a.index - b.index)
+          .map(({ m }) => m)
+      : filtered;
   return (
     <>
       <div className="mod-controls mod-catalog-notice">
@@ -128,6 +148,16 @@ export function ModLibrary({ entries }: { entries: ModEntry[] }) {
                 )}
               />
             </div>
+            <label className="mod-sort">
+              {tk("votes.sortLabel")}
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value === "top" ? "top" : "default")}
+              >
+                <option value="default">{tk("votes.sortDefault")}</option>
+                <option value="top">{tk("votes.sortTop")}</option>
+              </select>
+            </label>
             <span>
               {items.length} {l("项资料", "entries")}
             </span>
@@ -162,6 +192,16 @@ export function ModLibrary({ entries }: { entries: ModEntry[] }) {
                         ? "Stalingrad"
                         : l("社区", "Community")}
                   </span>
+                  <VoteButton
+                    type="mod"
+                    id={m.id}
+                    count={m.votes ?? 0}
+                    voted={!!m.voted}
+                    signedIn={signedIn}
+                    own={!!m.mine}
+                    name={locale === "zh" ? m.title : m.title_en || m.title}
+                    returnTo="/mods"
+                  />
                   <Link href={"/mods/" + m.id} className="text-link">
                     {l("查看资料", "Explore")}
                     <ArrowUpRight size={16} />
@@ -187,6 +227,7 @@ export function ModLibrary({ entries }: { entries: ModEntry[] }) {
                   setQuery("");
                   setStatus("all");
                   setSource("all");
+                  setSort("default");
                 }}
               >
                 {l("清除筛选", "Clear filters")}

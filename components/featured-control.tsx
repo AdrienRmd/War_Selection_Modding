@@ -1,0 +1,94 @@
+"use client";
+/** Contrôle admin « À la une » de /createurs (migration 0022) — utilisé par
+ *  la file de modération (profils publiés issus de candidatures) ET par le
+ *  gestionnaire de bannière (lignes historiques user_id NULL). PATCH
+ *  /api/creators/featured ; la réponse porte les rangs à jour de TOUT le
+ *  bloc, que le parent réapplique à sa liste (onRanks). */
+import { useState } from "react";
+import { ArrowDown, ArrowUp, Star, StarOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n-catalog";
+import type { FeaturedAction } from "@/lib/creators-server";
+
+export type FeaturedRanks = Map<string, number>;
+
+export function FeaturedControl({
+  id,
+  rank,
+  onRanks,
+}: {
+  id: string;
+  rank: number | null;
+  onRanks: (ranks: FeaturedRanks) => void;
+}) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function act(action: FeaturedAction) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await fetch("/api/creators/featured", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action }),
+      });
+      const d = (await r.json().catch(() => ({}))) as {
+        featured?: Array<{ id: string; rank: number }>;
+      };
+      if (!r.ok || !Array.isArray(d.featured)) throw new Error("featured");
+      onRanks(new Map(d.featured.map((f) => [f.id, f.rank])));
+      setMessage(t("votes.featuredSaved"));
+    } catch {
+      setMessage(t("votes.featuredError"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="featured-control">
+      {rank !== null ? (
+        <>
+          <span className="featured-rank">{t("votes.featuredRank", { rank })}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            disabled={busy}
+            onClick={() => act("up")}
+            aria-label={t("votes.featuredUp")}
+            title={t("votes.featuredUp")}
+          >
+            <ArrowUp size={14} aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            disabled={busy}
+            onClick={() => act("down")}
+            aria-label={t("votes.featuredDown")}
+            title={t("votes.featuredDown")}
+          >
+            <ArrowDown size={14} aria-hidden="true" />
+          </Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => act("unfeature")}>
+            <StarOff size={14} aria-hidden="true" /> {t("votes.featuredRemove")}
+          </Button>
+        </>
+      ) : (
+        <Button type="button" variant="outline" disabled={busy} onClick={() => act("feature")}>
+          <Star size={14} aria-hidden="true" /> {t("votes.featuredAdd")}
+        </Button>
+      )}
+      {message ? (
+        <small className="label-text" role="status">
+          {message}
+        </small>
+      ) : null}
+    </span>
+  );
+}

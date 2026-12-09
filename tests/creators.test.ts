@@ -66,10 +66,16 @@ function makeDb(s: CreatorState) {
                 String(c.name).toLowerCase() === String(args[0]).toLowerCase() &&
                 c.status !== "withdrawn",
             ) ?? null) as T);
-          if (q.startsWith("SELECT id FROM maps WHERE id = ? AND status = 'published'"))
-            return ((s.maps.find((m) => m.id === args[0] && m.status === "published") ?? null) as T);
-          if (q.startsWith("SELECT id FROM community_mods WHERE id = ? AND status = 'published'"))
-            return ((s.mods.find((m) => m.id === args[0] && m.status === "published") ?? null) as T);
+          // 09/12 — vocabulaire RÉEL des cartes/mods : 'approved' (le bug
+          // « 0 cartes · 0 mods » venait de requêtes en 'published').
+          if (q.startsWith("SELECT id FROM maps WHERE id = ? AND status = 'approved'"))
+            return ((s.maps.find((m) => m.id === args[0] && m.status === "approved") ?? null) as T);
+          // rawMod : ligne community_mods quel que soit son statut (le
+          // filtre 'approved' est appliqué côté code ; repli seeds du code).
+          if (q.startsWith("SELECT * FROM community_mods WHERE id = ?"))
+            return ((s.mods.find((m) => m.id === args[0]) ?? null) as T);
+          if (q.startsWith("SELECT id, title, players, category FROM maps WHERE id = ? AND status = 'approved'"))
+            return ((s.maps.find((m) => m.id === args[0] && m.status === "approved") ?? null) as T);
           if (q.startsWith("SELECT * FROM creators WHERE id = ?"))
             return ((s.creators.find((c) => c.id === args[0]) ?? null) as T);
           if (q.startsWith("SELECT title, author FROM maps WHERE id = ?"))
@@ -141,18 +147,18 @@ function makeDb(s: CreatorState) {
                 }))
                 .filter((r) => r.n > 0),
             } as T;
-          if (q.startsWith("SELECT id, title, players, category FROM maps WHERE owner_id = ?"))
+          if (q.startsWith("SELECT id, title, players, category FROM maps WHERE owner_id = ? AND status = 'approved'"))
             return {
-              results: s.maps.filter((m) => m.owner_id === args[0] && m.status === "published"),
+              results: s.maps.filter((m) => m.owner_id === args[0] && m.status === "approved"),
             } as T;
-          if (q.startsWith("SELECT id, body FROM community_mods WHERE owner_id = ?"))
+          if (q.startsWith("SELECT id, body FROM community_mods WHERE owner_id = ? AND status = 'approved'"))
             return {
-              results: s.mods.filter((m) => m.owner_id === args[0] && m.status === "published"),
+              results: s.mods.filter((m) => m.owner_id === args[0] && m.status === "approved"),
             } as T;
-          if (q.startsWith("SELECT id, title, author, owner_id FROM maps WHERE status = 'published'"))
-            return { results: s.maps.filter((m) => m.status === "published").slice(0, 100) } as T;
-          if (q.startsWith("SELECT id, body, owner_id FROM community_mods WHERE status = 'published'"))
-            return { results: s.mods.filter((m) => m.status === "published").slice(0, 100) } as T;
+          if (q.startsWith("SELECT id, title, author, owner_id FROM maps WHERE status = 'approved'"))
+            return { results: s.maps.filter((m) => m.status === "approved").slice(0, 100) } as T;
+          if (q.startsWith("SELECT id, body, owner_id FROM community_mods WHERE status = 'approved'"))
+            return { results: s.mods.filter((m) => m.status === "approved").slice(0, 100) } as T;
           if (q.startsWith("SELECT id, title, players, category FROM maps WHERE id = ? AND status"))
             return { results: [] } as T;
           if (q.includes("creator_items") && q.startsWith("SELECT ci.kind")) {
@@ -275,12 +281,12 @@ function setState() {
     links: [],
     items: [],
     maps: [
-      { id: "map-alpha", title: "Alpha", author: "AlphaAuthor", owner_id: AUTHOR, status: "published", players: 8, category: "pvp", created_at: "2026-11-01T00:00:00Z" },
-      { id: "map-beta", title: "Beta", author: "BetaAuthor", owner_id: OTHER, status: "published", players: 4, category: "pve", created_at: "2026-11-02T00:00:00Z" },
+      { id: "map-alpha", title: "Alpha", author: "AlphaAuthor", owner_id: AUTHOR, status: "approved", players: 8, category: "pvp", created_at: "2026-11-01T00:00:00Z" },
+      { id: "map-beta", title: "Beta", author: "BetaAuthor", owner_id: OTHER, status: "approved", players: 4, category: "pve", created_at: "2026-11-02T00:00:00Z" },
       { id: "map-draft", title: "Draft", author: "X", owner_id: AUTHOR, status: "pending", players: 2, category: "pvp", created_at: "2026-11-03T00:00:00Z" },
     ],
     mods: [
-      { id: "mod-gamma", owner_id: AUTHOR, status: "published", body: JSON.stringify({ title: "Gamma Mod" }) },
+      { id: "mod-gamma", owner_id: AUTHOR, status: "approved", body: JSON.stringify({ title: "Gamma Mod" }) },
       { id: "mod-hidden", owner_id: AUTHOR, status: "pending", body: JSON.stringify({ title: "Hidden" }) },
     ],
     users: [

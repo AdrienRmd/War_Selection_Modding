@@ -17,6 +17,7 @@ import "./pro.css"; // couche Pro (refonte 02/12)
 // Refonte M0 (05/12) : design system — TOUJOURS en dernier (jetons puis règles).
 import "./ds/tokens.css";
 import "./ds/ds.css";
+import "./ds/votes.css"; // votes communautaires (0022)
 
 // Title/description localisés (cookie > Accept-Language > fr, voir
 // lib/page-metadata) pour l'accueil et toutes les pages sans metadata propre.

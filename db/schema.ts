@@ -244,6 +244,10 @@ export const creators = sqliteTable(
     moderatedAt: text("moderated_at"),
     note: text("note"),
     updatedAt: text("updated_at"),
+    // 0022 (additif) : mise en avant « À la une » de /createurs. NULL = pas à
+    // la une ; la valeur = ordre dans le bloc (croissant). Drapeau + ordre en
+    // UNE colonne, indépendante de `position` (bannière d'accueil).
+    featuredRank: integer("featured_rank"),
   },
   (t) => [
     index("idx_creators_position").on(t.position, t.createdAt),
@@ -291,6 +295,27 @@ export const creatorItems = sqliteTable(
   (t) => [
     index("idx_creator_items_creator").on(t.creatorId, t.kind, t.position),
     uniqueIndex("idx_creator_items_unique").on(t.creatorId, t.kind, t.itemId),
+  ],
+);
+// 0022 (09/12/2026) — votes communautaires : un vote par (cible, compte).
+// target_type ∈ {'creator','map','mod'} ; target_id = creators.id / maps.id /
+// id de mod (seed du code OU community_mods.id). Aucune FK : les votes
+// orphelins sont tolérés, les lectures filtrent toujours sur des cibles
+// visibles. UNIQUE(target_type,target_id,user_id) porte l'idempotence ET
+// couvre le comptage par cible (préfixe) ; (user_id,target_type) sert l'état
+// « déjà voté » du lecteur et la purge RGPD à la suppression de compte.
+export const votes = sqliteTable(
+  "votes",
+  {
+    id: text("id").primaryKey(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    userId: text("user_id").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_votes_unique").on(t.targetType, t.targetId, t.userId),
+    index("idx_votes_user").on(t.userId, t.targetType),
   ],
 );
 // Chantier B (31/10/2026) — replays « récemment soumis » : un ligne par code

@@ -68,7 +68,7 @@ export default async function Maps() {
           </section>
         </Reveal>
         {content}
-        <CommunityMaps />
+        <CommunityMaps signedIn={!!viewer.user} />
       </main>
       <AtlasFooter />
     </>

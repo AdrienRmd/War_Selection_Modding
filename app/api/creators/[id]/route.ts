@@ -1,5 +1,5 @@
 import { bindings, identity, sameOrigin, HttpError, json } from "@/lib/atlas-server";
-import { creatorRow, listCreators } from "@/lib/creators-server";
+import { creatorRow, listCreators, unlistCreatorStatements } from "@/lib/creators-server";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 // Serves the creator photo. UUID-only ids keep R2 keys and URLs unparsable.
@@ -62,7 +62,10 @@ export async function DELETE(req: Request, { params }: Context) {
     // 0015 : la suppression admin retire la ligne PUIS ses liens et
     // associations (la ligne part entièrement) — le changes attendu de la
     // suppression principale est vérifié AVANT de confirmer le succès.
-    const [linksRemoved, itemsRemoved, creatorRemoved] = await DB.batch([
+    // 0022 : même lot transactionnel — votes portant sur ce créateur purgés
+    // (RGPD), mise en avant effacée avec la ligne.
+    const [, , linksRemoved, itemsRemoved, creatorRemoved] = await DB.batch([
+      ...unlistCreatorStatements(id),
       DB.prepare("DELETE FROM creator_links WHERE creator_id = ?").bind(id),
       DB.prepare("DELETE FROM creator_items WHERE creator_id = ?").bind(id),
       DB.prepare("DELETE FROM creators WHERE id = ?").bind(id),

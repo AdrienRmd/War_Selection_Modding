@@ -16,6 +16,8 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Tk } from "@/components/i18n-catalog";
 import { PageHero } from "@/components/pages-ds/page-hero";
 import { bindings, publicMap, identity, type MapRecord } from "@/lib/atlas-server";
+import { voteSummary } from "@/lib/votes";
+import { VoteButton } from "@/components/vote-button";
 import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -79,6 +81,9 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
   if (!record) notFound();
   const m = publicMap(record);
   const viewer = await identity();
+  const viewerId = viewer.user?.userId ?? null;
+  // 0022 — compteur + état du lecteur (2 requêtes, tolérant aux pannes).
+  const votes = await voteSummary("map", viewerId, [m.id]);
   return (
     <>
       <AtlasHeader />
@@ -90,6 +95,18 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
           eyebrow={<Tk k="pages.archives.mapEyebrow" vars={{ category: m.category }} />}
           title={m.title}
           lead={m.summary}
+          actions={
+            <VoteButton
+              type="map"
+              id={m.id}
+              count={votes.counts.get(m.id) ?? 0}
+              voted={votes.voted.has(m.id)}
+              signedIn={!!viewerId}
+              own={!!viewerId && record.owner_id === viewerId}
+              name={m.title}
+              returnTo={`/maps/${m.id}`}
+            />
+          }
         />
         {m.has_cover && (
           <LocalizedImage
