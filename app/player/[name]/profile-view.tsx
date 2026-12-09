@@ -14,6 +14,7 @@ import type {
 } from "../../players/_ranking/ratings";
 import { RankInsignia, RankProgress, useStandingLines } from "../../players/_ranking/insignia";
 import { GradeChip, Sparkline, useFormatters } from "../../players/_ranking/form";
+import type { PrefChoice, ProfilePreferences } from "@/lib/player-preferences";
 
 export type ProfileData =
   | { name: string; found: false }
@@ -37,6 +38,7 @@ export type ProfileData =
       detailed: { v4Games: number; averages: Partial<Record<CareerMetric, number>> };
       records: PersonalRecord[];
       window: number;
+      preferences: ProfilePreferences;
       recent: Array<{
         code: string;
         at: string;
@@ -200,6 +202,8 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
           <p className="pl-notice">{t("players.profile.v4.none")}</p>
         )}
       </section>
+
+      <Preferences prefs={data.preferences} />
 
       <div className="pl-split">
         <section className="pl-section" aria-labelledby="pl-recent-title">
@@ -383,6 +387,169 @@ function Tile({
     <Reveal index={index} className="pl-tile ds-card">
       <dt>{label}</dt>
       <dd>{children}</dd>
+    </Reveal>
+  );
+}
+
+/* ─── Préférences de jeu (09/12/2026) ─── */
+
+function Preferences({ prefs }: { prefs: ProfilePreferences }) {
+  const t = useT();
+  const empty =
+    prefs.countries.length === 0 &&
+    prefs.bronzeNations.length === 0 &&
+    prefs.ages.length === 0 &&
+    prefs.medals.length === 0;
+  return (
+    <section className="pl-section pl-pref" aria-labelledby="pl-pref-title">
+      <div className="pl-section-head">
+        <h2 id="pl-pref-title">{t("players.profile.pref.title")}</h2>
+        <p>{t("players.profile.pref.note", { n: prefs.games })}</p>
+      </div>
+      {empty ? (
+        <p className="pl-notice">{t("players.profile.pref.empty")}</p>
+      ) : (
+        <>
+          <div className="pl-pref-grid">
+            <ChoiceCard
+              index={0}
+              id="pl-pref-countries"
+              title={t("players.profile.pref.countries.title")}
+              hint={t("players.profile.pref.countries.hint")}
+              choices={prefs.countries}
+            />
+            <ChoiceCard
+              index={1}
+              id="pl-pref-nations"
+              title={t("players.profile.pref.nations.title")}
+              hint={t("players.profile.pref.nations.hint")}
+              choices={prefs.bronzeNations}
+            />
+            <MedalCard index={2} prefs={prefs} />
+          </div>
+          <UnitsCard prefs={prefs} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function ChoiceCard({
+  index,
+  id,
+  title,
+  hint,
+  choices,
+}: {
+  index: number;
+  id: string;
+  title: string;
+  hint: string;
+  choices: PrefChoice[];
+}) {
+  const t = useT();
+  return (
+    <Reveal index={index} className="pl-pref-card ds-card">
+      <h3 id={id} className="pl-pref-card-title">
+        {title}
+      </h3>
+      <p className="pl-pref-hint">{hint}</p>
+      {choices.length === 0 ? (
+        <p className="pl-pref-none">{t("players.profile.pref.noData")}</p>
+      ) : (
+        <ol className="pl-pref-bars" aria-labelledby={id}>
+          {choices.map((c, i) => (
+            <li key={c.id} className="pl-pref-bar" data-first={i === 0 ? "" : undefined}>
+              <span className="pl-pref-bar-label">{c.label}</span>
+              <span className="pl-pref-bar-value ds-num">
+                {t("players.profile.pref.gamesShare", { n: c.count, pct: c.sharePct })}
+              </span>
+              <span className="pl-pref-track" aria-hidden="true">
+                <span className="pl-pref-fill" style={{ width: `${c.barPct}%` }} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Reveal>
+  );
+}
+
+function MedalCard({ index, prefs }: { index: number; prefs: ProfilePreferences }) {
+  const t = useT();
+  return (
+    <Reveal index={index} className="pl-pref-card ds-card">
+      <h3 id="pl-pref-medals" className="pl-pref-card-title">
+        {t("players.profile.pref.medals.title")}
+      </h3>
+      <p className="pl-pref-hint">
+        {t("players.profile.pref.medals.hint", { n: prefs.totalMedals })}
+      </p>
+      {prefs.medals.length === 0 ? (
+        <p className="pl-pref-none">{t("players.profile.pref.noData")}</p>
+      ) : (
+        <ul className="pl-pref-medals" aria-labelledby="pl-pref-medals">
+          {prefs.medals.map((m) => (
+            <li key={m.key} className="pl-pref-medal" data-tier={m.tier}>
+              <img src={m.icon} alt="" width={32} height={32} loading="lazy" decoding="async" />
+              <span className="pl-pref-medal-name">
+                {t(`players.profile.pref.medalNames.${m.key}` as CatalogKey)}
+              </span>
+              <span className="pl-pref-medal-count ds-num">
+                {t("players.profile.pref.times", { n: m.count })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Reveal>
+  );
+}
+
+function UnitsCard({ prefs }: { prefs: ProfilePreferences }) {
+  const t = useT();
+  return (
+    <Reveal index={3} className="pl-pref-card pl-pref-units ds-card">
+      <h3 id="pl-pref-units" className="pl-pref-card-title">
+        {t("players.profile.pref.units.title")}
+      </h3>
+      <p className="pl-pref-hint">{t("players.profile.pref.units.hint")}</p>
+      {prefs.ages.length === 0 ? (
+        <p className="pl-pref-none">{t("players.profile.pref.units.none")}</p>
+      ) : (
+        <ul className="pl-pref-ages" aria-labelledby="pl-pref-units">
+          {prefs.ages.map((age) => {
+            const ageName = t(`replay.ui.units.ages.${age.bucket}` as CatalogKey);
+            return (
+              <li key={age.bucket} className="pl-pref-age">
+                <h4 className="pl-pref-age-title" id={`pl-pref-age-${age.bucket}`}>
+                  <img src={age.icon} alt="" width={20} height={20} loading="lazy" decoding="async" />
+                  {ageName}
+                </h4>
+                <ol className="pl-pref-unit-list" aria-labelledby={`pl-pref-age-${age.bucket}`}>
+                  {age.units.map((u) => (
+                    <li key={u.gameId} className="pl-pref-unit">
+                      <img
+                        className="pl-pref-unit-icon"
+                        src={u.icon}
+                        alt=""
+                        width={36}
+                        height={36}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span className="pl-pref-unit-name">{u.name}</span>
+                      <span className="pl-pref-unit-games ds-num">
+                        {t("players.profile.pref.units.games", { n: u.games })}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Reveal>
   );
 }
