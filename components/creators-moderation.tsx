@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Check, X, LogOut } from "lucide-react";
 import { useT } from "@/components/i18n-catalog";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
+import { FeaturedControl, type FeaturedRanks } from "@/components/featured-control";
 
 interface ApplicationView {
   id: string;
@@ -29,6 +30,8 @@ interface ApplicationView {
   ownerEmail: string | null;
   links: Array<{ platform: string; url: string }>;
   items: Array<{ kind: "map" | "mod"; id: string; title: string | null; ownerName: string | null }>;
+  /** 0022 — rang « À la une » (null = hors bloc). */
+  featuredRank?: number | null;
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -96,6 +99,13 @@ export function CreatorsModeration() {
     } finally {
       setBusy(false);
     }
+  }
+
+  // 0022 — rangs « À la une » renvoyés par l'API (bloc entier).
+  function applyRanks(ranks: FeaturedRanks) {
+    setItems((prev) =>
+      (prev ?? []).map((x) => ({ ...x, featuredRank: ranks.get(x.id) ?? null })),
+    );
   }
 
   if (items === null)
@@ -219,6 +229,9 @@ export function CreatorsModeration() {
                 </span>
                 {app.status === "published" ? (
                   <SiteLink className="name-link" href={`/createurs/${app.id}`}>{l("查看档案", "View profile")}</SiteLink>
+                ) : null}
+                {app.status === "published" ? (
+                  <FeaturedControl id={app.id} rank={app.featuredRank ?? null} onRanks={applyRanks} />
                 ) : null}
                 {app.note ? <small className="label-text">{app.note}</small> : null}
                 <Button type="button" variant="outline" className="adm-act-warn" disabled={busy} onClick={() => moderate(app.id, "withdraw")}>

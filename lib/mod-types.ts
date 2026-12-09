@@ -81,6 +81,12 @@ export type ModEntry = ModBody & {
   sha256: string;
   has_file: boolean;
   editable?: boolean;
+  /** 0022 — votes communautaires (listing public uniquement) : total et
+   *  état du lecteur. Absents des listings de gestion. */
+  votes?: number;
+  voted?: boolean;
+  /** Le lecteur en est l'auteur (vote pour soi refusé). */
+  mine?: boolean;
 };
 export const emptyMod: ModBody = {
   title: "",

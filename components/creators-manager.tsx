@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Image as ImageIcon, Trash2, UserPlus } from "lucide-react";
 import type { Creator } from "@/lib/creators-server";
+import { FeaturedControl, type FeaturedRanks } from "@/components/featured-control";
 function initials(name: string) {
   const clean = name.trim();
   return clean ? clean.slice(0, 2) : "?";
@@ -70,6 +71,12 @@ export function CreatorsManager({ initial }: { initial: Creator[] | null }) {
     } finally {
       setBusy(false);
     }
+  }
+  // 0022 — rangs « À la une » renvoyés par l'API (bloc entier).
+  function applyRanks(ranks: FeaturedRanks) {
+    setItems((prev) =>
+      prev ? prev.map((c) => ({ ...c, featured_rank: ranks.get(c.id) ?? null })) : prev,
+    );
   }
   if (items === null)
     return (
@@ -137,6 +144,7 @@ export function CreatorsManager({ initial }: { initial: Creator[] | null }) {
                 <strong>{c.name}</strong>
                 {c.role && <small>{c.role}</small>}
               </div>
+              <FeaturedControl id={c.id} rank={c.featured_rank ?? null} onRanks={applyRanks} />
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="outline" disabled={busy}>

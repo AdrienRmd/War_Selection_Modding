@@ -6,13 +6,15 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { ModLibrary } from "@/components/mod-library";
 import { InstallGuide } from "@/components/install-guide";
 import { listMods } from "@/lib/mod-server";
+import { identity } from "@/lib/atlas-server";
 import "../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("mods");
 }
 export default async function Mods() {
-  const entries = await listMods();
+  const { user, admin } = await identity();
+  const entries = await listMods(user?.userId, admin);
   return (
     <>
       <AtlasHeader />
@@ -23,7 +25,7 @@ export default async function Mods() {
           lead={<Tk k="pages.mods.lead" />}
         />
         <InstallGuide page="mods" />
-        <ModLibrary entries={entries} />
+        <ModLibrary entries={entries} signedIn={!!user} />
       </main>
       <AtlasFooter />
     </>

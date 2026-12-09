@@ -99,6 +99,8 @@ export async function DELETE(req: Request) {
       DB.prepare(
         "DELETE FROM community_mods WHERE owner_id = ? AND origin = 'community' AND status != 'approved'",
       ).bind(user.userId),
+      // 0022 — votes du compte (user id + cible + date) : purge RGPD.
+      DB.prepare("DELETE FROM votes WHERE user_id = ?").bind(user.userId),
       DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.userId),
       DB.prepare("DELETE FROM auth_attempts WHERE attempt_key IN (?, ?, ?, ?)").bind(...attempts),
       DB.prepare("DELETE FROM users WHERE id = ?").bind(user.userId),

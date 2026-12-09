@@ -155,6 +155,13 @@
       "when": 1796811318818,
       "tag": "0021_discord_only",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796824961325,
+      "tag": "0022_votes_featured",
+      "breakpoints": true
     }
   ]
 }

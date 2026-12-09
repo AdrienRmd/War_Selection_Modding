@@ -1,0 +1,167 @@
+/* Votes communautaires (0022) — bouton compteur partagé par /createurs,
+   /mods, /maps et la fiche carte. Jetons --ds-* UNIQUEMENT (registre
+   ~/CHARTES-COULEURS.md §4) : état voté = ambre de marque en opacité
+   (--ds-amber-soft / --ds-amber-line), aucune teinte nouvelle. */
+.vote-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.vote-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+  font: inherit;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-sm);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--ds-dur) var(--ds-ease),
+    border-color var(--ds-dur) var(--ds-ease),
+    color var(--ds-dur) var(--ds-ease),
+    transform var(--ds-dur-fast) var(--ds-ease-spring);
+}
+.vote-btn:hover {
+  background: var(--ds-surface-3);
+  border-color: var(--ds-amber-line);
+  color: var(--ds-ink-strong);
+}
+.vote-btn:active {
+  transform: scale(0.96);
+}
+.vote-btn:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.vote-btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.vote-btn.is-voted {
+  background: var(--ds-amber-soft);
+  border-color: var(--ds-amber-line);
+  color: var(--ds-amber-300);
+}
+.vote-btn.is-static {
+  cursor: default;
+  color: var(--ds-ink-muted);
+}
+.vote-btn.is-static:hover {
+  background: var(--ds-surface-2);
+  border-color: var(--ds-line-strong);
+}
+.vote-msg {
+  max-width: 28ch;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-btn {
+    transition: none;
+  }
+  .vote-btn:active {
+    transform: none;
+  }
+}
+
+/* Pied de carte /createurs : compteurs à gauche, vote à droite. */
+.pg-creator-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  margin-top: auto;
+  padding-top: var(--ds-space-3);
+  border-top: 1px solid var(--ds-line);
+}
+/* Spécificité renforcée : pages-ds.css (chargé après) pose un filet sur
+   .pg-creator-card .pg-meta — le filet est désormais porté par le pied. */
+.pg-creator-card .pg-creator-foot .pg-meta {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+/* Bloc « À la une » */
+.pg-featured-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ds-space-3);
+  margin: var(--ds-space-6) 0 var(--ds-space-3);
+}
+.pg-featured-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  font-size: var(--ds-text-xl);
+  color: var(--ds-ink-strong);
+}
+.pg-featured-head p {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.pg-creator-card.is-featured {
+  border-color: var(--ds-amber-line);
+}
+.pg-vote-hint {
+  margin: var(--ds-space-4) 0 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+
+/* Cartes communauté : le vote est HORS du lien de la carte. */
+.map-card-shell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.map-card-shell > .map-card {
+  flex: 1;
+}
+.map-card-votes {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--ds-space-2);
+}
+/* Mods : tri optionnel + vote en pied de carte */
+.mod-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.mod-sort select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+  font: inherit;
+}
+/* Admin « À la une » */
+.featured-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.featured-rank {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  color: var(--ds-amber-300);
+}

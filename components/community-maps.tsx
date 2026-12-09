@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { mapTestStates, mapTestLabels, type MapTestState } from "@/lib/map-code";
+import { VoteButton } from "@/components/vote-button";
 export type PublicMap = {
   id: string;
   author: string;
@@ -37,8 +38,12 @@ export type PublicMap = {
   author_verified?: boolean;
   code_duplicate?: boolean;
   code_implausible?: boolean;
+  // 0022 — votes communautaires (listing public).
+  votes?: number;
+  voted?: boolean;
+  mine?: boolean;
 };
-export function CommunityMaps() {
+export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
   const { t } = useI18n();
   const [items, setItems] = useState<PublicMap[]>([]),
     [loading, setLoading] = useState(true),
@@ -147,56 +152,72 @@ export function CommunityMaps() {
         <>
           <div className="community-grid">
             {visible.map((m) => (
-              <Link href={`/maps/${m.id}`} className="map-card" key={m.id}>
-                <div className="map-card-cover">
-                  {m.has_cover ? (
-                    <img
-                      src={`/api/atlas/files/${m.id}?type=cover`}
-                      alt={t(`${m.title} 的投稿封面`)}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <Map size={45} />
-                  )}
-                  <span className="tag">
-                    <T text={"已审核"} />
-                  </span>
-                </div>
-                <div className="map-card-body">
-                  <small>
-                    <T text={m.category} /> / <T text={m.game_version} />
-                  </small>
-                  <h3>
-                    <T text={m.title} />
-                    <ArrowUpRight size={20} />
-                  </h3>
-                  <p>
-                    <T text={m.summary} />
-                  </p>
-                  <div>
-                    <span>
-                      <Users size={15} /> <T text={m.players} /> <T text={"人"} />
-                    </span>
-                    <span className="map-card-author">
-                      <T text={m.author} />
-                      {m.author_verified && (
-                        <em className="verified-chip" title={t("创作者已验证：署名与账号一致。")}>
-                          <BadgeCheck size={13} /> <T text={"创作者已验证"} />
-                        </em>
-                      )}
+              // 0022 — le vote vit HORS du <Link> (pas d'interactif imbriqué).
+              <div className="map-card-shell" key={m.id}>
+                <Link href={`/maps/${m.id}`} className="map-card">
+                  <div className="map-card-cover">
+                    {m.has_cover ? (
+                      <img
+                        src={`/api/atlas/files/${m.id}?type=cover`}
+                        alt={t(`${m.title} 的投稿封面`)}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <Map size={45} />
+                    )}
+                    <span className="tag">
+                      <T text={"已审核"} />
                     </span>
                   </div>
-                  <small className="map-test-chip">
-                    <T
-                      text={
-                        mapTestLabels[(m.test_status || "untested") as MapTestState]?.[0] ||
-                        "待实测"
-                      }
-                    />{" · "}
-                    <T text={m.test_set_by === "admin" ? "管理员已更新" : "由作者申报"} />
-                  </small>
+                  <div className="map-card-body">
+                    <small>
+                      <T text={m.category} /> / <T text={m.game_version} />
+                    </small>
+                    <h3>
+                      <T text={m.title} />
+                      <ArrowUpRight size={20} />
+                    </h3>
+                    <p>
+                      <T text={m.summary} />
+                    </p>
+                    <div>
+                      <span>
+                        <Users size={15} /> <T text={m.players} /> <T text={"人"} />
+                      </span>
+                      <span className="map-card-author">
+                        <T text={m.author} />
+                        {m.author_verified && (
+                          <em className="verified-chip" title={t("创作者已验证：署名与账号一致。")}>
+                            <BadgeCheck size={13} /> <T text={"创作者已验证"} />
+                          </em>
+                        )}
+                      </span>
+                    </div>
+                    <small className="map-test-chip">
+                      <T
+                        text={
+                          mapTestLabels[(m.test_status || "untested") as MapTestState]?.[0] ||
+                          "待实测"
+                        }
+                      />
+                      {" · "}
+                      <T text={m.test_set_by === "admin" ? "管理员已更新" : "由作者申报"} />
+                    </small>
+                  </div>
+                </Link>
+                <div className="map-card-votes">
+                  <VoteButton
+                    type="map"
+                    id={m.id}
+                    count={m.votes ?? 0}
+                    voted={!!m.voted}
+                    signedIn={signedIn}
+                    own={!!m.mine}
+                    name={t(m.title)}
+                    returnTo="/maps"
+                  />
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
           {!loading && items.length > 0 && (

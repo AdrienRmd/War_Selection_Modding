@@ -68,7 +68,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       }
       const url = new URL(req.url);
       const offset = Math.min(10000, Math.max(0, Number(url.searchParams.get("offset")) || 0));
-      return json(await approvedMaps(Math.floor(offset)));
+      return json(await approvedMaps(Math.floor(offset), user?.userId ?? null));
     }
     if (action === "files" && path[1] && req.method === "GET") {
       const { DB, BUCKET } = bindings();

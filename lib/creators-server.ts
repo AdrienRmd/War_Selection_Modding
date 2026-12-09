@@ -1,4 +1,6 @@
 import { bindings } from "@/lib/atlas-server";
+import { rawMod } from "@/lib/mod-server";
+import { voteSummary } from "@/lib/votes";
 export type CreatorRow = {
   id: string;
   name: string;
@@ -7,15 +9,25 @@ export type CreatorRow = {
   photo_type: string | null;
   position: number;
   created_at: string;
+  /** 0022 — NULL = pas « à la une » ; sinon ordre dans le bloc. Absente
+   *  (undefined) tant que la migration n'est pas appliquée. */
+  featured_rank?: number | null;
 };
 export type Creator = {
   id: string;
   name: string;
   role: string;
   has_photo: boolean;
+  featured_rank: number | null;
 };
 export function publicCreator(r: CreatorRow): Creator {
-  return { id: r.id, name: r.name, role: r.role, has_photo: !!r.photo_key };
+  return {
+    id: r.id,
+    name: r.name,
+    role: r.role,
+    has_photo: !!r.photo_key,
+    featured_rank: r.featured_rank ?? null,
+  };
 }
 export async function listCreators(): Promise<Creator[]> {
   // Décision orchestrateur (revue 07/11) : la bannière d'accueil « THE CREW »
@@ -193,6 +205,27 @@ export interface CreatorCard {
   links: Array<{ platform: CreatorPlatform; url: string }>;
   mapsCount: number;
   modsCount: number;
+  /** 0022 — ordre « À la une » (null = hors bloc), votes, état du lecteur. */
+  featuredRank: number | null;
+  votes: number;
+  voted: boolean;
+  createdAt: string;
+  /** Le lecteur est le titulaire du profil (vote pour soi refusé). */
+  mine: boolean;
+}
+
+/** Ordre de /createurs (pur, testé) : bloc « À la une » = featuredRank non
+ *  NULL par rang croissant ; puis le reste par votes décroissants, l'ordre
+ *  d'entrée (position, created_at, id) départageant les égalités (tri
+ *  stable). */
+export function orderCreatorCards<T extends { featuredRank: number | null; votes: number }>(
+  cards: T[],
+): { featured: T[]; others: T[] } {
+  const featured = cards
+    .filter((c) => c.featuredRank !== null)
+    .sort((a, b) => (a.featuredRank as number) - (b.featuredRank as number));
+  const others = cards.filter((c) => c.featuredRank === null).sort((a, b) => b.votes - a.votes);
+  return { featured, others };
 }
 
 export interface CreatorProfile extends CreatorCard {
@@ -219,12 +252,14 @@ async function linksOf(creatorId: string): Promise<CreatorLinkRow[]> {
 
 /** Cartes publiées (titre/players/catégorie) pour des ids — les lignes
  *  supprimées ou non publiées sont silencieusement écartées (le profil ne
- *  doit jamais référencer du contenu invisible). */
+ *  doit jamais référencer du contenu invisible). Vocabulaire réel des
+ *  cartes : 'approved' (cf. approvedMaps) — JAMAIS 'published', réservé aux
+ *  créateurs/replays (bug « 0 cartes · 0 mods » corrigé le 09/12). */
 async function publishedMapsByIds(ids: string[]): Promise<Map<string, { id: string; title: string; players: number; category: string }>> {
   const out = new Map<string, { id: string; title: string; players: number; category: string }>();
   for (const id of ids) {
     const row = await bindings()
-      .DB.prepare("SELECT id, title, players, category FROM maps WHERE id = ? AND status = 'published'")
+      .DB.prepare("SELECT id, title, players, category FROM maps WHERE id = ? AND status = 'approved'")
       .bind(id)
       .first<{ id: string; title: string; players: number; category: string }>();
     if (row) out.set(row.id, row);
@@ -233,15 +268,18 @@ async function publishedMapsByIds(ids: string[]): Promise<Map<string, { id: stri
 }
 
 /** Mods publics (titre depuis le body JSON) pour des ids. Les mods « seed »
- *  (owner_id NULL) restent éligibles : ce sont des contenus du site. */
+ *  (lib/mod-seeds.ts, dans le CODE et non en base) restent éligibles : même
+ *  règle de visibilité que /mods/[id] via rawMod (une ligne community_mods
+ *  masque son seed ; seul le statut 'approved' est public). */
+export function isPublicMod(row: { status: string } | null): boolean {
+  return !!row && row.status === "approved";
+}
+
 async function publicModsByIds(ids: string[]): Promise<Map<string, { id: string; title: string }>> {
   const out = new Map<string, { id: string; title: string }>();
   for (const id of ids) {
-    const row = await bindings()
-      .DB.prepare("SELECT id, body FROM community_mods WHERE id = ? AND status = 'published'")
-      .bind(id)
-      .first<{ id: string; body: string }>();
-    if (!row) continue;
+    const row = await rawMod(id);
+    if (!row || !isPublicMod(row)) continue;
     try {
       const body = JSON.parse(row.body) as { title?: unknown };
       const title = typeof body.title === "string" ? body.title.slice(0, 80) : id;
@@ -257,7 +295,7 @@ async function publicModsByIds(ids: string[]): Promise<Map<string, { id: string;
 async function autoMapsOf(userId: string): Promise<Array<{ id: string; title: string; players: number; category: string }>> {
   const r = await bindings()
     .DB.prepare(
-      "SELECT id, title, players, category FROM maps WHERE owner_id = ? AND status = 'published' ORDER BY created_at DESC, id LIMIT 24",
+      "SELECT id, title, players, category FROM maps WHERE owner_id = ? AND status = 'approved' ORDER BY created_at DESC, id LIMIT 24",
     )
     .bind(userId)
     .all<{ id: string; title: string; players: number; category: string }>();
@@ -268,7 +306,7 @@ async function autoMapsOf(userId: string): Promise<Array<{ id: string; title: st
 async function autoModsOf(userId: string): Promise<Array<{ id: string; title: string }>> {
   const r = await bindings()
     .DB.prepare(
-      "SELECT id, body FROM community_mods WHERE owner_id = ? AND status = 'published' ORDER BY updated_at DESC, id LIMIT 24",
+      "SELECT id, body FROM community_mods WHERE owner_id = ? AND status = 'approved' ORDER BY updated_at DESC, id LIMIT 24",
     )
     .bind(userId)
     .all<{ id: string; body: string }>();
@@ -282,23 +320,22 @@ async function autoModsOf(userId: string): Promise<Array<{ id: string; title: st
   });
 }
 
-/** Créateurs PUBLIÉS avec réseaux et compteurs (page /createurs). */
-export async function listPublishedCreators(): Promise<CreatorCard[]> {
+/** Créateurs PUBLIÉS avec réseaux, compteurs et votes (page /createurs).
+ *  Votes : UN agrégat pour toute la page (2 requêtes : compteurs + état du
+ *  lecteur), fusionné en JS — jamais une requête par créateur. */
+export async function listPublishedCreators(viewerId: string | null = null): Promise<CreatorCard[]> {
   const r = await bindings()
     .DB.prepare(
       "SELECT * FROM creators WHERE status = 'published' ORDER BY position, created_at, id",
     )
     .all<CreatorRow15>();
+  const summary = await voteSummary("creator", viewerId);
   const cards: CreatorCard[] = [];
   for (const row of r.results ?? []) {
     const links = await linksOf(row.id);
-    const [autoMaps, autoMods, items] = await Promise.all([
+    const [autoMaps, autoMods] = await Promise.all([
       row.user_id ? autoMapsOf(row.user_id) : Promise.resolve([]),
       row.user_id ? autoModsOf(row.user_id) : Promise.resolve([]),
-      bindings()
-        .DB.prepare("SELECT kind, COUNT(*) AS n FROM creator_items WHERE creator_id = ? GROUP BY kind")
-        .bind(row.id)
-        .all<{ kind: string; n: number }>(),
     ]);
     // Le compte additionne l'auto et le manuel : un item manuel qui
     // redondance l'auto est ignoré (même règle que le profil).
@@ -323,6 +360,11 @@ export async function listPublishedCreators(): Promise<CreatorCard[]> {
       links: links.map((l) => ({ platform: l.platform as CreatorPlatform, url: l.url })),
       mapsCount: autoMaps.length + manualMaps,
       modsCount: autoMods.length + manualMods,
+      featuredRank: row.featured_rank ?? null,
+      votes: summary.counts.get(row.id) ?? 0,
+      voted: summary.voted.has(row.id),
+      createdAt: row.created_at,
+      mine: !!viewerId && row.user_id === viewerId,
     });
   }
   return cards;
@@ -375,6 +417,10 @@ export async function creatorProfile(id: string, viewer: { id: string | null; ad
     mine,
     mapsCount: autoMaps.length + manualMaps.length,
     modsCount: autoMods.length + manualMods.length,
+    featuredRank: row.featured_rank ?? null,
+    votes: 0,
+    voted: false,
+    createdAt: row.created_at,
   };
 }
 
@@ -391,6 +437,8 @@ export interface CreatorApplicationView {
   ownerEmail: string | null;
   links: Array<{ platform: CreatorPlatform; url: string }>;
   items: Array<{ kind: "map" | "mod"; id: string; title: string | null; ownerName: string | null }>;
+  /** 0022 — rang « À la une » (null = hors bloc). */
+  featuredRank: number | null;
 }
 
 /** File de modération (admin) ou mes candidatures (auteur). */
@@ -454,6 +502,7 @@ export async function listCreatorApplications(
       ownerEmail: adminScope ? (row.owner_email ?? null) : null,
       links: links.map((l) => ({ platform: l.platform as CreatorPlatform, url: l.url })),
       items: itemViews,
+      featuredRank: row.featured_rank ?? null,
     });
   }
   return views;
@@ -509,22 +558,18 @@ export async function applyCreator(
   if (clash)
     throw new HttpError(409, "这个名字已被使用。 / This creator name is already taken.");
 
-  // Revendications : items existants ET publiés (les seeds de mods sont
-  // publiés par construction ; une ligne retirée les masque).
+  // Revendications : items existants ET publics — cartes 'approved', mods
+  // via rawMod (seeds du code inclus ; une ligne non approuvée les masque).
   for (const mapId of mapIds) {
     const ok = await db
-      .prepare("SELECT id FROM maps WHERE id = ? AND status = 'published'")
+      .prepare("SELECT id FROM maps WHERE id = ? AND status = 'approved'")
       .bind(mapId)
       .first<{ id: string }>();
     if (!ok)
       throw new HttpError(400, `地图 ${mapId} 不存在或未发布。 / Map ${mapId} does not exist or is not published.`);
   }
   for (const modId of modIds) {
-    const ok = await db
-      .prepare("SELECT id FROM community_mods WHERE id = ? AND status = 'published'")
-      .bind(modId)
-      .first<{ id: string }>();
-    if (!ok)
+    if (!isPublicMod(await rawMod(modId)))
       throw new HttpError(400, `Mod ${modId} 不存在或未发布。 / Mod ${modId} does not exist or is not published.`);
   }
 
@@ -619,6 +664,9 @@ export async function moderateCreator(
     .bind(action, now, cleanNote, now, id)
     .run();
   if (changed.meta.changes !== 1) throw new HttpError(404, "创作者申请不存在。 / Creator application not found.");
+  // 0022 — un profil qui quitte l'annuaire (refus/retrait) perd sa mise en
+  // avant et ses votes (purge RGPD des votes portant sur la cible retirée).
+  if (action !== "published") await unlistCreator(id);
 
   const rows = await db
     .prepare(
@@ -645,6 +693,7 @@ export async function moderateCreator(
     ownerEmail: null,
     links: links.map((l) => ({ platform: l.platform as CreatorPlatform, url: l.url })),
     items: (items.results ?? []).map((i) => ({ kind: (i.kind === "mod" ? "mod" : "map") as "map" | "mod", id: i.item_id, title: null, ownerName: null })),
+    featuredRank: action === "published" ? (target?.featured_rank ?? null) : null,
   };
 }
 
@@ -661,7 +710,84 @@ export async function withdrawCreator(id: string, ownerId: string): Promise<{ st
     .run();
   if (changed.meta.changes !== 1)
     throw new HttpError(404, "找不到可撤回的创作者档案。 / No withdrawable creator profile found.");
+  await unlistCreator(id);
   return { status: "withdrawn" };
+}
+
+/* ------------------------------------------------------------------ */
+/* 0022 — « À la une » + purge des votes d'un créateur retiré.          */
+
+/** Requêtes de purge d'un créateur qui quitte l'annuaire : votes portant sur
+ *  lui (RGPD — plus aucune finalité) + mise en avant. Exposées en
+ *  statements pour s'insérer dans un DB.batch transactionnel (suppression
+ *  admin) ; unlistCreator les exécute seules. */
+export function unlistCreatorStatements(id: string) {
+  const db = bindings().DB;
+  return [
+    db.prepare("DELETE FROM votes WHERE target_type = 'creator' AND target_id = ?").bind(id),
+    db.prepare("UPDATE creators SET featured_rank = NULL WHERE id = ?").bind(id),
+  ];
+}
+
+export async function unlistCreator(id: string): Promise<void> {
+  await bindings().DB.batch(unlistCreatorStatements(id));
+}
+
+export type FeaturedAction = "feature" | "unfeature" | "up" | "down";
+
+/** Rangs « À la une » courants (créateurs publiés uniquement). */
+export async function featuredRanks(): Promise<Array<{ id: string; rank: number }>> {
+  const r = await bindings()
+    .DB.prepare(
+      "SELECT id, featured_rank AS rank FROM creators WHERE status = 'published' AND featured_rank IS NOT NULL ORDER BY featured_rank, created_at, id",
+    )
+    .all<{ id: string; rank: number }>();
+  return r.results ?? [];
+}
+
+/** Admin : met à la une (rang = dernier + 1), retire, ou permute avec le
+ *  voisin (monter/descendre). Seuls les créateurs PUBLIÉS sont éligibles.
+ *  Retourne les rangs à jour (les deux surfaces admin se resynchronisent). */
+export async function setCreatorFeatured(
+  id: string,
+  action: FeaturedAction,
+): Promise<Array<{ id: string; rank: number }>> {
+  const db = bindings().DB;
+  const row = await db
+    .prepare("SELECT id, featured_rank FROM creators WHERE id = ? AND status = 'published'")
+    .bind(id)
+    .first<{ id: string; featured_rank: number | null }>();
+  if (!row) throw new HttpError(404, "创作者不存在或未公开。 / Creator not found or not published.");
+  if (action === "feature") {
+    if (row.featured_rank == null)
+      await db
+        .prepare(
+          "UPDATE creators SET featured_rank = (SELECT COALESCE(MAX(featured_rank), 0) + 1 FROM creators WHERE status = 'published') WHERE id = ? AND featured_rank IS NULL",
+        )
+        .bind(id)
+        .run();
+  } else if (action === "unfeature") {
+    await db.prepare("UPDATE creators SET featured_rank = NULL WHERE id = ?").bind(id).run();
+  } else {
+    if (row.featured_rank == null)
+      throw new HttpError(400, "该创作者未置顶。 / This creator is not featured.");
+    const ranks = await featuredRanks();
+    const index = ranks.findIndex((r) => r.id === id);
+    const other = ranks[action === "up" ? index - 1 : index + 1];
+    if (index >= 0 && other) {
+      // Rangs renumérotés 1..n puis permutation : tolère des doublons ou des
+      // trous laissés par des retraits.
+      const order = ranks.map((r) => r.id);
+      const j = action === "up" ? index - 1 : index + 1;
+      [order[index], order[j]] = [order[j], order[index]];
+      await db.batch(
+        order.map((cid, i) =>
+          db.prepare("UPDATE creators SET featured_rank = ? WHERE id = ?").bind(i + 1, cid),
+        ),
+      );
+    }
+  }
+  return featuredRanks();
 }
 
 /** Sélection « revendicable » pour le formulaire : cartes et mods publiés
@@ -679,10 +805,10 @@ export async function claimableItems(
 }> {
   const db = bindings().DB;
   const maps = await db
-    .prepare("SELECT id, title, author, owner_id FROM maps WHERE status = 'published' ORDER BY created_at DESC LIMIT 100")
+    .prepare("SELECT id, title, author, owner_id FROM maps WHERE status = 'approved' ORDER BY created_at DESC LIMIT 100")
     .all<{ id: string; title: string; author: string; owner_id: string }>();
   const modRows = await db
-    .prepare("SELECT id, body, owner_id FROM community_mods WHERE status = 'published' ORDER BY updated_at DESC LIMIT 100")
+    .prepare("SELECT id, body, owner_id FROM community_mods WHERE status = 'approved' ORDER BY updated_at DESC LIMIT 100")
     .all<{ id: string; body: string; owner_id: string }>();
   if (viewerId) {
     maps.results = (maps.results ?? []).filter((m) => m.owner_id !== viewerId);

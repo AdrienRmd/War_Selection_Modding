@@ -1,5 +1,6 @@
 import { bindings, identity } from "@/lib/atlas-server";
 import { seedMods } from "@/lib/mod-seeds";
+import { voteSummary, withVotes } from "@/lib/votes";
 import { emptyMod, type ModBody, type ModEntry, type ModRecord } from "@/lib/mod-types";
 
 const bodyKeys = Object.keys(emptyMod) as (keyof ModBody)[];
@@ -94,7 +95,19 @@ export async function listMods(
     ...rows,
   ];
   const canEdit = (record: ModRecord) => !!admin || (!!userId && record.owner_id === userId);
-  return records
-    .filter((record) => (manage ? canEdit(record) : record.status === "approved"))
-    .map((record) => publicMod(record, canEdit(record)));
+  const visible = records.filter((record) =>
+    manage ? canEdit(record) : record.status === "approved",
+  );
+  const entries = visible.map((record) => publicMod(record, canEdit(record)));
+  if (manage) return entries;
+  const mine = new Set(
+    visible.filter((r) => !!userId && r.owner_id === userId).map((r) => r.id),
+  );
+  // 0022 — listing public : votes + état du lecteur, UN agrégat (2 requêtes)
+  // pour toute la liste ; l'ordre par défaut est INCHANGÉ (le tri « Top
+  // votes » est optionnel et côté client).
+  return withVotes(entries, await voteSummary("mod", userId ?? null)).map((entry) => ({
+    ...entry,
+    mine: mine.has(entry.id),
+  }));
 }
