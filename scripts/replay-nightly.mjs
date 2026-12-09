@@ -7,6 +7,7 @@
 //   node --import tsx scripts/replay-nightly.mjs [--dry-run] [--resume]
 //        [--backfill N] [--max-fetch N] [--index-url URL] [--api-base URL]
 //        [--ingest-url URL] [--state PATH] [--context PATH]
+//        [--index-ttl MIN]
 //
 // Étapes :
 //   1. GET index ws-stats (saveFile) avec ETag If-None-Match → 304 = rien.
@@ -38,6 +39,19 @@ const DRY_RUN = flag("dry-run");
 const RESUME = flag("resume");
 const BACKFILL = Math.max(1, Number(opt("backfill", "300")) || 300);
 const MAX_FETCH = Math.max(1, Number(opt("max-fetch", String(BACKFILL))) || BACKFILL);
+// Index espacé (09/12) : intervalle MINIMAL entre deux GET de l'index
+// ws-stats (~3,1 Mo brotli/requête, ETag change en < 90 min). Défaut 0 =
+// à chaque run (comportement historique). En cron */5 : --index-ttl 15 →
+// index ≤ 1 fois/15 min ; entre-temps le run ne traite que la file pending.
+// Tolérance 60 s : l'index posé à hh:00:0x est re-demandé au run de hh:15.
+const INDEX_TTL_MS = Math.max(0, Number(opt("index-ttl", "0")) || 0) * 60_000;
+const INDEX_TTL_SLACK_MS = 60_000;
+// Parse KO (09/12) : un code qui échoue au parse est remis en FIN de file
+// (la tête avance) ; au MAX_PARSE_ATTEMPTS-ième échec il est clos
+// « parse-failed » (même modèle que skipped-invalid : marqué vu, raison
+// tracée dans state.parseFailed). Avant : il restait en tête de pending et
+// bouchait la file (27 codes « Bad escaped character », 14 runs/14).
+const MAX_PARSE_ATTEMPTS = 3;
 const INDEX_URL = opt("index-url", "https://ws-stats.pl/saveFile");
 const API_BASE = opt("api-base", "https://games-api.warselect.io/getByReplay?code=");
 const INGEST_URL = opt("ingest-url", "http://127.0.0.1:8787/api/replay/ingest");
@@ -84,7 +98,7 @@ const report = {
   dryRun: DRY_RUN,
   resume: RESUME,
   durationMs: null,
-  index: { status: null, etag: null, etagReused: null, entries: 0 },
+  index: { status: null, etag: null, etagReused: null, entries: 0, skippedTtl: false },
   disk: { usedPct: null, backfillSkipped: false },
   fetches: 0,
   ingest: { created: 0, conflict: 0, errors: 0, http4xx: 0, http5xx: 0 },
@@ -93,6 +107,9 @@ const report = {
   indexnow: { enabled: false, newProfiles: 0, submitted: 0, batches: [] },
   transient: 0,
   skippedInvalid: 0,
+  // Parse KO remis en fin de file / clos définitivement (parse-failed).
+  parseRequeued: 0,
+  parseFailedClosed: 0,
   warnings: [],
   parse: { ok: 0, failed: 0 },
   newCodes: 0,
@@ -115,16 +132,24 @@ const warn = (msg) => {
 
 // ---------- état local (codes vus + ETag) ----------
 function loadState() {
-  if (!existsSync(STATE_PATH)) return { etag: null, codes: {}, pending: [] };
+  const empty = () => ({ etag: null, indexCheckedAt: null, codes: {}, pending: [], parseAttempts: {}, parseFailed: {} });
+  if (!existsSync(STATE_PATH)) return empty();
   try {
     const parsed = JSON.parse(readFileSync(STATE_PATH, "utf8"));
+    const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
     return {
       etag: parsed.etag ?? null,
+      // Dernier GET d'index réussi (200 ou 304), ISO — base de --index-ttl.
+      indexCheckedAt: typeof parsed.indexCheckedAt === "string" ? parsed.indexCheckedAt : null,
       codes: parsed.codes ?? {},
       pending: Array.isArray(parsed.pending) ? parsed.pending : [],
+      // code → nombre d'échecs de parse consécutifs (code encore pending).
+      parseAttempts: obj(parsed.parseAttempts),
+      // code → { at, error } : codes clos parse-failed (traçabilité/reprise).
+      parseFailed: obj(parsed.parseFailed),
     };
   } catch {
-    return { etag: null, codes: {}, pending: [] };
+    return empty();
   }
 }
 function saveState(state) {
@@ -428,8 +453,27 @@ try {
 
   const state = loadState();
   report.index.etagReused = !!state.etag;
-  log(`index ${INDEX_URL} (ETag ${state.etag ? "présent" : "absent"})…`);
-  const index = await fetchIndex(state.etag);
+  const sinceIndexMs = state.indexCheckedAt ? Date.now() - Date.parse(state.indexCheckedAt) : Infinity;
+  let index;
+  if (INDEX_TTL_MS > 0 && sinceIndexMs >= 0 && sinceIndexMs < INDEX_TTL_MS - INDEX_TTL_SLACK_MS) {
+    // Index récent : AUCUNE requête ws-stats — traité comme un 304 (file pending).
+    report.index.skippedTtl = true;
+    log(`index sauté (TTL ${INDEX_TTL_MS / 60_000} min, dernier GET il y a ${Math.round(sinceIndexMs / 1000)} s)`);
+    index = { notModified: true, etag: state.etag, body: null };
+  } else {
+    log(`index ${INDEX_URL} (ETag ${state.etag ? "présent" : "absent"})…`);
+    try {
+      index = await fetchIndex(state.etag);
+    } catch (e) {
+      // Index KO (ws-stats 502/504 constatés 09/12, réseau) : erreur signalée
+      // (exit 1) MAIS la file pending est traitée quand même (games-api est un
+      // autre hôte). Horodaté aussi : l'index n'est retenté qu'après le TTL.
+      fail(e instanceof Error ? e.message : String(e));
+      log("index indisponible — repli sur la file pending");
+      index = { notModified: true, etag: state.etag, body: null };
+    }
+    state.indexCheckedAt = new Date().toISOString();
+  }
 
   // File à traiter : codes inconnus du NOUVEL index (200) — du plus récent
   // au plus ancien (createdAt local UTC+1 : l'ordre suffit, la saison vient
@@ -459,6 +503,7 @@ try {
   log(`codes à traiter : ${queue.length}${report.disk.backfillSkipped ? " (backfill SAUTÉ — disque)" : ""}`);
 
   const batch = report.disk.backfillSkipped ? [] : queue.slice(0, Math.min(BACKFILL, MAX_FETCH));
+  const requeued = new Set(); // parse KO à remettre en fin de file
   for (const code of batch) {
     report.processed += 1;
     await sleep(MIN_DELAY_MS); // ≥ 1 s entre requêtes games-api (politesse)
@@ -479,13 +524,26 @@ try {
     if (fetched.error) { fail(`fetch ${code}: ${fetched.error}`); state.codes[code] = 1; continue; }
     const parsed = parseReplay(code, fetched.json);
     if (parsed.error) {
-      // Parse KO : TRANSIENT au sens reprise (le JSON officiel peut évoluer,
-      // le parser aussi) — code PENDING, non consommé (revue 07/11).
-      warn(`${code}: parse ${parsed.error} (pending — repris au prochain run)`);
+      // Parse KO : échecs 1..N-1 → code remis en FIN de pending (la tête
+      // avance, le parser/JSON peut évoluer) ; échec N → clos parse-failed.
       report.parse.failed += 1;
+      const attempts = (Number(state.parseAttempts[code]) || 0) + 1;
+      if (attempts >= MAX_PARSE_ATTEMPTS) {
+        delete state.parseAttempts[code];
+        state.parseFailed[code] = { at: new Date().toISOString(), error: String(parsed.error).slice(0, 200) };
+        state.codes[code] = 1;
+        report.parseFailedClosed += 1;
+        warn(`${code}: parse ${parsed.error} (parse-failed — ${attempts}e échec, code clos)`);
+      } else {
+        state.parseAttempts[code] = attempts;
+        requeued.add(code);
+        report.parseRequeued += 1;
+        warn(`${code}: parse ${parsed.error} (échec ${attempts}/${MAX_PARSE_ATTEMPTS} — remis en fin de file)`);
+      }
       continue;
     }
     report.parse.ok += 1;
+    delete state.parseAttempts[code]; // compteur = échecs CONSÉCUTIFS
     // Pré-filtre INVALIDITÉ DÉTERMINISTE (micro-correctif prod 07/11) :
     // un payload que cleanReplayBody refuserait à coup sûr (teamSize hors
     // 1..16 — replays atypiques de l'index, ~5 %) ne part JAMAIS en POST :
@@ -533,7 +591,14 @@ try {
   // 429, erreur ingest) restent PENDING pour le prochain run (--resume).
   // En salve 429 (disjoncteur ouvert) on n'écrit RIEN : reprise intégrale.
   if (!DRY_RUN) {
-    state.pending = queue.filter((code) => !state.codes[code]);
+    const remaining = queue.filter((code) => !state.codes[code]);
+    state.pending = [
+      ...remaining.filter((code) => !requeued.has(code)),
+      ...remaining.filter((code) => requeued.has(code)),
+    ];
+    // Compteurs orphelins (code sorti de la file par ailleurs) : purgés.
+    const pendingSet = new Set(state.pending);
+    for (const code of Object.keys(state.parseAttempts)) if (!pendingSet.has(code)) delete state.parseAttempts[code];
     report.pendingTotal = state.pending.length;
     saveState(state);
     // Best-effort, APRÈS saveState : ne peut ni faire échouer le run ni
