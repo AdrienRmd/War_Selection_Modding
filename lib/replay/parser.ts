@@ -155,6 +155,25 @@ function isTrueParam(value: unknown): boolean {
   return value === true || value === "1" || value === "true";
 }
 
+/**
+ * JSON.parse avec repli unique sur les échappements invalides (« Bad escaped
+ * character » : antislash isolé dans un pseudo saisi en jeu, ex. « \_ »).
+ * Le texte VALIDE est parsé tel quel ; seul un échec déclenche le repli, qui
+ * double les antislashs non suivis d'un échappement JSON légal (\" \\ \/
+ * \b \f \n \r \t \uXXXX) — donc le caractère est conservé littéralement.
+ * Retour `any` : même contrat que JSON.parse (les appelants typent).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function parseJsonLenient(text: string): any {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    const repaired = text.replace(/\\(u[0-9a-fA-F]{4}|["\\/bfnrt])?/g, (m, ok) => (ok ? m : "\\\\"));
+    if (repaired === text) throw error;
+    return JSON.parse(repaired);
+  }
+}
+
 export class ReplayInfoParser {
   static timeLinePeriod = 30000; // ms
 
@@ -233,23 +252,23 @@ export class ReplayInfoParser {
     try {
       const data = replayApiResponse.data;
       const extra = data.extraData ?? {};
-      this.matchData = extra["0"] ? JSON.parse(extra["0"]) : undefined;
-      this.playersLost = extra["1"] ? JSON.parse(extra["1"]) : undefined;
-      this.timeLine = extra["2"] ? JSON.parse(extra["2"]) : undefined;
-      this.stats = extra["3"] ? JSON.parse(extra["3"]) : undefined;
-      this.researches = extra["4"] ? JSON.parse(extra["4"]) : undefined;
+      this.matchData = extra["0"] ? parseJsonLenient(extra["0"]) : undefined;
+      this.playersLost = extra["1"] ? parseJsonLenient(extra["1"]) : undefined;
+      this.timeLine = extra["2"] ? parseJsonLenient(extra["2"]) : undefined;
+      this.stats = extra["3"] ? parseJsonLenient(extra["3"]) : undefined;
+      this.researches = extra["4"] ? parseJsonLenient(extra["4"]) : undefined;
       // 5 = données internes, jamais exposées.
-      const unitsKilledRaw = extra["6"] ? JSON.parse(extra["6"]) : undefined;
+      const unitsKilledRaw = extra["6"] ? parseJsonLenient(extra["6"]) : undefined;
       this.isUnitsKilledOn = unitsKilledRaw != null;
       // Les replays récents portent le mapping index → id de chemin ; les
       // anciens utilisent les ids numériques legacy.
-      this.unitIds = extra["7"] ? JSON.parse(extra["7"]) : this.legacyUnitIds;
+      this.unitIds = extra["7"] ? parseJsonLenient(extra["7"]) : this.legacyUnitIds;
       this.initData = data.initData ?? {};
       this.scriptParameters = this.parseScriptParams(this.initData.scriptParameters ?? "");
       // Défensif : sans paramètre data (réponses incomplètes), aucune entrée
       // joueur — le contrôle isMatchDataOn ci-dessous produit l'erreur claire.
       const scriptData = this.scriptParameters.data
-        ? (JSON.parse(this.scriptParameters.data) as { players?: PlayerScriptEntry[] })
+        ? (parseJsonLenient(this.scriptParameters.data) as { players?: PlayerScriptEntry[] })
         : { players: [] };
       this.playerScriptData = scriptData.players ?? [];
       this.version = data.version;
