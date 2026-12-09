@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
+import { seedTestSession } from "./lib/test-session.mjs";
 
-// Run against the local dev server only (npm run dev). The account is created
-// through the real /api/auth/signup endpoint (falling back to /api/auth/signin
-// when it already exists) and every scenario runs with the issued session
-// cookie. Never point this script at a public host.
+// Run against the local dev server only (npm run dev). The account and its
+// session are seeded straight into the server's local D1 (E2E_STATE_DIR —
+// sign-in is Discord-only, there is no signup endpoint any more) and every
+// scenario runs with that session cookie. Never point this script at a public host.
 const origin = process.argv[2] || "http://localhost:5173";
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin))
   throw new Error("Tests are restricted to a local, non-production origin.");
-const password = "qa-local-password-123";
 const player = {
   email: "role-a@test.local",
   displayName: "QA Role A",
@@ -41,36 +41,16 @@ async function call(path, { method = "GET", body, headers = {}, cookie = player.
   return { status: response.status, data };
 }
 
-// signup returns 201 for a new account; 409 means an earlier run created it,
-// so sign in through the real endpoint instead. The session cookie from the
-// Set-Cookie header drives every authenticated request below.
-async function establishSession(account) {
-  const payload = JSON.stringify({
-    email: account.email,
-    password,
-    displayName: account.displayName,
-  });
-  let res = await fetch(origin + "/api/auth/signup", {
-    method: "POST",
-    headers: { Origin: origin, "Content-Type": "application/json" },
-    body: payload,
-  });
-  if (res.status === 409) {
-    res = await fetch(origin + "/api/auth/signin", {
-      method: "POST",
-      headers: { Origin: origin, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: account.email, password }),
-    });
-  }
-  assert.ok(res.status === 200 || res.status === 201, "account signup/signin status " + res.status);
-  const setCookie = res.headers.get("set-cookie");
-  assert.ok(setCookie && setCookie.startsWith("atlas_session="), "session cookie issued");
-  account.cookie = setCookie.split(";")[0];
+// Discord seul (09/12/2026) : plus de signup/signin. Le compte de test et sa
+// session sont seedés en SQL direct dans la D1 locale du serveur de test
+// (E2E_STATE_DIR, cf. scripts/lib/test-session.mjs).
+function establishSession(account) {
+  account.cookie = seedTestSession(account).cookie;
 }
 
 let failure;
 try {
-  await establishSession(player);
+  establishSession(player);
   check("real account session cookie stored", player.cookie?.startsWith("atlas_session="), true);
 
   const me = await call("/api/atlas/me");

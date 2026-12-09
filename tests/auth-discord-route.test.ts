@@ -22,8 +22,8 @@ vi.mock("@/lib/auth-server", async (importOriginal) => ({
 }));
 
 import { GET } from "@/app/api/auth/[[...path]]/route";
-import { createSession } from "@/lib/auth-server";
-import { DISCORD_AVATAR_MAX_BYTES } from "@/lib/discord-auth-server";
+import { createSession, sessionUserByToken } from "@/lib/auth-server";
+import { accountProvider, DISCORD_AVATAR_MAX_BYTES } from "@/lib/discord-auth-server";
 import {
   baseDisplayName,
   codeChallengeS256,
@@ -483,25 +483,42 @@ describe("GET /api/auth/discord/callback", () => {
     expect(bucket.objects.get(`avatars/${id}/avatar`)?.meta).toBeUndefined();
   });
 
-  it("R1 : email vérifié déjà pris (compte NON lié) → email_conflict, RIEN n'est créé ni lié", async () => {
+  it("Discord seul : email vérifié déjà porté par un compte → AUCUNE liaison ni blocage, compte neuf en noreply", async () => {
+    // Plus d'email_conflict (09/12) : l'email n'attache ni ne bloque rien.
     insertUser("existing-1", "Ada@Example.test", "Ada Lovelace");
-    const res = await callback((await start()).cookie);
+    const res = await callback((await start("/maps")).cookie);
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/signin?error=email_conflict");
-    expect(setCookies(res).some((c) => c.startsWith("atlas_session="))).toBe(false);
-    expect(setCookies(res).some((c) => c.startsWith("atlas_oauth=;"))).toBe(true);
+    expect(res.headers.get("location")).toBe("/maps");
     const all = users();
-    expect(all).toHaveLength(1);
+    expect(all).toHaveLength(2);
     expect(all[0]).toMatchObject({ id: "existing-1", discord_id: null });
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM sessions").get()).toEqual({ n: 0 });
-    expect(gotrue.avatarFetches).toBe(0);
+    expect(all[1]).toMatchObject({
+      email: `${DISCORD_ID}@users.noreply.local`,
+      discord_id: DISCORD_ID,
+      display_name: "tankcommander",
+    });
+    const session = sqlite.prepare("SELECT user_id FROM sessions").get() as { user_id: string };
+    expect(session.user_id).toBe(all[1]!.id);
+    expect(session.user_id).not.toBe("existing-1");
   });
 
-  it("R1 : email vérifié déjà pris par un compte DÉJÀ lié à un autre Discord → email_conflict", async () => {
+  it("Discord seul : email porté par un compte lié à un AUTRE Discord → compte neuf en noreply", async () => {
     insertUser("existing-1", "ada@example.test", "Ada Lovelace", { discord_id: "999999999999" });
     const res = await callback((await start()).cookie);
-    expect(res.headers.get("location")).toBe("/signin?error=email_conflict");
-    expect(users()).toHaveLength(1);
+    expect(res.headers.get("location")).toBe("/submit");
+    expect(users()).toHaveLength(2);
+    expect(users()[1]).toMatchObject({
+      discord_id: DISCORD_ID,
+      email: `${DISCORD_ID}@users.noreply.local`,
+    });
+  });
+
+  it("aucune clé d'erreur de liaison n'est plus émise par le callback", async () => {
+    insertUser("existing-1", "ada@example.test", "Ada Lovelace");
+    const res = await callback((await start()).cookie);
+    expect(res.headers.get("location")).not.toMatch(
+      /email_conflict|discord_already_linked|discord_in_use/,
+    );
   });
 
   it("R1 : discord_id déjà connu → login même si l'email Discord est porté par un autre compte", async () => {
@@ -653,143 +670,42 @@ describe("GET /api/auth/discord/callback", () => {
   });
 });
 
-describe("mode link (liaison explicite depuis /account)", () => {
-  async function signedIn(
-    id = "local-1",
-    email = "local@example.test",
-    extra: Record<string, string> = {},
-  ) {
-    insertUser(id, email, "Local User", extra);
-    return `atlas_session=${await createSession(id)}`;
-  }
-
-  it("OK : discord_id attaché à l'utilisateur COURANT, session conservée, 302 /account", async () => {
-    // Email Discord différent ET non vérifié : aucune confiance email en mode link.
-    gotrue.user = discordUser({ email: "someone-else@example.test", verified: false });
-    const session = await signedIn();
-    const { cookie, location } = await start("/ignored", { mode: "link", session });
-    expect(location.hostname).toBe("warselection.fr");
-    expect(
-      sqlite.prepare("SELECT mode, return_to FROM oauth_states").get() as Record<string, string>,
-    ).toEqual({ mode: "link", return_to: "/account" });
-    const res = await callback(`${session}; ${cookie}`);
-    expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/account");
-    expect(setCookies(res).some((c) => c.startsWith("atlas_session="))).toBe(false);
-    expect(setCookies(res).some((c) => c.startsWith("atlas_oauth=;"))).toBe(true);
-    expect(users()).toEqual([
-      expect.objectContaining({
-        id: "local-1",
-        email: "local@example.test",
-        display_name: "Local User",
-        discord_id: DISCORD_ID,
-        gotrue_id: GOTRUE_ID,
-        discord_username: "tankcommander",
-        avatar_key: "avatars/local-1/avatar",
-      }),
-    ]);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM sessions").get()).toEqual({ n: 1 });
-    // Mot de passe d'origine intact (has_password inchangé).
-    expect(sqlite.prepare("SELECT has_password FROM users").get()).toEqual({ has_password: 1 });
+describe("mode=link retiré (Discord seul)", () => {
+  it("start?mode=link est ignoré : état « login », return_to respecté, même avec une session", async () => {
+    insertUser("local-1", "local@example.test", "Local User", { discord_id: "111111111111" });
+    const session = `atlas_session=${await createSession("local-1")}`;
+    const { location } = await start("/maps", { mode: "link", session });
+    expect(location.pathname).toBe("/api/auth/v1/authorize");
+    expect(sqlite.prepare("SELECT mode, return_to FROM oauth_states").get()).toEqual({
+      mode: "login",
+      return_to: "/maps",
+    });
   });
 
-  it("OK aussi quand l'email Discord vérifié est celui du compte courant (pas d'email_conflict en link)", async () => {
-    const session = await signedIn("local-1", "ada@example.test");
+  it("callback avec une session existante : login Discord normal, la session d'origine n'est pas modifiée", async () => {
+    insertUser("local-1", "local@example.test", "Local User");
+    const session = `atlas_session=${await createSession("local-1")}`;
     const { cookie } = await start("/", { mode: "link", session });
-    const res = await callback(`${session}; ${cookie}`);
-    expect(res.headers.get("location")).toBe("/account");
-    expect(users()[0]).toMatchObject({ id: "local-1", discord_id: DISCORD_ID });
-  });
-
-  it("déjà lié : start → /account?error=discord_already_linked (aucun aller-retour gotrue)", async () => {
-    const session = await signedIn("local-1", "local@example.test", { discord_id: "555555555555" });
-    const res = await GET(
-      get("/api/auth/discord/start?mode=link", session),
-      ctx("discord", "start"),
-    );
-    expect(res.headers.get("location")).toBe("/account?error=discord_already_linked");
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM oauth_states").get()).toEqual({ n: 0 });
-  });
-
-  it("déjà lié entre start et callback → /account?error=discord_already_linked, rien d'écrasé", async () => {
-    const session = await signedIn();
-    const { cookie } = await start("/", { mode: "link", session });
-    sqlite.prepare("UPDATE users SET discord_id = '555555555555' WHERE id = 'local-1'").run();
-    const res = await callback(`${session}; ${cookie}`);
-    expect(res.headers.get("location")).toBe("/account?error=discord_already_linked");
-    expect(users()[0]!.discord_id).toBe("555555555555");
-  });
-
-  it("sans session au callback → /signin?error=oauth_state, sans appel gotrue", async () => {
-    const session = await signedIn();
-    const { cookie } = await start("/", { mode: "link", session });
-    const res = await callback(cookie); // atlas_session absent
-    expect(res.headers.get("location")).toBe("/signin?error=oauth_state");
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(users()[0]!.discord_id).toBeNull();
-  });
-
-  it("session révoquée entre start et callback → /signin?error=oauth_state", async () => {
-    const session = await signedIn();
-    const { cookie } = await start("/", { mode: "link", session });
-    sqlite.prepare("DELETE FROM sessions").run();
-    const res = await callback(`${session}; ${cookie}`);
-    expect(res.headers.get("location")).toBe("/signin?error=oauth_state");
-  });
-
-  it("sans session au start → /signin?return_to=/account", async () => {
-    const res = await GET(get("/api/auth/discord/start?mode=link"), ctx("discord", "start"));
-    expect(res.headers.get("location")).toBe("/signin?return_to=%2Faccount");
-  });
-
-  it("conflit : ce Discord est déjà lié à un AUTRE compte → /account?error=discord_in_use", async () => {
-    insertUser("other", "other@example.test", "Other", { discord_id: DISCORD_ID });
-    const session = await signedIn();
-    const { cookie } = await start("/", { mode: "link", session });
-    const res = await callback(`${session}; ${cookie}`);
-    expect(res.headers.get("location")).toBe("/account?error=discord_in_use");
-    expect(users().find((u) => u.id === "local-1")!.discord_id).toBeNull();
-    expect(setCookies(res).some((c) => c.startsWith("atlas_session="))).toBe(false);
-  });
-
-  it("erreur gotrue en mode link → /account?error=oauth_exchange (l'utilisateur reste connecté)", async () => {
-    const session = await signedIn();
-    const { cookie } = await start("/", { mode: "link", session });
-    const res = await callback(`${session}; ${cookie}`, "bad-code");
-    expect(res.headers.get("location")).toBe("/account?error=oauth_exchange");
+    const res = await callback(`${cookie}; ${session}`);
+    expect(res.headers.get("location")).toBe("/");
+    expect(setCookies(res).some((c) => c.startsWith("atlas_session="))).toBe(true);
+    // local-1 n'a reçu AUCUN discord_id ; un compte Discord distinct est créé.
+    expect(users().find((u) => u.id === "local-1")).toMatchObject({ discord_id: null });
+    expect(users().filter((u) => u.discord_id === DISCORD_ID)).toHaveLength(1);
   });
 });
 
-describe("GET /api/auth/me — provider + discord_username + has_password", () => {
+describe("GET /api/auth/me — provider + discord_username (sans has_password)", () => {
   const me = async () =>
     (await GET(get("/api/auth/me"), ctx("me"))).json() as Promise<Record<string, unknown>>;
 
   it("anonyme → provider null", async () => {
-    expect(await me()).toMatchObject({
-      user: null,
-      provider: null,
-      discord_username: null,
-      has_password: null,
-    });
+    const body = await me();
+    expect(body).toMatchObject({ user: null, provider: null, discord_username: null });
+    expect(body).not.toHaveProperty("has_password");
   });
 
-  it("compte email → provider email", async () => {
-    insertUser("u1", "one@example.test", "One");
-    getChatGPTUser.mockResolvedValue({
-      userId: "u1",
-      displayName: "One",
-      email: "one@example.test",
-      fullName: null,
-    });
-    expect(await me()).toMatchObject({
-      provider: "email",
-      discord_username: null,
-      has_password: true,
-      isAdmin: false,
-    });
-  });
-
-  it("compte email LIÉ à Discord → provider discord, has_password true ; user garde sa forme", async () => {
+  it("compte Discord → forme exacte { user, isAdmin, provider, discord_username }", async () => {
     insertUser("u1", "one@example.test", "One", {
       discord_id: DISCORD_ID,
       discord_username: "tankcommander",
@@ -801,11 +717,21 @@ describe("GET /api/auth/me — provider + discord_username + has_password", () =
       isAdmin: false,
       provider: "discord",
       discord_username: "tankcommander",
-      has_password: true,
     });
   });
 
-  it("compte créé par Discord (callback réel) → has_password false", async () => {
+  it("accountProvider : { provider, discordUsername } seulement (plus de hasPassword)", async () => {
+    insertUser("u1", "one@example.test", "One", {
+      discord_id: DISCORD_ID,
+      discord_username: "tankcommander",
+    });
+    expect(await accountProvider("u1")).toEqual({
+      provider: "discord",
+      discordUsername: "tankcommander",
+    });
+  });
+
+  it("compte créé par Discord (callback réel) → provider discord, aucun champ password", async () => {
     await callback((await start()).cookie);
     const u = users()[0]!;
     getChatGPTUser.mockResolvedValue({
@@ -814,30 +740,77 @@ describe("GET /api/auth/me — provider + discord_username + has_password", () =
       email: u.email,
       fullName: null,
     });
-    expect(await me()).toMatchObject({
-      provider: "discord",
-      discord_username: "tankcommander",
-      has_password: false,
-    });
+    const body = await me();
+    expect(body).toMatchObject({ provider: "discord", discord_username: "tankcommander" });
+    expect(Object.keys(body).some((k) => /password/i.test(k))).toBe(false);
   });
 
-  it("base pré-0020 → repli email + has_password true (session jamais cassée)", async () => {
+  it("R2-4 : plus de repli « email » — provider toujours discord", async () => {
     insertUser("u1", "one@example.test", "One");
-    sqlite.exec("ALTER TABLE users DROP COLUMN has_password");
-    getChatGPTUser.mockResolvedValue({
-      userId: "u1",
-      displayName: "One",
-      email: "one@example.test",
-      fullName: null,
-    });
-    expect(await me()).toMatchObject({ provider: "email", has_password: true });
+    expect(await accountProvider("u1")).toEqual({ provider: "discord", discordUsername: null });
+  });
+});
+
+describe("R1 : email noreply rattrapé au login quand l'email Discord vérifié est libre", () => {
+  const NOREPLY = `${DISCORD_ID}@users.noreply.local`;
+  const meWithSession = async (res: Response) => {
+    const token = setCookies(res)
+      .find((c) => c.startsWith("atlas_session="))!
+      .split(";")[0]!
+      .slice("atlas_session=".length);
+    getChatGPTUser.mockImplementation(() => sessionUserByToken(token));
+    return (await GET(get("/api/auth/me"), ctx("me"))).json() as Promise<{
+      user: { email: string } | null;
+      isAdmin: boolean;
+    }>;
+  };
+
+  it("connexion après purge → email réel restauré, isAdmin vrai", async () => {
+    envStub.ADMIN_EMAILS = "ada@example.test";
+    // Avant 0021 : l'ancien compte email porte l'adresse → compte Discord en noreply, non admin.
+    insertUser("old-email", "ada@example.test", "Ada Lovelace");
+    const first = await callback((await start()).cookie);
+    expect(users().find((u) => u.discord_id === DISCORD_ID)!.email).toBe(NOREPLY);
+    expect((await meWithSession(first)).isAdmin).toBe(false);
+    // apply-0021 : purge des comptes sans discord_id.
+    sqlite.exec(
+      "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE discord_id IS NULL)",
+    );
+    sqlite.exec("DELETE FROM users WHERE discord_id IS NULL");
+    // Connexion suivante : reconnu par discord_id, email réel récupéré.
+    const second = await callback((await start()).cookie);
+    expect(users()).toHaveLength(1);
+    expect(users()[0]!.email).toBe("ada@example.test");
+    const me = await meWithSession(second);
+    expect(me.user?.email).toBe("ada@example.test");
+    expect(me.isAdmin).toBe(true);
+  });
+
+  it("email Discord encore pris par un autre compte → reste noreply", async () => {
+    insertUser("other", "ada@example.test", "Other", { discord_id: "999999999999" });
+    insertUser("mine", NOREPLY, "Mine", { discord_id: DISCORD_ID });
+    await callback((await start()).cookie);
+    expect(users().find((u) => u.id === "mine")!.email).toBe(NOREPLY);
+  });
+
+  it("email Discord non vérifié → reste noreply", async () => {
+    insertUser("mine", NOREPLY, "Mine", { discord_id: DISCORD_ID });
+    gotrue.user = discordUser({ verified: false });
+    await callback((await start()).cookie);
+    expect(users()[0]!.email).toBe(NOREPLY);
+  });
+
+  it("un email réel n'est jamais réécrit (seul un noreply est remplacé)", async () => {
+    insertUser("mine", "mine@example.test", "Mine", { discord_id: DISCORD_ID });
+    await callback((await start()).cookie);
+    expect(users()[0]!.email).toBe("mine@example.test");
   });
 });
 
 describe("budget callback dédié oauth-cb:<ip>", () => {
-  it("indépendant du budget ip:<ip> du login mot de passe (dans les deux sens)", async () => {
+  it("indépendant de tout autre budget ip:<ip> (dans les deux sens)", async () => {
     const ip = "192.0.2.44";
-    // Budget mot de passe de l'IP épuisé : le callback Discord reste ouvert.
+    // Budget ip:<ip> (héritage du login mot de passe) épuisé : callback ouvert.
     sqlite
       .prepare("INSERT INTO auth_attempts (attempt_key, window_start, count) VALUES (?, ?, ?)")
       .run(`ip:${ip}`, Date.now(), 999);
@@ -897,13 +870,7 @@ describe("helpers purs", () => {
   it("i18n : chaque message d'erreur + libellés ont une traduction en/fr", () => {
     expect(oauthErrorMessage("oauth_state")).toBe(OAUTH_ERROR_MESSAGES.oauth_state);
     expect(oauthErrorMessage("nope")).toBeNull();
-    const keys = [
-      ...Object.values(OAUTH_ERROR_MESSAGES),
-      "使用 Discord 继续登录",
-      "登录方式",
-      "邮箱和密码",
-      "已关联 Discord 账号",
-    ];
+    const keys = [...Object.values(OAUTH_ERROR_MESSAGES), "使用 Discord 继续登录", "登录方式"];
     for (const k of keys) {
       expect(english[k], k).toBeTruthy();
       expect(french[k], k).toBeTruthy();

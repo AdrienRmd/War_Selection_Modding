@@ -174,7 +174,6 @@ export const pageRoutes: Record<string, PageRoute> = {
     meta: { title: "投稿与审核规范 | WS ATLAS" },
   },
   signin: { path: /^\/signin$/, meta: { title: "登录 | WS ATLAS" } },
-  signup: { path: /^\/signup$/, meta: { title: "创建账号 | WS ATLAS" } },
   account: { path: /^\/account$/, meta: { title: "我的账号 | WS ATLAS" } },
   submissions: { path: /^\/submissions$/, meta: { title: "我的创作 | WS ATLAS" } },
   admin: { path: /^\/admin$/, meta: { title: "管理员审核台 | WS ATLAS" } },

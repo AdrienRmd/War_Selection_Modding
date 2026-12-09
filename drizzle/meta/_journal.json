@@ -148,6 +148,13 @@
       "when": 1796806591680,
       "tag": "0020_discord_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796811318818,
+      "tag": "0021_discord_only",
+      "breakpoints": true
     }
   ]
 }

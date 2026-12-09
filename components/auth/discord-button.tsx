@@ -2,7 +2,8 @@
 import { T } from "@/components/i18n";
 import { discordStartPath } from "@/lib/discord-auth";
 
-// Connexion Discord (09/12/2026) — action PRINCIPALE de /signin et /signup.
+// Connexion Discord (09/12/2026) — SEUL moyen de connexion (/signin ; /signup
+// redirige vers /signin, le compte se crée au premier passage Discord).
 // Simple lien GET plein navigation (la route start pose le cookie PKCE puis
 // redirige vers Discord) : pas de fetch, fonctionne sans JS hydraté.
 // Charte DS : la couleur de marque Discord est volontairement absente ; le
@@ -30,8 +31,8 @@ export function DiscordIcon({ size = 20 }: { size?: number }) {
  * Nom accessible = texte visible du lien (pas d'aria-label qui le répète,
  * revue 09/12) ; l'aide éventuelle est reliée par aria-describedby.
  *
- * Bloc d'accès Discord : bouton principal (+ explication optionnelle) puis
- * séparateur « ou » annonçant le formulaire email secondaire placé dessous.
+ * Bloc d'accès Discord : bouton (+ explication optionnelle). Plus de
+ * séparateur « ou » : il n'existe plus d'autre mode de connexion.
  */
 export function DiscordAuthBlock({
   returnTo,
@@ -63,11 +64,6 @@ export function DiscordAuthBlock({
           <T text={hint} />
         </p>
       )}
-      <div className="auth-divider" role="separator" aria-orientation="horizontal">
-        <span>
-          <T text={"或"} />
-        </span>
-      </div>
     </div>
   );
 }

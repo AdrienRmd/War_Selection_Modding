@@ -1,6 +1,7 @@
 // Connexion Discord (09/12/2026) — partie serveur : état PKCE en D1
-// (oauth_states), échanges gotrue (URL INTERNE uniquement), liaison/création
-// du compte local, import d'avatar non bloquant. Helpers purs dans
+// (oauth_states), échanges gotrue (URL INTERNE uniquement), recherche/création
+// du compte local (Discord SEUL depuis le 09/12 : aucun compte email, aucune
+// liaison), import d'avatar non bloquant. Helpers purs dans
 // lib/discord-auth.ts ; la route est app/api/auth/[[...path]]/route.ts.
 import { bindings } from "@/lib/atlas-server";
 import { hashPassword } from "@/lib/auth-server";
@@ -9,6 +10,7 @@ import {
   baseDisplayName,
   discordAuthConfig,
   discordAvatarHash,
+  isNoreplyEmail,
   displayNameCandidate,
   noreplyEmail,
   OAUTH_STATE_TTL_MS,
@@ -18,7 +20,6 @@ import {
   type DiscordAuthConfig,
   type DiscordAuthEnv,
   type DiscordIdentity,
-  type OAuthMode,
 } from "@/lib/discord-auth";
 
 const GOTRUE_TIMEOUT_MS = 5000;
@@ -33,12 +34,10 @@ export function serverDiscordConfig(): DiscordAuthConfig | null {
 // ---------------------------------------------------------------------------
 // État PKCE (usage unique, TTL 10 min).
 
-/** Enregistre un flux et renvoie le jeton opaque à poser en cookie. */
-export async function createOAuthState(
-  verifier: string,
-  returnTo: string,
-  mode: OAuthMode = "login",
-): Promise<string> {
+/** Enregistre un flux et renvoie le jeton opaque à poser en cookie.
+ *  oauth_states.mode reste « login » (colonne 0020 conservée ; le mode
+ *  « link » a été retiré avec les comptes email). */
+export async function createOAuthState(verifier: string, returnTo: string): Promise<string> {
   const token = randomToken(32);
   const now = Date.now();
   const { DB } = bindings();
@@ -46,7 +45,7 @@ export async function createOAuthState(
     DB.prepare("DELETE FROM oauth_states WHERE expires_at < ?").bind(now),
     DB.prepare(
       "INSERT INTO oauth_states (state_hash, verifier, return_to, mode, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).bind(await sha256Hex(token), verifier, returnTo, mode, now + OAUTH_STATE_TTL_MS, now),
+    ).bind(await sha256Hex(token), verifier, returnTo, "login", now + OAUTH_STATE_TTL_MS, now),
   ]);
   return token;
 }
@@ -54,15 +53,15 @@ export async function createOAuthState(
 /** Consomme (supprime) l'état d'un jeton ; null si inconnu ou expiré. */
 export async function consumeOAuthState(
   token: string | null,
-): Promise<{ verifier: string; returnTo: string; mode: OAuthMode } | null> {
+): Promise<{ verifier: string; returnTo: string } | null> {
   if (!token) return null;
   const hash = await sha256Hex(token);
   const { DB } = bindings();
   const row = await DB.prepare(
-    "SELECT verifier, return_to, mode, expires_at FROM oauth_states WHERE state_hash = ?",
+    "SELECT verifier, return_to, expires_at FROM oauth_states WHERE state_hash = ?",
   )
     .bind(hash)
-    .first<{ verifier: string; return_to: string; mode: string; expires_at: number }>();
+    .first<{ verifier: string; return_to: string; expires_at: number }>();
   if (!row) return null;
   // Usage unique : supprimé AVANT l'échange (un rejeu du callback échoue).
   const deleted = await DB.prepare("DELETE FROM oauth_states WHERE state_hash = ?")
@@ -70,11 +69,7 @@ export async function consumeOAuthState(
     .run();
   if (deleted.meta.changes !== 1) return null;
   if (row.expires_at < Date.now()) return null;
-  return {
-    verifier: row.verifier,
-    returnTo: row.return_to,
-    mode: row.mode === "link" ? "link" : "login",
-  };
+  return { verifier: row.verifier, returnTo: row.return_to };
 }
 
 // ---------------------------------------------------------------------------
@@ -134,9 +129,9 @@ export async function exchangeDiscordCode(
 }
 
 // ---------------------------------------------------------------------------
-// Liaison / création du compte local.
+// Recherche / création du compte local.
 
-export type DiscordLinkOutcome = "login" | "linked" | "created";
+export type DiscordLinkOutcome = "login" | "created";
 export type DiscordLinkResult = {
   userId: string;
   displayName: string;
@@ -162,11 +157,12 @@ async function userByDiscordId(discordId: string): Promise<UserRow | null> {
     .first<UserRow>();
 }
 
-async function userByEmail(email: string): Promise<UserRow | null> {
-  return bindings()
-    .DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE email = ? COLLATE NOCASE`)
+async function emailTaken(email: string): Promise<boolean> {
+  const row = await bindings()
+    .DB.prepare("SELECT id FROM users WHERE email = ? COLLATE NOCASE")
     .bind(email)
-    .first<UserRow>();
+    .first<{ id: string }>();
+  return row !== null;
 }
 
 async function refreshDiscordFields(
@@ -175,39 +171,57 @@ async function refreshDiscordFields(
 ): Promise<DiscordLinkResult> {
   // Le display_name local n'est PAS écrasé (éditable, porte le badge
   // créateur vérifié) : seuls le pseudo Discord et l'UUID gotrue suivent.
-  await bindings()
-    .DB.prepare("UPDATE users SET discord_username = ?, gotrue_id = ? WHERE id = ?")
+  const { DB } = bindings();
+  await DB.prepare("UPDATE users SET discord_username = ?, gotrue_id = ? WHERE id = ?")
     .bind(identity.username, identity.gotrueId, row.id)
     .run();
+  const email = await upgradeNoreplyEmail(row, identity);
   return {
     userId: row.id,
     displayName: row.display_name,
-    email: row.email,
+    email,
     outcome: "login",
     avatarKey: row.avatar_key,
   };
 }
 
-/** Erreurs métier de liaison → clés de redirection (route). */
-export class DiscordLinkError extends Error {
-  constructor(public key: "email_conflict" | "discord_already_linked" | "discord_in_use") {
-    super(key);
+/**
+ * R1 (revue 09/12) : un compte créé en noreply parce que son email Discord
+ * vérifié était alors porté par un autre compte (typiquement l'ancien compte
+ * email, avant la purge 0021) récupère l'email RÉEL dès qu'il est libre —
+ * sinon un admin resterait non-admin pour toujours (isAdmin = email ∈
+ * ADMIN_EMAILS). Seul un email noreply est remplacé ; un email réel n'est
+ * jamais réécrit. Course sur l'index unique → on garde le noreply.
+ */
+async function upgradeNoreplyEmail(row: UserRow, identity: DiscordIdentity): Promise<string> {
+  const verified = identity.email && identity.emailVerified ? identity.email : null;
+  if (!verified || !isNoreplyEmail(row.email) || isNoreplyEmail(verified)) return row.email;
+  if (await emailTaken(verified)) return row.email;
+  try {
+    const res = await bindings()
+      .DB.prepare("UPDATE users SET email = ? WHERE id = ? AND email = ?")
+      .bind(verified, row.id, row.email)
+      .run();
+    return res.meta.changes === 1 ? verified : row.email;
+  } catch (e) {
+    if (e instanceof Error && e.message.includes("UNIQUE")) return row.email;
+    throw e;
   }
 }
 
 /**
- * Callback en mode LOGIN (R1 post-revue, 09/12 — plus AUCUNE liaison
- * automatique par email, qui permettait de pré-piéger un compte) :
- * 1. discord_id connu → mise à jour (pseudo Discord, gotrue_id) + session ;
- * 2. email Discord VÉRIFIÉ déjà porté par un compte local (lié ou non) →
- *    rien n'est créé, DiscordLinkError("email_conflict") : l'utilisateur se
- *    connecte par email/mot de passe puis lie Discord depuis /account ;
- * 3. sinon création : pseudo = username Discord assaini, suffixé -2, -3… en
+ * Callback Discord (Discord SEUL, 09/12/2026 — plus aucun compte email, donc
+ * plus aucune liaison ni conflit par email) :
+ * 1. discord_id connu → mise à jour (pseudo Discord, gotrue_id ; email
+ *    noreply remplacé par l'email Discord vérifié s'il est devenu libre) + session ;
+ * 2. sinon CRÉATION : pseudo = username Discord assaini, suffixé -2, -3… en
  *    cas de collision (index unique NOCASE 0009) ; email = email Discord
- *    vérifié (libre), sinon <discord_id>@users.noreply.local ; mot de passe
- *    = hash PBKDF2 de 32 octets aléatoires jamais conservés, has_password = 0.
+ *    vérifié s'il est libre, sinon <discord_id>@users.noreply.local (l'email
+ *    n'est qu'une donnée de contact : il n'attache ni ne bloque jamais rien) ;
+ *    mot de passe = hash PBKDF2 de 32 octets aléatoires jamais conservés
+ *    (invérifiable), has_password = 0.
  */
-export async function linkOrCreateDiscordUser(
+export async function findOrCreateDiscordUser(
   identity: DiscordIdentity,
 ): Promise<DiscordLinkResult> {
   const known = await userByDiscordId(identity.discordId);
@@ -215,9 +229,10 @@ export async function linkOrCreateDiscordUser(
 
   const { DB } = bindings();
   const verifiedEmail = identity.email && identity.emailVerified ? identity.email : null;
-  if (verifiedEmail && (await userByEmail(verifiedEmail)))
-    throw new DiscordLinkError("email_conflict");
-  const email = verifiedEmail ?? noreplyEmail(identity.discordId);
+  let email =
+    verifiedEmail && !(await emailTaken(verifiedEmail))
+      ? verifiedEmail
+      : noreplyEmail(identity.discordId);
 
   const base = baseDisplayName(identity.username, identity.discordId);
   const passwordHash = await hashPassword(randomToken(32));
@@ -255,61 +270,22 @@ export async function linkOrCreateDiscordUser(
       // Départage des index uniques (course entre deux callbacks).
       const raced = await userByDiscordId(identity.discordId);
       if (raced) return refreshDiscordFields(raced, identity);
-      // Email pris entre-temps par une inscription concurrente : même règle
-      // que ci-dessus, rien n'est créé.
-      if (await userByEmail(email)) throw new DiscordLinkError("email_conflict");
-      // sinon : pseudo pris entre-temps → candidat suivant.
+      // Email pris entre-temps → repli noreply (propre au discord_id), on
+      // retente le même pseudo ; sinon pseudo pris → candidat suivant.
+      const fallback = noreplyEmail(identity.discordId);
+      if (email !== fallback && (await emailTaken(email))) {
+        email = fallback;
+        n--;
+      }
     }
   }
   throw new Error("display name allocation exhausted");
 }
 
-/**
- * Callback en mode LINK (liaison EXPLICITE depuis /account, session requise) :
- * attache discord_id à L'UTILISATEUR COURANT si son discord_id est NULL.
- * Aucune confiance accordée à l'email Discord. Déjà lié → discord_already_linked ;
- * ce Discord déjà porté par un AUTRE compte → discord_in_use.
- */
-export async function linkDiscordToUser(
-  userId: string,
-  identity: DiscordIdentity,
-): Promise<DiscordLinkResult> {
-  const { DB } = bindings();
-  const current = await DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`)
-    .bind(userId)
-    .first<UserRow>();
-  if (!current) throw new Error("session user vanished");
-  if (current.discord_id) throw new DiscordLinkError("discord_already_linked");
-  const owner = await userByDiscordId(identity.discordId);
-  if (owner) throw new DiscordLinkError("discord_in_use");
-  let changes = 0;
-  try {
-    const res = await DB.prepare(
-      "UPDATE users SET discord_id = ?, gotrue_id = ?, discord_username = ? WHERE id = ? AND discord_id IS NULL",
-    )
-      .bind(identity.discordId, identity.gotrueId, identity.username, userId)
-      .run();
-    changes = res.meta.changes;
-  } catch (e) {
-    // Index unique partiel : ce Discord a été lié ailleurs entre-temps.
-    if (e instanceof Error && e.message.includes("UNIQUE"))
-      throw new DiscordLinkError("discord_in_use");
-    throw e;
-  }
-  if (changes !== 1) throw new DiscordLinkError("discord_already_linked");
-  return {
-    userId,
-    displayName: current.display_name,
-    email: current.email,
-    outcome: "linked",
-    avatarKey: current.avatar_key,
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Avatar Discord → R2 (avatarKeyFor) — JAMAIS bloquant pour le login.
 //
-// Import à la première liaison (création, ou liaison d'un compte sans
+// Import à la création du compte (ou au login d'un compte encore sans
 // avatar). Ensuite, ré-import uniquement si l'objet R2 courant provient de
 // Discord (customMetadata.source = "discord") ET que l'avatar Discord a
 // changé : un avatar téléversé à la main via /account (objet sans ces
@@ -411,32 +387,17 @@ export async function syncDiscordAvatar(
 }
 
 // ---------------------------------------------------------------------------
-// Endpoint me : fournisseur de connexion du compte courant. Requête séparée
-// et tolérante (base pas encore migrée 0020 → « email ») pour ne jamais
-// casser la session existante.
+// Endpoint me / page compte : fournisseur de connexion du compte courant.
+// Discord SEUL : tout compte est un compte Discord (0020 appliquée, comptes
+// email purgés par 0021) — plus de repli « email » ni de champ mot de passe.
 
 export async function accountProvider(userId: string): Promise<{
-  provider: "discord" | "email";
+  provider: "discord";
   discordUsername: string | null;
-  hasPassword: boolean;
 }> {
-  try {
-    const row = await bindings()
-      .DB.prepare("SELECT discord_id, discord_username, has_password FROM users WHERE id = ?")
-      .bind(userId)
-      .first<{
-        discord_id: string | null;
-        discord_username: string | null;
-        has_password: number | null;
-      }>();
-    if (row)
-      return {
-        provider: row.discord_id ? "discord" : "email",
-        discordUsername: row.discord_id ? (row.discord_username ?? null) : null,
-        hasPassword: row.has_password !== 0,
-      };
-  } catch {
-    /* colonnes absentes (pré-0020) : seuls des comptes email+mot de passe existent */
-  }
-  return { provider: "email", discordUsername: null, hasPassword: true };
+  const row = await bindings()
+    .DB.prepare("SELECT discord_username FROM users WHERE id = ?")
+    .bind(userId)
+    .first<{ discord_username: string | null }>();
+  return { provider: "discord", discordUsername: row?.discord_username ?? null };
 }

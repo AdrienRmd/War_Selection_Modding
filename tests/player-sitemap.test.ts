@@ -213,8 +213,10 @@ describe("câblage : rewrites, partie statique, robots", () => {
   });
 });
 
-describe("/signin et /signup hors index (point ouvert n°3, audit 02/12)", () => {
-  it.each(["signin", "signup"])("/%s : robots noindex,follow + canonical propre", async (p) => {
+// Discord uniquement (09/12/2026) : /signup n'a plus de rendu (redirection
+// permanente vers /signin, testée dans auth-discord-ui.test.ts).
+describe("/signin hors index (point ouvert n°3, audit 02/12)", () => {
+  it.each(["signin"])("/%s : robots noindex,follow + canonical propre", async (p) => {
     vi.doMock("@/lib/page-metadata", () => ({
       pageMetadata: async (_key: string, path?: string) => ({
         title: "t",

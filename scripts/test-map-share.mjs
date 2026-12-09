@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { seedTestSession } from "./lib/test-session.mjs";
 
 // V2-P2 — E2E cartes (SB5/SB6/SB7) contre le serveur de dev local :
 //   npm run dev  (port 5173)
-// Deux identités réelles : un auteur inscrit via /api/auth/signup (non
-// admin) et l'admin simulé __sites_local_auth=1 (dévelopement uniquement).
+// Deux identités réelles : un auteur seedé en SQL dans la D1 locale du
+// serveur de test (E2E_STATE_DIR — Discord seul, plus de signup ; non admin) et l'admin simulé __sites_local_auth=1 (dévelopement uniquement).
 // Parcours : soumission code-only → refus ni-code-ni-zip → avertissements
 // modérateur (doublon D6 + format) → approbation → fiche publique (code,
 // has_file false, badge créateur vérifié) → statut de test auteur →
@@ -66,15 +67,9 @@ let authorCookie = "";
 
 // ---------------------------------------------------------------- 1. auteur réel
 {
-  const signup = await api("/api/auth/signup", {
-    method: "POST",
-    body: { email: authorEmail, password: "carte qa cheval batterie", displayName: "Map Author QA" },
-  });
-  check("signup auteur 200/201", [200, 201].includes(signup.r.status), String(signup.r.status));
-  const cookies = signup.r.headers.getSetCookie?.() || [signup.r.headers.get("set-cookie") || ""];
-  const token = cookies.flatMap((c) => [...c.matchAll(/atlas_session=([^;]+)/g)]).map((m) => m[1])[0];
-  assert.ok(token, "cookie de session auteur manquant");
-  authorCookie = `atlas_session=${token}`;
+  // Le pseudo est porté par l'email du run : un pseudo fixe déjà pris par un
+  // run précédent (autre email) ferait échouer le seed.
+  authorCookie = seedTestSession({ email: authorEmail, displayName: "Map Author QA" }).cookie;
   const me = await api("/api/atlas/me", { cookie: authorCookie });
   check("auteur authentifié", me.data.signedIn === true);
 }

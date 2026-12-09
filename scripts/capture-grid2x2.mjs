@@ -8,7 +8,8 @@
  *  Pour chaque page : capture pleine page 375×812 (mobile, /workbench 360),
  *  audit scrollWidth (débordement horizontal) et nombre de colonnes réellement
  *  calculé des grilles ciblées. /account passe par le cookie de session QA
- *  local (compte créé via /api/auth/signup). L'API cartes communautaires est
+ *  local (compte seedé par SQL : seedTestSession() de scripts/lib/test-session.mjs
+ *  — Discord seul, plus de signup — puis QA_SESSION = la valeur du jeton). L'API cartes communautaires est
  *  mockée (3 cartes) car la base dev locale est vide — la grille n'apparaît
  *  qu'avec des cartes. Sur /maps/stalingrad, l'onglet « Économie » est
  *  ouvert pour exposer .economy-metrics.

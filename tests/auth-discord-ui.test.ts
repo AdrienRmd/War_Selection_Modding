@@ -1,36 +1,47 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import type { ReactElement } from "react";
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/components/i18n";
 import { DiscordAuthBlock, DiscordIcon } from "@/components/auth/discord-button";
-import { SignInForm } from "@/components/auth/signin-form";
-import { SignUpForm } from "@/components/auth/signup-form";
 import {
-  AUTH_OR_CN,
-  DISCORD_LINK_CN,
   DISCORD_LOGIN_CN,
-  DISCORD_MANAGED_PASSWORD_CN,
-  discordLinkPath,
-  DISCORD_SIGNUP_HINT_CN,
+  DISCORD_SIGNIN_HINT_CN,
   discordStartPath,
   isNoreplyEmail,
   noreplyEmail,
+  OAUTH_ERROR_KEYS,
   OAUTH_ERROR_MESSAGES,
   oauthErrorMessage,
 } from "@/lib/discord-auth";
 import { english } from "@/lib/english";
 import { french } from "@/lib/french";
 
-// Connexion Discord — interface (/signin, /signup, /account). Rendu serveur
-// des formulaires : Discord = action principale en tête (lien GET vers la
-// route start, return_to préservé), email secondaire sous le séparateur,
-// logo monochrome sans couleur de marque, i18n zh/en/fr complète.
+// Discord UNIQUEMENT (09/12/2026) — interface : /signin = bouton Discord seul
+// (+ bandeau d'erreurs OAuth, return_to préservé), /signup = redirection
+// permanente vers /signin, /account sans mot de passe ni liaison. Aucune
+// trace UI du login email/mot de passe ne doit subsister.
+
+// permanentRedirect espionné sans lever (le vrai lève NEXT_REDIRECT) : on
+// vérifie l'URL cible du premier appel.
+const { permanentRedirect } = vi.hoisted(() => ({ permanentRedirect: vi.fn() }));
+vi.mock("next/navigation", async (orig) => ({
+  ...(await orig<typeof import("next/navigation")>()),
+  permanentRedirect,
+}));
 
 type Locale = "zh" | "en" | "fr";
 const renderIn = (el: ReactElement, locale: Locale = "zh") =>
   render(h(LocaleProvider, { initial: locale, children: el }));
+
+const uiFiles = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return name === "api" ? [] : uiFiles(path);
+    return path.endsWith(".tsx") ? [path] : [];
+  });
 
 describe("discordStartPath", () => {
   it("encode return_to et omet le retour par défaut", () => {
@@ -59,99 +70,137 @@ describe("DiscordAuthBlock", () => {
     expect(svg.toLowerCase()).not.toMatch(/#5865f2|#[0-9a-f]{3,8}\b/);
   });
 
-  it("nom accessible traduit + description liée au texte d'aide", () => {
-    const html = renderIn(
-      h(DiscordAuthBlock, {
-        returnTo: "/maps",
-        label: DISCORD_LOGIN_CN,
-        hint: DISCORD_SIGNUP_HINT_CN,
-      }),
-      "fr",
-    );
-    expect(html).toContain('href="/api/auth/discord/start?return_to=%2Fmaps"');
-    // Nom accessible = texte visible : aucun aria-label qui le répète.
-    expect(html).not.toContain("aria-label=");
-    expect(html).toContain("Continuer avec Discord");
-    expect(html).toContain('aria-describedby="auth-discord-hint"');
-    expect(html).toContain('id="auth-discord-hint"');
-    expect(html).toContain('role="separator"');
-    expect(html).toContain(">ou<");
-  });
-});
-
-describe("/signin et /signup — Discord en tête, email secondaire", () => {
-  for (const [name, Form, label] of [
-    ["SignInForm", SignInForm, "Continue with Discord"],
-    ["SignUpForm", SignUpForm, "Continue with Discord"],
-  ] as const) {
-    it(`${name} : bouton Discord avant le champ email, submit email non primaire`, () => {
-      const html = renderIn(h(Form, { returnTo: "/account" }), "en");
-      const discord = html.indexOf('data-auth-provider="discord"');
-      const email = html.indexOf('name="email"');
-      expect(discord).toBeGreaterThan(-1);
-      expect(email).toBeGreaterThan(discord);
-      expect(html).toContain("/api/auth/discord/start?return_to=%2Faccount");
+  it("bouton seul : nom accessible = texte visible, aide liée, plus de séparateur", () => {
+    for (const [locale, label, hint] of [
+      ["zh", DISCORD_LOGIN_CN, DISCORD_SIGNIN_HINT_CN],
+      ["en", "Continue with Discord", english[DISCORD_SIGNIN_HINT_CN]],
+      ["fr", "Continuer avec Discord", french[DISCORD_SIGNIN_HINT_CN]],
+    ] as const) {
+      const html = renderIn(
+        h(DiscordAuthBlock, {
+          returnTo: "/maps",
+          label: DISCORD_LOGIN_CN,
+          hint: DISCORD_SIGNIN_HINT_CN,
+        }),
+        locale,
+      );
+      expect(html).toContain('href="/api/auth/discord/start?return_to=%2Fmaps"');
+      expect(html).not.toContain("aria-label=");
+      expect(html).toContain('aria-describedby="auth-discord-hint"');
       expect(html).toContain(label);
-      expect(html).toContain(">or<");
-      expect(html).not.toMatch(/class="[^"]*button primary/);
-    });
-  }
-
-  it("zh par défaut : libellés source", () => {
-    expect(renderIn(h(SignInForm, {}))).toContain(DISCORD_LOGIN_CN);
-    const signup = renderIn(h(SignUpForm, {}));
-    expect(signup).toContain(DISCORD_LOGIN_CN);
-    expect(DISCORD_LOGIN_CN).toBe("使用 Discord 继续登录");
-    expect(signup).toContain(DISCORD_SIGNUP_HINT_CN);
+      expect(html).toContain(hint.replace(/'/g, "&#x27;"));
+      expect(html).not.toContain('role="separator"');
+      expect(html).not.toMatch(/<form|<input/);
+    }
   });
 });
 
-describe("bandeau d'erreur ?error=oauth_*", () => {
-  it("chaque clé connue donne un message traduit, clé inconnue → rien", () => {
-    for (const msg of Object.values(OAUTH_ERROR_MESSAGES)) {
-      expect(english[msg]).toBeTruthy();
-      expect(french[msg]).toBeTruthy();
-    }
-    expect(oauthErrorMessage("oauth_state")).toBe(OAUTH_ERROR_MESSAGES.oauth_state);
-    expect(oauthErrorMessage("<script>")).toBeNull();
-    expect(oauthErrorMessage(undefined)).toBeNull();
-  });
-
-  it("la page /signin branche oauthErrorMessage dans un role=alert", () => {
-    const src = readFileSync("app/signin/page.tsx", "utf8");
+describe("/signin — Discord uniquement", () => {
+  const src = readFileSync("app/signin/page.tsx", "utf8");
+  it("bouton Discord + return_to + bandeau d'erreurs, aucun formulaire", () => {
+    expect(src).toContain("<DiscordAuthBlock");
+    expect(src).toMatch(/returnTo=\{returnTo\}/);
     expect(src).toMatch(/oauthErrorMessage\(params\.error\)/);
     expect(src).toMatch(/role="alert"/);
+    expect(src).not.toMatch(/SignInForm|<form|<Input|password|密码|邮箱/i);
+  });
+
+  it("bandeau : chaque clé connue est traduite, clé inconnue → rien", () => {
+    expect([...OAUTH_ERROR_KEYS].sort()).toEqual([
+      "oauth_disabled",
+      "oauth_exchange",
+      "oauth_failed",
+      "oauth_provider",
+      "oauth_rate",
+      "oauth_state",
+    ]);
+    for (const msg of Object.values(OAUTH_ERROR_MESSAGES)) {
+      expect(english[msg], msg).toBeTruthy();
+      expect(french[msg], msg).toBeTruthy();
+    }
+    for (const gone of ["email_conflict", "discord_already_linked", "discord_in_use", "<script>"])
+      expect(oauthErrorMessage(gone)).toBeNull();
   });
 });
 
-describe("i18n des nouvelles clés Discord (zh → en/fr)", () => {
-  it("toutes traduites dans les deux catalogues", () => {
+describe("/signup — redirection permanente vers /signin", () => {
+  beforeEach(() => permanentRedirect.mockClear());
+  const run = async (return_to?: string) => {
+    const { default: SignUpPage } = await import("@/app/signup/page");
+    await SignUpPage({ searchParams: Promise.resolve({ return_to }) });
+    expect(permanentRedirect).toHaveBeenCalledTimes(1);
+    return permanentRedirect.mock.calls[0]?.[0];
+  };
+  it("sans return_to → /signin", async () => {
+    expect(await run()).toBe("/signin");
+  });
+  it("return_to préservé et encodé", async () => {
+    expect(await run("/createurs/candidature")).toBe(
+      "/signin?return_to=%2Fcreateurs%2Fcandidature",
+    );
+  });
+  it("return_to hostile neutralisé", async () => {
+    expect(await run("//evil.example")).toBe("/signin");
+    permanentRedirect.mockClear();
+    expect(await run("https://evil.example/x")).toBe("/signin");
+  });
+});
+
+describe("/account — identité Discord, ni mot de passe ni liaison", () => {
+  const src = readFileSync("app/account/page.tsx", "utf8");
+  it("affiche Discord — @pseudo via accountProvider", () => {
+    expect(src).toMatch(/accountProvider\(user\.userId\)/);
+    expect(src).toMatch(/Discord — @\$\{link\.discordUsername\}/);
+  });
+  it("aucune section mot de passe, aucun bouton de liaison, pas de hasPassword", () => {
+    expect(src).not.toMatch(
+      /ChangePasswordForm|hasPassword|discordLinkPath|绑定|密码|searchParams/,
+    );
+  });
+});
+
+describe("aucune trace UI du login email/mot de passe (app/** + components/**)", () => {
+  const files = [...uiFiles("app"), ...uiFiles("components")];
+  it("ni lien /signup, ni champ mot de passe, ni appel aux endpoints supprimés", () => {
+    expect(files.length).toBeGreaterThan(50);
+    for (const f of files) {
+      if (f === join("app", "signup", "page.tsx")) continue;
+      const src = readFileSync(f, "utf8");
+      expect(src, f).not.toMatch(/["'`]\/signup/);
+      expect(src, f).not.toMatch(/type="password"|autoComplete="(current|new)-password"/);
+      expect(src, f).not.toMatch(/api\/auth\/(signin|signup|change-password)/);
+      expect(src, f).not.toMatch(/change-password-form|signin-form|signup-form|auth\/shared/);
+    }
+  });
+});
+
+describe("i18n des clés Discord-only (zh → en/fr)", () => {
+  it("nouvelles clés traduites, clés mortes retirées des deux catalogues", () => {
     for (const k of [
       DISCORD_LOGIN_CN,
-      DISCORD_SIGNUP_HINT_CN,
-      AUTH_OR_CN,
-      DISCORD_LINK_CN,
-      DISCORD_MANAGED_PASSWORD_CN,
-      "使用 Discord 或邮箱登录，继续投稿与管理你的作品。",
+      DISCORD_SIGNIN_HINT_CN,
+      "使用 Discord 登录",
+      "使用 Discord 登录，继续投稿与管理你的作品。",
+      "查看账号资料、追踪创作状态并管理登录会话。",
     ]) {
       expect(english[k], k).toBeTruthy();
       expect(french[k], k).toBeTruthy();
     }
-    // La note compte cite le libellé réel du bouton dans chaque langue.
-    expect(english[DISCORD_MANAGED_PASSWORD_CN]).toContain(english[DISCORD_LOGIN_CN]);
-    expect(french[DISCORD_MANAGED_PASSWORD_CN]).toContain(french[DISCORD_LOGIN_CN]);
-  });
-});
-
-describe("/account — liaison Discord et mot de passe géré", () => {
-  const src = readFileSync("app/account/page.tsx", "utf8");
-  it("lit provider/discord_username/has_password via accountProvider", () => {
-    expect(src).toMatch(/accountProvider\(user\.userId\)/);
-    expect(src).toMatch(/Discord — @\$\{link\.discordUsername\}/);
-  });
-  it("has_password false → note Discord à la place du formulaire", () => {
-    expect(src).toMatch(/link\.hasPassword \? \(\s*<ChangePasswordForm \/>/);
-    expect(src).toContain("DISCORD_MANAGED_PASSWORD_CN");
+    for (const dead of [
+      "或",
+      "绑定 Discord",
+      "修改密码",
+      "密码",
+      "邮箱和密码",
+      "创建账号",
+      "该邮箱已有账号。请先使用邮箱和密码登录，再在账号页关联 Discord。",
+      "此账号已关联 Discord。",
+      "该 Discord 账号已关联到另一个账号。",
+      "通过 Discord 一键创建账号，无需设置密码。",
+    ]) {
+      expect(english[dead], dead).toBeUndefined();
+      expect(french[dead], dead).toBeUndefined();
+    }
   });
 });
 
@@ -163,27 +212,6 @@ describe("charte : CSS Discord en jetons --ds-* seulement", () => {
     expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(block).not.toMatch(/rgba?\(|hsla?\(|oklch\(/);
     expect(block).not.toMatch(/--ws-/);
-  });
-});
-
-describe("/account — liaison Discord explicite + erreurs ?error=", () => {
-  const src = readFileSync("app/account/page.tsx", "utf8");
-  it("bouton « Lier Discord » seulement sans discord_id, vers discordLinkPath()", () => {
-    expect(src).toMatch(/link\.provider !== "discord" && \(/);
-    expect(src).toContain("href={discordLinkPath()}");
-    expect(discordLinkPath()).toContain("mode=link");
-    expect(english[DISCORD_LINK_CN]).toBe("Link Discord");
-    expect(french[DISCORD_LINK_CN]).toBe("Lier Discord");
-  });
-  it("bandeau d'erreur : liste blanche via oauthErrorMessage, role=alert", () => {
-    expect(src).toMatch(/oauthErrorMessage\(\(await searchParams\)\.error\)/);
-    expect(src).toMatch(/role="alert"/);
-    for (const k of ["discord_already_linked", "discord_in_use", "email_conflict", "oauth_state"]) {
-      const msg = oauthErrorMessage(k);
-      expect(msg, k).toBeTruthy();
-      expect(english[msg!], k).toBeTruthy();
-      expect(french[msg!], k).toBeTruthy();
-    }
-    expect(oauthErrorMessage("SQLITE_CONSTRAINT")).toBeNull();
+    expect(block).not.toMatch(/auth-divider|account-discord-link-button/);
   });
 });

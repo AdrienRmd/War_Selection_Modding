@@ -97,7 +97,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         },
       });
     }
-    if (!user) throw new HttpError(401, "请先使用 ChatGPT 登录。");
+    if (!user) throw new HttpError(401, "请先使用 Discord 登录。");
     const { DB, BUCKET } = bindings();
     if (action === "submissions" && req.method === "GET") {
       const mode = new URL(req.url).searchParams.get("scope");

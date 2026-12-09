@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
-// Server-only account/session helpers for email+password authentication.
+// Server-only account/session helpers (sign-in is Discord-only since
+// 09/12/2026: no password is ever verified; hashPassword() only produces the
+// unverifiable random hash stored for OAuth accounts).
 // Crypto primitives (PBKDF2 hashing, token generation) use only the WebCrypto
 // globals so this module stays runnable in unit tests; D1 access and
 // next/headers are imported lazily inside the functions that need them, so
@@ -11,10 +13,7 @@ export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const SESSION_TTL_SECONDS = SESSION_TTL_MS / 1000;
 
 // OWASP Password Storage Cheat Sheet calls for hundreds of thousands of
-// PBKDF2 iterations; new hashes use 210,000 (up from the original 120,000).
-// hashPassword() only ever emits the current constant while verifyPassword()
-// reads the iteration count stored in the hash, so pre-existing 120k hashes
-// keep verifying without a migration.
+// PBKDF2 iterations; new hashes use 210,000.
 export const PBKDF2_ITERATIONS = 210000;
 const SALT_BYTES = 16;
 const HASH_BYTES = 32;
@@ -24,15 +23,6 @@ function b64urlEncode(bytes: Uint8Array): string {
   let raw = "";
   for (const b of bytes) raw += String.fromCharCode(b);
   return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function b64urlDecode(value: string): Uint8Array<ArrayBuffer> {
-  const b64 = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
-  const raw = atob(padded);
-  const out = new Uint8Array(new ArrayBuffer(raw.length));
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
 }
 
 async function deriveBits(
@@ -60,36 +50,6 @@ export async function hashPassword(password: string): Promise<string> {
   crypto.getRandomValues(salt);
   const hash = await deriveBits(password, salt, PBKDF2_ITERATIONS);
   return `pbkdf2$${PBKDF2_ITERATIONS}$${b64urlEncode(salt)}$${b64urlEncode(hash)}`;
-}
-
-// Well-formed dummy hash (16-byte salt, 32-byte hash) burned for unknown
-// emails so signin response timing does not reveal whether the address
-// exists. Built from the current PBKDF2_ITERATIONS so the burned work matches
-// today's real hashes; verifyPassword() reads the iteration count stored in
-// the hash string, so this stays retrocompatible with any legacy count.
-export const DUMMY_HASH = `pbkdf2$${PBKDF2_ITERATIONS}$${"A".repeat(22)}$${"A".repeat(43)}`;
-
-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const parts = stored.split("$");
-  if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
-  const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations < 1 || iterations > 10_000_000) return false;
-  let salt: Uint8Array<ArrayBuffer>;
-  let expected: Uint8Array;
-  try {
-    salt = b64urlDecode(parts[2]);
-    expected = b64urlDecode(parts[3]);
-  } catch {
-    return false;
-  }
-  if (salt.length === 0) return false;
-  // Always derive before any early return so verification burns the same
-  // PBKDF2 work whether or not the stored hash is well-formed.
-  const actual = await deriveBits(password, salt, iterations);
-  if (expected.length !== HASH_BYTES) return false;
-  let diff = 0;
-  for (let i = 0; i < actual.length; i++) diff |= actual[i]! ^ expected[i]!;
-  return diff === 0;
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -188,44 +148,23 @@ export async function revokeAllSessions(userId: string): Promise<void> {
   await (await db()).prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
 }
 
-// Password-change companion to revokeAllSessions(): invalidate every session
-// of the user except the one that performed the change, so the current device
-// stays signed in while stolen copies of the old password are locked out.
-export async function revokeOtherSessions(userId: string, keepToken: string): Promise<void> {
-  const keepHash = await sha256Hex(keepToken);
-  await (
-    await db()
-  )
-    .prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
-    .bind(userId, keepHash)
-    .run();
-}
-
 // ---------------------------------------------------------------------------
 // Persisted (D1) brute-force throttling, backed by the auth_attempts table.
 //
-// Each attempt key ("email:<lower(email)>" or "ip:<ip>") maps to one live
+// Each attempt key (e.g. "oauth-cb:<ip>", "profile:<userId>") maps to one live
 // window row. checkAndRecordFailure() reads the row, starts a fresh window
 // when the previous one expired and otherwise bumps the counter while under
-// the limit; recordSuccess() clears the row after a successful auth. Counters
+// the limit. Counters
 // are best-effort: concurrent requests can both slip through a nearly
 // exhausted budget, and unavailability of D1 must not break auth flows —
 // callers treat a thrown error as "limiting unavailable".
 //
-// Dev escape hatch: the local scripts/test-*.mjs suites hammer signin/signup
-// far beyond any sane budget, so rate limiting is compiled out in dev.
+// Dev escape hatch: the local scripts/test-*.mjs suites hammer the API far
+// beyond any sane budget, so rate limiting is compiled out in dev.
 // import.meta.env.DEV is a build-time constant (see app/chatgpt-auth.ts), so
 // RATE_LIMITS_ENABLED folds to a literal and every guarded branch vanishes
 // from dev bundles; production always enforces the limits.
 export const RATE_LIMITS_ENABLED = !import.meta.env.DEV;
-
-export function emailAttemptKey(email: string): string {
-  return `email:${email.toLowerCase()}`;
-}
-
-export function ipAttemptKey(ip: string): string {
-  return `ip:${ip}`;
-}
 
 // The site sits behind a trusted reverse proxy configured to RESET
 // X-Forwarded-For (Apache kit: `RequestHeader unset X-Forwarded-For early` +
@@ -282,174 +221,4 @@ export async function checkAndRecordFailure(
     .bind(key)
     .run();
   return { allowed: true, retryAfterSec: 0 };
-}
-
-export async function recordSuccess(key: string): Promise<void> {
-  await (await db()).prepare("DELETE FROM auth_attempts WHERE attempt_key = ?").bind(key).run();
-}
-
-// ---------------------------------------------------------------------------
-// Common-password blacklist.
-//
-// Embedded top-passwords list (~120 entries, English globals + French
-// classics, cf. SecLists/rockyou-style top lists) plus deterministic checks
-// for all-repeated and monotonic digit sequences. Comparison is
-// case-insensitive and exact: a cheap first line of defense on signup, not a
-// strength meter.
-const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
-  // EN classics
-  "password",
-  "password1",
-  "password123",
-  "password1234",
-  "passw0rd",
-  "p@ssword",
-  "p@ssw0rd",
-  "letmein",
-  "welcome",
-  "welcome1",
-  "welcome123",
-  "admin",
-  "admin123",
-  "admin1234",
-  "administrator",
-  "root",
-  "toor",
-  "login",
-  "guest",
-  "test",
-  "test123",
-  "abc123",
-  "iloveyou",
-  "monkey",
-  "dragon",
-  "sunshine",
-  "princess",
-  "master",
-  "hello",
-  "freedom",
-  "whatever",
-  "trustno1",
-  "starwars",
-  "superman",
-  "batman",
-  "spiderman",
-  "pokemon",
-  "snoopy",
-  "shadow",
-  "michael",
-  "jennifer",
-  "jordan",
-  "harley",
-  "ranger",
-  "hunter",
-  "buster",
-  "charlie",
-  "thomas",
-  "tigger",
-  "pepper",
-  "purple",
-  "banana",
-  "chocolate",
-  "cookie",
-  "summer",
-  // Sports / teams
-  "soccer",
-  "baseball",
-  "football",
-  "hockey",
-  "basketball",
-  "liverpool",
-  "chelsea",
-  "arsenal",
-  "barcelona",
-  "realmadrid",
-  "psg",
-  // Numeric dictionary
-  "123456",
-  "1234567",
-  "12345678",
-  "123456789",
-  "1234567890",
-  "0987654321",
-  "987654321",
-  "9876543210",
-  "0123456789",
-  "123123",
-  "112233",
-  "111111",
-  "000000",
-  "121212",
-  "123321",
-  "654321",
-  "159753",
-  "147258369",
-  "123654789",
-  "102030",
-  "10203040",
-  "12341234",
-  "520520",
-  "111222",
-  "121314",
-  "666666",
-  "888888",
-  // Keyboard rows / patterns (EN + FR layouts)
-  "qwerty",
-  "qwerty123",
-  "qwertyuiop",
-  "azerty",
-  "azerty123",
-  "azertyuiop",
-  "qwe123",
-  "asd123",
-  "zxc123",
-  "qweasd",
-  "asdf",
-  "asdfgh",
-  "asdfghjkl",
-  "zxcvbn",
-  "zxcvbnm",
-  "qsdfghjklm",
-  "wxcvbn",
-  "1q2w3e4r",
-  "1qaz2wsx",
-  "zaq12wsx",
-  "qazwsx",
-  "qazwsxedc",
-  // FR classics
-  "motdepasse",
-  "motdepasse123",
-  "soleil",
-  "loulou",
-  "louloute",
-  "doudou",
-  "chouchou",
-  "mimi",
-  "nounours",
-  "marseille",
-  "paris",
-  "toulouse",
-  "bordeaux",
-  "lyon",
-  "lille",
-  "jetaime",
-  "chocolat",
-  "nicolas",
-  "marie",
-  "julie",
-  "camille",
-  "manon",
-  "hugo",
-]);
-
-// 14 cycles cover any 128-char monotonic run with wrap-around.
-const DIGIT_RUN_ASC = "0123456789".repeat(14);
-const DIGIT_RUN_DESC = "9876543210".repeat(14);
-
-export function isCommonPassword(password: string): boolean {
-  const p = password.toLowerCase();
-  if (COMMON_PASSWORDS.has(p)) return true;
-  if (/^(.)\1+$/.test(p)) return true; // aaaaaaaaaa, 1111111111...
-  if (/^\d{4,}$/.test(p) && (DIGIT_RUN_ASC.includes(p) || DIGIT_RUN_DESC.includes(p))) return true; // 1234567890, 4567890123, 9876543210...
-  return false;
 }
