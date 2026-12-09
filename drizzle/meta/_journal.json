@@ -141,6 +141,13 @@
       "when": 1796503134034,
       "tag": "0019_replay_benchmarks",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796806591680,
+      "tag": "0020_discord_auth",
+      "breakpoints": true
     }
   ]
 }

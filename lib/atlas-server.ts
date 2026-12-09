@@ -32,7 +32,17 @@ export type MapRecord = {
   test_notes: string;
   author_verified: number;
 };
-type Bindings = { DB: D1Database; BUCKET: R2Bucket; ADMIN_EMAILS?: string; INGEST_SECRET?: string };
+type Bindings = {
+  DB: D1Database;
+  BUCKET: R2Bucket;
+  ADMIN_EMAILS?: string;
+  INGEST_SECRET?: string;
+  // Connexion Discord via le gotrue de la ligue (lib/discord-auth.ts) :
+  // GOTRUE_INTERNAL_URL absente → fonction éteinte (oauth_disabled).
+  GOTRUE_INTERNAL_URL?: string;
+  GOTRUE_PUBLIC_URL?: string;
+  AUTH_DISCORD_CALLBACK_URL?: string;
+};
 export function bindings() {
   const e = env as unknown as Bindings;
   if (!e.DB || !e.BUCKET) throw new Error("Storage bindings unavailable");

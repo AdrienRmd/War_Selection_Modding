@@ -1737,6 +1737,26 @@ export const english: Record<string, string> = {
   "密码过于常见，请选择更安全的密码。": "This password is too common. Please choose a safer one.",
   退出所有设备: "Sign out of all devices",
   "服务暂时不可用，请稍后重试。": "The service is temporarily unavailable. Please try again later.",
+  // Connexion Discord (09/12/2026) — clés sources CN (lib/discord-auth.ts).
+  "使用 Discord 继续登录": "Continue with Discord",
+  "Discord 登录会话已过期或无效，请重新登录。": "Your Discord sign-in session has expired or is invalid. Please sign in again.",
+  "Discord 授权失败或已取消，请重试。": "Discord authorization failed or was cancelled. Please try again.",
+  "此次登录未关联 Discord 账号。": "This sign-in is not linked to a Discord account.",
+  "Discord 登录暂不可用。": "Discord sign-in is currently unavailable.",
+  "Discord 登录失败，请稍后重试。": "Discord sign-in failed. Please try again later.",
+  登录方式: "Sign-in method",
+  邮箱和密码: "Email and password",
+  "已关联 Discord 账号": "Linked Discord account",
+  "该邮箱已有账号。请先使用邮箱和密码登录，再在账号页关联 Discord。":
+    "An account already exists with this email address. Sign in with your email and password, then link Discord from your account page.",
+  "此账号已关联 Discord。": "This account is already linked to Discord.",
+  "该 Discord 账号已关联到另一个账号。": "This Discord account is already linked to another account.",
+  // Connexion Discord — interface (dev-frontend, 09/12/2026).
+  "通过 Discord 一键创建账号，无需设置密码。": "Your account is created in one step with Discord: no password to set.",
+  或: "or",
+  "绑定 Discord": "Link Discord",
+  "此账号由 Discord 管理：请使用「使用 Discord 继续登录」登录，无需密码。": "This account is managed by Discord: sign in with “Continue with Discord”, no password needed.",
+  "使用 Discord 或邮箱登录，继续投稿与管理你的作品。": "Sign in with Discord or email to keep submitting and managing your work.",
   // Account page (/account) and password change — CN source keys.
   我的账号: "My account",
   ACCOUNT: "ACCOUNT",

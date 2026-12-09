@@ -150,9 +150,25 @@ export const users = sqliteTable(
     // lue par les requêtes existantes à colonnes explicites).
     locale: text("locale"),
     createdAt: integer("created_at").notNull(),
+    // Connexion Discord (migration 0020, additive) : identité unifiée avec la
+    // ligue via son gotrue (PKCE). discord_id = identifiant Discord (sub de
+    // l'identité discord), gotrue_id = UUID du user gotrue de la ligue,
+    // discord_username = pseudo Discord courant (rafraîchi à chaque login,
+    // distinct du display_name local qui reste éditable). NULL = compte
+    // email+mot de passe non lié.
+    discordId: text("discord_id"),
+    gotrueId: text("gotrue_id"),
+    discordUsername: text("discord_username"),
+    // 1 = mot de passe réel (tous les comptes existants, défaut) ; 0 = compte
+    // créé par Discord (hash aléatoire jamais vérifiable). Exposé par
+    // /api/auth/me (has_password) pour masquer « changer le mot de passe ».
+    hasPassword: integer("has_password").notNull().default(1),
   },
   (t) => [
     uniqueIndex("idx_users_email_nocase").on(sql`${t.email} COLLATE NOCASE`),
+    uniqueIndex("idx_users_discord_id")
+      .on(t.discordId)
+      .where(sql`discord_id IS NOT NULL`),
     // V2-P4 (audit dev-secu MAJEUR #1, migration 0009 additive) : unicité du
     // pseudo COLLATE NOCASE — le badge « créateur vérifié » (match exact
     // auteur ↔ displayName du compte) n'est plus forgeable en copiant le
@@ -185,6 +201,24 @@ export const authAttempts = sqliteTable(
     count: integer("count").notNull(),
   },
   (t) => [index("idx_auth_attempts_window").on(t.windowStart)],
+);
+// État PKCE éphémère du login Discord (migration 0020) : une ligne par flux
+// démarré, clé = SHA-256 du jeton opaque posé en cookie httpOnly atlas_oauth
+// (le navigateur ne voit jamais le code_verifier). Usage unique (supprimée au
+// callback), TTL 10 min, GC opportuniste à chaque démarrage de flux.
+export const oauthStates = sqliteTable(
+  "oauth_states",
+  {
+    stateHash: text("state_hash").primaryKey(),
+    verifier: text("verifier").notNull(),
+    returnTo: text("return_to").notNull(),
+    // "login" (connexion/inscription) ou "link" (liaison explicite depuis
+    // /account, session requise au callback) — R1 post-revue 09/12.
+    mode: text("mode").notNull().default("login"),
+    expiresAt: integer("expires_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("idx_oauth_states_expires").on(t.expiresAt)],
 );
 // Site creators shown in the homepage banner. Photos live in R2. Historically
 // admin-managed only; the « Créateurs de contenu » feature (07/11/2026,

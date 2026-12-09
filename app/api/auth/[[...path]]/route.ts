@@ -22,6 +22,36 @@ import {
   verifyPassword,
 } from "@/lib/auth-server";
 import { displayNameIssue, NICKNAME_TAKEN_CN } from "@/lib/profile";
+import { safeRelativeReturnPath } from "@/lib/safe-return-path";
+import {
+  authorizeUrl,
+  clearedOAuthCookie,
+  codeChallengeS256,
+  createCodeVerifier,
+  DISCORD_CALLBACK_IP_BUDGET,
+  DISCORD_START_IP_BUDGET,
+  discordCallbackAttemptKey,
+  discordStartAttemptKey,
+  accountErrorPath,
+  ACCOUNT_PATH,
+  oauthCookie,
+  readOAuthToken,
+  signinErrorPath,
+  type OAuthErrorKey,
+  type OAuthMode,
+} from "@/lib/discord-auth";
+import {
+  accountProvider,
+  consumeOAuthState,
+  createOAuthState,
+  DiscordLinkError,
+  exchangeDiscordCode,
+  GotrueError,
+  linkDiscordToUser,
+  linkOrCreateDiscordUser,
+  serverDiscordConfig,
+  syncDiscordAvatar,
+} from "@/lib/discord-auth-server";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +120,140 @@ function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Redirection navigateur (flux Discord) : Location RELATIVE — derrière le
+// proxy, req.url porte l'origine interne http://127.0.0.1:8787 — sauf vers
+// gotrue (URL absolue de config). Plusieurs Set-Cookie possibles.
+function redirectTo(location: string, cookies: string[] = [], extra: Record<string, string> = {}) {
+  const headers = new Headers({
+    Location: location,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    ...extra,
+  });
+  for (const cookie of cookies) headers.append("Set-Cookie", cookie);
+  return new Response(null, { status: 302, headers });
+}
+
+class OAuthFlowError extends Error {
+  constructor(public key: OAuthErrorKey) {
+    super(key);
+  }
+}
+
+// R2 (post-revue 09/12) : budget épuisé sur start/callback → 302
+// /signin?error=oauth_rate (+ Retry-After) au lieu d'un JSON 429 brut, ces
+// routes étant des navigations plein écran. null = requête autorisée.
+async function oauthRateLimited(
+  key: string,
+  budget: { limit: number; windowMs: number },
+  cookies: string[] = [],
+): Promise<Response | null> {
+  if (!RATE_LIMITS_ENABLED) return null;
+  const verdict = await checkAndRecordFailure(key, budget.limit, budget.windowMs);
+  if (verdict.allowed) return null;
+  return redirectTo(signinErrorPath("oauth_rate"), cookies, {
+    "Retry-After": String(Math.max(1, verdict.retryAfterSec)),
+  });
+}
+
+// GET /api/auth/discord/start?return_to=…[&mode=link] — PKCE S256, état
+// opaque en D1 (mode compris), cookie httpOnly atlas_oauth (10 min), 302 vers
+// gotrue /authorize. mode=link (liaison depuis /account) exige une session.
+async function discordStart(req: Request, secure: boolean): Promise<Response> {
+  try {
+    const limited = await oauthRateLimited(
+      discordStartAttemptKey(clientIp(req)),
+      DISCORD_START_IP_BUDGET,
+    );
+    if (limited) return limited;
+    const config = serverDiscordConfig();
+    if (!config) return redirectTo(signinErrorPath("oauth_disabled"));
+    const params = new URL(req.url).searchParams;
+    const mode: OAuthMode = params.get("mode") === "link" ? "link" : "login";
+    let returnTo = safeRelativeReturnPath(params.get("return_to") || "/");
+    if (mode === "link") {
+      const user = await sessionUserByToken(readSessionToken(req));
+      if (!user) return redirectTo(`/signin?return_to=${encodeURIComponent(ACCOUNT_PATH)}`);
+      if ((await accountProvider(user.userId)).provider === "discord")
+        return redirectTo(accountErrorPath("discord_already_linked"));
+      returnTo = ACCOUNT_PATH;
+    }
+    const verifier = createCodeVerifier();
+    const token = await createOAuthState(verifier, returnTo, mode);
+    return redirectTo(authorizeUrl(config, await codeChallengeS256(verifier)), [
+      oauthCookie(token, secure),
+    ]);
+  } catch (e) {
+    console.error("Discord start failed", e instanceof Error ? e.message : "Unknown failure");
+    return redirectTo(signinErrorPath("oauth_failed"));
+  }
+}
+
+// GET /api/auth/discord/callback?code=… — échange PKCE contre l'identité
+// gotrue (loopback), puis selon le mode de l'état :
+//   login → session existante (discord_id connu) ou création ; email vérifié
+//           déjà pris → /signin?error=email_conflict (R1, rien n'est créé) ;
+//   link  → session atlas_session OBLIGATOIRE (sinon /signin?error=oauth_state),
+//           discord_id attaché à l'utilisateur courant, session conservée,
+//           302 /account (erreurs → /account?error=<clé>).
+// Toute erreur → redirection avec clé (jamais de 500 brut) ; budget → oauth_rate.
+async function discordCallback(req: Request, secure: boolean): Promise<Response> {
+  const clearOAuth = clearedOAuthCookie(secure);
+  let mode: OAuthMode = "login";
+  try {
+    const limited = await oauthRateLimited(
+      discordCallbackAttemptKey(clientIp(req)),
+      DISCORD_CALLBACK_IP_BUDGET,
+      [clearOAuth],
+    );
+    if (limited) return limited;
+    const state = await consumeOAuthState(readOAuthToken(req));
+    if (!state) throw new OAuthFlowError("oauth_state");
+    mode = state.mode;
+    // Mode link : la session est vérifiée AVANT tout échange gotrue.
+    const sessionUser =
+      mode === "link" ? await sessionUserByToken(readSessionToken(req)) : null;
+    if (mode === "link" && !sessionUser) {
+      mode = "login"; // pas de session : l'erreur part vers /signin
+      throw new OAuthFlowError("oauth_state");
+    }
+    const config = serverDiscordConfig();
+    if (!config) throw new OAuthFlowError("oauth_disabled");
+    const code = new URL(req.url).searchParams.get("code");
+    // Absent (refus sur Discord : gotrue renvoie ?error=…) ou malformé.
+    if (!code || code.length > 512) throw new OAuthFlowError("oauth_exchange");
+    const identity = await exchangeDiscordCode(config, code, state.verifier);
+    if (!identity) throw new OAuthFlowError("oauth_provider");
+
+    if (sessionUser) {
+      const linked = await linkDiscordToUser(sessionUser.userId, identity);
+      await syncDiscordAvatar(linked, identity);
+      return redirectTo(ACCOUNT_PATH, [clearOAuth]);
+    }
+
+    const account = await linkOrCreateDiscordUser(identity);
+    await syncDiscordAvatar(account, identity);
+    // Pas de recordSuccess : le budget oauth-cb:<ip> borne aussi les succès
+    // (comme le signup).
+    const token = await createSession(account.userId);
+    return redirectTo(safeRelativeReturnPath(state.returnTo), [
+      sessionCookie(token, secure),
+      clearOAuth,
+    ]);
+  } catch (e) {
+    const key: OAuthErrorKey =
+      e instanceof OAuthFlowError || e instanceof DiscordLinkError
+        ? e.key
+        : e instanceof GotrueError
+          ? "oauth_exchange"
+          : "oauth_failed";
+    if (key === "oauth_failed")
+      console.error("Discord callback failed", e instanceof Error ? e.message : "Unknown failure");
+    return redirectTo(mode === "link" ? accountErrorPath(key) : signinErrorPath(key), [clearOAuth]);
+  }
+}
+
 async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
   try {
     const path = (await ctx.params).path || [];
@@ -97,12 +261,27 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
     const secure = isSecure(req);
     if (req.method !== "GET") sameOrigin(req);
 
+    if (action === "discord" && req.method === "GET" && path.length === 2) {
+      if (path[1] === "start") return await discordStart(req, secure);
+      if (path[1] === "callback") return await discordCallback(req, secure);
+    }
+
     if (action === "me" && req.method === "GET") {
       // Same identity source as the server-rendered header (identity()), so
       // { user } keeps its original shape and isAdmin mirrors ADMIN_EMAILS.
+      // Connexion Discord : provider ("discord" | "email"), discord_username
+      // et has_password (false = compte Discord pur), à plat à côté de user ;
+      // null si anonyme.
       const user = await getChatGPTUser();
+      const link = user ? await accountProvider(user.userId) : null;
       return Response.json(
-        { user, isAdmin: isAdmin(user) },
+        {
+          user,
+          isAdmin: isAdmin(user),
+          provider: link?.provider ?? null,
+          discord_username: link?.discordUsername ?? null,
+          has_password: link ? link.hasPassword : null,
+        },
         {
           headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
         },
