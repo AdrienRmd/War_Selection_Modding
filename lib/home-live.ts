@@ -1,6 +1,7 @@
 /** Données vivantes de l'accueil (refonte M4, 05/12/2026) — LECTURE SEULE.
  *  Trois agrégats bornés (aucun scan de `data` hors des N derniers replays) :
- *    - compteurs : replays récoltés, joueurs distincts, participations,
+ *    - compteurs : replays récoltés, joueurs distincts de l'année civile
+ *      en cours (depuis le 1er janvier UTC), participations (tout-venant),
  *      heures de combat, replays des dernières 24 h ;
  *    - derniers replays publiés (cartes + arcs du hero 3D) ;
  *    - tête du classement de la saison courante (teaser).
@@ -92,28 +93,42 @@ export function requestNow(): number {
 type Row = Record<string, unknown>;
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0);
 
+/** 1er janvier 00:00 UTC de l'année de `now`, en ISO (comparable
+ *  lexicalement à `replay_player_games.started_at`). */
+export function yearStartIso(now: number): string {
+  return new Date(Date.UTC(new Date(now).getUTCFullYear(), 0, 1)).toISOString();
+}
+
+/** Compteurs de l'accueil. `players` = joueurs distincts depuis le
+ *  1er janvier UTC de l'année de `now` ; les autres compteurs sont
+ *  tout-venant (sauf `last24h`). */
 export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
   try {
     const db = bindings().DB;
     const since = new Date(now - 24 * 3600 * 1000).toISOString();
-    const [a, b, c] = await db.batch<Row>([
+    const yearStart = yearStartIso(now);
+    const [a, b, c, d] = await db.batch<Row>([
       db
         .prepare(
           "SELECT COUNT(*) AS replays, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS last24h FROM replays WHERE status = 'published'",
         )
         .bind(since),
-      db.prepare("SELECT COUNT(DISTINCT player_name) AS players, COUNT(*) AS games FROM replay_player_games"),
+      db
+        .prepare("SELECT COUNT(DISTINCT player_name) AS players FROM replay_player_games WHERE started_at >= ?")
+        .bind(yearStart),
+      db.prepare("SELECT COUNT(*) AS games FROM replay_player_games"),
       db.prepare("SELECT COALESCE(SUM(duration_s), 0) AS secs FROM replay_results"),
     ]);
     const ra = a?.results?.[0] ?? {};
     const rb = b?.results?.[0] ?? {};
     const rc = c?.results?.[0] ?? {};
+    const rd = d?.results?.[0] ?? {};
     return {
       replays: n(ra.replays),
       last24h: n(ra.last24h),
       players: n(rb.players),
-      playerGames: n(rb.games),
-      hours: Math.round(n(rc.secs) / 3600),
+      playerGames: n(rc.games),
+      hours: Math.round(n(rd.secs) / 3600),
     };
   } catch {
     return null;
