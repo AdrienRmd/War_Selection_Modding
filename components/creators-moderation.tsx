@@ -13,6 +13,8 @@ import SiteLink from "@/components/site-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Check, X, LogOut } from "lucide-react";
+import { useT } from "@/components/i18n-catalog";
+import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 
 interface ApplicationView {
   id: string;
@@ -48,6 +50,7 @@ const STATUS_KEYS: Record<string, { zh: string; en: string }> = {
 
 export function CreatorsModeration() {
   const l = useBilingual();
+  const tk = useT();
   const [items, setItems] = useState<ApplicationView[] | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [kept, setKept] = useState<Record<string, Set<string>>>({});
@@ -106,39 +109,41 @@ export function CreatorsModeration() {
   const rest = items.filter((x) => x.status !== "pending");
 
   return (
-    <section className="collection-management creators-moderation">
-      <div>
-        <h2>{l("创作者申请", "Creator applications")}</h2>
-        <p>
-          {l(
-            "公开一份创作者档案前必须人工审核：核对身份、社交链接与所关联的作品。",
-            "Every creator profile is reviewed by a human before going live: identity, social links and associated works.",
-          )}
-        </p>
+    /* Présentation /admin (09/12/2026) : titre porté par DeskSection ;
+       cartes uniformes (photo cadrée, identité, actions à droite). */
+    <section className="creators-moderation adm-queue">
+      <div className="adm-toolbar">
+        <span className="adm-count-chip" data-count={pending.length}>
+          {tk("admin.desk.pending", { n: pending.length })}
+        </span>
       </div>
       {pending.length === 0 ? (
-        <p className="notice">{l("没有待审的创作者申请。", "No pending creator applications.")}</p>
+        <DeskEmpty kind="creator" title={tk("admin.desk.empty.creators")} />
       ) : (
         <ul className="creators-queue">
           {pending.map((app) => {
             const keptSet = kept[app.id] ?? new Set(app.items.map((i) => i.id));
             return (
-              <li key={app.id} className="creators-queue-item panel">
-                <div className="creators-queue-head">
-                  {app.has_photo ? (
-                    <img className="creator-avatar" src={`/api/creators/${app.id}`} alt="" width={56} height={56} />
-                  ) : (
-                    <span className="creator-avatar creator-initial" aria-hidden="true">
-                      {app.name.slice(0, 2).toUpperCase()}
-                    </span>
-                  )}
-                  <div>
-                    <strong>{app.name}</strong>
-                    <p className="label-text">
+              <li key={app.id} className="creators-queue-item panel adm-card" data-status={app.status}>
+                <div className="creators-queue-head section-head">
+                  <DeskThumb
+                    kind="creator"
+                    shape="square"
+                    src={app.has_photo ? `/api/creators/${app.id}` : null}
+                    label={app.name.slice(0, 2).toUpperCase()}
+                  />
+                  <div className="adm-card-id">
+                    <h3 className="adm-card-title">{app.name}</h3>
+                    <p className="label-text adm-card-who">
                       {l("申请人：", "Applicant: ")}
                       {app.ownerName ?? "?"}
                       {app.ownerEmail ? ` (${app.ownerEmail})` : ""}
                     </p>
+                  </div>
+                  <div className="adm-card-side">
+                    <span className="adm-status" data-status={app.status}>
+                      {l(STATUS_KEYS[app.status]?.zh ?? app.status, STATUS_KEYS[app.status]?.en ?? app.status)}
+                    </span>
                   </div>
                 </div>
                 {app.bio ? <p className="creators-queue-bio">{app.bio}</p> : null}
@@ -191,7 +196,7 @@ export function CreatorsModeration() {
                   <Button type="button" disabled={busy} onClick={() => moderate(app.id, "publish")}>
                     <Check size={15} /> {l("公开档案", "Publish")}
                   </Button>
-                  <Button type="button" variant="outline" disabled={busy} onClick={() => moderate(app.id, "reject")}>
+                  <Button type="button" variant="outline" className="adm-act-warn" disabled={busy} onClick={() => moderate(app.id, "reject")}>
                     <X size={15} /> {l("拒绝", "Reject")}
                   </Button>
                 </div>
@@ -201,7 +206,7 @@ export function CreatorsModeration() {
         </ul>
       )}
       {rest.length ? (
-        <details className="creators-queue-rest">
+        <details className="creators-queue-rest adm-archive">
           <summary>
             {l(`已处理的申请（${rest.length} 份）`, `${rest.length} processed application(s)`)}
           </summary>
@@ -216,7 +221,7 @@ export function CreatorsModeration() {
                   <SiteLink className="name-link" href={`/createurs/${app.id}`}>{l("查看档案", "View profile")}</SiteLink>
                 ) : null}
                 {app.note ? <small className="label-text">{app.note}</small> : null}
-                <Button type="button" variant="outline" disabled={busy} onClick={() => moderate(app.id, "withdraw")}>
+                <Button type="button" variant="outline" className="adm-act-warn" disabled={busy} onClick={() => moderate(app.id, "withdraw")}>
                   <LogOut size={14} /> {l("撤回", "Withdraw")}
                 </Button>
               </li>

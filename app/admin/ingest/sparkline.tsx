@@ -1,8 +1,10 @@
 /** Mini-histogramme SVG maison (refonte M6) — le kit components/charts (M2)
  *  n'est pas encore mergé dans vps. Barres verticales, un seul axe, couleur
  *  dataviz slot 1. Accessibilité : <figure> légendée, SVG décoratif
- *  (aria-hidden) doublé d'une table équivalente en .ds-sr-only. Aucun
- *  mouvement (rien à couper sous prefers-reduced-motion). */
+ *  (aria-hidden) doublé d'une table équivalente en .ds-sr-only.
+ *  Mouvement (refonte /admin 09/12/2026) : montée des barres en cascade à
+ *  l'affichage + repère sur le dernier créneau, CSS seulement (ingest.css),
+ *  coupés sous prefers-reduced-motion. */
 export type SparkPoint = { key: string; count: number };
 
 export function Sparkline({
@@ -46,7 +48,8 @@ export function Sparkline({
           return (
             <rect
               key={p.key}
-              className="ig-spark-bar"
+              className={i === points.length - 1 ? "ig-spark-bar ig-spark-bar--last" : "ig-spark-bar"}
+              style={{ animationDelay: `${Math.min(i * 18, 600)}ms` }}
               x={i * (barW + gap)}
               y={height - 1 - h}
               width={barW}

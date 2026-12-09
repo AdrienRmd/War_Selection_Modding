@@ -1,0 +1,1287 @@
+/* ─────────────────────────────────────────────────────────────────
+   /admin + /admin/ingest — poste de modération (refonte présentation,
+   09/12/2026). Charte ATLAS §4 STRICTE : jetons --ds-* uniquement,
+   variations par color-mix(… N%, transparent) ; aucun hex.
+   Portée : tout est sous .adm-desk (ou classes adm-*), donc rien ne fuit
+   vers /submissions qui partage les mêmes composants.
+   Mouvement : CSS seulement, coupé sous prefers-reduced-motion (fin).
+   ───────────────────────────────────────────────────────────────── */
+
+/* — Teinte par flux (insignes, miniatures, sections, onglets) — */
+.adm-tone-map,
+.adm-desk [data-kind="map"] {
+  --adm-tone: var(--ds-viz-3);
+}
+.adm-tone-mod,
+.adm-desk [data-kind="mod"] {
+  --adm-tone: var(--ds-viz-6);
+}
+.adm-tone-replay,
+.adm-desk [data-kind="replay"] {
+  --adm-tone: var(--ds-viz-1);
+}
+.adm-tone-creator,
+.adm-desk [data-kind="creator"] {
+  --adm-tone: var(--ds-amber-400);
+}
+
+.adm-desk {
+  display: grid;
+  gap: var(--ds-space-6);
+  padding-block: var(--ds-space-6) var(--ds-space-8);
+}
+
+/* ═════════════ En-tête illustré ═════════════ */
+.adm-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: var(--ds-space-5);
+  padding: var(--ds-space-6);
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-xl);
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--ds-amber-soft), transparent 55%),
+    linear-gradient(180deg, var(--ds-surface-2), var(--ds-surface-1));
+  box-shadow:
+    inset 0 1px 0 var(--ds-line-highlight),
+    var(--ds-shadow-2);
+}
+.adm-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--ds-grain);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.adm-hero-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+.adm-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+}
+.adm-hero-title {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-3xl);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+  line-height: 1.05;
+  overflow-wrap: break-word;
+}
+.adm-hero-intro {
+  margin: 0;
+  max-width: 54ch;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-md);
+  line-height: 1.55;
+}
+.adm-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3) var(--ds-space-5);
+  margin-top: var(--ds-space-2);
+}
+.adm-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  min-height: 36px;
+  padding: 0 var(--ds-space-4);
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-amber-soft);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    background-color var(--ds-dur) var(--ds-ease),
+    transform var(--ds-dur-fast) var(--ds-ease-spring);
+}
+.adm-hero-link:hover {
+  border-color: var(--ds-amber-400);
+  background: color-mix(in srgb, var(--ds-amber-500) 20%, transparent);
+}
+.adm-hero-link:active {
+  transform: scale(0.97);
+}
+.adm-hero-link:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.adm-hero-link svg {
+  color: var(--ds-amber-400);
+}
+.adm-hero-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+}
+
+/* Pastille « vivant » de l'eyebrow + repère « en attente ». */
+.adm-live-dot,
+.adm-pending-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ds-amber-400);
+}
+.adm-live-dot {
+  box-shadow: 0 0 0 3px var(--ds-amber-soft);
+}
+.adm-pending-dot {
+  animation: adm-pulse 2.4s var(--ds-ease) infinite;
+}
+
+/* ─── Illustration radar (DeskHeroArt) ─── */
+.adm-hero-art {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  overflow: visible;
+}
+.adm-stop-amber {
+  stop-color: var(--ds-amber-400);
+}
+.adm-stop-ink {
+  stop-color: var(--ds-ink-faint);
+}
+.adm-art-grid line {
+  stroke: var(--ds-chart-grid);
+  stroke-width: 1;
+}
+.adm-art-disc {
+  fill: color-mix(in srgb, var(--ds-bg) 55%, transparent);
+  stroke: var(--ds-line-strong);
+  stroke-width: 1;
+}
+.adm-art-ticks {
+  fill: none;
+  stroke: var(--ds-ink-faint);
+  stroke-width: 1;
+}
+.adm-art-ring {
+  fill: none;
+  stroke: var(--ds-line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.adm-art-cross {
+  fill: none;
+  stroke: var(--ds-line);
+  stroke-width: 1;
+}
+.adm-art-beam {
+  stroke: var(--ds-amber-400);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.adm-art-hub {
+  fill: var(--ds-amber-300);
+}
+.adm-blip-core {
+  fill: var(--adm-tone);
+}
+.adm-blip-halo {
+  fill: none;
+  stroke: var(--adm-tone);
+  stroke-width: 1.2;
+}
+.adm-lane-rail {
+  stroke-width: 1;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+.adm-lane-link {
+  fill: none;
+  stroke: color-mix(in srgb, var(--adm-tone) 45%, transparent);
+  stroke-width: 1.2;
+}
+.adm-packet {
+  fill: var(--adm-tone);
+}
+.adm-gate {
+  fill: var(--ds-surface-2);
+  stroke: var(--ds-line-strong);
+  stroke-width: 1;
+}
+.adm-gate-scan {
+  stroke: var(--ds-amber-400);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.adm-gate-ring {
+  fill: var(--ds-amber-soft);
+  stroke: var(--ds-amber-line);
+  stroke-width: 1.2;
+}
+.adm-gate-check {
+  fill: none;
+  stroke: var(--ds-good);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ─── Insignes de flux (FlowInsignia) ─── */
+.adm-insignia {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+.adm-ins-plate {
+  fill: color-mix(in srgb, var(--adm-tone) 9%, var(--ds-surface-1));
+  stroke: color-mix(in srgb, var(--adm-tone) 40%, transparent);
+  stroke-width: 1;
+}
+.adm-ins-ticks {
+  fill: none;
+  stroke: color-mix(in srgb, var(--adm-tone) 55%, transparent);
+  stroke-width: 1;
+}
+.adm-ins-ring {
+  fill: none;
+  stroke: var(--ds-line-strong);
+  stroke-width: 1;
+}
+.adm-ins-line {
+  fill: none;
+  stroke: var(--ds-ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.adm-ins-faint {
+  fill: none;
+  stroke: var(--ds-ink-faint);
+  stroke-width: 1.2;
+}
+.adm-ins-accent {
+  fill: none;
+  stroke: var(--adm-tone);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.adm-ins-fill {
+  fill: var(--adm-tone);
+}
+.adm-ins-hole {
+  fill: var(--ds-surface-1);
+}
+
+/* ═════════════ Onglets ═════════════ */
+.adm-desk .submission-tabs {
+  display: grid;
+  gap: var(--ds-space-5);
+}
+.adm-desk .submission-tabs > [role="tablist"] {
+  height: auto;
+  margin: 0;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-1);
+  box-shadow: inset 0 1px 0 var(--ds-line);
+}
+.adm-desk .submission-tabs [role="tab"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--ds-space-5);
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    color var(--ds-dur) var(--ds-ease),
+    background-color var(--ds-dur) var(--ds-ease),
+    box-shadow var(--ds-dur) var(--ds-ease);
+}
+.adm-desk .submission-tabs [role="tab"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--adm-tone, var(--ds-ink-faint));
+  opacity: 0.55;
+  transition: opacity var(--ds-dur) var(--ds-ease);
+}
+.adm-desk [role="tab"][data-tab="maps"] {
+  --adm-tone: var(--ds-viz-3);
+}
+.adm-desk [role="tab"][data-tab="mods"] {
+  --adm-tone: var(--ds-viz-6);
+}
+.adm-desk [role="tab"][data-tab="replays"] {
+  --adm-tone: var(--ds-viz-1);
+}
+.adm-desk [role="tab"][data-tab="creators"] {
+  --adm-tone: var(--ds-amber-400);
+}
+.adm-desk .submission-tabs [role="tab"]:hover {
+  color: var(--ds-ink-strong);
+}
+.adm-desk .submission-tabs [role="tab"][aria-selected="true"] {
+  color: var(--ds-ink-strong);
+  background: var(--ds-surface-3);
+  box-shadow:
+    inset 0 1px 0 var(--ds-line-highlight),
+    0 0 0 1px var(--ds-line-strong);
+}
+.adm-desk .submission-tabs [role="tab"][aria-selected="true"]::before {
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--adm-tone) 22%, transparent);
+}
+.adm-desk .submission-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.adm-desk .submission-tabs > [role="tabpanel"] {
+  display: grid;
+  gap: var(--ds-space-7);
+  outline: none;
+}
+.adm-desk .submission-tabs > [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 4px;
+  border-radius: var(--ds-radius-lg);
+}
+.adm-desk .submission-tabs > [role="tabpanel"][hidden] {
+  display: none;
+}
+.adm-desk .submission-tabs > [role="tabpanel"]:not([hidden]) {
+  animation: adm-rise var(--ds-dur-reveal) var(--ds-ease) both;
+}
+
+/* ═════════════ Sections par flux ═════════════ */
+.adm-section {
+  display: grid;
+  gap: var(--ds-space-4);
+  min-width: 0;
+}
+.adm-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding-bottom: var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--adm-tone) 7%, transparent), transparent 40%)
+    no-repeat bottom / 100% 1px;
+}
+.adm-section-title {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+  line-height: 1.2;
+}
+.adm-section-hint {
+  margin: 2px 0 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.adm-section-body {
+  display: grid;
+  gap: var(--ds-space-4);
+  min-width: 0;
+}
+.adm-section-body > * {
+  margin: 0;
+}
+
+/* Barres d'outils internes (filtres, compteur, rafraîchir). */
+.adm-desk .toolbar,
+.adm-desk .mod-controls,
+.adm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ds-space-3);
+  margin: 0;
+}
+.adm-toolbar {
+  justify-content: space-between;
+}
+.adm-desk .bilingual-note {
+  margin: 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-left: 2px solid var(--ds-line-strong);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+
+/* Compteur « N en attente » : pulse quand N > 0. */
+.adm-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 28px;
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.adm-count-chip:not([data-count="0"]) {
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+  color: var(--ds-ink-strong);
+}
+.adm-count-chip:not([data-count="0"])::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ds-amber-400);
+  animation: adm-pulse 2.4s var(--ds-ease) infinite;
+}
+
+/* Tuiles de synthèse des cartes soumises (filtres par statut). */
+.adm-desk .dashboard-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-3);
+  margin: 0;
+}
+.adm-desk .dashboard-summary button {
+  position: relative;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  cursor: pointer;
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    background-color var(--ds-dur) var(--ds-ease),
+    transform var(--ds-dur-fast) var(--ds-ease-spring);
+}
+.adm-desk .dashboard-summary button:hover {
+  border-color: var(--ds-line-strong);
+  background: var(--ds-surface-2);
+}
+.adm-desk .dashboard-summary button:active {
+  transform: scale(0.98);
+}
+.adm-desk .dashboard-summary button:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.adm-desk .dashboard-summary button.selected {
+  border-color: var(--ds-amber-line);
+  background: linear-gradient(180deg, var(--ds-amber-soft), transparent);
+  box-shadow: inset 0 1px 0 var(--ds-line-highlight);
+}
+.adm-desk .dashboard-summary strong {
+  color: var(--ds-ink-strong);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-2xl);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.adm-desk .dashboard-summary button.selected strong {
+  color: var(--ds-amber-300);
+}
+.adm-desk .dashboard-summary span {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.adm-desk .dashboard-summary button[data-status="pending"]:not([data-count="0"])::after {
+  content: "";
+  position: absolute;
+  top: var(--ds-space-3);
+  right: var(--ds-space-3);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ds-amber-400);
+  animation: adm-pulse 2.4s var(--ds-ease) infinite;
+}
+
+/* ═════════════ Cartes de modération (structure unique) ═════════════
+   [miniature ratio fixe] [identité + méta] [statut + actions à droite]
+   puis corps (résumé, détails, banc de revue), zone dangereuse en pied. */
+.adm-desk .submission-list,
+.adm-desk .mod-dashboard,
+.adm-desk .creators-queue,
+.adm-desk .replay-mod-list {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-desk .adm-card {
+  position: relative;
+  display: grid;
+  gap: var(--ds-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--ds-space-4) var(--ds-space-5);
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  box-shadow: inset 0 1px 0 var(--ds-line);
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    box-shadow var(--ds-dur-slow) var(--ds-ease),
+    transform var(--ds-dur-slow) var(--ds-ease);
+}
+.adm-desk .adm-card:hover {
+  border-color: var(--ds-line-strong);
+  box-shadow:
+    inset 0 1px 0 var(--ds-line-highlight),
+    var(--ds-shadow-2);
+}
+/* Filet de statut à gauche (couleur + libellé du statut dans la carte). */
+.adm-desk .adm-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ds-line-strong);
+}
+.adm-desk .adm-card[data-status="pending"] {
+  border-color: color-mix(in srgb, var(--ds-amber-500) 28%, transparent);
+}
+.adm-desk .adm-card[data-status="pending"]::before {
+  background: var(--ds-amber-400);
+  animation: adm-breathe 2.8s var(--ds-ease) infinite alternate;
+}
+.adm-desk .adm-card[data-status="approved"]::before,
+.adm-desk .adm-card[data-status="published"]::before {
+  background: var(--ds-good);
+}
+.adm-desk .adm-card[data-status="rejected"]::before {
+  background: color-mix(in srgb, var(--ds-bad) 75%, transparent);
+}
+.adm-desk .adm-card[data-status="withdrawn"]::before {
+  background: var(--ds-ink-faint);
+}
+
+.adm-desk .adm-card > .section-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--ds-space-4);
+  margin: 0;
+}
+.adm-desk .adm-card-id {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-space-1);
+  min-width: 0;
+}
+.adm-desk .adm-card-id > * {
+  margin: 0;
+}
+.adm-desk .adm-card .eyebrow,
+.adm-desk .adm-card-eyebrow {
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.adm-desk .adm-card h2,
+.adm-desk .adm-card-title {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-lg);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.adm-desk .adm-card-who {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.adm-desk .adm-card-text {
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  overflow-wrap: anywhere;
+}
+.adm-desk .adm-card-meta {
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+}
+.adm-desk .adm-card > p {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.adm-desk .adm-card-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+.adm-desk .adm-card-quick,
+.adm-desk .adm-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+}
+.adm-desk .adm-card-quick .button,
+.adm-desk .adm-card-actions button {
+  min-height: 34px;
+  font-size: var(--ds-text-sm);
+}
+
+/* Statuts : pastille + libellé (jamais la couleur seule). */
+.adm-desk .adm-card .status,
+.adm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding: 3px var(--ds-space-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.adm-desk .adm-card .status::before,
+.adm-status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ds-ink-faint);
+}
+.adm-desk .adm-card[data-status="pending"] .status::before,
+.adm-status[data-status="pending"]::before {
+  background: var(--ds-amber-400);
+  animation: adm-pulse 2.4s var(--ds-ease) infinite;
+}
+.adm-desk .adm-card .status.retained::before,
+.adm-status[data-status="published"]::before,
+.adm-status[data-status="approved"]::before {
+  background: var(--ds-good);
+}
+.adm-desk .adm-card[data-status="rejected"] .status::before,
+.adm-status[data-status="rejected"]::before {
+  background: var(--ds-bad);
+}
+
+/* ─── Miniature cadrée (ratio fixe + object-fit) ─── */
+.adm-thumb {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 176px;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+}
+.adm-thumb[data-shape="square"] {
+  width: 72px;
+  aspect-ratio: 1;
+}
+.adm-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+  transition: transform var(--ds-dur-reveal) var(--ds-ease);
+}
+.adm-desk .adm-card:hover .adm-thumb img {
+  transform: scale(1.04);
+}
+a.adm-thumb:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+/* Repli sans image : plaque quadrillée teintée + insigne + libellé court. */
+.adm-thumb-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--ds-space-1);
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--adm-tone) 16%, transparent), transparent 70%),
+    linear-gradient(var(--ds-line) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(90deg, var(--ds-line) 1px, transparent 1px) 0 0 / 14px 14px,
+    var(--ds-surface-2);
+}
+.adm-thumb-label {
+  max-width: 100%;
+  padding: 0 var(--ds-space-2);
+  overflow: hidden;
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.adm-thumb[data-shape="square"] .adm-thumb-label {
+  font-size: 0.625rem;
+}
+.adm-desk .adm-card--row .adm-thumb .adm-insignia {
+  width: 26px;
+  height: 26px;
+}
+/* Insigne des miniatures : figé, s'anime au survol de la carte. */
+.adm-thumb .adm-insignia * {
+  animation-play-state: paused;
+}
+.adm-desk .adm-card:hover .adm-thumb .adm-insignia *,
+.adm-desk .adm-card:focus-within .adm-thumb .adm-insignia * {
+  animation-play-state: running;
+}
+
+/* ─── Corps : détails, retours, banc de revue ─── */
+.adm-desk .submission-details {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+}
+.adm-desk .submission-details > summary {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  cursor: pointer;
+}
+.adm-desk .submission-details[open] {
+  padding-bottom: var(--ds-space-4);
+}
+.adm-desk .submission-details[open] > :not(summary) {
+  margin-inline: var(--ds-space-4);
+}
+.adm-desk .submission-details h3 {
+  margin-top: var(--ds-space-4);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-md);
+}
+.adm-desk .submission-details .preserve-text {
+  font-size: var(--ds-text-sm);
+  line-height: 1.7;
+}
+.adm-desk .submission-cover {
+  display: block;
+  width: auto;
+  max-width: min(100%, 560px);
+  max-height: 320px;
+  margin-top: var(--ds-space-4);
+  object-fit: contain;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-bg);
+}
+.adm-desk .file-row {
+  margin-top: var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-1);
+}
+.adm-desk .review-feedback {
+  margin: 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-left: 2px solid var(--ds-amber-400);
+  border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0;
+  background: var(--ds-amber-soft);
+}
+.adm-desk .review-feedback strong {
+  color: var(--ds-ink-strong);
+}
+.adm-desk .review-feedback p {
+  color: var(--ds-ink);
+}
+.adm-desk .review-controls {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background:
+    linear-gradient(180deg, var(--ds-surface-2), color-mix(in srgb, var(--ds-surface-2) 40%, transparent));
+}
+.adm-desk .review-controls h3 {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+}
+.adm-desk .review-controls h3 svg {
+  color: var(--ds-amber-400);
+}
+.adm-desk .review-controls .check-line {
+  min-height: 32px;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+}
+.adm-desk .review-buttons,
+.adm-desk .mod-manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+  margin: 0;
+}
+
+/* ─── Actions : réversibles (avertissement) vs destructrices ─── */
+.adm-desk .adm-act-warn {
+  border-color: color-mix(in srgb, var(--ds-warn) 45%, transparent);
+  color: var(--ds-ink-strong);
+}
+.adm-desk .adm-act-warn:hover:not(:disabled) {
+  border-color: var(--ds-warn);
+  background: color-mix(in srgb, var(--ds-warn) 12%, transparent);
+}
+.adm-desk .adm-act-warn svg {
+  color: var(--ds-warn);
+}
+/* Zone dangereuse : filet pointillé, à droite, bouton rouge contour. */
+.adm-desk .adm-danger {
+  position: relative;
+  align-items: center;
+  padding-top: var(--ds-space-3);
+  border-top: 1px dashed color-mix(in srgb, var(--ds-bad) 28%, transparent);
+}
+.adm-desk .adm-danger > button,
+.adm-desk .creators-admin-list li > button {
+  border-color: color-mix(in srgb, var(--ds-bad) 50%, transparent);
+  background: color-mix(in srgb, var(--ds-bad) 7%, transparent);
+  color: var(--ds-ink-strong);
+}
+.adm-desk .adm-danger > button:hover:not(:disabled),
+.adm-desk .creators-admin-list li > button:hover:not(:disabled) {
+  border-color: var(--ds-bad);
+  background: color-mix(in srgb, var(--ds-bad) 16%, transparent);
+}
+.adm-desk .adm-danger > button svg,
+.adm-desk .creators-admin-list li > button svg {
+  color: var(--ds-bad);
+}
+.adm-desk .adm-danger > .notice {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+/* ─── Variante ligne (replays) ─── */
+.adm-desk .adm-card--row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-3) var(--ds-space-5);
+  font-size: var(--ds-text-sm);
+}
+.adm-desk .adm-card--row .adm-thumb {
+  width: 56px;
+}
+.adm-desk .adm-card--row .adm-card-id {
+  display: block;
+  color: var(--ds-ink-muted);
+}
+.adm-desk .adm-card--row .rp-mono {
+  color: var(--ds-ink-strong);
+  font-family: var(--ds-font-mono);
+  font-weight: 500;
+  text-decoration-color: var(--ds-amber-line);
+  text-underline-offset: 3px;
+}
+.adm-desk .adm-card--row .rp-mono:hover {
+  color: var(--ds-amber-300);
+}
+.adm-desk .replay-mod-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+}
+.adm-desk .replay-mod .mod-controls {
+  margin-bottom: var(--ds-space-3);
+}
+
+/* ─── Variante tuile (captures) : grille d'images 16:10 ─── */
+.adm-desk .adm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-desk .captures-moderation-list .adm-card--tile {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-4) calc(var(--ds-space-3) + 3px);
+}
+.adm-desk .adm-card--tile .adm-thumb {
+  width: 100%;
+}
+.adm-desk .captures-moderation-list .adm-thumb img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.adm-desk .adm-card--tile .adm-card-actions {
+  justify-content: flex-start;
+  margin: 0;
+}
+
+/* ─── Candidatures créateur ─── */
+.adm-desk .creators-queue-item {
+  gap: var(--ds-space-3);
+}
+.adm-desk .creators-queue-bio {
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  line-height: 1.6;
+}
+.adm-desk .creators-queue-claims {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+  font-size: var(--ds-text-sm);
+}
+.adm-desk .creators-queue-actions {
+  justify-content: flex-end;
+}
+.adm-desk .creators-link-chip {
+  border-color: var(--ds-line-strong);
+}
+.adm-archive {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+}
+.adm-archive summary {
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+}
+.adm-archive li {
+  padding: var(--ds-space-2) 0;
+  border-top: 1px solid var(--ds-line);
+}
+.adm-archive li > button {
+  margin-left: auto;
+}
+
+/* ─── Curation (carte vedette, bannière, collection) ─── */
+.adm-desk .creator-featured,
+.adm-desk .collection-management {
+  margin: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  box-shadow: inset 0 1px 0 var(--ds-line);
+}
+.adm-desk .creator-featured {
+  background:
+    radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--ds-viz-3) 9%, transparent), transparent 60%),
+    var(--ds-surface-1);
+}
+.adm-desk .collection-management::after {
+  display: none;
+}
+.adm-desk .creators-admin-list li {
+  border-radius: var(--ds-radius-md);
+}
+
+/* ═════════════ États vides ═════════════ */
+.adm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-7) var(--ds-space-5);
+  border: 1px dashed var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  background:
+    radial-gradient(60% 80% at 50% 30%, color-mix(in srgb, var(--adm-tone) 8%, transparent), transparent 70%),
+    var(--ds-surface-1);
+  text-align: center;
+}
+.adm-empty > div {
+  display: grid;
+  gap: var(--ds-space-2);
+  max-width: 46ch;
+}
+.adm-empty-title {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-lg);
+  font-weight: 600;
+}
+.adm-empty-text {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.adm-empty .adm-insignia {
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--adm-tone) 25%, transparent));
+}
+
+/* ═════════════ Animations ═════════════ */
+@keyframes adm-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ds-amber-400) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--ds-amber-400) 0%, transparent);
+  }
+}
+@keyframes adm-breathe {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes adm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes adm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes adm-ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.35);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes adm-packet {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  12%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(176px);
+  }
+}
+@keyframes adm-scan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(120px);
+  }
+}
+@keyframes adm-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  80% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes adm-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+.adm-anim-sweep {
+  transform-box: view-box;
+  transform-origin: 110px 100px;
+  animation: adm-spin 6s linear infinite;
+}
+.adm-anim-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: adm-ping 3.6s var(--ds-ease) infinite;
+}
+.adm-anim-packet {
+  animation: adm-packet 4.8s linear infinite;
+}
+.adm-anim-scan {
+  animation: adm-scan 2.6s var(--ds-ease) infinite alternate;
+}
+.adm-anim-breathe {
+  animation: adm-breathe 2.8s var(--ds-ease) infinite alternate;
+}
+.adm-anim-spin-slow,
+.adm-anim-spin,
+.adm-anim-orbit {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+}
+.adm-anim-spin-slow {
+  animation: adm-spin 36s linear infinite;
+}
+.adm-anim-spin {
+  animation: adm-spin 12s linear infinite;
+}
+.adm-anim-orbit {
+  animation: adm-spin 10s linear infinite;
+}
+.adm-anim-route,
+.adm-anim-progress {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.adm-anim-route {
+  animation: adm-draw 4.5s var(--ds-ease) infinite;
+}
+.adm-anim-progress {
+  animation: adm-draw 6s linear infinite;
+}
+.adm-anim-bob {
+  animation: adm-bob 2.4s var(--ds-ease) infinite;
+}
+
+/* ═════════════ Responsive ═════════════ */
+@media (max-width: 960px) {
+  .adm-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--ds-space-5);
+  }
+  .adm-hero-art {
+    max-height: 170px;
+  }
+}
+@media (max-width: 720px) {
+  .adm-desk {
+    gap: var(--ds-space-5);
+  }
+  .adm-desk .adm-card > .section-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .adm-desk .adm-card > .section-head > .adm-card-side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .adm-thumb {
+    width: 112px;
+  }
+  .adm-desk .adm-card--row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .adm-desk .adm-card--row .replay-mod-actions {
+    grid-column: 1 / -1;
+  }
+  .adm-desk .dashboard-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-desk .submission-tabs [role="tab"] {
+    padding: 0 var(--ds-space-4);
+  }
+}
+@media (max-width: 480px) {
+  .adm-desk .adm-card {
+    padding: var(--ds-space-4);
+  }
+  .adm-desk .adm-card > .section-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-desk .adm-card > .section-head > .adm-thumb:not([data-shape="square"]) {
+    width: 100%;
+  }
+  .adm-section-head .adm-insignia {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* ═════════════ Préférences ═════════════ */
+@media (prefers-reduced-motion: reduce) {
+  .adm-desk *,
+  .adm-desk *::before,
+  .adm-desk *::after,
+  .adm-hero-art *,
+  .adm-insignia * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .adm-desk .adm-card:hover .adm-thumb img {
+    transform: none;
+  }
+  /* Repères statiques lisibles sans mouvement. */
+  .adm-anim-route,
+  .adm-anim-progress {
+    stroke-dashoffset: 0;
+  }
+  .adm-anim-packet {
+    opacity: 0.8;
+  }
+}

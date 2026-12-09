@@ -6,6 +6,7 @@ import type { ModEntry } from "@/lib/mod-types";
 import { publicationLabels } from "@/lib/mod-types";
 import { UsageBadge } from "@/components/mod-library";
 import { DeleteCreation } from "@/components/delete-creation";
+import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -109,7 +110,17 @@ export function ModDashboard({ admin = false }: { admin?: boolean }) {
           {shown.map((m) => (
             <ModReview key={m.id + "-" + m.revision} entry={m} admin={admin} refresh={refresh} />
           ))}
-          {!shown.length && (
+          {!shown.length && admin && (
+            <DeskEmpty
+              kind="mod"
+              title={l("这一栏还没有 Mod", "No mods in this view")}
+              text={l(
+                "提交你的作品，或切换状态查看已收录资料。",
+                "Submit your work or change the status filter to find existing entries.",
+              )}
+            />
+          )}
+          {!shown.length && !admin && (
             <div className="empty-surface">
               <h2>{l("这一栏还没有 Mod", "No mods in this view")}</h2>
               <p>
@@ -160,9 +171,10 @@ function ModReview({
     }
   }
   return (
-    <article className="panel">
+    <article className="panel adm-card" data-status={m.status}>
       <div className="section-head">
-        <div>
+        {admin && <DeskThumb kind="mod" label={m.origin.toUpperCase()} />}
+        <div className="adm-card-id">
           <p className="eyebrow">
             {m.origin.toUpperCase()} ·{" "}
             {publicationLabels[m.status]
@@ -174,26 +186,45 @@ function ModReview({
           <h2>
             <Bilingual zh={m.title} en={m.title_en} />
           </h2>
-          <p className="mod-source">{m.author}</p>
+          <p className="mod-source adm-card-who">{m.author}</p>
         </div>
-        <UsageBadge value={m.usage_status} />
+        <div className="adm-card-side">
+          <UsageBadge value={m.usage_status} />
+          {admin && (
+            <div className="adm-card-quick">
+              <Link className="button primary" href={"/mods/" + m.id + "/edit"}>
+                {l("编辑资料与 Mod 码", "Edit details & Mod codes")}
+              </Link>
+              <Link className="button" href={"/mods/" + m.id}>
+                {l("查看完整资料", "View full details")}
+              </Link>
+              {m.has_file && (
+                <a className="button" href={"/api/mods/files/" + m.id}>
+                  {l("下载检查", "Download for review")}
+                </a>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       <p>
         <Bilingual zh={m.summary} en={m.summary_en} />
       </p>
-      <div className="mod-manage-actions">
-        <Link className="button primary" href={"/mods/" + m.id + "/edit"}>
-          {l("编辑资料与 Mod 码", "Edit details & Mod codes")}
-        </Link>
-        <Link className="button" href={"/mods/" + m.id}>
-          {l("查看完整资料", "View full details")}
-        </Link>
-        {m.has_file && (
-          <a className="button" href={"/api/mods/files/" + m.id}>
-            {l("下载检查", "Download for review")}
-          </a>
-        )}
-      </div>
+      {!admin && (
+        <div className="mod-manage-actions">
+          <Link className="button primary" href={"/mods/" + m.id + "/edit"}>
+            {l("编辑资料与 Mod 码", "Edit details & Mod codes")}
+          </Link>
+          <Link className="button" href={"/mods/" + m.id}>
+            {l("查看完整资料", "View full details")}
+          </Link>
+          {m.has_file && (
+            <a className="button" href={"/api/mods/files/" + m.id}>
+              {l("下载检查", "Download for review")}
+            </a>
+          )}
+        </div>
+      )}
       {m.feedback && (
         <div className="review-feedback">
           <strong>{l("审核意见", "Review feedback")}</strong>
@@ -257,6 +288,7 @@ function ModReview({
             </AlertDialog>
             <Button
               variant="outline"
+              className="adm-act-warn"
               disabled={busy || feedback.trim().length < 5}
               onClick={() => act("rejected")}
             >
@@ -269,7 +301,7 @@ function ModReview({
         <div className="mod-manage-actions">
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" disabled={busy}>
+              <Button variant="outline" className="adm-act-warn" disabled={busy}>
                 {l("撤回稿件", "Withdraw submission")}
               </Button>
             </AlertDialogTrigger>
@@ -297,7 +329,7 @@ function ModReview({
         Entrées éditoriales exclues : contenu du site, jamais supprimables ici.
       */}
       {m.origin === "community" && (
-        <div className="mod-manage-actions">
+        <div className="mod-manage-actions adm-danger">
           <DeleteCreation
             kind="mod"
             id={m.id}

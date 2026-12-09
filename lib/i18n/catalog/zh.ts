@@ -1,4 +1,5 @@
 import type { CatalogShape } from "./types";
+import { adminDeskZh } from "./sections/admin-desk.zh";
 import { replayUiZh } from "./sections/replay-ui.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
@@ -569,6 +570,7 @@ export const zh: CatalogShape = {
     },
   },
   admin: {
+    desk: adminDeskZh,
     ingest: {
       eyebrow: "管理 · 采集",
       title: "回放采集监控",

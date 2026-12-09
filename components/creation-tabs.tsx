@@ -2,20 +2,27 @@
 import { useState, type ReactNode, type KeyboardEvent } from "react";
 import { useI18n } from "@/components/i18n";
 import Link from "@/components/site-link";
-export type CreationTabKey = "maps" | "mods" | "replays";
+import { useT } from "@/components/i18n-catalog";
+export type CreationTabKey = "maps" | "mods" | "replays" | "creators";
 /** Onglets de gestion des créations ; `replays` est optionnel (page /replay
- *  uniquement — Chantier B) : l'onglet n'apparaît que si le nœud est fourni. */
+ *  uniquement — Chantier B) : l'onglet n'apparaît que si le nœud est fourni.
+ *  `creators` idem (poste /admin uniquement, refonte 09/12/2026). */
 export function CreationTabs({
   maps,
   mods,
   replays,
+  creators,
 }: {
   maps: ReactNode;
   mods: ReactNode;
   replays?: ReactNode;
+  creators?: ReactNode;
 }) {
   const { t } = useI18n();
-  const tabs = (replays ? ["maps", "mods", "replays"] : ["maps", "mods"]) as CreationTabKey[];
+  const tk = useT();
+  const tabs: CreationTabKey[] = ["maps", "mods"];
+  if (replays) tabs.push("replays");
+  if (creators) tabs.push("creators");
   const [active, setActive] = useState<CreationTabKey>("mods");
   function keys(e: KeyboardEvent<HTMLButtonElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -39,10 +46,17 @@ export function CreationTabs({
             aria-selected={active === key}
             tabIndex={active === key ? 0 : -1}
             data-state={active === key ? "active" : "inactive"}
+            data-tab={key}
             onClick={() => setActive(key)}
             onKeyDown={keys}
           >
-            {key === "maps" ? t("地图") : key === "mods" ? t("Mod 作品") : t("回放投稿")}
+            {key === "maps"
+              ? t("地图")
+              : key === "mods"
+                ? t("Mod 作品")
+                : key === "replays"
+                  ? t("回放投稿")
+                  : tk("admin.desk.tabs.creators")}
           </button>
         ))}
       </div>
@@ -60,7 +74,9 @@ export function CreationTabs({
               ? maps
               : key === "mods"
                 ? mods
-                : (replays ?? null)
+                : key === "replays"
+                  ? (replays ?? null)
+                  : (creators ?? null)
             : null}
         </div>
       ))}

@@ -28,6 +28,7 @@ import {
 import { Status } from "@/components/dossier";
 import { DeleteCreation } from "@/components/delete-creation";
 import type { PublicMap } from "@/components/community-maps";
+import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 const checklist = [
   ["ownership", "已核对分享授权与署名"],
   ["files", "已人工检查地图包与文件内容"],
@@ -76,7 +77,13 @@ export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
           ["approved", "已发布"],
           ["rejected", "需修改 / 下架"],
         ].map(([s, label]) => (
-          <button key={s} onClick={() => setFilter(s)} className={filter === s ? "selected" : ""}>
+          <button
+            key={s}
+            onClick={() => setFilter(s)}
+            className={filter === s ? "selected" : ""}
+            data-status={s}
+            data-count={items.filter((m) => m.status === s).length}
+          >
             <strong>
               <T
                 text={items
@@ -131,7 +138,14 @@ export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
           ))}
         </div>
       ) : (
-        !error && (
+        !error &&
+        (admin ? (
+          <DeskEmpty
+            kind="map"
+            title={<T text={"这一栏暂时没有稿件。"} />}
+            text={<T text={"玩家提交后会出现在待审核列表，不会自动发布。"} />}
+          />
+        ) : (
           <div className="empty-surface">
             <ClipboardList size={36} />
             <h2>
@@ -152,7 +166,7 @@ export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
               </Link>
             )}
           </div>
-        )
+        ))
       )}
     </>
   );
@@ -192,9 +206,16 @@ function SubmissionCard({
     }
   }
   return (
-    <article className="submission-card panel">
+    <article className="submission-card panel adm-card" data-status={m.status || "pending"}>
       <div className="section-head">
-        <div>
+        {admin && (
+          <DeskThumb
+            kind="map"
+            src={m.has_cover ? `/api/atlas/files/${m.id}?type=cover` : null}
+            alt={t(`${m.title} 的投稿封面`)}
+          />
+        )}
+        <div className="adm-card-id">
           <p className="eyebrow">
             <T text={m.category} /> / <T text={m.game_version} /> / <T text={m.players} />{" "}
             <T text={"人"} />
@@ -202,7 +223,7 @@ function SubmissionCard({
           <h2>
             <T text={m.title} />
           </h2>
-          <p className="meta muted">
+          <p className="meta muted adm-card-who">
             <T text={m.author} /> ·{" "}
             <T
               text={new Date(m.created_at).toLocaleDateString(locale !== "zh" ? "en-GB" : "zh-CN", {
@@ -211,7 +232,21 @@ function SubmissionCard({
             />
           </p>
         </div>
-        <Status value={m.status || "pending"} />
+        <div className="adm-card-side">
+          <Status value={m.status || "pending"} />
+          {admin && (
+            <div className="adm-card-quick">
+              <Link href={`/maps/${m.id}/edit`} className="button primary">
+                <T text={"编辑资料与文件"} />
+              </Link>
+              {m.status === "approved" && (
+                <Link href={`/maps/${m.id}`} className="button">
+                  <T text={"查看发布页面"} /> <ExternalLink size={16} />
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       <p>
         <T text={m.summary} />
@@ -293,16 +328,18 @@ function SubmissionCard({
           </p>
         </div>
       )}
-      {m.status === "approved" && (
+      {!admin && m.status === "approved" && (
         <Link href={`/maps/${m.id}`} className="text-link">
           <T text={"查看发布页面"} /> <ExternalLink size={16} />
         </Link>
       )}
-      <div className="review-buttons">
-        <Link href={`/maps/${m.id}/edit`} className="button primary">
-          <T text={"编辑资料与文件"} />
-        </Link>
-      </div>
+      {!admin && (
+        <div className="review-buttons">
+          <Link href={`/maps/${m.id}/edit`} className="button primary">
+            <T text={"编辑资料与文件"} />
+          </Link>
+        </div>
+      )}
       {admin && (
         <div className="review-controls">
           <h3>
@@ -366,6 +403,7 @@ function SubmissionCard({
             </AlertDialog>
             <Button
               variant="outline"
+              className="adm-act-warn"
               disabled={busy || feedback.trim().length < 5}
               onClick={() => act("rejected")}
             >
@@ -412,7 +450,7 @@ function SubmissionCard({
         (même capacité de modération que la file /admin). Le serveur revérifie
         la propriété de toute façon (tiers → 403).
       */}
-      <div className="review-buttons">
+      <div className="review-buttons adm-danger">
         <DeleteCreation
           kind="map"
           id={m.id}

@@ -1,4 +1,5 @@
 import type { CatalogShape } from "./types";
+import { adminDeskFr } from "./sections/admin-desk.fr";
 import { replayUiFr } from "./sections/replay-ui.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
@@ -570,6 +571,7 @@ export const fr: CatalogShape = {
     },
   },
   admin: {
+    desk: adminDeskFr,
     ingest: {
       eyebrow: "Admin · Récolte",
       title: "Supervision de la récolte des replays",
