@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { seedTestSession } from "./lib/test-session.mjs";
 
 // LOCAL DEV-SERVER SESSION TEST ONLY.
-// Accounts are created through the real /api/auth/signup endpoint (falling
-// back to /api/auth/signin when they already exist) and every scenario runs
-// with the issued atlas_session cookie. The administrator uses the dev
+// Accounts and their sessions are seeded straight into the server's local D1
+// (E2E_STATE_DIR — sign-in is Discord-only, no signup endpoint) and every
+// scenario runs with the seeded atlas_session cookie. The administrator uses the dev
 // dispatcher shim (__sites_local_auth=1 → seedy@sites.test via ADMIN_EMAILS).
 // Never point this script at a public host.
 const origin = process.argv[2] || "http://localhost:5173";
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
   throw new Error("Local role tests are locked to a localhost origin.");
 }
-const password = "qa-local-password-123";
 // Real per-run accounts; cookies are filled in by establishAccounts below.
 const ownerA = {
   email: "mod-owner-a@test.local",
@@ -113,33 +113,11 @@ async function call(
   }
   return { status: response.status, data, text };
 }
-// signup returns 201 for a new account; 409 means an earlier run created it,
-// so sign in through the real endpoint instead. The issued atlas_session
-// cookie drives every authenticated request below.
-async function establishAccount(account) {
-  let res = await fetch(origin + "/api/auth/signup", {
-    method: "POST",
-    headers: { Origin: origin, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: account.email,
-      password,
-      displayName: account.displayName,
-    }),
-  });
-  if (res.status === 409) {
-    res = await fetch(origin + "/api/auth/signin", {
-      method: "POST",
-      headers: { Origin: origin, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: account.email, password }),
-    });
-  }
-  assert.ok(
-    res.status === 200 || res.status === 201,
-    account.email + " signup/signin status " + res.status,
-  );
-  const setCookie = res.headers.get("set-cookie");
-  assert.ok(setCookie && setCookie.startsWith("atlas_session="), "session cookie issued");
-  account.cookie = setCookie.split(";")[0];
+// Discord seul (09/12/2026) : plus de signup/signin. Comptes et sessions
+// seedés en SQL direct dans la D1 locale du serveur de test (E2E_STATE_DIR,
+// cf. scripts/lib/test-session.mjs).
+function establishAccount(account) {
+  account.cookie = seedTestSession(account).cookie;
 }
 async function getEntry(cookie) {
   const result = await call("/api/mods/" + id, { cookie });
@@ -192,8 +170,8 @@ function onlyError(name, result, status) {
 }
 
 try {
-  await establishAccount(ownerA);
-  await establishAccount(ownerB);
+  establishAccount(ownerA);
+  establishAccount(ownerB);
   check(
     "owner accounts hold real session cookies",
     [ownerA.cookie, ownerB.cookie].every((c) => c?.startsWith("atlas_session=")),

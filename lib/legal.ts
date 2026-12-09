@@ -194,7 +194,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
   privacy: {
     zh: {
       title: "隐私政策",
-      updated: "2026-09-23",
+      updated: "2026-12-09",
       intro: "本政策说明 WS ATLAS 收集哪些个人数据、如何使用它们，以及你依据 GDPR 享有的权利。",
       sections: [
         {
@@ -206,14 +206,14 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "收集的数据",
           paragraphs: [
-            "账户：登录邮箱、公开显示名和密码。密码只以 PBKDF2 哈希形式存储，任何人都无法读取明文。",
+            "账户：本站只通过 Discord 登录（经由 War Selection 联赛站 warselection.fr 的认证服务），不设置也不存储任何密码。账户数据来自 Discord：Discord 账号 ID、用户名、头像，以及 Discord 提供的已验证邮箱（如有，仅用于识别账户与管理员权限，不公开）。你可以在账号页修改公开显示名与头像。",
             "投稿：你提交的地图或 Mod 的内容、文件与元数据会存储在本站，用于审核与发布流程。",
           ],
         },
         {
           heading: "Cookie",
           paragraphs: [
-            "本站只使用两类必要 cookie：atlas_session（维持登录会话）与 atlas_locale（记住界面语言偏好）。不使用任何追踪器、统计脚本或广告。",
+            "本站只使用必要 cookie：atlas_session（维持登录会话）、atlas_locale（记住界面语言偏好），以及 Discord 登录期间的临时 cookie atlas_oauth（最长 10 分钟，登录完成即删除）。不使用任何追踪器、统计脚本或广告。",
           ],
         },
         {
@@ -231,7 +231,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "安全",
           paragraphs: [
-            "本站通过 HTTPS 传输，密码以 PBKDF2 哈希存储，登录与投稿接口均设有限流；待审核内容仅作者与管理员可见。",
+            "本站通过 HTTPS 传输；登录完全委托给 Discord（OAuth 授权码 + PKCE），本站不保存任何密码；登录与投稿接口均设有限流；待审核内容仅作者与管理员可见。",
           ],
         },
         {
@@ -250,7 +250,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
     },
     en: {
       title: "Privacy policy",
-      updated: "2026-09-23",
+      updated: "2026-12-09",
       intro:
         "This policy describes the personal data collected by WS ATLAS, how it is used, and the rights you have under the GDPR.",
       sections: [
@@ -263,14 +263,14 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "Data we collect",
           paragraphs: [
-            "Account: sign-in email, public display name and password. The password is stored only as a PBKDF2 hash; nobody can read it in clear text.",
+            "Account: sign-in is through Discord only (via the authentication service of the War Selection league site, warselection.fr); no password is set or stored. Account data comes from Discord: your Discord account ID, username, avatar and, if Discord provides one, your verified email address (used only to identify your account and administrator rights, never shown publicly). You can change your public display name and avatar on your account page.",
             "Submissions: the content, files and metadata of the maps or mods you submit are stored on the site for the review and publication workflow.",
           ],
         },
         {
           heading: "Cookies",
           paragraphs: [
-            "The site only uses two essential cookies: atlas_session (to keep your sign-in session) and atlas_locale (to remember your interface language preference). No trackers, analytics scripts or advertising are used.",
+            "The site only uses essential cookies: atlas_session (to keep your sign-in session), atlas_locale (to remember your interface language preference) and, during Discord sign-in only, the temporary atlas_oauth cookie (10 minutes at most, deleted once sign-in completes). No trackers, analytics scripts or advertising are used.",
           ],
         },
         {
@@ -288,7 +288,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "Security",
           paragraphs: [
-            "The site is served over HTTPS, passwords are hashed with PBKDF2, and the sign-in and submission endpoints are rate-limited; pending content is visible only to its author and to administrators.",
+            "The site is served over HTTPS; sign-in is fully delegated to Discord (OAuth authorization code with PKCE) and the site stores no password; the sign-in and submission endpoints are rate-limited; pending content is visible only to its author and to administrators.",
           ],
         },
         {
@@ -307,7 +307,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
     },
     fr: {
       title: "Confidentialité",
-      updated: "2026-09-23",
+      updated: "2026-12-09",
       intro:
         "Cette politique décrit les données personnelles collectées par WS ATLAS, leur utilisation et les droits dont vous disposez au titre du RGPD.",
       sections: [
@@ -320,14 +320,14 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "Données collectées",
           paragraphs: [
-            "Compte : e-mail de connexion, nom d'affichage public et mot de passe. Le mot de passe n'est stocké que sous forme de hachage PBKDF2 ; personne ne peut le lire en clair.",
+            "Compte : la connexion se fait uniquement par Discord (via le service d'authentification du site de la ligue War Selection, warselection.fr) ; aucun mot de passe n'est défini ni stocké. Les données du compte proviennent de Discord : identifiant du compte Discord, nom d'utilisateur, avatar et, si Discord la fournit, l'adresse e-mail vérifiée (utilisée uniquement pour identifier le compte et les droits d'administration, jamais affichée publiquement). Le nom d'affichage public et l'avatar sont modifiables depuis la page compte.",
             "Soumissions : les contenus, fichiers et métadonnées des cartes ou mods que vous soumettez sont conservés sur le site pour les étapes de modération et de publication.",
           ],
         },
         {
           heading: "Cookies",
           paragraphs: [
-            "Le site n'utilise que deux cookies strictement nécessaires : atlas_session (session de connexion) et atlas_locale (préférence de langue de l'interface). Aucun traceur, outil de mesure d'audience ou publicité n'est présent.",
+            "Le site n'utilise que des cookies strictement nécessaires : atlas_session (session de connexion), atlas_locale (préférence de langue de l'interface) et, pendant la seule connexion Discord, le cookie temporaire atlas_oauth (10 minutes au plus, supprimé dès la connexion terminée). Aucun traceur, outil de mesure d'audience ou publicité n'est présent.",
           ],
         },
         {
@@ -345,7 +345,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "Sécurité",
           paragraphs: [
-            "Le site est servi en HTTPS, les mots de passe sont hachés avec PBKDF2 et les points d'accès à la connexion et aux soumissions sont soumis à une limitation de débit ; les contenus en attente ne sont visibles que de leur auteur et des administrateurs.",
+            "Le site est servi en HTTPS ; la connexion est entièrement déléguée à Discord (code d'autorisation OAuth avec PKCE) et le site ne stocke aucun mot de passe ; les points d'accès à la connexion et aux soumissions sont soumis à une limitation de débit ; les contenus en attente ne sont visibles que de leur auteur et des administrateurs.",
           ],
         },
         {

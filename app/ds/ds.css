@@ -809,14 +809,16 @@ html.ds-js .ds-reveal:not([data-revealed]) {
 }
 
 /* ── Auth — Discord (09/12/2026) ─────────────────────────────────────────
-   /signin, /signup : bouton Discord = action principale (CTA ambre du DS),
-   formulaire email secondaire sous un séparateur « ou ». Couleur de marque
+   /signin : bouton Discord = SEUL mode de connexion (CTA ambre du DS ;
+   /signup redirige vers /signin, 09/12/2026 « Discord uniquement »). Couleur de marque
    Discord volontairement absente : logo monochrome (currentColor), jetons
    --ds-* uniquement (charte §4). */
+.auth-discord-panel {
+  padding: var(--ds-space-5);
+}
 .auth-discord {
   display: grid;
   gap: var(--ds-space-3);
-  margin-bottom: var(--ds-space-5);
 }
 .auth-discord-button {
   display: flex;
@@ -858,33 +860,8 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   font-size: var(--ds-text-sm);
   text-align: center;
 }
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3);
-  margin-top: var(--ds-space-2);
-  color: var(--ds-ink-muted);
-  font-size: var(--ds-text-sm);
-}
-.auth-divider::before,
-.auth-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--ds-line);
-}
 .auth-oauth-error {
   margin-bottom: var(--ds-space-4);
-}
-.account-discord-actions {
-  margin: var(--ds-space-3) 0 0;
-}
-.account-discord-link-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-2);
-  min-height: 44px;
-  text-decoration: none;
 }
 .account-discord-link strong {
   display: inline-flex;
@@ -893,6 +870,9 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   overflow-wrap: anywhere;
 }
 @media (max-width: 480px) {
+  .auth-discord-panel {
+    padding: var(--ds-space-4);
+  }
   .auth-discord-button {
     padding-inline: var(--ds-space-4);
   }
@@ -900,10 +880,6 @@ html.ds-js .ds-reveal:not([data-revealed]) {
 @media (forced-colors: active) {
   .auth-discord-button {
     border-color: ButtonText;
-  }
-  .auth-divider::before,
-  .auth-divider::after {
-    background: CanvasText;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -67,12 +67,24 @@ describe("invariants éditoriaux", () => {
     }
   });
 
-  it("décrit les deux cookies essentiels dans chaque locale de la politique de confidentialité", () => {
+  it("décrit les cookies essentiels dans chaque locale de la politique de confidentialité", () => {
     for (const locale of locales) {
       const text = stringsOf(legalDocs.privacy[locale]).join("\n");
       expect(text).toContain("atlas_session");
       expect(text).toContain("atlas_locale");
-      expect(text).toContain("PBKDF2");
+      expect(text).toContain("atlas_oauth");
+    }
+  });
+
+  // Discord uniquement (09/12/2026) : plus de mot de passe ni de PBKDF2 ;
+  // données de compte = celles fournies par Discord via le gotrue de la ligue.
+  it("décrit l'authentification Discord, sans mot de passe stocké", () => {
+    for (const locale of locales) {
+      const text = stringsOf(legalDocs.privacy[locale]).join("\n");
+      expect(text).toContain("Discord");
+      expect(text).toContain("warselection.fr");
+      expect(text).not.toContain("PBKDF2");
+      expect(legalDocs.privacy[locale].updated).toBe("2026-12-09");
     }
   });
 

@@ -9,6 +9,7 @@
 //   réel ; le shim __sites_local_auth n'existe qu'en dev). Migrations
 //   0000→0009 appliquées au scratch avant lancement.
 import assert from "node:assert/strict";
+import { seedTestSession } from "./lib/test-session.mjs";
 
 const origin = process.argv[2] || "http://127.0.0.1:8799";
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin))
@@ -34,13 +35,11 @@ async function api(path, { method = "GET", body, cookie, headers = {} } = {}) {
   return fetch(origin + path, { method, headers: h, body: payload });
 }
 
-async function signup(email, displayName) {
-  const r = await api("/api/auth/signup", {
-    method: "POST",
-    body: { email, password: "correct-horse-42", displayName },
-  });
-  const cookie = (r.headers.get("set-cookie") || "").split(";")[0];
-  return { status: r.status, cookie };
+// Discord seul (09/12/2026) : plus de /api/auth/signup. Comptes + sessions
+// seedés en SQL direct dans la base scratch (E2E_STATE_DIR = le --persist-to
+// du serveur, cf. scripts/lib/test-session.mjs).
+function account(email, displayName) {
+  return seedTestSession({ email, displayName });
 }
 
 // PNG minimal avec chunks eXIf (GPS factice) + tEXt (commentaire secret).
@@ -70,15 +69,15 @@ const textOf = (bytes) =>
 const rand = Math.random().toString(36).slice(2, 8);
 
 // --- 1. comptes (auteur 1, voleur 2, admin via ADMIN_EMAILS local)
-const a1 = await signup(`e2e-a1-${rand}@example.test`, "E2E Cover Author");
-check("signup auteur 201", a1.status === 201, String(a1.status));
-const thief = await signup(`e2e-thief-${rand}@example.test`, "E2E Thief");
-check("signup voleur 201", thief.status === 201, String(thief.status));
+const a1 = account(`e2e-a1-${rand}@example.test`, "E2E Cover Author");
+check("session auteur seedée", a1.cookie.startsWith("atlas_session="));
+const thief = account(`e2e-thief-${rand}@example.test`, "E2E Thief");
+check("session voleur seedée", thief.cookie.startsWith("atlas_session="));
 const adminMail = process.env.E2E_ADMIN_EMAIL || "adrien.remond@protonmail.com";
 // L'email admin doit être EXACTEMENT celui d'ADMIN_EMAILS (isAdmin compare
-// l'email de session à la liste) — signup direct sur la base scratch locale.
-const adminExact = await signup(adminMail, "E2E Admin Run");
-check("signup admin (email ADMIN_EMAILS) 201", adminExact.status === 201, String(adminExact.status));
+// l'email de session à la liste) — compte seedé sur la base scratch locale.
+const adminExact = account(adminMail, "E2E Admin Run");
+check("session admin seedée (email ADMIN_EMAILS)", adminExact.cookie.startsWith("atlas_session="));
 
 // --- 2. MAJEUR #1 : le voleur ne peut pas prendre le pseudo de l'auteur
 const steal = await api("/api/account/profile", {

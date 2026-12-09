@@ -62,7 +62,6 @@ export const french: Record<string, string> = {
 
   // Mission 08/11 (lot) — candidature créateur anonyme.
   "两步即可申请": "Candidater en 2 étapes",
-  "创建账号或登录": "Créer un compte ou se connecter",
   "需要一个 WS ATLAS 账号来提交和管理你的创作者档案。": "Un compte WS ATLAS est nécessaire pour soumettre et gérer votre profil de créateur.",
   "填写并提交申请": "Remplir et soumettre la candidature",
   "管理员会审核名称、简介、社交链接与作品，通过后你的公开页面随即上线。": "Les administrateurs vérifient le nom, la présentation, les réseaux et les œuvres ; une fois validée, votre page publique est mise en ligne.",
@@ -894,8 +893,8 @@ export const french: Record<string, string> = {
   "如果游戏更新导致地图无法使用，管理员可下架并要求修复。文件通过站内权限检查提供下载，不使用无保护的公开存储链接。":
     "Si une mise à jour du jeu rend une carte inutilisable, les administrateurs peuvent la dépublier et demander une correction. Les téléchargements sont servis après vérification des permissions sur le site, pas via des liens de stockage publics non protégés.",
   "04 / 数据与隐私": "04 / Données et confidentialité",
-  "ChatGPT 登录用于识别投稿者。站内记录账号标识用于归属与权限校验，不公开登录邮箱或账号标识。通过审核的地图名称、公开作者名、说明、版本、Mod 列表、封面、地图分享码、ZIP 包和校验值会展示给有权访问本站的玩家。":
-    "La connexion ChatGPT identifie les contributeurs. Le site enregistre les identifiants de compte pour établir la propriété et vérifier les permissions ; e-mails de connexion et identifiants de compte ne sont pas publics. Les noms des cartes approuvées, les noms d'auteurs publics, les descriptions, les versions, les listes de mods, les couvertures, les codes de partage des cartes, les paquets ZIP et les sommes de contrôle sont accessibles aux joueurs autorisés à accéder à ce site.",
+  "Discord 登录用于识别投稿者。站内记录账号标识用于归属与权限校验，不公开账号邮箱或账号标识。通过审核的地图名称、公开作者名、说明、版本、Mod 列表、封面、地图分享码、ZIP 包和校验值会展示给有权访问本站的玩家。":
+    "La connexion Discord identifie les contributeurs. Le site enregistre les identifiants de compte pour établir la propriété et vérifier les permissions ; e-mails de compte et identifiants de compte ne sont pas publics. Les noms des cartes approuvées, les noms d'auteurs publics, les descriptions, les versions, les listes de mods, les couvertures, les codes de partage des cartes, les paquets ZIP et les sommes de contrôle sont accessibles aux joueurs autorisés à accéder à ce site.",
   "管理员能查看待审核内容、反馈和审核记录。作者撤回后会停止站内公开展示与下载；文件及记录仍保留，便于审核追溯。需要永久删除时，作者可在“我的创作”中自行彻底删除地图或 Mod，也可在账号页删除整个账号。请勿在 ZIP 或说明中放入密码、账号凭证、个人联系方式或他人隐私。":
     "Les administrateurs peuvent consulter les soumissions en attente, les retours et les relevés de modération. Le retrait arrête l'affichage public et les téléchargements sur ce site, mais fichiers et relevés sont conservés pour la traçabilité de la modération. Pour une suppression définitive, l'auteur peut supprimer lui-même une carte ou un mod depuis « Mes créations », ou supprimer l'ensemble du compte depuis la page du compte. N'insérez pas de mots de passe, d'identifiants de compte, de coordonnées personnelles ni de données privées d'autrui dans les ZIP ou les descriptions.",
   "05 / 投稿限制与说明": "05 / Limites de soumission et précisions",
@@ -904,8 +903,8 @@ export const french: Record<string, string> = {
   "本站为非官方社区项目，与 War Selection 官方无隶属关系。斯大林格勒目前为作者资料的编辑归档，不是已审核上传包；封面为 AI 历史氛围插画，地图缩略图为作者留存图，不代表实时战局。":
     "Ce site est un projet communautaire non officiel, sans lien avec l'équipe officielle de War Selection. Stalingrad est actuellement une archive éditoriale des documents de l'auteur, pas un paquet téléversé approuvé. La couverture est une illustration d'ambiance historique générée par IA et la miniature de la carte a été fournie par l'auteur ; aucune des deux ne représente une partie en direct.",
   "06 / 登录与访问": "06 / Connexion et accès",
-  "浏览地图与使用 Mod 工作台无需登录；投稿、编辑地图和审核需要 ChatGPT 登录。当前托管入口可能限制部分地区或网络访问；如果在进入网站前显示拦截页，站内设置无法解除，本站暂不承诺中国大陆网络可用。无需向任何人提供密码。":
-    "Parcourir les cartes et utiliser l'atelier Mod ne requiert aucune connexion. Soumettre, modifier et modérer des cartes requiert une connexion ChatGPT. La passerelle d'hébergement actuelle peut restreindre l'accès depuis certaines régions ou certains réseaux. Si une page de blocage apparaît avant le chargement du site, les réglages du site ne peuvent pas la lever. L'accès depuis la Chine continentale n'est pas garanti pour l'instant. Vous n'avez aucun mot de passe à communiquer à quiconque.",
+  "浏览地图与使用 Mod 工作台无需登录；投稿、编辑地图和审核需要 Discord 登录。当前托管入口可能限制部分地区或网络访问；如果在进入网站前显示拦截页，站内设置无法解除，本站暂不承诺中国大陆网络可用。无需向任何人提供密码。":
+    "Parcourir les cartes et utiliser l'atelier Mod ne requiert aucune connexion. Soumettre, modifier et modérer des cartes requiert une connexion Discord. La passerelle d'hébergement actuelle peut restreindre l'accès depuis certaines régions ou certains réseaux. Si une page de blocage apparaît avant le chargement du site, les réglages du site ne peuvent pas la lever. L'accès depuis la Chine continentale n'est pas garanti pour l'instant. Vous n'avez aucun mot de passe à communiquer à quiconque.",
   退出登录: "Se déconnecter",
   登录: "Se connecter",
   提交作品: "Soumettre une création",
@@ -1025,8 +1024,8 @@ export const french: Record<string, string> = {
   "通过后展示给玩家；需要修改时附具体意见。":
     "Les cartes approuvées sont montrées aux joueurs. Celles à reprendre reçoivent des retours précis.",
   "什么不会被公开？": "Que reste-t-il privé ?",
-  "登录邮箱、账号标识、待审核及退回稿件不会出现在公共地图列表。管理员可检查你提交的全部内容。":
-    "E-mails de connexion, identifiants de compte, soumissions en attente et renvoyées n'apparaissent pas dans la liste publique des cartes. Les administrateurs peuvent inspecter l'intégralité de ce que vous soumettez.",
+  "账号邮箱、账号标识、待审核及退回稿件不会出现在公共地图列表。管理员可检查你提交的全部内容。":
+    "E-mails de compte, identifiants de compte, soumissions en attente et renvoyées n'apparaissent pas dans la liste publique des cartes. Les administrateurs peuvent inspecter l'intégralité de ce que vous soumettez.",
   "文件检查并非自动病毒扫描。请勿上传可执行安装器、账号信息、个人隐私或无授权素材。":
     "Les vérifications de fichiers ne sont pas un scan antivirus automatique. Ne téléversez pas d'installateurs exécutables, d'informations de compte, de données personnelles privées ni de contenus sans autorisation.",
   已核对分享授权与署名: "Droits de partage et crédits vérifiés",
@@ -1181,7 +1180,7 @@ export const french: Record<string, string> = {
   "文件不可用。": "Le fichier est indisponible.",
   "没有封面。": "Aucune couverture disponible.",
   "文件未找到。": "Fichier introuvable.",
-  "请先使用 ChatGPT 登录。": "Connectez-vous d'abord avec ChatGPT.",
+  "请先使用 Discord 登录。": "Connectez-vous d'abord avec Discord.",
   "投稿编号冲突，请刷新。": "Conflit d'identifiant de soumission. Actualisez la page.",
   "每人最多 3 份待审核稿件，24 小时内最多 5 次投稿。请等待审核。":
     "Chaque personne peut avoir 3 soumissions en attente au maximum et soumettre 5 fois au plus en 24 heures. Attendez la modération.",
@@ -1734,32 +1733,9 @@ export const french: Record<string, string> = {
   "地图与 Mod 的投稿限额独立计算：每一类最多同时保留 3 份待审核稿件，24 小时内最多新投稿 5 次。发生网络问题时优先使用当前表单重试，不要反复新开页面。":
     "Les limites de soumission des cartes et des mods sont comptées séparément. Pour chaque catégorie, vous pouvez garder au maximum 3 soumissions en attente et effectuer au plus 5 nouvelles soumissions en 24 heures. En cas de problème réseau, réessayez avec le formulaire en cours plutôt que d'ouvrir de nouvelles pages.",
   "登录 WS ATLAS。": "Connectez-vous à WS ATLAS.",
-  "使用邮箱与密码登录，继续投稿与管理你的作品。":
-    "Connectez-vous avec votre adresse e-mail et votre mot de passe pour continuer à soumettre et gérer vos créations.",
-  "创建你的账号。": "Créez votre compte.",
-  "注册后即可投稿地图与 Mod，并管理你的作品。":
-    "Inscrivez-vous pour soumettre des cartes et des mods et gérer vos créations.",
   邮箱: "E-mail",
-  密码: "Mot de passe",
   显示名称: "Nom d'affichage",
-  创建账号: "Créer un compte",
-  "还没有账号？": "Pas encore de compte ?",
-  "已有账号？": "Vous avez déjà un compte ?",
-  "正在登录…": "Connexion…",
-  "正在注册…": "Création du compte…",
-  "请输入邮箱。": "Saisissez votre adresse e-mail.",
-  "请输入有效的邮箱地址。": "Saisissez une adresse e-mail valide.",
-  "请输入密码。": "Saisissez votre mot de passe.",
-  "密码至少 10 个字符。": "Le mot de passe doit contenir au moins 10 caractères.",
-  "密码最多 128 个字符。": "Le mot de passe doit contenir au plus 128 caractères.",
-  "请输入显示名称。": "Saisissez un nom d'affichage.",
-  "显示名称最多 40 个字符。": "Le nom d'affichage doit contenir au plus 40 caractères.",
-  "登录失败，请稍后重试。": "Échec de la connexion. Réessayez plus tard.",
-  "注册失败，请稍后重试。": "Échec de l'inscription. Réessayez plus tard.",
-  "该邮箱已注册，请直接登录。": "Cette adresse e-mail est déjà enregistrée. Connectez-vous plutôt.",
-  "邮箱或密码不正确。": "Adresse e-mail ou mot de passe incorrect.",
   "尝试次数过多，请 15 分钟后再试。": "Trop de tentatives. Réessayez dans 15 minutes.",
-  "密码过于常见，请选择更安全的密码。": "Ce mot de passe est trop courant, choisis-en un plus sûr.",
   退出所有设备: "Se déconnecter de partout",
   "服务暂时不可用，请稍后重试。":
     "Le service est temporairement indisponible. Réessayez plus tard.",
@@ -1771,25 +1747,15 @@ export const french: Record<string, string> = {
   "Discord 登录暂不可用。": "La connexion Discord est momentanément indisponible.",
   "Discord 登录失败，请稍后重试。": "Échec de la connexion Discord. Réessayez plus tard.",
   登录方式: "Mode de connexion",
-  邮箱和密码: "E-mail et mot de passe",
-  "已关联 Discord 账号": "Compte Discord lié",
-  "该邮箱已有账号。请先使用邮箱和密码登录，再在账号页关联 Discord。":
-    "Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec votre e-mail et votre mot de passe, puis liez Discord depuis votre compte.",
-  "此账号已关联 Discord。": "Ce compte est déjà lié à Discord.",
-  "该 Discord 账号已关联到另一个账号。": "Ce compte Discord est déjà lié à un autre compte.",
-  // Connexion Discord — interface (dev-frontend, 09/12/2026).
-  "通过 Discord 一键创建账号，无需设置密码。": "Votre compte est créé en une étape avec Discord, sans mot de passe à définir.",
-  或: "ou",
-  "绑定 Discord": "Lier Discord",
-  "此账号由 Discord 管理：请使用「使用 Discord 继续登录」登录，无需密码。": "Ce compte est géré par Discord : connectez-vous avec « Continuer avec Discord », sans mot de passe.",
-  "使用 Discord 或邮箱登录，继续投稿与管理你的作品。": "Connectez-vous avec Discord ou par e-mail pour continuer à publier et gérer vos créations.",
+  // Connexion Discord — interface (dev-frontend, 09/12/2026 ; Discord uniquement).
+  "首次使用 Discord 登录时将自动创建账号。": "Votre compte est créé automatiquement lors de votre première connexion avec Discord.",
+  "使用 Discord 登录，继续投稿与管理你的作品。": "Connectez-vous avec Discord pour continuer à publier et gérer vos créations.",
+  "使用 Discord 登录": "Se connecter avec Discord",
+  "查看账号资料、追踪创作状态并管理登录会话。":
+    "Consultez les informations de votre compte, suivez vos créations et gérez vos sessions de connexion.",
   // Page compte (/account) et changement de mot de passe — clés sources CN.
   我的账号: "Mon compte",
   ACCOUNT: "COMPTE",
-  "查看账号资料、修改密码并管理登录会话。":
-    "Consultez les informations du compte, modifiez le mot de passe et gérez vos sessions de connexion.",
-  "查看账号资料、追踪创作状态、修改密码并管理登录会话。":
-    "Consultez votre profil, suivez l'état de vos créations, modifiez le mot de passe et gérez vos sessions.",
   "你的地图与 Mod 的当前审核状态一览。":
     "Vue d'ensemble de l'état de modération de vos cartes et mods.",
   "还没有创作记录，点击“提交地图”开始第一次投稿。":
@@ -1826,20 +1792,8 @@ export const french: Record<string, string> = {
   "没有需要更新的内容。": "Rien à mettre à jour.",
   账号资料: "Profil du compte",
   管理员: "Administrateur",
-  修改密码: "Changer le mot de passe",
-  当前密码: "Mot de passe actuel",
-  新密码: "Nouveau mot de passe",
-  确认新密码: "Confirmer le nouveau mot de passe",
-  更新密码: "Mettre à jour le mot de passe",
   "正在更新…": "Mise à jour…",
-  "密码已更新。其他设备的会话已退出。":
-    "Mot de passe mis à jour. Les sessions des autres appareils ont été déconnectées.",
-  "请输入当前密码。": "Saisissez le mot de passe actuel.",
-  "新密码至少 10 个字符。": "Le nouveau mot de passe doit contenir au moins 10 caractères.",
-  "新密码最多 128 个字符。": "Le nouveau mot de passe doit contenir au plus 128 caractères.",
-  "两次输入的新密码不一致。": "Les deux nouveaux mots de passe ne correspondent pas.",
   "修改失败，请稍后重试。": "Échec de la modification. Réessayez plus tard.",
-  "当前密码不正确。": "Le mot de passe actuel est incorrect.",
   登录会话: "Sessions",
   "此账号可以审核地图与 Mod 投稿。": "Ce compte peut modérer les soumissions de cartes et de mods.",
   打开管理员审核台: "Ouvrir la console de modération",
@@ -2629,7 +2583,6 @@ export const french: Record<string, string> = {
     "Créez un mod d'équilibrage War Selection en trois étapes : choisissez les unités, modifiez les valeurs (originaux visibles), exportez en Lua. Données issues de la version du jeu actuellement synchronisée.",
   "斯大林格勒完整技术档案 | WS ATLAS": "Archive technique complète de Stalingrad | WS ATLAS",
   "登录 | WS ATLAS": "Se connecter | WS ATLAS",
-  "创建账号 | WS ATLAS": "Créer un compte | WS ATLAS",
   "我的账号 | WS ATLAS": "Mon compte | WS ATLAS",
   "我的创作 | WS ATLAS": "Mes créations | WS ATLAS",
 

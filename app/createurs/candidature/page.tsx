@@ -6,7 +6,9 @@ import { PageHero } from "@/components/pages-ds/page-hero";
 import { getChatGPTUser } from "@/app/chatgpt-auth";
 import { CreatorApplicationForm } from "@/components/creator-application-form";
 import { pageMetadata } from "@/lib/page-metadata";
-import { LogIn, UserPlus, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { DiscordIcon } from "@/components/auth/discord-button";
+import { DISCORD_LOGIN_CN, discordStartPath } from "@/lib/discord-auth";
 import "../../pages-ds.css";
 
 export const dynamic = "force-dynamic";
@@ -15,13 +17,14 @@ export async function generateMetadata() {
   return pageMetadata("creatorApply");
 }
 
-const RETURN_TO = encodeURIComponent("/createurs/candidature");
+const RETURN_TO = "/createurs/candidature";
 
 /** Page /createurs/candidature — formulaire « devenir créateur ».
  *  Visiteur NON connecté (décision 08/11) : au lieu d'une redirection
  *  brute vers /signin, un état dédié explique les 2 étapes (1. compte,
  *  2. examen par les administrateurs) avec retour vers la candidature.
- *  Les boutons pointent vers /signin et /signup avec return_to — passer
+ *  Discord uniquement (09/12/2026) : un seul bouton, GET direct vers la route
+ *  start Discord avec return_to (le premier passage crée le compte) — passer
  *  par /account anonyme perdrait le retour (requireChatGPTUser("/account")).
  *  Connecté : formulaire inchangé. */
 export default async function CreatorApplyPage() {
@@ -48,7 +51,7 @@ export default async function CreatorApplyPage() {
                 <span className="pg-step-num" aria-hidden="true">1</span>
                 <div className="pg-step-body">
                   <p className="pg-step-title">
-                    <T text="创建账号或登录" />
+                    <T text="使用 Discord 登录" />
                   </p>
                   <p className="pg-muted">
                     <T text="需要一个 WS ATLAS 账号来提交和管理你的创作者档案。" />
@@ -72,13 +75,13 @@ export default async function CreatorApplyPage() {
               <T text="所有申请都由人工审核，通常需要几天时间。" />
             </p>
             <div className="pg-row">
-              <a className="pg-btn pg-btn--primary" href={`/signin?return_to=${RETURN_TO}`}>
-                <LogIn size={16} aria-hidden="true" />
-                <T text="登录" />
-              </a>
-              <a className="pg-btn" href={`/signup?return_to=${RETURN_TO}`}>
-                <UserPlus size={16} aria-hidden="true" />
-                <T text="创建账号" />
+              <a
+                className="pg-btn pg-btn--primary"
+                href={discordStartPath(RETURN_TO)}
+                data-auth-provider="discord"
+              >
+                <DiscordIcon size={16} />
+                <T text={DISCORD_LOGIN_CN} />
               </a>
             </div>
           </section>

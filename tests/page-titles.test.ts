@@ -27,7 +27,6 @@ describe("registre des titres lib/page-titles", () => {
       "/reference",
       "/guidelines",
       "/signin",
-      "/signup",
       "/account",
       "/submissions",
       "/admin",

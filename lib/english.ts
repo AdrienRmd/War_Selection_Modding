@@ -62,7 +62,6 @@ export const english: Record<string, string> = {
 
   // Mission 08/11 (lot) — candidature créateur anonyme.
   "两步即可申请": "Apply in 2 steps",
-  "创建账号或登录": "Create an account or sign in",
   "需要一个 WS ATLAS 账号来提交和管理你的创作者档案。": "A WS ATLAS account is needed to submit and manage your creator profile.",
   "填写并提交申请": "Fill in and submit your application",
   "管理员会审核名称、简介、社交链接与作品，通过后你的公开页面随即上线。": "Administrators review the name, bio, social links and works; once approved, your public page goes live.",
@@ -879,8 +878,8 @@ export const english: Record<string, string> = {
   "如果游戏更新导致地图无法使用，管理员可下架并要求修复。文件通过站内权限检查提供下载，不使用无保护的公开存储链接。":
     "If a game update makes a map unusable, administrators may unlist it and request a fix. Downloads are served after on-site permission checks, not through unprotected public storage links.",
   "04 / 数据与隐私": "04 / Data and privacy",
-  "ChatGPT 登录用于识别投稿者。站内记录账号标识用于归属与权限校验，不公开登录邮箱或账号标识。通过审核的地图名称、公开作者名、说明、版本、Mod 列表、封面、地图分享码、ZIP 包和校验值会展示给有权访问本站的玩家。":
-    "ChatGPT sign-in identifies contributors. The site records account identifiers to establish ownership and check permissions; sign-in email addresses and account identifiers are not public. Approved map names, public author names, descriptions, versions, mod lists, covers, map share codes, ZIP packages, and checksums are available to players authorized to access this site.",
+  "Discord 登录用于识别投稿者。站内记录账号标识用于归属与权限校验，不公开账号邮箱或账号标识。通过审核的地图名称、公开作者名、说明、版本、Mod 列表、封面、地图分享码、ZIP 包和校验值会展示给有权访问本站的玩家。":
+    "Discord sign-in identifies contributors. The site records account identifiers to establish ownership and check permissions; account email addresses and account identifiers are not public. Approved map names, public author names, descriptions, versions, mod lists, covers, map share codes, ZIP packages, and checksums are available to players authorized to access this site.",
   "管理员能查看待审核内容、反馈和审核记录。作者撤回后会停止站内公开展示与下载；文件及记录仍保留，便于审核追溯。需要永久删除时，作者可在“我的创作”中自行彻底删除地图或 Mod，也可在账号页删除整个账号。请勿在 ZIP 或说明中放入密码、账号凭证、个人联系方式或他人隐私。":
     "Administrators can view pending submissions, feedback, and review records. Withdrawal stops public display and downloads on this site, but files and records are retained for review traceability. For permanent deletion, authors can delete a map or mod themselves from “My creations”, or delete the whole account from the account page. Do not include passwords, account credentials, personal contact details, or other people's private information in ZIP files or descriptions.",
   "05 / 投稿限制与说明": "05 / Submission limits and notices",
@@ -889,8 +888,8 @@ export const english: Record<string, string> = {
   "本站为非官方社区项目，与 War Selection 官方无隶属关系。斯大林格勒目前为作者资料的编辑归档，不是已审核上传包；封面为 AI 历史氛围插画，地图缩略图为作者留存图，不代表实时战局。":
     "This is an unofficial community project and is not affiliated with War Selection's official team. Stalingrad is currently an editorial archive of the author's materials, not an approved uploaded package. The cover is an AI-generated historical mood illustration, and the map thumbnail was supplied by the author; neither represents a live match.",
   "06 / 登录与访问": "06 / Sign-in and access",
-  "浏览地图与使用 Mod 工作台无需登录；投稿、编辑地图和审核需要 ChatGPT 登录。当前托管入口可能限制部分地区或网络访问；如果在进入网站前显示拦截页，站内设置无法解除，本站暂不承诺中国大陆网络可用。无需向任何人提供密码。":
-    "Browsing maps and using the Mod Workbench do not require sign-in. Submitting, editing, and reviewing maps require ChatGPT sign-in. The current hosting gateway may restrict access from some regions or networks. If a blocking page appears before the site loads, site settings cannot remove it. Access from mainland China is not currently guaranteed. You do not need to give anyone your password.",
+  "浏览地图与使用 Mod 工作台无需登录；投稿、编辑地图和审核需要 Discord 登录。当前托管入口可能限制部分地区或网络访问；如果在进入网站前显示拦截页，站内设置无法解除，本站暂不承诺中国大陆网络可用。无需向任何人提供密码。":
+    "Browsing maps and using the Mod Workbench do not require sign-in. Submitting, editing, and reviewing maps require Discord sign-in. The current hosting gateway may restrict access from some regions or networks. If a blocking page appears before the site loads, site settings cannot remove it. Access from mainland China is not currently guaranteed. You do not need to give anyone your password.",
   退出登录: "Sign out",
   登录: "Sign in",
   提交作品: "Submit a creation",
@@ -1005,8 +1004,8 @@ export const english: Record<string, string> = {
   "通过后展示给玩家；需要修改时附具体意见。":
     "Approved maps are shown to players. Maps needing changes receive specific feedback.",
   "什么不会被公开？": "What stays private?",
-  "登录邮箱、账号标识、待审核及退回稿件不会出现在公共地图列表。管理员可检查你提交的全部内容。":
-    "Sign-in email addresses, account identifiers, pending submissions, and returned submissions do not appear in the public map list. Administrators can inspect everything you submit.",
+  "账号邮箱、账号标识、待审核及退回稿件不会出现在公共地图列表。管理员可检查你提交的全部内容。":
+    "Account email addresses, account identifiers, pending submissions, and returned submissions do not appear in the public map list. Administrators can inspect everything you submit.",
   "文件检查并非自动病毒扫描。请勿上传可执行安装器、账号信息、个人隐私或无授权素材。":
     "File checks are not an automatic virus scan. Do not upload executable installers, account information, private personal data, or materials you do not have permission to share.",
   已核对分享授权与署名: "Sharing permission and credits verified",
@@ -1158,7 +1157,7 @@ export const english: Record<string, string> = {
   "文件不可用。": "The file is unavailable.",
   "没有封面。": "No cover is available.",
   "文件未找到。": "File not found.",
-  "请先使用 ChatGPT 登录。": "Please sign in with ChatGPT first.",
+  "请先使用 Discord 登录。": "Please sign in with Discord first.",
   "投稿编号冲突，请刷新。": "Submission ID conflict. Please refresh.",
   "每人最多 3 份待审核稿件，24 小时内最多 5 次投稿。请等待审核。":
     "Each person may have up to 3 pending submissions and submit up to 5 times in 24 hours. Please wait for review.",
@@ -1709,32 +1708,9 @@ export const english: Record<string, string> = {
   "地图与 Mod 的投稿限额独立计算：每一类最多同时保留 3 份待审核稿件，24 小时内最多新投稿 5 次。发生网络问题时优先使用当前表单重试，不要反复新开页面。":
     "Map and mod submission limits are counted separately. For each category, you may have up to 3 pending submissions and make up to 5 new submissions in 24 hours. If a network problem occurs, retry using the current form instead of repeatedly opening new pages.",
   "登录 WS ATLAS。": "Sign in to WS ATLAS.",
-  "使用邮箱与密码登录，继续投稿与管理你的作品。":
-    "Sign in with your email address and password to keep submitting and managing your creations.",
-  "创建你的账号。": "Create your account.",
-  "注册后即可投稿地图与 Mod，并管理你的作品。":
-    "Sign up to submit maps and mods and manage your creations.",
   邮箱: "Email",
-  密码: "Password",
   显示名称: "Display name",
-  创建账号: "Create an account",
-  "还没有账号？": "No account yet?",
-  "已有账号？": "Already have an account?",
-  "正在登录…": "Signing in…",
-  "正在注册…": "Creating your account…",
-  "请输入邮箱。": "Enter your email.",
-  "请输入有效的邮箱地址。": "Enter a valid email address.",
-  "请输入密码。": "Enter your password.",
-  "密码至少 10 个字符。": "The password must be at least 10 characters.",
-  "密码最多 128 个字符。": "The password must be at most 128 characters.",
-  "请输入显示名称。": "Enter a display name.",
-  "显示名称最多 40 个字符。": "The display name must be at most 40 characters.",
-  "登录失败，请稍后重试。": "Sign-in failed. Please try again later.",
-  "注册失败，请稍后重试。": "Sign-up failed. Please try again later.",
-  "该邮箱已注册，请直接登录。": "This email is already registered. Sign in instead.",
-  "邮箱或密码不正确。": "Incorrect email or password.",
   "尝试次数过多，请 15 分钟后再试。": "Too many attempts. Try again in 15 minutes.",
-  "密码过于常见，请选择更安全的密码。": "This password is too common. Please choose a safer one.",
   退出所有设备: "Sign out of all devices",
   "服务暂时不可用，请稍后重试。": "The service is temporarily unavailable. Please try again later.",
   // Connexion Discord (09/12/2026) — clés sources CN (lib/discord-auth.ts).
@@ -1745,25 +1721,15 @@ export const english: Record<string, string> = {
   "Discord 登录暂不可用。": "Discord sign-in is currently unavailable.",
   "Discord 登录失败，请稍后重试。": "Discord sign-in failed. Please try again later.",
   登录方式: "Sign-in method",
-  邮箱和密码: "Email and password",
-  "已关联 Discord 账号": "Linked Discord account",
-  "该邮箱已有账号。请先使用邮箱和密码登录，再在账号页关联 Discord。":
-    "An account already exists with this email address. Sign in with your email and password, then link Discord from your account page.",
-  "此账号已关联 Discord。": "This account is already linked to Discord.",
-  "该 Discord 账号已关联到另一个账号。": "This Discord account is already linked to another account.",
-  // Connexion Discord — interface (dev-frontend, 09/12/2026).
-  "通过 Discord 一键创建账号，无需设置密码。": "Your account is created in one step with Discord: no password to set.",
-  或: "or",
-  "绑定 Discord": "Link Discord",
-  "此账号由 Discord 管理：请使用「使用 Discord 继续登录」登录，无需密码。": "This account is managed by Discord: sign in with “Continue with Discord”, no password needed.",
-  "使用 Discord 或邮箱登录，继续投稿与管理你的作品。": "Sign in with Discord or email to keep submitting and managing your work.",
+  // Connexion Discord — interface (dev-frontend, 09/12/2026 ; Discord uniquement).
+  "首次使用 Discord 登录时将自动创建账号。": "Your account is created automatically the first time you sign in with Discord.",
+  "使用 Discord 登录，继续投稿与管理你的作品。": "Sign in with Discord to keep submitting and managing your work.",
+  "使用 Discord 登录": "Sign in with Discord",
+  "查看账号资料、追踪创作状态并管理登录会话。":
+    "Review your account details, follow your creations, and manage your sign-in sessions.",
   // Account page (/account) and password change — CN source keys.
   我的账号: "My account",
   ACCOUNT: "ACCOUNT",
-  "查看账号资料、修改密码并管理登录会话。":
-    "Review your account details, change your password, and manage your sign-in sessions.",
-  "查看账号资料、追踪创作状态、修改密码并管理登录会话。":
-    "Review your account details, follow your creations, change your password, and manage your sign-in sessions.",
   "你的地图与 Mod 的当前审核状态一览。":
     "An overview of the current review status of your maps and mods.",
   "还没有创作记录，点击“提交地图”开始第一次投稿。":
@@ -1799,20 +1765,8 @@ export const english: Record<string, string> = {
   "没有需要更新的内容。": "There is nothing to update.",
   账号资料: "Account profile",
   管理员: "Administrator",
-  修改密码: "Change password",
-  当前密码: "Current password",
-  新密码: "New password",
-  确认新密码: "Confirm new password",
-  更新密码: "Update password",
   "正在更新…": "Updating…",
-  "密码已更新。其他设备的会话已退出。":
-    "Password updated. Sessions on other devices have been signed out.",
-  "请输入当前密码。": "Enter your current password.",
-  "新密码至少 10 个字符。": "The new password must be at least 10 characters.",
-  "新密码最多 128 个字符。": "The new password must be at most 128 characters.",
-  "两次输入的新密码不一致。": "The new passwords do not match.",
   "修改失败，请稍后重试。": "The change failed. Please try again later.",
-  "当前密码不正确。": "The current password is incorrect.",
   登录会话: "Sessions",
   "此账号可以审核地图与 Mod 投稿。": "This account can review map and mod submissions.",
   打开管理员审核台: "Open the administrator review desk",
@@ -2592,7 +2546,6 @@ export const english: Record<string, string> = {
     "Create a balanced War Selection mod in three steps: pick units, edit values (originals visible), export Lua. Data comes from the currently synced game version.",
   "斯大林格勒完整技术档案 | WS ATLAS": "Complete Stalingrad Technical Archive | WS ATLAS",
   "登录 | WS ATLAS": "Sign in | WS ATLAS",
-  "创建账号 | WS ATLAS": "Create an account | WS ATLAS",
   "我的账号 | WS ATLAS": "My account | WS ATLAS",
   "我的创作 | WS ATLAS": "My Creations | WS ATLAS",
 

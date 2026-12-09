@@ -49,11 +49,8 @@ export const OAUTH_ERROR_KEYS = [
   "oauth_provider",
   "oauth_disabled",
   "oauth_failed",
-  // R1/R2 post-revue (09/12)
+  // R1 post-revue (09/12)
   "oauth_rate",
-  "email_conflict",
-  "discord_already_linked",
-  "discord_in_use",
 ] as const;
 export type OAuthErrorKey = (typeof OAUTH_ERROR_KEYS)[number];
 
@@ -65,32 +62,12 @@ export const OAUTH_ERROR_MESSAGES: Record<OAuthErrorKey, string> = {
   oauth_failed: "Discord 登录失败，请稍后重试。",
   // Clé existante (déjà traduite en/fr) : même message que le throttle signin.
   oauth_rate: "尝试次数过多，请 15 分钟后再试。",
-  email_conflict: "该邮箱已有账号。请先使用邮箱和密码登录，再在账号页关联 Discord。",
-  discord_already_linked: "此账号已关联 Discord。",
-  discord_in_use: "该 Discord 账号已关联到另一个账号。",
 };
 
-/** Mode du flux : connexion/inscription, ou liaison explicite depuis /account. */
-export type OAuthMode = "login" | "link";
-export const ACCOUNT_PATH = "/account";
-
-/** /account?error=<clé> (erreurs du mode link, l'utilisateur reste connecté). */
-export function accountErrorPath(key: OAuthErrorKey): string {
-  return `${ACCOUNT_PATH}?error=${key}`;
-}
-
-/** Lien du bouton « Lier Discord » (/account) : GET vers start en mode link. */
-export function discordLinkPath(): string {
-  return "/api/auth/discord/start?mode=link";
-}
-
 /** Libellés zh canoniques (bouton + fiche compte) — traduits en/fr. */
-/** Libellé EXACT du brief, bouton principal de /signin ET /signup. */
+/** Libellé EXACT du brief : bouton Discord de /signin (seul mode de connexion). */
 export const DISCORD_LOGIN_CN = "使用 Discord 继续登录";
-export const DISCORD_LABEL = "Discord";
 export const SIGNIN_METHOD_CN = "登录方式";
-export const SIGNIN_METHOD_EMAIL_CN = "邮箱和密码";
-export const DISCORD_LINKED_CN = "已关联 Discord 账号";
 
 export function isOAuthErrorKey(value: unknown): value is OAuthErrorKey {
   return typeof value === "string" && (OAUTH_ERROR_KEYS as readonly string[]).includes(value);
@@ -106,7 +83,7 @@ export function signinErrorPath(key: OAuthErrorKey): string {
 }
 
 /**
- * Lien du bouton « Continuer avec Discord » (/signin, /signup) : simple GET
+ * Lien du bouton « Continuer avec Discord » (/signin) : simple GET
  * plein navigation vers la route start, qui re-valide return_to côté serveur
  * (safeRelativeReturnPath). Le retour par défaut « / » est omis.
  */
@@ -117,12 +94,7 @@ export function discordStartPath(returnTo?: string | null): string {
 }
 
 /** Clés zh de l'interface Discord (frontend) — traduites en/fr. */
-export const DISCORD_SIGNUP_HINT_CN = "通过 Discord 一键创建账号，无需设置密码。";
-export const AUTH_OR_CN = "或";
-/** Bouton de liaison explicite sur /account (comptes sans discord_id). */
-export const DISCORD_LINK_CN = "绑定 Discord";
-export const DISCORD_MANAGED_PASSWORD_CN =
-  "此账号由 Discord 管理：请使用「使用 Discord 继续登录」登录，无需密码。";
+export const DISCORD_SIGNIN_HINT_CN = "首次使用 Discord 登录时将自动创建账号。";
 
 // ---------------------------------------------------------------------------
 // Configuration (vars du worker, .dev.vars → dist/server/.dev.vars au build).

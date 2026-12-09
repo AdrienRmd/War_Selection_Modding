@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // V2-P4-fix (audit dev-secu) — MAJEUR #1 : unicité users.display_name
-// (index 0009 COLLATE NOCASE) appliquée aux DEUX portes (signup + PATCH
-// profile) ; MAJEUR #2 : validation stricte displayNameIssue() au signup
-// (mêmes règles que PATCH). Le badge « créateur vérifié » (match exact
+// (index 0009 COLLATE NOCASE) appliquée au PATCH profile (le signup email,
+// seconde porte d'origine, a été retiré le 09/12/2026 — Discord seul). Le badge « créateur vérifié » (match exact
 // auteur ↔ displayName) devient non forgeable : un compte B ne peut plus
 // prendre le pseudo d'un compte A.
 
@@ -16,151 +15,17 @@ vi.mock("cloudflare:workers", () => ({ env: envStub }));
 vi.mock("@/app/chatgpt-auth", () => ({ getChatGPTUser }));
 
 const NICKNAME_TAKEN = "昵称已被使用，请换一个。";
-const RESERVED = "该昵称不可使用。";
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_ID = "22222222-2222-4222-8222-222222222222";
 
-// ---------------------------------------------------------------------------
-// Signup — mock D1 configurable (emails / pseudos existants, INSERT levant
-// l'erreur UNIQUE de l'index 0009).
-
-interface SignupDbConfig {
-  existingEmails: string[];
-  existingNames: string[]; // comparés en COLLATE NOCASE comme l'index
-  insertThrowsUnique: boolean;
-  inserted: { email: string; displayName: string }[];
-}
-
-function makeSignupDb(cfg: SignupDbConfig) {
-  return {
-    prepare(sql: string) {
-      return {
-        bind(...args: unknown[]) {
-          if (sql.includes("WHERE email = ?")) {
-            const email = String(args[0]);
-            return {
-              first: async () =>
-                cfg.existingEmails.includes(email) ? { id: "existing" } : null,
-            };
-          }
-          if (sql.includes("display_name = ? COLLATE NOCASE")) {
-            const name = String(args[0]);
-            return {
-              first: async () =>
-                cfg.existingNames.some(
-                  (n) => n.toLowerCase() === name.toLowerCase(),
-                )
-                  ? { id: "holder" }
-                  : null,
-            };
-          }
-          if (sql.startsWith("INSERT INTO users")) {
-            return {
-              run: async () => {
-                if (cfg.insertThrowsUnique) {
-                  throw new Error(
-                    "UNIQUE constraint failed: users.display_name: SQLITE_CONSTRAINT",
-                  );
-                }
-                cfg.inserted.push({
-                  email: String(args[1]),
-                  displayName: String(args[2]),
-                });
-                return { meta: { changes: 1 } };
-              },
-            };
-          }
-          return {
-            first: async () => null,
-            all: async () => ({ results: [] }),
-            run: async () => ({ meta: { changes: 0 } }),
-          };
-        },
-      };
-    },
-    batch: async () => [],
-  };
-}
-
-const signupRequest = (displayName: string, email = "fresh@example.test") =>
-  import("@/app/api/auth/[[...path]]/route").then(({ POST }) =>
-    POST(
-      new Request("http://x.test/api/auth/signup", {
-        method: "POST",
-        headers: { "content-type": "application/json", origin: "http://x.test" },
-        body: JSON.stringify({
-          email,
-          password: "correct-horse-42",
-          displayName,
-        }),
-      }),
-      { params: Promise.resolve({ path: ["signup"] }) },
-    ),
-  );
-
-let signupCfg: SignupDbConfig;
+// Discord seul (09/12/2026) : le signup email/mot de passe a été retiré ; la
+// création de compte passe par le callback Discord (collision de pseudo →
+// suffixe -2/-3, couvert par auth-discord-route.test.ts). Reste ici la porte
+// PATCH profile.
 beforeEach(() => {
   vi.clearAllMocks();
   getChatGPTUser.mockResolvedValue(null);
-  signupCfg = {
-    existingEmails: [],
-    existingNames: [],
-    insertThrowsUnique: false,
-    inserted: [],
-  };
-  envStub.DB = makeSignupDb(signupCfg);
   envStub.BUCKET = {};
-});
-
-describe("MAJEUR #2 — signup applique displayNameIssue (mêmes règles que PATCH)", () => {
-  it("refuse les pseudos réservés (official, admin, 官方…) → 400", async () => {
-    for (const name of ["official", "Admin", "a d m i n", "官方", "War Selection"]) {
-      const res = await signupRequest(name);
-      expect(res.status, name).toBe(400);
-      expect(((await res.json()) as { error: string }).error, name).toBe(RESERVED);
-    }
-  });
-
-  it("refuse emoji, doubles espaces, contrôles, trop court → 400", async () => {
-    for (const name of ["😀42", "Ada  Lo", "Ada\tLo", "A", "x".repeat(41)]) {
-      const res = await signupRequest(name);
-      expect(res.status, JSON.stringify(name)).toBe(400);
-    }
-  });
-
-  it("le pseudo stocké est trimmé (cohérent avec PATCH)", async () => {
-    const res = await signupRequest("  Ada Lovelace  ");
-    expect(res.status).toBe(201);
-    expect(signupCfg.inserted[0]?.displayName).toBe("Ada Lovelace");
-  });
-});
-
-describe("MAJEUR #1 — unicité du pseudo à l'inscription (index 0009 NOCASE)", () => {
-  it("pseudo déjà pris (casse indifférente) → 400 « 昵称已被使用 »", async () => {
-    signupCfg.existingNames = ["Ada Lovelace"];
-    const res = await signupRequest("ada lovelace");
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe(NICKNAME_TAKEN);
-    expect(signupCfg.inserted).toEqual([]);
-  });
-
-  it("course INSERT vs vérification : erreur UNIQUE résolue en « pseudo pris » quand l'email est libre", async () => {
-    signupCfg.insertThrowsUnique = true;
-    signupCfg.existingEmails = [];
-    const res = await signupRequest("Ada");
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe(NICKNAME_TAKEN);
-  });
-
-  it("course INSERT vs vérification : email pris entre-temps → 409 email", async () => {
-    signupCfg.insertThrowsUnique = true;
-    signupCfg.existingEmails = ["fresh@example.test"];
-    const res = await signupRequest("Ada");
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as { error: string }).error).toBe(
-      "该邮箱已注册，请直接登录。",
-    );
-  });
 });
 
 // ---------------------------------------------------------------------------

@@ -341,7 +341,7 @@ export function SubmissionForm({ initialAuthor = "" }: { initialAuthor?: string 
           <p>
             <T
               text={
-                "登录邮箱、账号标识、待审核及退回稿件不会出现在公共地图列表。管理员可检查你提交的全部内容。"
+                "账号邮箱、账号标识、待审核及退回稿件不会出现在公共地图列表。管理员可检查你提交的全部内容。"
               }
             />
           </p>
