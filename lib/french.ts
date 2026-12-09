@@ -1763,6 +1763,26 @@ export const french: Record<string, string> = {
   退出所有设备: "Se déconnecter de partout",
   "服务暂时不可用，请稍后重试。":
     "Le service est temporairement indisponible. Réessayez plus tard.",
+  // Connexion Discord (09/12/2026) — clés sources CN (lib/discord-auth.ts).
+  "使用 Discord 继续登录": "Continuer avec Discord",
+  "Discord 登录会话已过期或无效，请重新登录。": "Votre session de connexion Discord a expiré ou est invalide. Reconnectez-vous.",
+  "Discord 授权失败或已取消，请重试。": "L'autorisation Discord a échoué ou a été annulée. Réessayez.",
+  "此次登录未关联 Discord 账号。": "Cette connexion n'est liée à aucun compte Discord.",
+  "Discord 登录暂不可用。": "La connexion Discord est momentanément indisponible.",
+  "Discord 登录失败，请稍后重试。": "Échec de la connexion Discord. Réessayez plus tard.",
+  登录方式: "Mode de connexion",
+  邮箱和密码: "E-mail et mot de passe",
+  "已关联 Discord 账号": "Compte Discord lié",
+  "该邮箱已有账号。请先使用邮箱和密码登录，再在账号页关联 Discord。":
+    "Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec votre e-mail et votre mot de passe, puis liez Discord depuis votre compte.",
+  "此账号已关联 Discord。": "Ce compte est déjà lié à Discord.",
+  "该 Discord 账号已关联到另一个账号。": "Ce compte Discord est déjà lié à un autre compte.",
+  // Connexion Discord — interface (dev-frontend, 09/12/2026).
+  "通过 Discord 一键创建账号，无需设置密码。": "Votre compte est créé en une étape avec Discord, sans mot de passe à définir.",
+  或: "ou",
+  "绑定 Discord": "Lier Discord",
+  "此账号由 Discord 管理：请使用「使用 Discord 继续登录」登录，无需密码。": "Ce compte est géré par Discord : connectez-vous avec « Continuer avec Discord », sans mot de passe.",
+  "使用 Discord 或邮箱登录，继续投稿与管理你的作品。": "Connectez-vous avec Discord ou par e-mail pour continuer à publier et gérer vos créations.",
   // Page compte (/account) et changement de mot de passe — clés sources CN.
   我的账号: "Mon compte",
   ACCOUNT: "COMPTE",

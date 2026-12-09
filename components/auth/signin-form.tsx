@@ -5,6 +5,8 @@ import { T } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { postAuth, safeReturnTo, validateSigninFields } from "@/components/auth/shared";
+import { DiscordAuthBlock } from "@/components/auth/discord-button";
+import { DISCORD_LOGIN_CN } from "@/lib/discord-auth";
 
 export function SignInForm({ returnTo }: { returnTo?: string }) {
   const [busy, setBusy] = useState(false);
@@ -31,6 +33,8 @@ export function SignInForm({ returnTo }: { returnTo?: string }) {
   }
   return (
     <form className="atlas-form panel" onSubmit={submit} noValidate>
+      {/* Discord = action principale ; email/mot de passe secondaire dessous. */}
+      <DiscordAuthBlock returnTo={returnTo} label={DISCORD_LOGIN_CN} />
       <label>
         <T text={"邮箱"} />{" "}
         <Input
@@ -59,7 +63,7 @@ export function SignInForm({ returnTo }: { returnTo?: string }) {
         </div>
       )}
       <div className="form-submit">
-        <Button className="button primary" type="submit" disabled={busy}>
+        <Button className="button" type="submit" disabled={busy}>
           <T text={busy ? "正在登录…" : "登录"} />
         </Button>
       </div>
