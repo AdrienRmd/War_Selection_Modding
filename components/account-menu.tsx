@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { T } from "@/components/i18n";
 import { HeaderMenu } from "@/components/header-menu";
@@ -22,6 +23,9 @@ export function AccountMenu({
   signOutHref: string;
 }) {
   const path = usePathname() || "/";
+  // Avatar illisible (objet R2 absent, 404/401 transitoire) → repli initiales
+  // plutôt qu'une image cassée dans l'en-tête.
+  const [avatarBroken, setAvatarBroken] = useState(false);
   const isActive = (href: string) => path.startsWith(href);
   return (
     <HeaderMenu
@@ -30,8 +34,15 @@ export function AccountMenu({
       active={isActive("/account") || isActive("/submissions") || (admin && isActive("/admin"))}
       trigger={
         <>
-          {avatarKey ? (
-            <img className="header-avatar" src="/api/account/avatar" alt="" width={28} height={28} />
+          {avatarKey && !avatarBroken ? (
+            <img
+              className="header-avatar"
+              src="/api/account/avatar"
+              alt=""
+              width={28}
+              height={28}
+              onError={() => setAvatarBroken(true)}
+            />
           ) : (
             <span className="header-avatar header-initials" aria-hidden="true">
               {initialsOf(displayName)}

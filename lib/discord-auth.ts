@@ -97,6 +97,35 @@ export function discordStartPath(returnTo?: string | null): string {
 export const DISCORD_SIGNIN_HINT_CN = "首次使用 Discord 登录时将自动创建账号。";
 
 // ---------------------------------------------------------------------------
+// Ré-import explicite de l'avatar Discord depuis /account (09/12/2026) :
+// POST /api/auth/discord/avatar → flux OAuth mode « avatar » → retour
+// /account?avatar=<résultat>. Messages zh canoniques traduits en/fr.
+
+export const DISCORD_AVATAR_IMPORT_PATH = "/api/auth/discord/avatar";
+export const AVATAR_IMPORT_RESULT_PARAM = "avatar";
+export const AVATAR_IMPORT_RESULTS = ["ok", "none", "mismatch", "failed"] as const;
+export type AvatarImportResult = (typeof AVATAR_IMPORT_RESULTS)[number];
+
+export const AVATAR_IMPORT_MESSAGES: Record<AvatarImportResult, string> = {
+  ok: "已从 Discord 导入头像。",
+  none: "你的 Discord 账号没有自定义头像。",
+  mismatch: "该 Discord 账号与当前登录的账号不一致，头像未更改。",
+  failed: "未能从 Discord 导入头像，请稍后重试。",
+};
+
+/** Message zh d'un résultat ?avatar=…, ou null si la valeur est inconnue. */
+export function avatarImportMessage(
+  value: unknown,
+): { result: AvatarImportResult; message: string } | null {
+  return typeof value === "string" && (AVATAR_IMPORT_RESULTS as readonly string[]).includes(value)
+    ? {
+        result: value as AvatarImportResult,
+        message: AVATAR_IMPORT_MESSAGES[value as AvatarImportResult],
+      }
+    : null;
+}
+
+// ---------------------------------------------------------------------------
 // Configuration (vars du worker, .dev.vars → dist/server/.dev.vars au build).
 
 export type DiscordAuthEnv = {

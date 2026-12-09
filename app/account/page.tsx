@@ -40,41 +40,17 @@ export default async function AccountPage() {
           text="查看账号资料、追踪创作状态并管理登录会话。"
         />
         <div className="auth-layout">
+          {/* Refonte 09/12/2026 : identité (avatar, pseudo, @Discord, badges
+              « connecté avec Discord » / administrateur) dans ProfileForm. */}
           <ProfileForm
             initial={{
               displayName: user.displayName,
               hasAvatar: !!user.avatarKey,
               locale: user.locale ?? null,
+              discordUsername: link.discordUsername,
+              admin,
             }}
           />
-          <section className="panel">
-            <h2>
-              <T text="账号信息" />
-            </h2>
-            {/* Compte Discord sans email libre : adresse technique
-                (<id>@users.noreply.local) masquée, elle n'est pas joignable. */}
-            {!isNoreplyEmail(user.email) && (
-              <p className="meta">
-                <T text="邮箱" />：<strong>{user.email}</strong>
-              </p>
-            )}
-            {link.provider === "discord" && (
-              <p className="meta account-discord-link" data-auth-provider="discord">
-                <T text="登录方式" />：
-                <strong>
-                  <DiscordIcon size={16} />
-                  {link.discordUsername ? `Discord — @${link.discordUsername}` : "Discord"}
-                </strong>
-              </p>
-            )}
-            {admin && (
-              <p>
-                <span className="status admin">
-                  <T text="管理员" />
-                </span>
-              </p>
-            )}
-          </section>
           <CreationHub counts={counts} />
           {admin && (
             <section className="panel">
@@ -89,10 +65,24 @@ export default async function AccountPage() {
               </Link>
             </section>
           )}
-          <section className="panel">
+          <section className="panel account-sessions">
             <h3>
               <T text="登录会话" />
             </h3>
+            {/* Compte Discord sans email libre : adresse technique
+                (<id>@users.noreply.local) masquée, elle n'est pas joignable. */}
+            {!isNoreplyEmail(user.email) && (
+              <p className="meta">
+                <T text="邮箱" />：<strong>{user.email}</strong>
+              </p>
+            )}
+            <p className="meta account-discord-link" data-auth-provider="discord">
+              <T text="登录方式" />：
+              <strong>
+                <DiscordIcon size={16} />
+                {link.discordUsername ? `Discord — @${link.discordUsername}` : "Discord"}
+              </strong>
+            </p>
             <div className="review-buttons">
               <a className="account-link" href={chatGPTSignOutPath("/account")} target="_top">
                 <T text="退出登录" />

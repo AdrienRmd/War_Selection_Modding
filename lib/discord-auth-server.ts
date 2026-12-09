@@ -34,10 +34,18 @@ export function serverDiscordConfig(): DiscordAuthConfig | null {
 // ---------------------------------------------------------------------------
 // État PKCE (usage unique, TTL 10 min).
 
-/** Enregistre un flux et renvoie le jeton opaque à poser en cookie.
- *  oauth_states.mode reste « login » (colonne 0020 conservée ; le mode
- *  « link » a été retiré avec les comptes email). */
-export async function createOAuthState(verifier: string, returnTo: string): Promise<string> {
+/** Mode d'un flux OAuth (colonne oauth_states.mode, 0020) : « login »
+ *  (connexion) ou « avatar » (ré-import explicite de l'avatar Discord depuis
+ *  /account, 09/12/2026). Le mode « link » a été retiré avec les comptes
+ *  email ; toute valeur inconnue relue en base est traitée comme « login ». */
+export type OAuthMode = "login" | "avatar";
+
+/** Enregistre un flux et renvoie le jeton opaque à poser en cookie. */
+export async function createOAuthState(
+  verifier: string,
+  returnTo: string,
+  mode: OAuthMode = "login",
+): Promise<string> {
   const token = randomToken(32);
   const now = Date.now();
   const { DB } = bindings();
@@ -45,7 +53,7 @@ export async function createOAuthState(verifier: string, returnTo: string): Prom
     DB.prepare("DELETE FROM oauth_states WHERE expires_at < ?").bind(now),
     DB.prepare(
       "INSERT INTO oauth_states (state_hash, verifier, return_to, mode, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).bind(await sha256Hex(token), verifier, returnTo, "login", now + OAUTH_STATE_TTL_MS, now),
+    ).bind(await sha256Hex(token), verifier, returnTo, mode, now + OAUTH_STATE_TTL_MS, now),
   ]);
   return token;
 }
@@ -53,15 +61,15 @@ export async function createOAuthState(verifier: string, returnTo: string): Prom
 /** Consomme (supprime) l'état d'un jeton ; null si inconnu ou expiré. */
 export async function consumeOAuthState(
   token: string | null,
-): Promise<{ verifier: string; returnTo: string } | null> {
+): Promise<{ verifier: string; returnTo: string; mode: OAuthMode } | null> {
   if (!token) return null;
   const hash = await sha256Hex(token);
   const { DB } = bindings();
   const row = await DB.prepare(
-    "SELECT verifier, return_to, expires_at FROM oauth_states WHERE state_hash = ?",
+    "SELECT verifier, return_to, mode, expires_at FROM oauth_states WHERE state_hash = ?",
   )
     .bind(hash)
-    .first<{ verifier: string; return_to: string; expires_at: number }>();
+    .first<{ verifier: string; return_to: string; mode: string | null; expires_at: number }>();
   if (!row) return null;
   // Usage unique : supprimé AVANT l'échange (un rejeu du callback échoue).
   const deleted = await DB.prepare("DELETE FROM oauth_states WHERE state_hash = ?")
@@ -69,7 +77,11 @@ export async function consumeOAuthState(
     .run();
   if (deleted.meta.changes !== 1) return null;
   if (row.expires_at < Date.now()) return null;
-  return { verifier: row.verifier, returnTo: row.return_to };
+  return {
+    verifier: row.verifier,
+    returnTo: row.return_to,
+    mode: row.mode === "avatar" ? "avatar" : "login",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -149,6 +161,11 @@ type UserRow = {
 };
 
 const USER_COLUMNS = "id, display_name, email, discord_id, avatar_key";
+
+/** Id du compte local porteur de ce discord_id (null si aucun). */
+export async function userIdByDiscordId(discordId: string): Promise<string | null> {
+  return (await userByDiscordId(discordId))?.id ?? null;
+}
 
 async function userByDiscordId(discordId: string): Promise<UserRow | null> {
   return bindings()
@@ -289,7 +306,14 @@ export async function findOrCreateDiscordUser(
 // avatar). Ensuite, ré-import uniquement si l'objet R2 courant provient de
 // Discord (customMetadata.source = "discord") ET que l'avatar Discord a
 // changé : un avatar téléversé à la main via /account (objet sans ces
-// métadonnées) n'est jamais écrasé.
+// métadonnées) n'est jamais écrasé — SAUF ré-import explicite demandé par
+// l'utilisateur depuis /account (option force, flux OAuth mode « avatar »).
+//
+// Correctif 09/12/2026 : le fetch utilisait redirect: "error", REFUSÉ par
+// workerd (« Invalid redirect value… use "manual" ») → exception avalée par
+// le catch, avatar_key resté NULL pour tout compte créé. Désormais
+// redirect: "manual" : une réponse 3xx n'est jamais suivie et, n'étant pas
+// res.ok, est rejetée (garde SSRF équivalente).
 
 /** Plafond de l'avatar importé (revue 09/12) : 1 Mo. */
 export const DISCORD_AVATAR_MAX_BYTES = 1024 * 1024;
@@ -340,8 +364,9 @@ type AvatarBucket = {
 };
 
 export async function syncDiscordAvatar(
-  result: DiscordLinkResult,
+  result: Pick<DiscordLinkResult, "userId" | "avatarKey" | "outcome">,
   identity: DiscordIdentity,
+  opts: { force?: boolean } = {},
 ): Promise<boolean> {
   try {
     const url = identity.avatarUrl;
@@ -350,7 +375,7 @@ export async function syncDiscordAvatar(
     const key = avatarKeyFor(result.userId);
     const { DB, BUCKET } = bindings();
     const bucket = BUCKET as unknown as AvatarBucket;
-    if (result.avatarKey) {
+    if (result.avatarKey && !opts.force) {
       if (result.outcome !== "login" || result.avatarKey !== key || !bucket.head) return false;
       const meta = (await bucket.head(key))?.customMetadata;
       if (meta?.source !== "discord" || meta.hash === hash) return false;
@@ -359,13 +384,17 @@ export async function syncDiscordAvatar(
     const timer = setTimeout(() => controller.abort(), AVATAR_TIMEOUT_MS);
     let bytes: Uint8Array | null;
     try {
-      // redirect: "error" : aucune redirection suivie (garde SSRF complète).
+      // redirect: "manual" (seule valeur sûre acceptée par workerd) : aucune
+      // redirection suivie ; un 3xx n'est pas res.ok → rejeté (garde SSRF).
       const res = await fetch(url, {
         headers: { accept: "image/png" },
-        redirect: "error",
+        redirect: "manual",
         signal: controller.signal,
       });
-      bytes = res.ok ? await readCapped(res, DISCORD_AVATAR_MAX_BYTES, controller) : null;
+      bytes =
+        res.ok && res.status === 200
+          ? await readCapped(res, DISCORD_AVATAR_MAX_BYTES, controller)
+          : null;
     } finally {
       clearTimeout(timer);
     }

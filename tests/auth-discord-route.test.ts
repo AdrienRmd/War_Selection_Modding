@@ -21,10 +21,12 @@ vi.mock("@/lib/auth-server", async (importOriginal) => ({
   RATE_LIMITS_ENABLED: true,
 }));
 
-import { GET } from "@/app/api/auth/[[...path]]/route";
+import { GET, POST } from "@/app/api/auth/[[...path]]/route";
 import { createSession, sessionUserByToken } from "@/lib/auth-server";
 import { accountProvider, DISCORD_AVATAR_MAX_BYTES } from "@/lib/discord-auth-server";
 import {
+  AVATAR_IMPORT_MESSAGES,
+  avatarImportMessage,
   baseDisplayName,
   codeChallengeS256,
   discordAuthConfig,
@@ -121,7 +123,7 @@ type Gotrue = {
   user: Record<string, unknown>;
   tokenStatus: number;
   avatarFails: boolean;
-  avatarMode: "ok" | "nolength" | "big" | "lying";
+  avatarMode: "ok" | "nolength" | "big" | "lying" | "redirect";
   avatarRedirect: string[];
   lyingChunksPulled: number;
   challenge: string | null;
@@ -221,6 +223,12 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
     if (gotrue.avatarFails) throw new TypeError("network down");
     const headers: Record<string, string> = { "content-type": "image/png" };
     if (gotrue.avatarMode === "nolength") return new Response(PNG, { headers });
+    // redirect: "manual" → la 3xx est rendue telle quelle (jamais suivie).
+    if (gotrue.avatarMode === "redirect")
+      return new Response(null, {
+        status: 302,
+        headers: { location: "http://169.254.169.254/latest/meta-data" },
+      });
     if (gotrue.avatarMode === "big")
       return new Response(PNG, {
         headers: { ...headers, "content-length": String(DISCORD_AVATAR_MAX_BYTES + 1) },
@@ -620,9 +628,35 @@ describe("GET /api/auth/discord/callback", () => {
     expect(bucket.objects.size).toBe(0);
   });
 
-  it("avatar : fetch avec redirect « error » (aucune redirection suivie)", async () => {
+  // Correctif 09/12/2026 : redirect: "error" est REFUSÉ par workerd (l'import
+  // levait systématiquement → avatar_key NULL en production). "manual" est
+  // la seule valeur sûre acceptée ; la 3xx n'est jamais suivie.
+  it("avatar : fetch avec redirect « manual » (valeur acceptée par workerd, aucune redirection suivie)", async () => {
     await callback((await start()).cookie);
-    expect(gotrue.avatarRedirect).toEqual(["error"]);
+    expect(gotrue.avatarRedirect).toEqual(["manual"]);
+    expect(users()[0]).toMatchObject({
+      avatar_key: `avatars/${users()[0]!.id}/avatar`,
+      avatar_type: "image/png",
+    });
+  });
+
+  it("avatar : réponse 3xx du CDN → rejetée (redirection non suivie), compte créé sans avatar", async () => {
+    gotrue.avatarMode = "redirect";
+    const res = await callback((await start()).cookie);
+    expect(res.headers.get("location")).toBe("/submit");
+    expect(gotrue.avatarFetches).toBe(1);
+    expect(users()[0]).toMatchObject({ discord_id: DISCORD_ID, avatar_key: null });
+    expect(bucket.objects.size).toBe(0);
+  });
+
+  it("compte existant SANS avatar (import raté) → avatar importé au login suivant", async () => {
+    gotrue.avatarFails = true;
+    await callback((await start()).cookie);
+    expect(users()[0]).toMatchObject({ avatar_key: null });
+    gotrue.avatarFails = false;
+    await callback((await start()).cookie);
+    expect(users()[0]).toMatchObject({ avatar_type: "image/png" });
+    expect(users()[0]!.avatar_key).toBeTruthy();
   });
 
   for (const [mode, label] of [
@@ -667,6 +701,173 @@ describe("GET /api/auth/discord/callback", () => {
     const res = await callback(cookie);
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/signin?error=oauth_failed");
+  });
+});
+
+describe("POST /api/auth/discord/avatar — ré-import explicite depuis /account", () => {
+  function post(path: string, cookie?: string, origin: string | null = ORIGIN) {
+    return new Request(`${ORIGIN}${path}`, {
+      method: "POST",
+      headers: {
+        ...(cookie ? { cookie } : {}),
+        ...(origin ? { origin } : {}),
+        "x-forwarded-for": "203.0.113.7",
+        "x-forwarded-proto": "https",
+      },
+    });
+  }
+
+  /** Compte Discord existant + session ; renvoie le cookie de session. */
+  async function signedIn(extra: Record<string, string> = {}) {
+    insertUser("u-av", "ada@example.test", "Ada", { discord_id: DISCORD_ID, ...extra });
+    return `atlas_session=${await createSession("u-av")}`;
+  }
+
+  // Fix B1 : la route répond en JSON { url } (jamais de 302 : CSP
+  // form-action) ; « location » = cible de navigation que suivra le client.
+  async function avatarStart(session?: string) {
+    const res = await POST(post("/api/auth/discord/avatar", session), ctx("discord", "avatar"));
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("content-type")).toMatch(/^application\/json/);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const body = (await res.clone().json()) as { url?: unknown };
+    expect(Object.keys(body)).toEqual(["url"]);
+    const location = typeof body.url === "string" ? body.url : null;
+    if (location?.startsWith("https://")) {
+      gotrue.challenge = new URL(location).searchParams.get("code_challenge");
+    }
+    const cookie = setCookies(res).find((c) => c.startsWith("atlas_oauth="));
+    return { res, location, cookie: cookie?.split(";")[0] };
+  }
+
+  it("anonyme → 401 { url: /signin?return_to } (aucun état créé)", async () => {
+    const { res, location } = await avatarStart();
+    expect(res.status).toBe(401);
+    expect(location).toBe("/signin?return_to=%2Faccount");
+    expect(sqlite.prepare("SELECT count(*) AS n FROM oauth_states").get()).toEqual({ n: 0 });
+  });
+
+  it("cross-origin / sans Origin → 403 (pas de déclenchement CSRF)", async () => {
+    const session = await signedIn();
+    for (const origin of ["https://evil.example", null]) {
+      const res = await POST(
+        post("/api/auth/discord/avatar", session, origin),
+        ctx("discord", "avatar"),
+      );
+      expect(res.status).toBe(403);
+    }
+    expect(sqlite.prepare("SELECT count(*) AS n FROM oauth_states").get()).toEqual({ n: 0 });
+  });
+
+  it("GET /api/auth/discord/avatar n'existe pas (404)", async () => {
+    const res = await GET(get("/api/auth/discord/avatar"), ctx("discord", "avatar"));
+    expect(res.status).toBe(404);
+  });
+
+  it("session → 200 { url: gotrue PKCE } + cookie atlas_oauth, état mode « avatar » retour /account", async () => {
+    const session = await signedIn();
+    const { res, location, cookie } = await avatarStart(session);
+    expect(res.status).toBe(200);
+    expect(location).toMatch(/^https:\/\/warselection\.fr\/api\/auth\/v1\/authorize\?/);
+    expect(cookie).toMatch(/^atlas_oauth=/);
+    expect(sqlite.prepare("SELECT mode, return_to FROM oauth_states").get()).toEqual({
+      mode: "avatar",
+      return_to: "/account",
+    });
+  });
+
+  it("budget start épuisé → 429 { url } + Retry-After (jamais de 302)", async () => {
+    const session = await signedIn();
+    for (let i = 0; i < 30; i++) await avatarStart(session);
+    const { res, location, cookie } = await avatarStart(session);
+    expect(res.status).toBe(429);
+    expect(location).toBe("/signin?error=oauth_rate");
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(cookie).toBeUndefined();
+  });
+
+  it("config gotrue absente → 200 { url: /account?avatar=failed }, sans crash", async () => {
+    const session = await signedIn();
+    delete envStub.GOTRUE_INTERNAL_URL;
+    const { res, location, cookie } = await avatarStart(session);
+    expect(res.status).toBe(200);
+    expect(location).toBe("/account?avatar=failed");
+    expect(cookie).toBeUndefined();
+  });
+
+  it("callback : avatar importé (écrase même un avatar manuel), aucune nouvelle session ni compte", async () => {
+    const session = await signedIn({
+      avatar_key: "avatars/u-av/avatar",
+      avatar_type: "image/jpeg",
+    });
+    bucket.objects.set("avatars/u-av/avatar", { bytes: new Uint8Array([1]), type: "image/jpeg" });
+    const { cookie } = await avatarStart(session);
+    const res = await callback(`${cookie}; ${session}`);
+    expect(res.headers.get("location")).toBe("/account?avatar=ok");
+    expect(setCookies(res).some((c) => c.startsWith("atlas_session="))).toBe(false);
+    expect(users()).toHaveLength(1);
+    expect(users()[0]).toMatchObject({
+      avatar_key: "avatars/u-av/avatar",
+      avatar_type: "image/png",
+    });
+    expect(bucket.objects.get("avatars/u-av/avatar")?.meta).toEqual({
+      source: "discord",
+      hash: "abc123",
+    });
+  });
+
+  it("callback : identité Discord d'un AUTRE compte → mismatch, rien n'est modifié", async () => {
+    const session = await signedIn();
+    gotrue.user = discordUser({ id: "999999999999999999" });
+    const { cookie } = await avatarStart(session);
+    const res = await callback(`${cookie}; ${session}`);
+    expect(res.headers.get("location")).toBe("/account?avatar=mismatch");
+    expect(users()).toHaveLength(1); // aucun compte créé pour l'autre Discord
+    expect(bucket.objects.size).toBe(0);
+  });
+
+  it("callback : Discord sans avatar personnalisé → none", async () => {
+    const session = await signedIn();
+    const user = discordUser();
+    (user.identities[0]!.identity_data as Record<string, unknown>).avatar_url = "";
+    gotrue.user = user;
+    const { cookie } = await avatarStart(session);
+    expect((await callback(`${cookie}; ${session}`)).headers.get("location")).toBe(
+      "/account?avatar=none",
+    );
+  });
+
+  it("callback : session perdue entre-temps ou échange KO → failed (retour /account, jamais /signin)", async () => {
+    const session = await signedIn();
+    const first = await avatarStart(session);
+    expect((await callback(first.cookie)).headers.get("location")).toBe("/account?avatar=failed");
+    const second = await avatarStart(session);
+    expect(
+      (await callback(`${second.cookie}; ${session}`, "bad-code")).headers.get("location"),
+    ).toBe("/account?avatar=failed");
+  });
+
+  it("callback : CDN en échec → failed, ancien avatar conservé", async () => {
+    const session = await signedIn({
+      avatar_key: "avatars/u-av/avatar",
+      avatar_type: "image/jpeg",
+    });
+    gotrue.avatarFails = true;
+    const { cookie } = await avatarStart(session);
+    expect((await callback(`${cookie}; ${session}`)).headers.get("location")).toBe(
+      "/account?avatar=failed",
+    );
+    expect(users()[0]).toMatchObject({ avatar_type: "image/jpeg" });
+  });
+
+  it("messages de résultat : valeurs connues traduites en/fr, inconnue → null", () => {
+    for (const [result, msg] of Object.entries(AVATAR_IMPORT_MESSAGES)) {
+      expect(avatarImportMessage(result)).toEqual({ result, message: msg });
+      expect(english[msg], msg).toBeTruthy();
+      expect(french[msg], msg).toBeTruthy();
+    }
+    expect(avatarImportMessage("<script>")).toBeNull();
+    expect(avatarImportMessage(null)).toBeNull();
   });
 });
 
