@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBilingual } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n-catalog";
+import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 
 interface ReplaySubmissionView {
   code: string;
@@ -41,6 +43,7 @@ async function getReplays(admin: boolean, signal?: AbortSignal): Promise<ReplayS
 
 export function ReplayModeration({ admin = false }: { admin?: boolean }) {
   const l = useBilingual();
+  const tk = useT();
   const [items, setItems] = useState<ReplaySubmissionView[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -106,12 +109,22 @@ export function ReplayModeration({ admin = false }: { admin?: boolean }) {
   return (
     <section className="replay-mod" aria-label={l("回放投稿管理", "Replay submissions")}>
       <div className="mod-controls">
-        <h3>
-          {l("回放投稿", "Replay submissions")}{" "}
-          <span className="caption">
-            ({items.filter((i) => i.status === "pending").length} {l("待审核", "pending")})
+        {admin ? (
+          /* /admin : le titre vient de l'en-tête de section ; ne reste que le compteur. */
+          <span
+            className="adm-count-chip"
+            data-count={items.filter((i) => i.status === "pending").length}
+          >
+            {tk("admin.desk.pending", { n: items.filter((i) => i.status === "pending").length })}
           </span>
-        </h3>
+        ) : (
+          <h3>
+            {l("回放投稿", "Replay submissions")}{" "}
+            <span className="caption">
+              ({items.filter((i) => i.status === "pending").length} {l("待审核", "pending")})
+            </span>
+          </h3>
+        )}
         <Button variant="outline" onClick={() => void refresh()} disabled={busy}>
           {l("刷新", "Refresh")}
         </Button>
@@ -123,6 +136,8 @@ export function ReplayModeration({ admin = false }: { admin?: boolean }) {
       ) : null}
       {busy && items.length === 0 ? (
         <p role="status">{l("正在加载…", "Loading…")}</p>
+      ) : items.length === 0 && admin ? (
+        <DeskEmpty kind="replay" title={tk("admin.desk.empty.replays")} />
       ) : items.length === 0 ? (
         <p className="caption">
           {l("暂无回放投稿。在回放分析页提交后，会出现在这里等待审核。", "No replay submissions yet. Submit one from the replay analyzer and it will wait here for review.")}
@@ -130,8 +145,15 @@ export function ReplayModeration({ admin = false }: { admin?: boolean }) {
       ) : (
         <ul className="replay-mod-list">
           {items.map((item) => (
-            <li key={item.code} className="replay-mod-item">
-              <div>
+            <li key={item.code} className={admin ? "replay-mod-item adm-card adm-card--row" : "replay-mod-item"} data-status={item.status}>
+              {admin && (
+                <DeskThumb
+                  kind="replay"
+                  shape="square"
+                  label={item.teamSize > 0 ? `${item.teamSize}v${item.teamSize}` : item.modeKey}
+                />
+              )}
+              <div className={admin ? "adm-card-id" : undefined}>
                 <a className="rp-mono" href={`/replay?code=rep-${encodeURIComponent(item.code)}`}>
                   rep-{item.code}
                 </a>
@@ -169,13 +191,13 @@ export function ReplayModeration({ admin = false }: { admin?: boolean }) {
                     <Button size="sm" onClick={() => void moderate(item.code, "published")}>
                       {l("公开", "Publish")}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => void moderate(item.code, "rejected")}>
+                    <Button size="sm" variant="outline" className="adm-act-warn" onClick={() => void moderate(item.code, "rejected")}>
                       {l("拒绝", "Reject")}
                     </Button>
                   </>
                 ) : null}
                 {item.status === "published" || item.status === "pending" ? (
-                  <Button size="sm" variant="outline" onClick={() => void moderate(item.code, "withdrawn")}>
+                  <Button size="sm" variant="outline" className="adm-act-warn" onClick={() => void moderate(item.code, "withdrawn")}>
                     {l("撤回", "Withdraw")}
                   </Button>
                 ) : null}

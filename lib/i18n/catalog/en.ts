@@ -3,6 +3,7 @@
  *  fr.ts et zh.ts (le compilateur l'impose : CatalogShape).
  *  Interpolation : {nom} remplacé par vars.nom. Clés : domaine.sous.clé.
  *  Propriété des sections : docs/refonte/REGISTRE.md. */
+import { adminDeskEn } from "./sections/admin-desk.en";
 import { replayUiEn } from "./sections/replay-ui.en";
 
 export const en = {
@@ -573,6 +574,7 @@ export const en = {
     },
   },
   admin: {
+    desk: adminDeskEn,
     ingest: {
       eyebrow: "Admin · Harvest",
       title: "Replay harvest supervision",

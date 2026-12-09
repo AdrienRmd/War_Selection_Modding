@@ -310,3 +310,96 @@
     transform: none;
   }
 }
+
+/* ── Alignement sur le poste de modération /admin (refonte 09/12/2026) ──
+   En-tête illustré partagé (DeskHeader, app/admin/admin.css) ; cartes
+   KPI/panneaux au même langage que les cartes de modération : filet
+   haut, survol, compteurs en mono tabulaire, barres animées. */
+.ig-page .ig-kpi,
+.ig-page .ig-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ds-radius-lg);
+  box-shadow: inset 0 1px 0 var(--ds-line);
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    box-shadow var(--ds-dur-slow) var(--ds-ease);
+}
+.ig-page .ig-kpi:hover,
+.ig-page .ig-panel:hover {
+  border-color: var(--ds-line-strong);
+  box-shadow:
+    inset 0 1px 0 var(--ds-line-highlight),
+    var(--ds-shadow-2);
+}
+.ig-page .ig-kpi::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ds-viz-1), transparent 70%);
+  opacity: 0.7;
+}
+.ig-page .ig-kpi-value,
+.ig-page .ig-counter dd {
+  font-family: var(--ds-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.ig-page .ig-panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+.ig-page .ig-panel-title::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ds-viz-1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-viz-1) 22%, transparent);
+}
+.ig-page .ig-counter {
+  transition: border-color var(--ds-dur) var(--ds-ease);
+}
+.ig-page .ig-counter:hover {
+  border-color: var(--ds-line-strong);
+}
+.ig-page .ig-backfill {
+  background:
+    radial-gradient(80% 140% at 100% 0%, var(--ds-amber-soft), transparent 60%),
+    var(--ds-surface-1);
+}
+
+/* Barres : montée en cascade, dernier créneau marqué (couleur de série
+   inchangée : seule l'opacité varie). */
+.ig-spark-bar {
+  opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: ig-bar-rise var(--ds-dur-reveal) var(--ds-ease) both;
+}
+.ig-spark-bar--last {
+  opacity: 1;
+}
+.ig-spark:hover .ig-spark-bar {
+  opacity: 0.9;
+}
+@keyframes ig-bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ig-spark-bar {
+    animation: none;
+  }
+  .ig-page .ig-kpi,
+  .ig-page .ig-panel,
+  .ig-page .ig-counter {
+    transition: none;
+  }
+}

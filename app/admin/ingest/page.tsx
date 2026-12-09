@@ -11,6 +11,8 @@ import { requestLocale } from "@/lib/page-metadata";
 import { IngestDashboard } from "./ingest-dashboard";
 import type { IngestOverview } from "./ingest-lib";
 import { loadIngestOverview } from "./ingest-server";
+import { DeskHeader } from "@/components/admin/desk";
+import "../admin.css";
 import "./ingest.css";
 
 export const dynamic = "force-dynamic";
@@ -37,18 +39,8 @@ export default async function AdminIngestPage() {
   return (
     <>
       <AtlasHeader />
-      <main className="shell ig-page">
-        <header className="ig-head">
-          <p className="ds-eyebrow">
-            <Tk k="admin.ingest.eyebrow" />
-          </p>
-          <h1 className="ig-title">
-            <Tk k="admin.ingest.title" />
-          </h1>
-          <p className="ig-intro">
-            <Tk k="admin.ingest.intro" />
-          </p>
-        </header>
+      <main className="shell ig-page adm-desk">
+        <DeskHeader variant="ingest" />
         {!admin ? (
           <div className="ds-card ig-panel">
             <p className="ig-text">

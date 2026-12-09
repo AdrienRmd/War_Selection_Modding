@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useBilingual } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, XCircle, RefreshCw } from "lucide-react";
+import { useT } from "@/components/i18n-catalog";
+import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 
 interface MapCaptureView {
   id: string;
@@ -24,6 +26,7 @@ const STATUS_LABELS: Record<string, { zh: string; en: string }> = {
 
 export function MapCapturesModeration() {
   const l = useBilingual();
+  const tk = useT();
   const [items, setItems] = useState<MapCaptureView[] | null>(null);
   const [error, setError] = useState("");
 
@@ -80,10 +83,17 @@ export function MapCapturesModeration() {
     (a, b) => Number(b.status === "pending") - Number(a.status === "pending"),
   );
 
+  const pendingCount = pendingFirst.filter((c) => c.status === "pending").length;
+
+  /* Présentation /admin (09/12/2026) : le titre vient de l'en-tête de
+     section (DeskSection) ; ici, compteur + rafraîchir, puis cartes
+     uniformes (miniature 16:9 cadrée, méta, actions à droite). */
   return (
-    <section className="panel captures-moderation" aria-label={l("截图审核", "Capture moderation")}>
-      <div className="section-head">
-        <h2>{l("游戏内截图审核", "In-game capture moderation")}</h2>
+    <section className="captures-moderation adm-queue" aria-label={l("截图审核", "Capture moderation")}>
+      <div className="adm-toolbar">
+        <span className="adm-count-chip" data-count={pendingCount}>
+          {tk("admin.desk.pending", { n: pendingCount })}
+        </span>
         <Button size="sm" variant="ghost" onClick={() => void refresh()}>
           <RefreshCw size={14} />
           {l("刷新", "Refresh")}
@@ -95,38 +105,43 @@ export function MapCapturesModeration() {
         </p>
       )}
       {items === null ? (
-        <p className="caption">{l("正在读取审核队列…", "Loading the moderation queue…")}</p>
-      ) : pendingFirst.length === 0 ? (
-        <p className="caption">
-          {l("暂无截图待处理。", "No captures in the queue.")}
+        <p className="caption" role="status">
+          {l("正在读取审核队列…", "Loading the moderation queue…")}
         </p>
+      ) : pendingFirst.length === 0 ? (
+        <DeskEmpty kind="map" title={tk("admin.desk.empty.captures")} />
       ) : (
-        <ul className="captures-moderation-list">
+        <ul className="captures-moderation-list adm-grid">
           {pendingFirst.map((c) => (
-            <li key={c.id}>
-              <a href={`/api/map-captures/file/${c.id}`} target="_blank" rel="noreferrer">
-                <img src={`/api/map-captures/file/${c.id}`} alt={c.caption || c.mapId} loading="lazy" />
-              </a>
-              <div className="captures-moderation-meta">
-                <span>
+            <li key={c.id} className="adm-card adm-card--tile" data-status={c.status}>
+              <DeskThumb
+                kind="map"
+                src={`/api/map-captures/file/${c.id}`}
+                alt={c.caption || c.mapId}
+                href={`/api/map-captures/file/${c.id}`}
+              />
+              <div className="captures-moderation-meta adm-card-id">
+                <span className="adm-card-eyebrow">
                   {l("地图", "Map")}: <code>{c.mapId}</code>
                 </span>
-                {c.caption ? <span className="muted">{c.caption}</span> : null}
-                <span className="muted">
+                {c.caption ? <span className="adm-card-text">{c.caption}</span> : null}
+                <span className="muted adm-card-meta">
                   {new Date(c.createdAt).toISOString().slice(0, 16).replace("T", " ")} ·{" "}
-                  {STATUS_LABELS[c.status] ? l(STATUS_LABELS[c.status].zh, STATUS_LABELS[c.status].en) : c.status}
-                </span>
-                {c.status === "pending" ? (
-                  <span className="captures-moderation-actions">
-                    <Button size="sm" className="button" onClick={() => moderate(c.id, "published")}>
-                      <CheckCircle2 size={14} /> {l("公开", "Publish")}
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => moderate(c.id, "rejected")}>
-                      <XCircle size={14} /> {l("拒绝", "Reject")}
-                    </Button>
+                  <span className="adm-status" data-status={c.status}>
+                    {STATUS_LABELS[c.status] ? l(STATUS_LABELS[c.status].zh, STATUS_LABELS[c.status].en) : c.status}
                   </span>
-                ) : null}
+                </span>
               </div>
+              {c.status === "pending" ? (
+                <span className="captures-moderation-actions adm-card-actions">
+                  <Button size="sm" className="button" onClick={() => moderate(c.id, "published")}>
+                    <CheckCircle2 size={14} /> {l("公开", "Publish")}
+                  </Button>
+                  <Button size="sm" variant="outline" className="adm-act-warn" onClick={() => moderate(c.id, "rejected")}>
+                    <XCircle size={14} /> {l("拒绝", "Reject")}
+                  </Button>
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>
