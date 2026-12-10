@@ -32,7 +32,7 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
 import { authorActions, visibilityOf, type Visibility } from "@/lib/visibility";
-import { kindLabels, type ModEntry } from "@/lib/mod-types";
+import { modKindLabel, type ModEntry } from "@/lib/mod-types";
 import type { PublicMap } from "@/components/community-maps";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 
@@ -130,12 +130,11 @@ export function MyCreations({ kind }: { kind: Kind }) {
         };
       }
       const m = raw as ModEntry;
-      const kindLabel = kindLabels[m.kind];
       return {
         kind,
         id: m.id,
         title: pickContent(m.title, m.title_en, locale) ?? m.title,
-        eyebrow: [kindLabel ? l(kindLabel[0], kindLabel[1]) : "", m.game_version.trim()]
+        eyebrow: [modKindLabel(m.kind, m.kind_custom, (p) => l(...p)), m.game_version.trim()]
           .filter(Boolean)
           .join(" · "),
         summary: pickContent(m.summary, m.summary_en, locale) ?? m.summary,

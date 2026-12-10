@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { bindings, identity, HttpError, sameOrigin, limitedBody, json, discardUnusedBody } from "@/lib/atlas-server";
 import { rawMod, listMods, publicMod, seedRecord } from "@/lib/mod-server";
-import { usageStates, kindLabels, type ModRecord } from "@/lib/mod-types";
+import { usageStates, kindLabels, KIND_CUSTOM_MAX, type ModRecord } from "@/lib/mod-types";
 import { canViewCreation, decideVisibilityChange, visibilityValues } from "@/lib/visibility";
 import {
   creationDeleteAttemptKey,
@@ -264,6 +264,17 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
     if (form.get("rights") !== "true")
       throw new HttpError(400, "Confirm attribution and upload rights. / 请确认署名与上传权限。");
     const body = fields.parse(Object.fromEntries(form.entries()));
+    // 0028 — type libre (colonne kind_custom, hors body JSON) : conservé
+    // uniquement pour kind = "other" ; vide = repli « Autre » à l'affichage.
+    const kind_custom =
+      body.kind === "other"
+        ? z
+            .string()
+            .trim()
+            .max(KIND_CUSTOM_MAX)
+            .parse(form.get("kind_custom") ?? "")
+            .replace(/[\x00-\x1f\x7f]/g, " ")
+        : "";
     if (body.source_url) {
       let url: URL;
       try {
@@ -350,7 +361,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       status = curated ? "approved" : "pending";
     if (creating) {
       const r = await DB.prepare(
-        "INSERT INTO community_mods (id,owner_id,origin,body,status,revision,created_at,updated_at,feedback,file_key,file_name,file_size,sha256) SELECT ?,?,'community',?,'pending',0,?,?,'',?,?,?,? WHERE (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND status='pending')<3 AND (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND created_at>?)<5",
+        "INSERT INTO community_mods (id,owner_id,origin,body,status,revision,created_at,updated_at,feedback,file_key,file_name,file_size,sha256,kind_custom) SELECT ?,?,'community',?,'pending',0,?,?,'',?,?,?,?,? WHERE (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND status='pending')<3 AND (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND created_at>?)<5",
       )
         .bind(
           id,
@@ -362,6 +373,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
           file_name,
           file_size,
           sha256,
+          kind_custom,
           user.userId,
           user.userId,
           since,
@@ -396,7 +408,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
           .run();
       }
       const r = await DB.prepare(
-        "UPDATE community_mods SET body=?,status=?,feedback='',revision=revision+1,updated_at=?,review_token=NULL,file_key=?,file_name=?,file_size=?,sha256=? WHERE id=? AND revision=? AND (?=1 OR owner_id=?) AND (?=1 OR status='pending' OR (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND status='pending')<3)",
+        "UPDATE community_mods SET body=?,status=?,feedback='',revision=revision+1,updated_at=?,review_token=NULL,file_key=?,file_name=?,file_size=?,sha256=?,kind_custom=? WHERE id=? AND revision=? AND (?=1 OR owner_id=?) AND (?=1 OR status='pending' OR (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND status='pending')<3)",
       )
         .bind(
           JSON.stringify(body),
@@ -406,6 +418,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
           file_name,
           file_size,
           sha256,
+          kind_custom,
           id,
           revision,
           admin ? 1 : 0,

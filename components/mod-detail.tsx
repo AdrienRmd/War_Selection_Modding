@@ -5,7 +5,7 @@ import Link from "@/components/site-link";
 import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
 import { UsageBadge } from "@/components/mod-library";
 import { Tk } from "@/components/i18n-catalog";
-import { kindLabels, type ModEntry } from "@/lib/mod-types";
+import { modKindLabel, type ModEntry } from "@/lib/mod-types";
 type SourceRef = {
   author: string;
   url: string;
@@ -48,15 +48,7 @@ export function ModDetail({ entry: m, reference }: { entry: ModEntry; reference?
         </div>
         <div>
           <p className="eyebrow">
-            {kindLabels[m.kind] ? (
-              locale === "zh" ? (
-                kindLabels[m.kind][0]
-              ) : (
-                t(kindLabels[m.kind][1])
-              )
-            ) : (
-              m.kind
-            )}{" "}
+            {modKindLabel(m.kind, m.kind_custom, (p) => (locale === "zh" ? p[0] : t(p[1])))}{" "}
             / {m.origin.toUpperCase()}
           </p>
           <h1>

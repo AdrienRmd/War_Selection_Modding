@@ -18,6 +18,7 @@ import {
 import {
   emptyMod,
   kindLabels,
+  KIND_CUSTOM_MAX,
   usageLabels,
   usageStates,
   type ModBody,
@@ -26,9 +27,15 @@ import {
 import { DeleteCreation } from "@/components/delete-creation";
 import { LivePreview, ModPreviewCard } from "@/components/live-preview";
 
+/** Champs traduits automatiquement en anglais (même liste que
+ *  scripts/translate-en.mjs, KINDS.mod.fields). */
+const translatedFields = ["title", "summary", "description", "instructions", "compatibility"] as const;
+
 export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admin?: boolean }) {
   const l = useBilingual();
   const [data, setData] = useState<ModBody>(() => ({ ...emptyMod, ...initial }));
+  // 0028 — type libre (option « Autre ») : colonne dédiée, hors body JSON.
+  const [kindCustom, setKindCustom] = useState(initial?.kind_custom ?? "");
   const [rights, setRights] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -47,6 +54,13 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
     if (submitting.current) return;
     const form = new FormData(event.currentTarget);
     for (const key of Object.keys(emptyMod) as (keyof ModBody)[]) form.set(key, data[key].trim());
+    // L'anglais n'est plus saisi ici : la traduction est assurée par le site
+    // (scripts/translate-en.mjs, 02:00 UTC). Un champ EN existant est
+    // conservé tel quel, sauf si son original a changé : il est alors vidé
+    // pour être retraduit au prochain passage (jamais d'anglais périmé).
+    for (const key of translatedFields)
+      if (initial && data[key].trim() !== (initial[key] ?? "").trim()) form.set(`${key}_en`, "");
+    form.set("kind_custom", data.kind === "other" ? kindCustom.trim() : "");
     form.set("revision", String(initial?.revision ?? 0));
     form.set("rights", String(rights));
     const file = form.get("file");
@@ -220,6 +234,21 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
                 </SelectContent>
               </Select>
             </label>
+            {data.kind === "other" && (
+              <label>
+                {l("自定义类型（选填）", "Your own type (optional)")}
+                <Input
+                  name="kind_custom"
+                  maxLength={KIND_CUSTOM_MAX}
+                  value={kindCustom}
+                  onChange={(e) => {
+                    setKindCustom(e.target.value);
+                    setDirty(true);
+                  }}
+                  placeholder={l("例如：地图包、音效", "e.g. Map pack, sound effects")}
+                />
+              </label>
+            )}
             <label>
               {l("使用状态", "Usage status")}
               <Select
@@ -247,21 +276,6 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
                 onChange={(e) => change("game_version", e.target.value)}
                 placeholder={l("未测试时请明确说明", "State clearly if untested")}
               />
-            </label>
-            <label>
-              {l("关联地图（选填）", "Associated map (optional)")}
-              <Select
-                value={data.map_slug || "none"}
-                onValueChange={(value) => change("map_slug", value === "none" ? "" : value)}
-              >
-                <SelectTrigger aria-label={l("关联地图", "Associated map")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{l("不关联地图", "No associated map")}</SelectItem>
-                  <SelectItem value="stalingrad">{l("斯大林格勒", "Stalingrad")}</SelectItem>
-                </SelectContent>
-              </Select>
             </label>
           </div>
           <label>
@@ -361,79 +375,14 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
               )}
             />
           </label>
-          <div className="form-section-heading">
-            <span>03</span>
-            <div>
-              <h2>{l("英文资料（选填）", "English content (optional)")}</h2>
-              <p className="bilingual-note">
-                {l(
-                  "未提供英文时，Mod 公开后每晚会自动生成英文翻译；在此之前英文页面保留原文。",
-                  "When English is omitted, an English translation is generated automatically each night once the mod is published; until then the English page keeps the original content.",
-                )}
-              </p>
-            </div>
-          </div>
-          <label>
-            {l("英文名称（选填）", "English title (optional)")}
-            <Input
-              name="title_en"
-              lang="en"
-              maxLength={100}
-              value={data.title_en}
-              onChange={(e) => change("title_en", e.target.value)}
-            />
-          </label>
-          <label>
-            {l("英文简短介绍（选填）", "English summary (optional)")}
-            <Textarea
-              name="summary_en"
-              lang="en"
-              rows={3}
-              maxLength={500}
-              value={data.summary_en}
-              onChange={(e) => change("summary_en", e.target.value)}
-            />
-          </label>
-          <label>
-            {l("英文详细介绍（选填）", "English description (optional)")}
-            <Textarea
-              name="description_en"
-              lang="en"
-              rows={6}
-              maxLength={18000}
-              value={data.description_en}
-              onChange={(e) => change("description_en", e.target.value)}
-            />
-          </label>
-          <label>
-            {l(
-              "英文安装步骤、依赖与加载顺序（选填）",
-              "English installation, dependencies, and load order (optional)",
-            )}
-            <Textarea
-              name="instructions_en"
-              lang="en"
-              rows={5}
-              maxLength={9000}
-              value={data.instructions_en}
-              onChange={(e) => change("instructions_en", e.target.value)}
-            />
-          </label>
-          <label>
-            {l("英文兼容性说明（选填）", "English compatibility notes (optional)")}
-            <Textarea
-              name="compatibility_en"
-              lang="en"
-              rows={4}
-              maxLength={4500}
-              value={data.compatibility_en}
-              onChange={(e) => change("compatibility_en", e.target.value)}
-            />
-          </label>
         </section>
         <aside className="detail-aside">
           <LivePreview>
-            <ModPreviewCard data={data} origin={initial?.origin ?? "community"} />
+            <ModPreviewCard
+              data={data}
+              kindCustom={kindCustom}
+              origin={initial?.origin ?? "community"}
+            />
           </LivePreview>
           <section className="atlas-form panel">
             <div className="form-section-heading">
