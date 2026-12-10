@@ -25,7 +25,15 @@ import {
 } from "@/components/ui/select";
 import type { EditableMap } from "@/lib/map-content";
 import { DeleteCreation } from "@/components/delete-creation";
-export function MapEditor({ initial }: { initial: EditableMap }) {
+import { MapModsField, modListProblem } from "@/components/map-mods-field";
+export function MapEditor({
+  initial,
+  modSuggestions = [],
+}: {
+  initial: EditableMap;
+  /** Noms des mods publiés du site (fournis par la page serveur). */
+  modSuggestions?: readonly string[];
+}) {
   const { t } = useI18n();
   const [data, setData] = useState(initial),
     [busy, setBusy] = useState(false),
@@ -46,6 +54,11 @@ export function MapEditor({ initial }: { initial: EditableMap }) {
     form.set("category", data.category);
     form.set("revision", String(data.revision));
     if (featured) form.set("rules", JSON.stringify(data.rules || []));
+    const modsProblem = modListProblem(String(form.get("mods") || ""));
+    if (modsProblem) {
+      setError(modsProblem);
+      return;
+    }
     setBusy(true);
     setError("");
     setSaved(false);
@@ -126,7 +139,7 @@ export function MapEditor({ initial }: { initial: EditableMap }) {
             {[
               { key: "title", label: "地图名称", min: 2, max: 60 },
               { key: "author", label: "作者 / 团队名", min: 2, max: 40 },
-              { key: "game_version", label: "实际测试游戏版本", min: 1, max: 60 },
+              { key: "game_version", label: "实际测试游戏版本", min: 0, max: 60 },
             ].map((f) => (
               <label key={f.key}>
                 <T text={f.label} />
@@ -136,10 +149,15 @@ export function MapEditor({ initial }: { initial: EditableMap }) {
                   onChange={(e) =>
                     change(f.key as "title" | "author" | "game_version", e.target.value)
                   }
-                  minLength={f.min}
+                  minLength={f.min || undefined}
                   maxLength={f.max}
-                  required
+                  required={f.min > 0}
                 />
+                {f.min === 0 && (
+                  <small className="field-hint">
+                    <T text={"选填 · 留空则不显示版本"} />
+                  </small>
+                )}
               </label>
             ))}
             <label>
@@ -203,16 +221,12 @@ export function MapEditor({ initial }: { initial: EditableMap }) {
               onChange={(e) => change("description", e.target.value)}
             />
           </label>
-          <label>
-            <T text={"Mod 加载顺序与注意事项"} />
-            <Textarea
-              name="mods"
-              rows={5}
-              maxLength={4000}
-              value={data.mods}
-              onChange={(e) => change("mods", e.target.value)}
-            />
-          </label>
+          <MapModsField
+            name="mods"
+            defaultValue={initial.mods}
+            suggestions={modSuggestions}
+            onChange={(value) => change("mods", value)}
+          />
           {featured && (
             <>
               <div className="form-section-heading">

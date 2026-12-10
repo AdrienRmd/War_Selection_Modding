@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
 import { SubmissionForm } from "@/components/submission-form";
 import { CreationSwitch } from "@/components/creation-tabs";
+import { siteModNames } from "@/lib/mod-server";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("submit");
@@ -23,7 +24,10 @@ export default async function Submit() {
           text="提交地图与 Mod 说明，审核通过后收录到社区档案。"
         />
         <CreationSwitch active="maps" />
-        <SubmissionForm initialAuthor={viewer?.displayName || ""} />
+        <SubmissionForm
+          initialAuthor={viewer?.displayName || ""}
+          modSuggestions={await siteModNames()}
+        />
       </main>
       <AtlasFooter />
     </>

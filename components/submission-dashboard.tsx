@@ -29,6 +29,7 @@ import { Status } from "@/components/dossier";
 import { DeleteCreation } from "@/components/delete-creation";
 import type { PublicMap } from "@/components/community-maps";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
+import { MapModsList } from "@/components/map-mods-list";
 const checklist = [
   ["ownership", "已核对分享授权与署名"],
   ["files", "已人工检查地图包与文件内容"],
@@ -171,7 +172,7 @@ export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
     </>
   );
 }
-function SubmissionCard({
+export function SubmissionCard({
   map: m,
   admin,
   refresh,
@@ -224,8 +225,13 @@ function SubmissionCard({
         )}
         <div className="adm-card-id">
           <p className="eyebrow">
-            <T text={m.category} /> / <T text={m.game_version} /> / <T text={m.players} />{" "}
-            <T text={"人"} />
+            <T text={m.category} /> /{" "}
+            {m.game_version.trim() && (
+              <>
+                <T text={m.game_version} /> /{" "}
+              </>
+            )}
+            <T text={m.players} /> <T text={"人"} />
           </p>
           <h2>
             <T text={m.title} />
@@ -279,9 +285,7 @@ function SubmissionCard({
         <h3>
           <T text={"Mod 配置"} />
         </h3>
-        <p className="preserve-text">
-          <T text={m.mods || "作者未填写额外 Mod"} />
-        </p>
+        <MapModsList text={m.mods} empty="作者未填写额外 Mod" />
         {m.map_code && (
           <p>
             <T text={"分享码："} />

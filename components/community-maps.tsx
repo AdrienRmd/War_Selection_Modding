@@ -171,7 +171,13 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
                   </div>
                   <div className="map-card-body">
                     <small>
-                      <T text={m.category} /> / <T text={m.game_version} />
+                      <T text={m.category} />
+                      {m.game_version.trim() && (
+                        <>
+                          {" / "}
+                          <T text={m.game_version} />
+                        </>
+                      )}
                     </small>
                     <h3>
                       <T text={m.title} />

@@ -2,6 +2,7 @@ import { bindings, identity } from "@/lib/atlas-server";
 import { seedMods } from "@/lib/mod-seeds";
 import { voteSummary, withVotes } from "@/lib/votes";
 import { emptyMod, type ModBody, type ModEntry, type ModRecord } from "@/lib/mod-types";
+import { modSuggestions } from "@/lib/map-mods";
 
 const bodyKeys = Object.keys(emptyMod) as (keyof ModBody)[];
 
@@ -110,4 +111,18 @@ export async function listMods(
     ...entry,
     mine: mine.has(entry.id),
   }));
+}
+
+/** Suggestions de l'éditeur « Mods requis » des cartes : noms (zh + en) des
+ *  mods PUBLIÉS du site (listing public, mêmes règles de visibilité que
+ *  /mods). Calculé côté page serveur, passé en prop — aucun fetch client.
+ *  Une base indisponible ne bloque jamais le formulaire (liste vide → saisie
+ *  libre seule). */
+export async function siteModNames(): Promise<string[]> {
+  try {
+    const entries = await listMods("", false);
+    return modSuggestions(entries.flatMap((m) => [m.title, m.title_en]));
+  } catch {
+    return [];
+  }
 }

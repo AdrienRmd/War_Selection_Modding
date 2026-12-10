@@ -17,7 +17,15 @@ import {
 } from "@/components/ui/select";
 import { mapCodeLooksPlausible, normalizeMapCode } from "@/lib/map-code";
 import { resourceImageUrl } from "@/lib/units";
-export function SubmissionForm({ initialAuthor = "" }: { initialAuthor?: string }) {
+import { MapModsField, modListProblem } from "@/components/map-mods-field";
+export function SubmissionForm({
+  initialAuthor = "",
+  modSuggestions = [],
+}: {
+  initialAuthor?: string;
+  /** Noms des mods publiés du site (fournis par la page serveur). */
+  modSuggestions?: readonly string[];
+}) {
   const { t } = useI18n();
   const [category, setCategory] = useState("历史战役"),
     [rights, setRights] = useState(false),
@@ -56,6 +64,11 @@ export function SubmissionForm({ initialAuthor = "" }: { initialAuthor?: string 
     }
     if (cover instanceof File && cover.size > 2 * 1024 * 1024) {
       setError("封面不能超过 2 MB。");
+      return;
+    }
+    const modsProblem = modListProblem(String(data.get("mods") || ""));
+    if (modsProblem) {
+      setError(modsProblem);
       return;
     }
     if (!rights) {
@@ -141,12 +154,10 @@ export function SubmissionForm({ initialAuthor = "" }: { initialAuthor?: string 
           </label>
           <label>
             <T text={"游戏版本"} />{" "}
-            <Input
-              name="game_version"
-              required
-              maxLength={60}
-              placeholder={t("填写实际测试客户端版本")}
-            />
+            <Input name="game_version" maxLength={60} placeholder={t("填写实际测试客户端版本")} />
+            <small className="field-hint">
+              <T text={"选填 · 留空则不显示版本"} />
+            </small>
           </label>
           <label>
             <T text={"最大玩家数"} />{" "}
@@ -206,17 +217,7 @@ export function SubmissionForm({ initialAuthor = "" }: { initialAuthor?: string 
             )}
           />
         </label>
-        <label>
-          <T text={"所需 Mod 与加载顺序"} />{" "}
-          <Textarea
-            name="mods"
-            maxLength={4000}
-            rows={4}
-            placeholder={t(
-              "每行一个 Mod：名称、版本、玩法/视觉、功能及是否必须。没有 Mod 请写“无”。",
-            )}
-          />
-        </label>
+        <MapModsField name="mods" defaultValue="" suggestions={modSuggestions} />
         <div className="form-section-heading">
           <span>02</span>
           <div>

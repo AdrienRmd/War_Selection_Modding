@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 
 import { T } from "@/components/i18n";
+import { MapModsList } from "@/components/map-mods-list";
 import Link from "@/components/site-link";
 import { notFound } from "next/navigation";
 import { collectionSeed } from "@/lib/collection";
@@ -136,9 +137,7 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
             <h2 className="mt-8">
               <T text={"所需 Mod 与加载顺序"} />
             </h2>
-            <p className="preserve-text">
-              <T text={m.mods || "作者未填写额外 Mod。"} />
-            </p>
+            <MapModsList text={m.mods} empty="作者未填写额外 Mod。" />
           </article>
           <aside className="panel download-panel">
             <ShieldCheck size={27} />
@@ -197,14 +196,16 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
                   )}
                 </dd>
               </div>
-              <div>
-                <dt>
-                  <T text={"测试版本"} />
-                </dt>
-                <dd>
-                  <T text={m.game_version} />
-                </dd>
-              </div>
+              {m.game_version.trim() && (
+                <div>
+                  <dt>
+                    <T text={"测试版本"} />
+                  </dt>
+                  <dd>
+                    <T text={m.game_version} />
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>
                   <T text={"玩家数量"} />
