@@ -243,22 +243,26 @@ export function FeedbackForm({
             ))}
           </ul>
         )}
-        <label className="feedback-images-choose" htmlFor={`${uid}-file`}>
+        {/* Input DANS le label : :focus-within rend le focus clavier visible
+            (input masqué visuellement). Sur mobile, le sélecteur natif propose
+            galerie OU appareil photo (sans forcer capture=) ; le serveur n'accepte que PNG/JPEG
+            (iOS convertit HEIC → JPEG à l'envoi). */}
+        <label className="feedback-images-choose">
           <Camera size={16} aria-hidden="true" />
           <span>{t("feedback.form.imagesChoose")}</span>
           {images.length > 0 && <span className="feedback-images-count">{t("feedback.form.imagesCount", { n: images.length })}</span>}
+          <input
+            id={`${uid}-file`}
+            type="file"
+            accept="image/png,image/jpeg"
+            multiple
+            onChange={(e) => {
+              addFiles(e.target.files);
+              e.target.value = "";
+            }}
+            aria-describedby={`${uid}-images-label`}
+          />
         </label>
-        <input
-          id={`${uid}-file`}
-          type="file"
-          accept="image/png,image/jpeg"
-          multiple
-          onChange={(e) => {
-            addFiles(e.target.files);
-            e.target.value = "";
-          }}
-          aria-labelledby={`${uid}-images-label`}
-        />
         <p className="feedback-images-hint">{t("feedback.form.imagesHint")}</p>
       </div>
       {error && (
