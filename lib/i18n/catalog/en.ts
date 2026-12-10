@@ -205,15 +205,15 @@ export const en = {
   },
   home: {
     meta: {
-      title: "WS ATLAS · War Selection replay analysis, stats & leaderboard",
+      title: "War Selection Stats — Replay Analysis & Leaderboard | WS ATLAS",
       description:
-        "Paste a War Selection replay code and get a combat sheet: match rating, play DNA, verified feats. Live archive of harvested replays, season leaderboard, units, maps and mods.",
+        "War Selection stats from thousands of replays: paste a replay code for a match rating and play DNA, then check the season leaderboard, units, maps and mods.",
     },
     hero: {
       eyebrow: "War Selection · live field archive",
       title1: "Every battle,",
       title2: "measured.",
-      sub: "Paste a replay code and read your match like a pro: a 0–10 rating, your play DNA, feats ranked against the whole season.",
+      sub: "War Selection stats from every harvested replay. Paste a replay code and read your match like a pro: a 0–10 rating, your play DNA, feats ranked against the whole season.",
       ctaReplay: "Analyse a replay",
       ctaLeaderboard: "Season leaderboard",
       canvasLabel: "Topographic atlas: each glowing arc is a recently harvested replay.",
@@ -293,7 +293,7 @@ export const en = {
   players: {
     eyebrow: "Players ladder",
     title: "Player leaderboard",
-    lead: "Season standings built from published replays. Games, wins, MVPs and kills turn into points; every player wears a rank insignia indexed on their season percentile.",
+    lead: "War Selection player stats and season standings, built from published replays. Games, wins, MVPs and kills turn into points; every player wears a rank insignia indexed on their season percentile.",
     filters: "Leaderboard filters",
     season: "Season",
     mode: "Mode",
@@ -608,6 +608,7 @@ export const en = {
     page: {
       eyebrow: "Players · career",
       title: "How XP works",
+      metaTitle: "War Selection XP & military ranks explained | WS ATLAS",
       lead: "Every harvested game earns XP. XP never goes down: it adds up into one of 22 French Army ranks, from Private 2nd Class to Marshal of France.",
       formulaTitle: "XP per game (formula v{v})",
       formulaBase: "Participation: 10 XP, victory: +40 XP, MVP: +10 XP.",

@@ -605,6 +605,7 @@ export const fr: CatalogShape = {
     page: {
       eyebrow: "Joueurs · carrière",
       title: "Comment fonctionne l'XP",
+      metaTitle: "Comment fonctionne l'XP | WS ATLAS",
       lead: "Chaque partie récoltée rapporte des XP. Elles ne baissent jamais : leur cumul donne l'un des 22 grades de l'armée française, du Soldat de 2ᵉ classe au Maréchal de France.",
       formulaTitle: "XP par partie (formule v{v})",
       formulaBase: "Participation : 10 XP, victoire : +40 XP, MVP : +10 XP.",

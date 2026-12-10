@@ -61,7 +61,17 @@ export async function pageMetadata(
       description: meta.description,
       ...(canonical ? { url: canonical } : {}),
       locale: ogLocaleOf(locale),
-      images: [{ url: "/og-cover.jpg", width: 1200, height: 630, alt: "WS ATLAS" }],
+      // URL ABSOLUE (SEO 10/12) : un chemin relatif sans metadataBase était
+      // résolu par vinext sur http://localhost:3000 (défaut Next) — og:image
+      // et twitter:image pointaient localhost en prod.
+      images: [
+        {
+          url: `${SITE_ORIGIN}/og-cover.jpg`,
+          width: 1200,
+          height: 630,
+          alt: "WS ATLAS — War Selection stats",
+        },
+      ],
     },
   };
 }
