@@ -15,7 +15,9 @@ import type {
 import { RankInsignia, RankProgress, useStandingLines } from "../../players/_ranking/insignia";
 import { GradeChip, Sparkline, useFormatters } from "../../players/_ranking/form";
 import type { PrefChoice, ProfilePreferences } from "@/lib/player-preferences";
+import { prefNoteKey } from "@/lib/preferences-basis";
 import { useI18n } from "@/components/i18n";
+import { MedalButton } from "./medal-popover";
 import {
   compactCount,
   eliminationsLabel,
@@ -416,7 +418,7 @@ function Preferences({ prefs }: { prefs: ProfilePreferences }) {
     <section className="pl-section pl-pref" aria-labelledby="pl-pref-title">
       <div className="pl-section-head">
         <h2 id="pl-pref-title">{t("players.profile.pref.title")}</h2>
-        <p>{t("players.profile.pref.note", { n: prefs.games })}</p>
+        <p>{t(prefNoteKey(prefs.basis), { n: prefs.games })}</p>
       </div>
       {empty ? (
         <p className="pl-notice">{t("players.profile.pref.empty")}</p>
@@ -503,13 +505,7 @@ function MedalCard({ index, prefs }: { index: number; prefs: ProfilePreferences 
         <ul className="pl-pref-medals" aria-labelledby="pl-pref-medals">
           {prefs.medals.map((m) => (
             <li key={m.key} className="pl-pref-medal" data-tier={m.tier}>
-              <img src={m.icon} alt="" width={32} height={32} loading="lazy" decoding="async" />
-              <span className="pl-pref-medal-name">
-                {t(`players.profile.pref.medalNames.${m.key}` as CatalogKey)}
-              </span>
-              <span className="pl-pref-medal-count ds-num">
-                {t("players.profile.pref.times", { n: m.count })}
-              </span>
+              <MedalButton medal={m} basis={prefs.basis} />
             </li>
           ))}
         </ul>

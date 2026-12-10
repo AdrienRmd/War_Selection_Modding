@@ -90,11 +90,32 @@
 
 /* Médailles */
 .pl-pref-medal {
+  font-size: var(--ds-text-sm);
+}
+/* Médaille cliquable → popover « comment l'obtenir » (09/12/2026). */
+.pl-pref-medal-btn {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ds-space-3);
-  font-size: var(--ds-text-sm);
+  width: 100%;
+  padding: var(--ds-space-1);
+  margin: calc(-1 * var(--ds-space-1));
+  box-sizing: content-box;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.pl-pref-medal-btn:hover,
+.pl-pref-medal-btn[data-state="open"] {
+  background: color-mix(in srgb, var(--ds-ink) 8%, transparent);
+}
+.pl-pref-medal-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .pl-pref-medal img {
   width: 32px;
@@ -112,6 +133,58 @@
 }
 .pl-pref-medal[data-tier="gold"] .pl-pref-medal-count {
   color: var(--ds-amber-300);
+}
+
+/* Popover de médaille (porté hors de la section : sélecteurs globaux). */
+.pl-medal-pop {
+  display: grid;
+  gap: var(--ds-space-2);
+  width: min(20rem, calc(100vw - 24px));
+}
+.pl-medal-pop-head {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--ds-space-3);
+}
+.pl-medal-pop-head img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex: none;
+}
+.pl-medal-pop-title {
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+}
+.pl-medal-pop-tier {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--ds-text-sm);
+}
+.pl-medal-pop-tier[data-tier="gold"] {
+  color: var(--ds-amber-300);
+}
+.pl-medal-pop-label {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.pl-medal-pop-how {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  line-height: 1.5;
+}
+.pl-medal-pop-total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding-top: var(--ds-space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--ds-text-sm);
 }
 
 /* Unités favorites par âge */

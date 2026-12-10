@@ -430,6 +430,7 @@ export const fr: CatalogShape = {
       pref: {
         title: "Préférences de jeu",
         note: "Sur l'ensemble des {n} parties enregistrées",
+        noteYear: "Sur les {n} parties de l'année (depuis le 1ᵉʳ janvier)",
         empty: "Pas encore de préférences : les replays de ce joueur ont été soumis avant l'enregistrement des nations, unités et médailles.",
         noData: "Pas encore de données.",
         gamesShare: "{n} parties · {pct} %",
@@ -463,6 +464,30 @@ export const fr: CatalogShape = {
           ghost: "Le fantôme",
           farmer: "Le fermier",
           "last-stand": "Dernier carré",
+        },
+        medalDialog: {
+          tierLabel: "Rang",
+          howTo: "Comment l'obtenir",
+          totalLabel: "Total du joueur",
+          totalYear: "{n}× cette année",
+          totalAll: "{n}× au total",
+          tiers: {
+            gold: "Or",
+            silver: "Argent",
+            wood: "Bois",
+          },
+        },
+        medalHow: {
+          champion: "Décernée au MVP désigné de la partie ; à défaut, au joueur qui détient la plus grosse part d'impact du match (part strictement positive). Une seule par partie.",
+          "first-blade": "Décernée au joueur crédité de la première élimination de la partie. Un départ volontaire ne compte pas comme élimination.",
+          "first-to-fall": "Décernée au premier joueur éliminé de la partie, départ volontaire compris.",
+          "master-of-coin": "Décernée au joueur qui a récolté le plus de ressources sur l'ensemble de la partie. Une seule par partie.",
+          "in-total-control": "Décernée au premier joueur qui détient, à un instant de la partie, au moins 50 % des terres de son équipe. Une au plus par équipe.",
+          "cannon-fodder": "Décernée à tout joueur qui perd au moins 15 unités avec un ratio unités tuées/perdues (K/D) inférieur à 1.",
+          deserter: "Décernée à un joueur qui quitte la partie avant son terme alors qu'il fait partie d'un peloton.",
+          ghost: "Décernée à un joueur qui quitte la partie avant son terme sans faire partie d'un peloton.",
+          farmer: "Décernée à un joueur qui récolte au moins 5 000 ressources en tuant moins de 0,5 unité ennemie par tranche de 1 000 ressources récoltées (exclue si le joueur obtient Chair à canon dans la même partie).",
+          "last-stand": "Décernée, dans une équipe perdante, au dernier joueur éliminé s'il a tenu au moins 5 minutes après la chute de l'avant-dernier allié.",
         },
       },
       totals: {

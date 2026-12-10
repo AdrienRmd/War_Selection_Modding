@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PeriodView } from "@/lib/player-profile";
+import { translateKey } from "@/lib/i18n/catalog";
+import { prefNoteKey } from "@/lib/preferences-basis";
 import {
   disambiguateUnitNames,
   hasPreferences,
@@ -144,5 +146,32 @@ describe("disambiguateUnitNames", () => {
     expect(out[2].name).toBe("Sarbaz");
     expect(out.map((u) => u.games)).toEqual([18, 12, 12]);
     expect(disambiguateUnitNames([units[2]], "fr")[0].name).toBe("Sarbaz");
+  });
+});
+
+describe("base des préférences (annuelle / repli) et libellé", () => {
+  it("vue year → basis year ; toute autre vue → basis all", () => {
+    expect(profilePreferences(view({ key: "year", games: 7 }), "fr")).toMatchObject({
+      basis: "year",
+      games: 7,
+    });
+    expect(profilePreferences(view({ key: "all" }), "fr").basis).toBe("all");
+    expect(profilePreferences(view({ key: "2026-11" }), "fr").basis).toBe("all");
+  });
+
+  it("libellé selon la base, 3 locales", () => {
+    expect(prefNoteKey("year")).toBe("players.profile.pref.noteYear");
+    expect(prefNoteKey("all")).toBe("players.profile.pref.note");
+    const n = { n: 12 };
+    expect(translateKey("fr", prefNoteKey("year"), n)).toBe(
+      "Sur les 12 parties de l'année (depuis le 1ᵉʳ janvier)",
+    );
+    expect(translateKey("en", prefNoteKey("year"), n)).toBe(
+      "Across the 12 games this year (since January 1)",
+    );
+    expect(translateKey("zh", prefNoteKey("year"), n)).toBe("基于今年 12 场对局（自 1 月 1 日起）");
+    expect(translateKey("fr", prefNoteKey("all"), n)).toBe(
+      "Sur l'ensemble des 12 parties enregistrées",
+    );
   });
 });

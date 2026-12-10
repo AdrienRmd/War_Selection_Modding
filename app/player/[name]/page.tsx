@@ -113,7 +113,12 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
       detailed: careerAverages(factual),
       records: personalRecords(factual),
       window: Math.min(PROFILE_GAMES_WINDOW, all.games),
-      preferences: profilePreferences(all, locale),
+      // Préférences de jeu : base annuelle (depuis le 1ᵉʳ janvier) si le
+      // joueur a joué cette année, repli sur toutes les parties sinon.
+      preferences: profilePreferences(
+        profile.views.find((v) => v.key === "year") ?? all,
+        locale,
+      ),
       totals,
       recent: games.slice(0, 10).map((g) => ({
         code: g.code,

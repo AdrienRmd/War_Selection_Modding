@@ -2,7 +2,10 @@
  *  replay_player_games (migration 0013) et construction du modèle de vue
  *  « façon wsva » : en-tête (rang toutes périodes, MMR, points, impact
  *  médian, win rate + W/L « Based on N games »), historique de saisons,
- *  onglets de période (Cette saison / Toutes périodes / Saison N), courbe
+ *  onglets de période (Cette saison / Toutes périodes / Saison N), vue
+ *  annuelle « year » (parties depuis le 1ᵉʳ janvier UTC de l'année en
+ *  cours, ajoutée seulement si ≥ 1 partie — base des préférences de jeu,
+ *  09/12/2026), courbe
  *  cumulée de points, médailles, parties récentes, faits saillants
  *  (nations/pays préférés, plus longue série), records de vitesse par âge,
  *  unités favorites par âge.
@@ -149,6 +152,22 @@ export interface PlayerProfile {
 }
 
 const currentSeasonKey = (): string => new Date().toISOString().slice(0, 7);
+
+/** Borne de la vue annuelle : 1ᵉʳ janvier 00:00 UTC de l'année de `now`
+ *  (heure du rendu). */
+export function yearStartMs(now: Date = new Date()): number {
+  return Date.UTC(now.getUTCFullYear(), 0, 1);
+}
+
+/** Parties de l'année en cours (started_at ISO UTC ≥ 1ᵉʳ janvier 00:00 UTC).
+ *  Une date illisible est exclue (jamais comptée par défaut). */
+export function gamesOfYear(rows: LedgerRow[], now: Date = new Date()): LedgerRow[] {
+  const start = yearStartMs(now);
+  return rows.filter((r) => {
+    const at = Date.parse(r.started_at);
+    return Number.isFinite(at) && at >= start;
+  });
+}
 
 function median(values: number[]): number | null {
   if (values.length === 0) return null;
@@ -322,6 +341,10 @@ export async function playerProfile(name: string, locale: Locale): Promise<Playe
     views.push(buildView("current", games.filter((r) => r.season === current), locale));
   }
   views.push(buildView("all", games, locale));
+  // Vue annuelle (préférences de jeu) : seulement si ≥ 1 partie cette année ;
+  // sinon la page retombe sur « all ».
+  const yearGames = gamesOfYear(games);
+  if (yearGames.length > 0) views.push(buildView("year", yearGames, locale));
   for (const season of seasons) {
     if (season !== current) {
       views.push(buildView(season, games.filter((r) => r.season === season), locale));

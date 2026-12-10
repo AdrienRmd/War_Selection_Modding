@@ -9,6 +9,9 @@
  *    jeu les compte en production), icônes et noms du jeu ; homonymes de
  *    variantes de nation suffixés de la nation officielle ;
  *  - médailles les plus obtenues (icône + rang).
+ *  Base (09/12/2026) : la page passe la vue « year » (parties depuis le
+ *  1ᵉʳ janvier UTC) si elle existe, sinon « all » — `basis` le reflète
+ *  pour le libellé (pref.noteYear / pref.note).
  *
  *  Aucune donnée inventée : seuls les champs déjà calculés par buildView
  *  sont projetés. Digests v1 (sans unités/médailles) → listes vides, la
@@ -16,6 +19,7 @@
 import type { Locale } from "@/lib/i18n";
 import { localizedNationLabel, unitsIndex } from "@/lib/units";
 import type { PeriodView } from "@/lib/player-profile";
+import type { PreferencesBasis } from "@/lib/preferences-basis";
 import { MEDAL_META, type MedalKey, type MedalTier } from "@/lib/replay/medals";
 import {
   UNIT_AGE_BUCKETS,
@@ -58,7 +62,10 @@ export interface PrefMedal {
   count: number;
 }
 
+export type { PreferencesBasis } from "@/lib/preferences-basis";
+
 export interface ProfilePreferences {
+  basis: PreferencesBasis;
   games: number;
   countries: PrefChoice[];
   bronzeNations: PrefChoice[];
@@ -143,6 +150,7 @@ export function profilePreferences(view: PeriodView, locale: Locale): ProfilePre
   }));
 
   return {
+    basis: view.key === "year" ? "year" : "all",
     games: view.games,
     countries: topChoices(view.countries, view.games),
     bronzeNations: topChoices(view.bronzeNations, view.games),
