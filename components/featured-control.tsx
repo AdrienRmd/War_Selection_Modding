@@ -3,8 +3,10 @@
  *  la file de modération (profils publiés issus de candidatures) ET par le
  *  gestionnaire de bannière (lignes historiques user_id NULL). PATCH
  *  /api/creators/featured ; la réponse porte les rangs à jour de TOUT le
- *  bloc, que le parent réapplique à sa liste (onRanks). */
-import { useState } from "react";
+ *  bloc, que le parent réapplique à sa liste (onRanks).
+ *  0026 — réutilisé pour les cartes et mods du desk admin : `itemType`
+ *  bascule sur PATCH /api/featured-items { type, id, action }. */
+import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Star, StarOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/components/i18n-catalog";
@@ -12,14 +14,44 @@ import type { FeaturedAction } from "@/lib/creators-server";
 
 export type FeaturedRanks = Map<string, number>;
 
+/** Rangs « À la une » d'un type (desk admin, 0026) : un GET au montage,
+ *  puis resynchronisés par chaque réponse PATCH (onRanks = setRanks). */
+export function useFeaturedItemRanks(
+  itemType: "map" | "mod",
+  enabled: boolean,
+): [FeaturedRanks, (ranks: FeaturedRanks) => void] {
+  const [ranks, setRanks] = useState<FeaturedRanks>(() => new Map());
+  useEffect(() => {
+    if (!enabled) return;
+    const c = new AbortController();
+    fetch(`/api/featured-items?type=${itemType}`, { signal: c.signal })
+      .then(
+        (r) =>
+          (r.ok ? r.json() : null) as Promise<{
+            featured?: Array<{ id: string; rank: number }>;
+          } | null>,
+      )
+      .then((d) => {
+        if (!c.signal.aborted && Array.isArray(d?.featured))
+          setRanks(new Map(d.featured.map((f) => [f.id, f.rank])));
+      })
+      .catch(() => undefined);
+    return () => c.abort();
+  }, [itemType, enabled]);
+  return [ranks, setRanks];
+}
+
 export function FeaturedControl({
   id,
   rank,
   onRanks,
+  itemType,
 }: {
   id: string;
   rank: number | null;
   onRanks: (ranks: FeaturedRanks) => void;
+  /** Absent = créateur (/api/creators/featured) ; sinon carte ou mod. */
+  itemType?: "map" | "mod";
 }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
@@ -30,10 +62,10 @@ export function FeaturedControl({
     setBusy(true);
     setMessage("");
     try {
-      const r = await fetch("/api/creators/featured", {
+      const r = await fetch(itemType ? "/api/featured-items" : "/api/creators/featured", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, action }),
+        body: JSON.stringify(itemType ? { type: itemType, id, action } : { id, action }),
       });
       const d = (await r.json().catch(() => ({}))) as {
         featured?: Array<{ id: string; rank: number }>;

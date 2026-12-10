@@ -133,13 +133,26 @@ export function publicMap(m: MapRecord) {
   };
 }
 export async function approvedMaps(offset = 0, viewerId: string | null = null) {
-  const r = await bindings()
-    .DB.prepare(
-      `SELECT * FROM maps WHERE ${PUBLIC_SQL} ORDER BY reviewed_at DESC, id DESC LIMIT 25 OFFSET ?`,
-    )
+  // 0026 — « À la une » d'abord (rang croissant), puis l'ordre historique
+  // reviewed_at : tri SQL pour que la pagination OFFSET reste cohérente.
+  // Repli sans jointure si la table n'existe pas encore (build déployé avant
+  // apply-0026) : la liste publique ne casse jamais pour la une.
+  const { featuredItemRankMap, withFeaturedRank } = await import("@/lib/featured-items");
+  const DB = bindings().DB;
+  const r = await DB.prepare(
+    `SELECT maps.* FROM maps LEFT JOIN featured_items fi ON fi.target_type = 'map' AND fi.target_id = maps.id WHERE ${PUBLIC_SQL} ORDER BY (fi.rank IS NULL) ASC, fi.rank ASC, maps.reviewed_at DESC, maps.id DESC LIMIT 25 OFFSET ?`,
+  )
     .bind(offset)
-    .all<MapRecord>();
-  const items = r.results.slice(0, 24).map(publicMap);
+    .all<MapRecord>()
+    .catch(() =>
+      DB.prepare(
+        `SELECT * FROM maps WHERE ${PUBLIC_SQL} ORDER BY reviewed_at DESC, id DESC LIMIT 25 OFFSET ?`,
+      )
+        .bind(offset)
+        .all<MapRecord>(),
+    );
+  const ranks = await featuredItemRankMap("map");
+  const items = withFeaturedRank(r.results.slice(0, 24).map(publicMap), ranks);
   // 0022 — votes de la PAGE (compteurs restreints aux ids affichés + état du
   // lecteur) : 2 requêtes, ordre serveur inchangé (pas de tri par votes en
   // v1 : la pagination OFFSET suit reviewed_at).

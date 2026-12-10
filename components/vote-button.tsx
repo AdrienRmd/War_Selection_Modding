@@ -23,6 +23,9 @@ export interface VoteButtonProps {
   /** Contenu dont le lecteur est l'auteur : compteur seul, pas de vote. */
   own?: boolean;
   className?: string;
+  /** Libellé texte visible (« Voter » / « Voté ») à côté de l'icône — bloc
+   *  « code de partage + vote » de la fiche carte. */
+  showLabel?: boolean;
 }
 
 export function VoteButton({
@@ -35,6 +38,7 @@ export function VoteButton({
   returnTo,
   own = false,
   className,
+  showLabel = false,
 }: VoteButtonProps) {
   const t = useT();
   const [count, setCount] = useState(initialCount);
@@ -42,8 +46,20 @@ export function VoteButton({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const countLabel = count === 1 ? t("votes.countOne") : t("votes.countMany", { n: count });
-  const classes = ["vote-btn", voted ? "is-voted" : "", className ?? ""].filter(Boolean).join(" ");
+  const classes = [
+    "vote-btn",
+    voted ? "is-voted" : "",
+    showLabel ? "has-label" : "",
+    className ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const icon = <ArrowBigUp size={18} aria-hidden="true" fill={voted ? "currentColor" : "none"} />;
+  const label = showLabel ? (
+    <span className="vote-label" aria-hidden="true">
+      {own ? t("votes.ownLabel") : voted ? t("votes.voted") : t("votes.vote")}
+    </span>
+  ) : null;
 
   if (!signedIn)
     return (
@@ -55,6 +71,7 @@ export function VoteButton({
           title={t("votes.signIn")}
         >
           {icon}
+          {label}
           <span className="vote-count">{count}</span>
         </Link>
       </span>
@@ -65,6 +82,7 @@ export function VoteButton({
       <span className="vote-wrap">
         <span className={classes + " is-static"} title={t("votes.ownHint")}>
           {icon}
+          {label}
           <span className="vote-count">{count}</span>
           <span className="sr-only">{countLabel}</span>
         </span>
@@ -122,6 +140,7 @@ export function VoteButton({
         onClick={toggle}
       >
         {icon}
+        {label}
         <span className="vote-count" aria-hidden="true">
           {count}
         </span>

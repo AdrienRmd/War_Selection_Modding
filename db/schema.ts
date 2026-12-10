@@ -12,6 +12,7 @@ import {
   real,
   index,
   uniqueIndex,
+  primaryKey,
 } from "drizzle-orm/sqlite-core";
 export const maps = sqliteTable(
   "maps",
@@ -520,6 +521,26 @@ export const playerCareer = sqliteTable(
     updatedAt: text("updated_at").notNull(),
   },
   (t) => [index("idx_player_career_xp").on(t.xp)],
+);
+
+// « À la une » des cartes et mods (migration 0026, 10/12/2026) — même
+// sémantique que creators.featured_rank (0022) mais dans une table dédiée :
+// les mods de base vivent dans le code (seedMods, sans ligne en base) et
+// maps / community_mods restent intactes. Absence de ligne = pas à la une.
+// target_type ∈ {map, mod} ; rank 1..n (renuméroté à chaque permutation).
+export const featuredItems = sqliteTable(
+  "featured_items",
+  {
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    rank: integer("rank").notNull(),
+    featuredAt: text("featured_at").notNull(),
+    featuredBy: text("featured_by"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.targetType, t.targetId] }),
+    index("idx_featured_items_rank").on(t.targetType, t.rank),
+  ],
 );
 
 // Refonte M0 (05/12/2026, migration 0019 additive) — benchmarks globaux de

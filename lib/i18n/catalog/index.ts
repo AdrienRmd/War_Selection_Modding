@@ -6,6 +6,7 @@ import { en } from "./en";
 import { fr } from "./fr";
 import { zh } from "./zh";
 import type { CatalogKey, CatalogLocale, CatalogShape, CatalogVars } from "./types";
+import { translate } from "@/lib/i18n";
 
 export type { CatalogKey, CatalogLocale, CatalogShape, CatalogVars } from "./types";
 
@@ -41,3 +42,13 @@ export const makeT =
   (locale: CatalogLocale) =>
   (key: CatalogKey, vars?: CatalogVars): string =>
     translateKey(locale, key, vars);
+
+/** Variables chaîne traduites par le dictionnaire historique (clés
+ *  chinoises canoniques → fr/en) ; nombres et chaînes inconnues inchangés. */
+export function localizeCatalogVars(vars: CatalogVars, locale: CatalogLocale): CatalogVars {
+  if (locale === "zh") return vars;
+  const out: CatalogVars = {};
+  for (const [name, value] of Object.entries(vars))
+    out[name] = typeof value === "string" ? translate(value, locale) : value;
+  return out;
+}

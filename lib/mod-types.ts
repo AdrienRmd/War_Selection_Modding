@@ -92,6 +92,8 @@ export type ModEntry = ModBody & {
   voted?: boolean;
   /** Le lecteur en est l'auteur (vote pour soi refusé). */
   mine?: boolean;
+  /** 0026 — rang « À la une » (null/absent = pas à la une). */
+  featured_rank?: number | null;
 };
 export const emptyMod: ModBody = {
   title: "",

@@ -769,6 +769,12 @@ export const en = {
     featuredDown: "Move down in Featured",
     featuredSaved: "Featured list updated.",
     featuredError: "Featured update failed.",
+    featuredBadge: "Featured",
+    voted: "Voted",
+    ownLabel: "Your content",
+    shareVoteTitle: "Like this map?",
+    shareVoteHint: "Your vote helps players spot the best maps.",
+    shareVoteSignIn: "Sign in to vote for this map.",
   },
   creations: creationsEn,
   admin: {

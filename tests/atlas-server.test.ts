@@ -63,6 +63,9 @@ function makeDB(results: MapRecord[]) {
       // la requête maps est observée ; les votes répondent vide.
       if (sql.includes("FROM votes"))
         return { bind: () => ({ all: async () => ({ results: [] }) }) };
+      // 0026 : rangs « À la une » (requête dédiée featured_items) → vide.
+      if (sql.startsWith("SELECT target_id AS id, rank FROM featured_items"))
+        return { bind: () => ({ all: async () => ({ results: [] }) }) };
       seen.sql = sql;
       return {
         bind(offset: number) {

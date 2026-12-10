@@ -30,3 +30,32 @@ describe("catalogue i18n typé", () => {
     expect(interpolate("{a} et {b}", { a: 1 })).toBe("1 et {b}");
   });
 });
+
+describe("localizeCatalogVars — variables canoniques chinoises (10/12/2026)", () => {
+  it("traduit la catégorie de carte dans l'eyebrow (plus de « 自定义玩法 · Carte communautaire »)", async () => {
+    const { localizeCatalogVars, translateKey } = await import("@/lib/i18n/catalog");
+    const vars = { category: "自定义玩法" };
+    expect(translateKey("fr", "pages.archives.mapEyebrow", localizeCatalogVars(vars, "fr"))).toBe(
+      "Gameplay personnalisé · Carte communautaire",
+    );
+    expect(translateKey("en", "pages.archives.mapEyebrow", localizeCatalogVars(vars, "en"))).toBe(
+      "Custom gameplay · Community map",
+    );
+    // zh : valeur source conservée ; nombres et inconnues inchangés.
+    expect(localizeCatalogVars(vars, "zh")).toEqual(vars);
+    expect(localizeCatalogVars({ n: 3, x: "Europe Map" }, "fr")).toEqual({ n: 3, x: "Europe Map" });
+    for (const c of ["历史战役", "团队对抗", "生存合作", "自定义玩法"])
+      for (const l of ["fr", "en"] as const)
+        expect(/[㐀-鿿]/.test(String(localizeCatalogVars({ c }, l).c))).toBe(false);
+  });
+
+  it("formulaire de soumission : libellés « (Facultatif) » dédiés, clé replay intacte", async () => {
+    const { translate } = await import("@/lib/i18n");
+    expect(translate("游戏版本（选填）", "fr")).toBe("Version du jeu (Facultatif)");
+    expect(translate("游戏版本（选填）", "en")).toBe("Game version (Optional)");
+    expect(translate("所需 Mod 与加载顺序（选填）", "fr")).toBe("Mods requis et ordre de chargement (Facultatif)");
+    expect(translate("所需 Mod 与加载顺序（选填）", "en")).toBe("Required mods and load order (Optional)");
+    // Affichage replay (replay-result.tsx) : inchangé.
+    expect(translate("游戏版本", "fr")).toBe("Version du jeu");
+  });
+});
