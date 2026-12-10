@@ -46,7 +46,8 @@ vi.mock("@/lib/page-metadata", async (orig) => ({
 
 import { LocaleProvider } from "@/components/i18n";
 import { VoteButton } from "@/components/vote-button";
-import { CollectedMaps, parseCollectionSort } from "@/components/collected-maps";
+import { CollectedMaps } from "@/components/collected-maps";
+import { parseCollectionSort } from "@/lib/collection";
 import { CollectedMapDetail } from "@/components/collected-map-detail";
 import { ModDetail } from "@/components/mod-detail";
 import CreatorProfilePage from "@/app/createurs/[id]/page";
