@@ -1,6 +1,7 @@
 import type { CatalogShape } from "./types";
 import { adminDeskFr } from "./sections/admin-desk.fr";
 import { replayUiFr } from "./sections/replay-ui.fr";
+import { creationsFr } from "./sections/creations.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
 export const fr: CatalogShape = {
@@ -767,6 +768,7 @@ export const fr: CatalogShape = {
     featuredSaved: "Sélection « À la une » mise à jour.",
     featuredError: "Mise à jour de « À la une » impossible.",
   },
+  creations: creationsFr,
   admin: {
     desk: adminDeskFr,
     ingest: {

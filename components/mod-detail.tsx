@@ -4,6 +4,7 @@ import { ArrowLeft, Layers3, Copy, ArrowUpRight, Download } from "lucide-react";
 import Link from "@/components/site-link";
 import { Bilingual, T, useBilingual, useI18n } from "@/components/i18n";
 import { UsageBadge } from "@/components/mod-library";
+import { Tk } from "@/components/i18n-catalog";
 import { kindLabels, type ModEntry } from "@/lib/mod-types";
 type SourceRef = {
   author: string;
@@ -75,6 +76,11 @@ export function ModDetail({ entry: m, reference }: { entry: ModEntry; reference?
           )}{" "}
           · {m.status}
         </div>
+      )}
+      {m.status === "approved" && m.visibility === "private" && (
+        <p className="notice" role="status" data-visibility="private">
+          <Tk k="creations.privateBanner.mod" />
+        </p>
       )}
       <div className="mod-detail-grid">
         <article className="panel">

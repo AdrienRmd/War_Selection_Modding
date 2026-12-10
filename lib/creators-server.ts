@@ -1,6 +1,7 @@
 import { bindings } from "@/lib/atlas-server";
 import { rawMod } from "@/lib/mod-server";
 import { voteSummary } from "@/lib/votes";
+import { PUBLIC_SQL, isPublicCreation } from "@/lib/visibility";
 export type CreatorRow = {
   id: string;
   name: string;
@@ -259,7 +260,7 @@ async function publishedMapsByIds(ids: string[]): Promise<Map<string, { id: stri
   const out = new Map<string, { id: string; title: string; players: number; category: string }>();
   for (const id of ids) {
     const row = await bindings()
-      .DB.prepare("SELECT id, title, players, category FROM maps WHERE id = ? AND status = 'approved'")
+      .DB.prepare(`SELECT id, title, players, category FROM maps WHERE id = ? AND ${PUBLIC_SQL}`)
       .bind(id)
       .first<{ id: string; title: string; players: number; category: string }>();
     if (row) out.set(row.id, row);
@@ -271,8 +272,9 @@ async function publishedMapsByIds(ids: string[]): Promise<Map<string, { id: stri
  *  (lib/mod-seeds.ts, dans le CODE et non en base) restent éligibles : même
  *  règle de visibilité que /mods/[id] via rawMod (une ligne community_mods
  *  masque son seed ; seul le statut 'approved' est public). */
-export function isPublicMod(row: { status: string } | null): boolean {
-  return !!row && row.status === "approved";
+export function isPublicMod(row: { status: string; visibility?: string | null } | null): boolean {
+  // 0024 — approuvé ET public (un mod privé n'est jamais référencé).
+  return isPublicCreation(row);
 }
 
 async function publicModsByIds(ids: string[]): Promise<Map<string, { id: string; title: string }>> {
@@ -295,7 +297,7 @@ async function publicModsByIds(ids: string[]): Promise<Map<string, { id: string;
 async function autoMapsOf(userId: string): Promise<Array<{ id: string; title: string; players: number; category: string }>> {
   const r = await bindings()
     .DB.prepare(
-      "SELECT id, title, players, category FROM maps WHERE owner_id = ? AND status = 'approved' ORDER BY created_at DESC, id LIMIT 24",
+      `SELECT id, title, players, category FROM maps WHERE owner_id = ? AND ${PUBLIC_SQL} ORDER BY created_at DESC, id LIMIT 24`,
     )
     .bind(userId)
     .all<{ id: string; title: string; players: number; category: string }>();
@@ -306,7 +308,7 @@ async function autoMapsOf(userId: string): Promise<Array<{ id: string; title: st
 async function autoModsOf(userId: string): Promise<Array<{ id: string; title: string }>> {
   const r = await bindings()
     .DB.prepare(
-      "SELECT id, body FROM community_mods WHERE owner_id = ? AND status = 'approved' ORDER BY updated_at DESC, id LIMIT 24",
+      `SELECT id, body FROM community_mods WHERE owner_id = ? AND ${PUBLIC_SQL} ORDER BY updated_at DESC, id LIMIT 24`,
     )
     .bind(userId)
     .all<{ id: string; body: string }>();
@@ -562,7 +564,7 @@ export async function applyCreator(
   // via rawMod (seeds du code inclus ; une ligne non approuvée les masque).
   for (const mapId of mapIds) {
     const ok = await db
-      .prepare("SELECT id FROM maps WHERE id = ? AND status = 'approved'")
+      .prepare(`SELECT id FROM maps WHERE id = ? AND ${PUBLIC_SQL}`)
       .bind(mapId)
       .first<{ id: string }>();
     if (!ok)
@@ -805,10 +807,10 @@ export async function claimableItems(
 }> {
   const db = bindings().DB;
   const maps = await db
-    .prepare("SELECT id, title, author, owner_id FROM maps WHERE status = 'approved' ORDER BY created_at DESC LIMIT 100")
+    .prepare(`SELECT id, title, author, owner_id FROM maps WHERE ${PUBLIC_SQL} ORDER BY created_at DESC LIMIT 100`)
     .all<{ id: string; title: string; author: string; owner_id: string }>();
   const modRows = await db
-    .prepare("SELECT id, body, owner_id FROM community_mods WHERE status = 'approved' ORDER BY updated_at DESC LIMIT 100")
+    .prepare(`SELECT id, body, owner_id FROM community_mods WHERE ${PUBLIC_SQL} ORDER BY updated_at DESC LIMIT 100`)
     .all<{ id: string; body: string; owner_id: string }>();
   if (viewerId) {
     maps.results = (maps.results ?? []).filter((m) => m.owner_id !== viewerId);

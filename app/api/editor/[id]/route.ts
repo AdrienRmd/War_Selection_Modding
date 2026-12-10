@@ -81,7 +81,11 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
     const old = featured ? await featuredRow() : row;
     if ((old?.revision || 0) !== input.revision)
       throw new HttpError(409, "这份档案已被更新，请另存当前文字后重新加载。");
-    let fileKey = old?.file_key || null,
+    // Carte « code seul » (SB5) : file_key = "" (colonne NOT NULL) — le
+    // conserver tel quel ; `|| null` cassait toute édition de ces cartes
+    // (NOT NULL constraint failed: maps.file_key → 503). featured_maps
+    // accepte NULL.
+    let fileKey: string | null = old?.file_key ?? (featured ? null : ""),
       fileName = old?.file_name || "",
       fileSize = old?.file_size || 0,
       sha = old?.sha256 || "",

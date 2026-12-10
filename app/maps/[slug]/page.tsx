@@ -18,6 +18,7 @@ import { Tk } from "@/components/i18n-catalog";
 import { PageHero } from "@/components/pages-ds/page-hero";
 import { bindings, publicMap, identity, type MapRecord } from "@/lib/atlas-server";
 import { voteSummary } from "@/lib/votes";
+import { canViewCreation, isPublicCreation } from "@/lib/visibility";
 import { VoteButton } from "@/components/vote-button";
 import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
@@ -80,9 +81,13 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
     );
   }
   if (!record) notFound();
-  const m = publicMap(record);
   const viewer = await identity();
   const viewerId = viewer.user?.userId ?? null;
+  // 0024 — carte privée : 404 pour l'anonyme et les tiers (comme retirée),
+  // visible par son propriétaire et l'admin, avec un bandeau explicite.
+  if (!canViewCreation(record, { userId: viewerId, admin: viewer.admin })) notFound();
+  const isPrivate = !isPublicCreation(record);
+  const m = publicMap(record);
   // 0022 — compteur + état du lecteur (2 requêtes, tolérant aux pannes).
   const votes = await voteSummary("map", viewerId, [m.id]);
   return (
@@ -115,6 +120,11 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
             src={`/api/atlas/files/${m.id}?type=cover`}
             alt={`${m.title} 的地图封面`}
           />
+        )}
+        {isPrivate && (
+          <p className="notice" role="status" data-visibility="private">
+            <Tk k="creations.privateBanner.map" />
+          </p>
         )}
         {(viewer.admin || viewer.user?.userId === record.owner_id) && (
           <div className="editor-banner">

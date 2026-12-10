@@ -6,6 +6,7 @@ import { ModDetail } from "@/components/mod-detail";
 import { rawMod, publicMod } from "@/lib/mod-server";
 import { sourceReferences } from "@/lib/mod-seeds";
 import { identity } from "@/lib/atlas-server";
+import { canViewCreation } from "@/lib/visibility";
 import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -20,7 +21,8 @@ export default async function ModPage({ params }: { params: Promise<{ slug: stri
   const { slug } = await params;
   const m = await rawMod(slug),
     { user, admin } = await identity();
-  if (!m || (m.status !== "approved" && m.owner_id !== user?.userId && !admin)) notFound();
+  // 0024 — privé/non approuvé : 404 pour l'anonyme et les tiers.
+  if (!m || !canViewCreation(m, { userId: user?.userId, admin })) notFound();
   return (
     <>
       <AtlasHeader />

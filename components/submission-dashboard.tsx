@@ -30,6 +30,7 @@ import { DeleteCreation } from "@/components/delete-creation";
 import type { PublicMap } from "@/components/community-maps";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 import { MapModsList } from "@/components/map-mods-list";
+import { Tk } from "@/components/i18n-catalog";
 const checklist = [
   ["ownership", "已核对分享授权与署名"],
   ["files", "已人工检查地图包与文件内容"],
@@ -247,6 +248,12 @@ export function SubmissionCard({
         </div>
         <div className="adm-card-side">
           <Status value={m.status || "pending"} />
+          {/* 0024 — création approuvée rendue privée par son auteur. */}
+          {m.status === "approved" && m.visibility === "private" && (
+            <span className="adm-status" data-status="private">
+              <Tk k="creations.visibility.private" />
+            </span>
+          )}
           {admin && (
             <div className="adm-card-quick">
               <Link href={`/maps/${m.id}/edit`} className="button primary">

@@ -108,23 +108,26 @@ for (const [id, body, updated] of d1(
 const maps = collectedSeeds
   .filter((m) => !(mapOverrides.get(m.id)?.hidden ?? m.visibility !== "listed"))
   .map((m) => ({ id: m.id, lastmod: maxDay(day(m.updated_at), mapOverrides.get(m.id)?.updated) }));
-// Cartes communautaires approuvées (D1 `maps`, cf. app/maps/[slug]/page.tsx).
+// Cartes communautaires approuvées ET publiques (D1 `maps`, 0024 — même
+// filtre que lib/visibility.ts PUBLIC_SQL ; base sans la colonne → requête en
+// échec → [] : on échoue FERMÉ, jamais de carte privée dans le sitemap).
 for (const [id, created, reviewed] of d1(
-  "SELECT id, created_at, reviewed_at FROM maps WHERE status = 'approved' ORDER BY created_at",
+  "SELECT id, created_at, reviewed_at FROM maps WHERE status = 'approved' AND visibility = 'public' ORDER BY created_at",
 )) {
   maps.push({ id, lastmod: maxDay(day(created), day(reviewed)) });
 }
 const mapsDay = maxDay(...maps.map((m) => m.lastmod));
 // Même règle que lib/mod-server.ts listMods() : une ligne D1 `community_mods`
-// masque la graine de même id ; seules les entrées 'approved' sont publiques.
-const modRows = d1("SELECT id, status, created_at, updated_at FROM community_mods");
+// masque la graine de même id ; seules les entrées 'approved' ET publiques
+// (0024) le sont — une ligne privée masque aussi sa graine.
+const modRows = d1("SELECT id, status, created_at, updated_at, visibility FROM community_mods");
 const overriddenMods = new Set(modRows.map(([id]) => id));
 const mods = [
   ...seedMods
     .filter((m) => !overriddenMods.has(m.id) && m.status === "approved")
     .map((m) => ({ id: m.id, lastmod: day(m.updated_at) })),
   ...modRows
-    .filter(([, status]) => status === "approved")
+    .filter(([, status, , , visibility]) => status === "approved" && visibility === "public")
     .map(([id, , created, updated]) => ({ id, lastmod: maxDay(day(created), day(updated)) })),
 ];
 const modsDay = maxDay(...mods.map((m) => m.lastmod));

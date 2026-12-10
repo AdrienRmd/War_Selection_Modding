@@ -36,6 +36,8 @@ export type PublicMap = {
   test_set_by?: string | null;
   test_notes?: string;
   author_verified?: boolean;
+  // 0024 — « public » | « private » (choix de l'auteur, lib/visibility.ts).
+  visibility?: string;
   code_duplicate?: boolean;
   code_implausible?: boolean;
   // 0022 — votes communautaires (listing public).

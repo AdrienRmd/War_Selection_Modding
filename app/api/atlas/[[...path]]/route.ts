@@ -13,6 +13,7 @@ import {
   discardUnusedBody,
 } from "@/lib/atlas-server";
 import { ownMaps } from "@/lib/account-server";
+import { canViewCreation, decideVisibilityChange, visibilityValues } from "@/lib/visibility";
 import { inspectCover } from "@/lib/profile";
 import { mapCodeLooksPlausible, mapTestStates } from "@/lib/map-code";
 import {
@@ -62,11 +63,14 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       });
     if (action === "maps" && req.method === "GET") {
       if (path[1]) {
+        // 0024 — publique = approuvée ET publique ; une carte privée reste
+        // lisible par son propriétaire et l'admin (404 identique sinon).
         const m = await bindings()
           .DB.prepare("SELECT * FROM maps WHERE id = ? AND status = 'approved'")
           .bind(path[1])
           .first<MapRecord>();
-        if (!m) throw new HttpError(404, "地图尚未发布或已下架。");
+        if (!m || !canViewCreation(m, { userId: user?.userId, admin }))
+          throw new HttpError(404, "地图尚未发布或已下架。");
         return json(publicMap(m));
       }
       const url = new URL(req.url);
@@ -78,10 +82,10 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       const m = await DB.prepare("SELECT * FROM maps WHERE id = ?")
         .bind(path[1])
         .first<MapRecord>();
-      if (!m || (m.status !== "approved" && m.owner_id !== user?.userId && !admin))
+      if (!canViewCreation(m, { userId: user?.userId, admin }))
         throw new HttpError(404, "文件不可用。");
       const cover = new URL(req.url).searchParams.get("type") === "cover";
-      const key = cover ? m.cover_key : m.file_key;
+      const key = cover ? m!.cover_key : m!.file_key;
       // SB5 : les cartes publiées par code seul n'ont pas d'objet R2 — message
       // distinct de la couverture manquante (file_key = "" par défaute).
       if (!key)
@@ -90,10 +94,10 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       if (!obj) throw new HttpError(404, "文件未找到。");
       return new Response(obj.body, {
         headers: {
-          "Content-Type": cover ? m.cover_type! : "application/zip",
+          "Content-Type": cover ? m!.cover_type! : "application/zip",
           "Content-Disposition": cover
             ? "inline"
-            : `attachment; filename="map.zip"; filename*=UTF-8''${encodeURIComponent(m.file_name)}`,
+            : `attachment; filename="map.zip"; filename*=UTF-8''${encodeURIComponent(m!.file_name)}`,
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "private, no-store",
           "Content-Security-Policy": "default-src 'none'; sandbox",
@@ -120,7 +124,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       const flags = new Map<string, { code_implausible: boolean; code_duplicate: boolean }>();
       if (mode === "admin") {
         const dup = await DB.prepare(
-          "SELECT a.map_code AS code FROM maps a JOIN maps b ON a.map_code = b.map_code AND a.id != b.id WHERE a.status = 'approved' AND b.status != 'withdrawn' AND a.map_code != '' GROUP BY a.map_code LIMIT 100",
+          "SELECT a.map_code AS code FROM maps a JOIN maps b ON a.map_code = b.map_code AND a.id != b.id WHERE a.status = 'approved' AND a.visibility = 'public' AND b.status != 'withdrawn' AND a.map_code != '' GROUP BY a.map_code LIMIT 100",
         ).all<{ code: string }>();
         const duplicates = new Set(dup.results.map((row) => row.code));
         for (const m of r.results)
@@ -382,6 +386,50 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       const r = await DB.batch(statements);
       if (r[0].meta.changes !== 1) throw new HttpError(409, "档案已被更新，请刷新后重试。");
       return json({ id: m.id, test_status: body.status, test_updated_at: now, revision: body.revision + 1 });
+    }
+    if (action === "visibility" && path[1] && req.method === "PATCH") {
+      // 0024 — bascule privé/public par l'AUTEUR (ou un admin). Propriété
+      // revérifiée ici depuis la session ; seulement sur une carte approuvée
+      // (pending/rejected/withdrawn : déjà non publique → 409). Repasser en
+      // public est sûr : toute édition renvoie la carte en modération
+      // (app/api/editor/[id]), le contenu affiché est donc toujours celui
+      // approuvé. Chaque bascule est journalisée dans reviews.
+      const body = z
+        .object({ visibility: z.enum(visibilityValues), revision: z.number().int().min(0) })
+        .parse(JSON.parse(new TextDecoder().decode(await limitedBody(req, 2048))));
+      const m = await DB.prepare("SELECT * FROM maps WHERE id = ?")
+        .bind(path[1])
+        .first<MapRecord>();
+      const decision = decideVisibilityChange(m, { userId: user.userId, admin }, body.visibility);
+      if (!decision.ok)
+        return json(
+          {
+            error:
+              decision.code === "not_published"
+                ? "仅已发布的地图可以切换公开或私密。"
+                : decision.code === "forbidden"
+                  ? "只有地图作者或管理员可以切换可见性。"
+                  : "稿件不存在或已撤回。",
+            code: decision.code,
+          },
+          decision.status,
+        );
+      if (!decision.changed)
+        return json({ id: m!.id, visibility: body.visibility, revision: m!.revision });
+      if (m!.revision !== body.revision)
+        throw new HttpError(409, "稿件已被其他操作更新，请刷新后重试。");
+      const token = crypto.randomUUID(),
+        now = new Date().toISOString();
+      const r = await DB.batch([
+        DB.prepare(
+          "UPDATE maps SET visibility = ?, revision = revision + 1, review_token = ? WHERE id = ? AND revision = ? AND status = 'approved' AND (owner_id = ? OR ? = 1)",
+        ).bind(body.visibility, token, m!.id, body.revision, user.userId, admin ? 1 : 0),
+        DB.prepare(
+          "INSERT INTO reviews (id,map_id,reviewer_id,action,feedback,checklist,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM maps WHERE id = ? AND review_token = ?)",
+        ).bind(token, m!.id, user.userId, `visibility_${body.visibility}`, "", "[]", now, m!.id, token),
+      ]);
+      if (r[0].meta.changes !== 1) throw new HttpError(409, "稿件已被其他操作更新，请刷新后重试。");
+      return json({ id: m!.id, visibility: body.visibility, revision: body.revision + 1 });
     }
     if (action === "withdraw" && path[1] && req.method === "POST") {
       const r = await DB.prepare(

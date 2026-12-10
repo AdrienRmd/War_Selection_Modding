@@ -1,5 +1,6 @@
 import Link from "@/components/site-link";
 import { T } from "@/components/i18n";
+import { Tk } from "@/components/i18n-catalog";
 import type { CreationCounts } from "@/lib/account-server";
 
 // Section « mes créations » du hub /account (SB3). Rendu 100 % serveur : les
@@ -18,9 +19,11 @@ const STATUS_LABELS: ReadonlyArray<[string, string]> = [
 function CountColumn({
   title,
   counts,
+  privateCount,
 }: {
   title: string;
   counts: Record<string, number>;
+  privateCount: number;
 }) {
   let total = 0;
   for (const value of Object.values(counts)) total += value;
@@ -39,6 +42,13 @@ function CountColumn({
             </span>
           </li>
         ))}
+        {/* 0024 — sous-ensemble des publiées rendu privé par l'auteur. */}
+        <li data-status="private">
+          <strong>{privateCount}</strong>
+          <span>
+            <Tk k="creations.hub.private" />
+          </span>
+        </li>
       </ul>
     </div>
   );
@@ -57,8 +67,8 @@ export function CreationHub({ counts }: { counts: CreationCounts }) {
         <T text="你的地图与 Mod 的当前审核状态一览。" />
       </p>
       <div className="hub-grid">
-        <CountColumn title="地图" counts={counts.maps} />
-        <CountColumn title="Mod" counts={counts.mods} />
+        <CountColumn title="地图" counts={counts.maps} privateCount={counts.private.maps} />
+        <CountColumn title="Mod" counts={counts.mods} privateCount={counts.private.mods} />
       </div>
       {total === 0 && (
         <p className="meta muted">

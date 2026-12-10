@@ -1,6 +1,7 @@
 import type { CatalogShape } from "./types";
 import { adminDeskZh } from "./sections/admin-desk.zh";
 import { replayUiZh } from "./sections/replay-ui.zh";
+import { creationsZh } from "./sections/creations.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
 export const zh: CatalogShape = {
@@ -765,6 +766,7 @@ export const zh: CatalogShape = {
     featuredSaved: "精选列表已更新。",
     featuredError: "精选更新失败。",
   },
+  creations: creationsZh,
   admin: {
     desk: adminDeskZh,
     ingest: {
