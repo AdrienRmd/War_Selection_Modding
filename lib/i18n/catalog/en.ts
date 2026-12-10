@@ -228,6 +228,10 @@ export const en = {
       playerGames: "Player-games analysed",
       hours: "Hours of battle",
       last24h: "+{n} in the last 24 h",
+      hintReplays: "total since the archive began",
+      hintPlayers: "distinct players seen since January 1",
+      hintPlayerGames: "appearances, one per player per match",
+      hintHours: "combined duration of all archived matches",
       unavailable: "Live counters are temporarily unavailable.",
     },
     recent: {

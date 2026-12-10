@@ -225,6 +225,10 @@ export const fr: CatalogShape = {
       playerGames: "Parties joueur analysées",
       hours: "Heures de combat",
       last24h: "+{n} ces dernières 24 h",
+      hintReplays: "total depuis le début de l’archive",
+      hintPlayers: "joueurs distincts vus depuis le 1er janvier",
+      hintPlayerGames: "participations, une par joueur et par partie",
+      hintHours: "durée cumulée des parties archivées",
       unavailable: "Les compteurs sont momentanément indisponibles.",
     },
     recent: {

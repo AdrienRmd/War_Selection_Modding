@@ -238,7 +238,7 @@
 .home-stat {
   margin: 0;
   padding: var(--ds-space-5);
-  min-height: 132px;
+  min-height: 168px;
 }
 .home-stat-label {
   font-family: var(--ds-font-mono);
@@ -259,6 +259,14 @@
   margin: 10px 0 0;
   font-size: var(--ds-text-sm);
   color: var(--ds-good);
+}
+.home-stat-hint {
+  margin: 8px 0 0;
+  font-size: var(--ds-text-xs);
+  line-height: 1.45;
+  color: var(--ds-ink-muted);
+  /* 2 lignes réservées : hauteur identique sur les 4 cartes, pas de CLS. */
+  min-height: calc(1.45em * 2);
 }
 
 /* ═══ Derniers replays ═══ */
@@ -648,7 +656,7 @@
     gap: 4px;
   }
   .home-stat {
-    min-height: 112px;
+    min-height: 140px;
     padding: var(--ds-space-4);
   }
   .home-matches {
