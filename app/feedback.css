@@ -221,6 +221,7 @@
 
 /* Captures : sélecteur stylé + aperçus. */
 .feedback-images-choose {
+  position: relative; /* ancre l'input fichier masqué qu'il contient */
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -236,6 +237,10 @@
 .feedback-images-choose:focus-within {
   color: var(--ds-ink-strong);
   border-color: var(--ds-amber-line);
+}
+.feedback-images-choose:has(input:focus-visible) {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
 }
 .feedback-images-count {
   margin-left: auto;
