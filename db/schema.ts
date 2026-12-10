@@ -58,6 +58,9 @@ export const maps = sqliteTable(
     // ligne (auteur affiché = displayName du compte propriétaire, match
     // exact). JAMAIS réécrit rétroactivement : les lignes existantes gardent 0.
     authorVerified: integer("author_verified").notNull().default(0),
+    // 0024 : visibilité choisie par l'auteur ('public' | 'private'),
+    // indépendante du statut de modération (lib/visibility.ts).
+    visibility: text("visibility").notNull().default("public"),
   },
   (t) => [
     index("idx_maps_status_created").on(t.status, t.createdAt),
@@ -109,6 +112,8 @@ export const communityMods = sqliteTable(
     fileSize: integer("file_size").notNull().default(0),
     sha256: text("sha256").notNull().default(""),
     reviewToken: text("review_token"),
+    // 0024 : visibilité choisie par l'auteur (cf. maps.visibility).
+    visibility: text("visibility").notNull().default("public"),
   },
   (t) => [
     index("idx_mods_owner_status").on(t.ownerId, t.status),

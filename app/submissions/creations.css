@@ -1,0 +1,333 @@
+/* ─────────────────────────────────────────────────────────────────
+   /submissions — « Mes créations », version auteur (refonte 10/12/2026).
+   Même langage visuel que le poste de modération (app/admin/admin.css :
+   carte à filet de statut, miniature cadrée, puces pastille + libellé).
+   Charte ATLAS STRICTE : jetons --ds-* uniquement, variations par
+   color-mix(… N%, transparent) ; aucun hex, aucune nouvelle teinte.
+   Portée : classes mc-* uniquement.
+   ───────────────────────────────────────────────────────────────── */
+
+.mc-board {
+  display: grid;
+  gap: var(--ds-space-4);
+  padding-block: var(--ds-space-4) var(--ds-space-6);
+}
+.mc-board[data-kind="map"] {
+  --adm-tone: var(--ds-viz-3);
+}
+.mc-board[data-kind="mod"] {
+  --adm-tone: var(--ds-viz-6);
+}
+
+/* ─── Barre : filtres (compteurs) + actions ─── */
+.mc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+}
+.mc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.mc-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 34px;
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-1);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  cursor: pointer;
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    background-color var(--ds-dur) var(--ds-ease),
+    color var(--ds-dur) var(--ds-ease);
+}
+.mc-filter strong {
+  color: var(--ds-ink-strong);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.mc-filter:hover {
+  border-color: var(--ds-line-strong);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+}
+.mc-filter[aria-pressed="true"] {
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+  color: var(--ds-ink-strong);
+}
+.mc-filter[aria-pressed="true"] strong {
+  color: var(--ds-amber-300);
+}
+.mc-filter[data-count="0"]:not([aria-pressed="true"]) {
+  opacity: 0.7;
+}
+.mc-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.mc-scope,
+.mc-loading,
+.mc-empty-filter {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.mc-notice {
+  margin: 0;
+  color: var(--ds-good);
+  font-size: var(--ds-text-sm);
+}
+.mc-notice:empty {
+  display: none;
+}
+
+/* ─── Liste et cartes ─── */
+.mc-list {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "thumb id chips"
+    "thumb summary summary"
+    "thumb hint hint"
+    "feedback feedback feedback"
+    "actions actions actions"
+    "note note note"
+    "status status status";
+  align-items: start;
+  column-gap: var(--ds-space-4);
+  row-gap: var(--ds-space-2);
+  min-width: 0;
+  padding: var(--ds-space-4) var(--ds-space-5);
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  box-shadow: inset 0 1px 0 var(--ds-line);
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    box-shadow var(--ds-dur-slow) var(--ds-ease);
+}
+.mc-card:hover,
+.mc-card:focus-within {
+  border-color: var(--ds-line-strong);
+  box-shadow:
+    inset 0 1px 0 var(--ds-line-highlight),
+    var(--ds-shadow-2);
+}
+/* Filet de statut à gauche (doublé par la puce libellée : jamais la couleur seule). */
+.mc-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ds-line-strong);
+}
+.mc-card[data-status="pending"] {
+  border-color: color-mix(in srgb, var(--ds-amber-500) 28%, transparent);
+}
+.mc-card[data-status="pending"]::before {
+  background: var(--ds-amber-400);
+}
+.mc-card[data-status="approved"]::before {
+  background: var(--ds-good);
+}
+.mc-card[data-status="approved"][data-visibility="private"]::before {
+  background: repeating-linear-gradient(
+    180deg,
+    var(--ds-good) 0 6px,
+    transparent 6px 10px
+  );
+}
+.mc-card[data-status="rejected"]::before {
+  background: color-mix(in srgb, var(--ds-bad) 75%, transparent);
+}
+.mc-card[data-status="withdrawn"]::before {
+  background: var(--ds-ink-faint);
+}
+.mc-card[data-status="withdrawn"] .adm-thumb {
+  opacity: 0.6;
+}
+
+.mc-card > .adm-thumb {
+  grid-area: thumb;
+  width: 152px;
+}
+.mc-card-id {
+  grid-area: id;
+  display: grid;
+  gap: var(--ds-space-1);
+  min-width: 0;
+}
+.mc-card-id > * {
+  margin: 0;
+}
+.mc-eyebrow {
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.mc-title {
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-lg);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.mc-meta {
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+}
+.mc-chips {
+  grid-area: chips;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+}
+.mc-vis {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  padding: 3px var(--ds-space-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.mc-vis[data-visibility="private"] {
+  border-style: dashed;
+  color: var(--ds-ink-muted);
+}
+.mc-summary {
+  grid-area: summary;
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mc-hint {
+  grid-area: hint;
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.mc-feedback {
+  grid-area: feedback;
+  display: grid;
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-left: 3px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+  font-size: var(--ds-text-sm);
+}
+.mc-feedback p {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mc-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding-top: var(--ds-space-2);
+  border-top: 1px solid var(--ds-line);
+}
+.mc-actions .button,
+.mc-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 34px;
+  font-size: var(--ds-text-sm);
+}
+.mc-actions .button:focus-visible,
+.mc-actions button:focus-visible,
+.mc-filter:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.mc-danger {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin-left: auto;
+}
+.mc-edit-note {
+  grid-area: note;
+  margin: 0;
+  color: var(--ds-ink-faint);
+  font-size: var(--ds-text-xs);
+}
+.mc-card > [role="status"],
+.mc-card > [role="alert"] {
+  grid-area: status;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .mc-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "thumb"
+      "id"
+      "chips"
+      "summary"
+      "hint"
+      "feedback"
+      "actions"
+      "note"
+      "status";
+    padding: var(--ds-space-4);
+  }
+  .mc-card > .adm-thumb {
+    width: 100%;
+  }
+  .mc-chips {
+    justify-content: flex-start;
+  }
+  .mc-danger {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-card,
+  .mc-filter {
+    transition: none;
+  }
+}

@@ -27,7 +27,7 @@ export default async function AccountPage() {
   const admin = isAdmin(user);
   // Même source que GET /api/auth/me (provider, discord_username).
   const [counts, link] = await Promise.all([
-    creationCounts(user.userId, admin),
+    creationCounts(user.userId),
     accountProvider(user.userId),
   ]);
   return (

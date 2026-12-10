@@ -6,7 +6,7 @@
  *
  * Cibles votables (revérifiées côté serveur à chaque PUT) :
  *  - creator : creators.status = 'published' ;
- *  - map     : maps.status = 'approved' ;
+ *  - map     : maps.status = 'approved' ET visibility = 'public' (0024) ;
  *  - mod     : rawMod(id).status = 'approved' — les 23 mods de base vivent
  *              dans le code (seedMods), une ligne community_mods masque son
  *              seed (même règle de visibilité que /mods/[id]).
@@ -20,6 +20,7 @@
  * toujours des cibles visibles et ne font que consulter la Map des compteurs. */
 import { bindings } from "@/lib/atlas-server";
 import { rawMod } from "@/lib/mod-server";
+import { PUBLIC_SQL, isPublicCreation } from "@/lib/visibility";
 
 export const VOTE_TARGETS = ["creator", "map", "mod"] as const;
 export type VoteTarget = (typeof VOTE_TARGETS)[number];
@@ -56,13 +57,13 @@ export async function voteTarget(
     return row ? { ownerId: row.user_id ?? null } : null;
   }
   if (type === "map") {
-    const row = await DB.prepare("SELECT owner_id FROM maps WHERE id = ? AND status = 'approved'")
+    const row = await DB.prepare(`SELECT owner_id FROM maps WHERE id = ? AND ${PUBLIC_SQL}`)
       .bind(id)
       .first<{ owner_id: string | null }>();
     return row ? { ownerId: row.owner_id ?? null } : null;
   }
   const mod = await rawMod(id);
-  return mod && mod.status === "approved" ? { ownerId: mod.owner_id ?? null } : null;
+  return isPublicCreation(mod) ? { ownerId: mod!.owner_id ?? null } : null;
 }
 
 export async function voteCount(type: VoteTarget, id: string): Promise<number> {

@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser, type ChatGPTUser } from "@/app/chatgpt-auth";
+import { PUBLIC_SQL, visibilityOf } from "@/lib/visibility";
 export type MapRecord = {
   id: string;
   owner_id: string;
@@ -31,6 +32,10 @@ export type MapRecord = {
   test_set_by: string | null;
   test_notes: string;
   author_verified: number;
+  // 0024 — 'public' | 'private' (lib/visibility.ts), indépendant du statut.
+  // Toujours présent en base (DEFAULT 'public') ; optionnel côté type pour
+  // les fixtures antérieures — absent ⇒ public (visibilityOf).
+  visibility?: string;
 };
 type Bindings = {
   DB: D1Database;
@@ -122,12 +127,15 @@ export function publicMap(m: MapRecord) {
     test_set_by: m.test_set_by,
     test_notes: m.test_notes,
     author_verified: !!m.author_verified,
+    // 0024 — visibilité choisie par l'auteur (toujours « public » dans les
+    // listes publiques, qui filtrent sur PUBLIC_SQL).
+    visibility: visibilityOf(m),
   };
 }
 export async function approvedMaps(offset = 0, viewerId: string | null = null) {
   const r = await bindings()
     .DB.prepare(
-      "SELECT * FROM maps WHERE status = 'approved' ORDER BY reviewed_at DESC, id DESC LIMIT 25 OFFSET ?",
+      `SELECT * FROM maps WHERE ${PUBLIC_SQL} ORDER BY reviewed_at DESC, id DESC LIMIT 25 OFFSET ?`,
     )
     .bind(offset)
     .all<MapRecord>();

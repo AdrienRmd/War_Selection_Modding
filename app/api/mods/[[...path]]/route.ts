@@ -2,6 +2,7 @@ import { z } from "zod";
 import { bindings, identity, HttpError, sameOrigin, limitedBody, json, discardUnusedBody } from "@/lib/atlas-server";
 import { rawMod, listMods, publicMod, seedRecord } from "@/lib/mod-server";
 import { usageStates, kindLabels, type ModRecord } from "@/lib/mod-types";
+import { canViewCreation, decideVisibilityChange, visibilityValues } from "@/lib/visibility";
 import {
   creationDeleteAttemptKey,
   deletionRateLimited,
@@ -48,17 +49,16 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       if (adminScope && !admin)
         throw new HttpError(403, "Admin access required. / 需要管理员权限。");
       if (adminScope) return json({ items: await listMods(user.userId, true, true) });
-      const own = await listMods(user.userId, false, true);
-      const curated = admin
-        ? (await listMods(user.userId, true, true)).filter((m) => m.origin !== "community")
-        : [];
-      return json({ items: [...curated, ...own] });
+      // « Mes créations » = EXCLUSIVEMENT les mods dont le compte est
+      // propriétaire, quel que soit le rôle (incident 10/12 : un admin y
+      // voyait tout le site). La vue « gérer tout » reste ?scope=admin (/admin).
+      return json({ items: await listMods(user.userId, false, true) });
     }
     if (req.method === "GET") {
       const target = action === "files" ? path[1] : action;
       if (!target) throw new HttpError(404, "Mod unavailable. / Mod 尚未公开。");
       const m = await rawMod(target);
-      if (!m || (m.status !== "approved" && m.owner_id !== user?.userId && !admin))
+      if (!m || !canViewCreation(m, { userId: user?.userId, admin }))
         throw new HttpError(404, "Mod unavailable. / Mod 尚未公开。");
       if (action !== "files")
         return json({ item: publicMod(m, !!user && (admin || m.owner_id === user.userId)) });
@@ -116,6 +116,56 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       if (r[0].meta.changes !== 1)
         throw new HttpError(409, "Updated elsewhere; reload. / 记录已更新，请刷新。");
       return json({ id: m.id, status: b.status });
+    }
+    if (action === "visibility" && path[1] && req.method === "PATCH") {
+      // 0024 — bascule privé/public par l'AUTEUR (ou un admin) d'un mod
+      // communautaire APPROUVÉ. Propriété revérifiée serveur ; sur
+      // pending/rejected/withdrawn → 409 (déjà non public). Repasser en
+      // public est sûr : toute édition communautaire renvoie le mod en
+      // modération (PATCH ci-dessous, status='pending'). Journalisé dans
+      // mod_reviews (action visibility_public / visibility_private).
+      const b = z
+        .object({ visibility: z.enum(visibilityValues), revision: z.number().int().min(0) })
+        .parse(JSON.parse(new TextDecoder().decode(await limitedBody(req, 2048))));
+      const m = await DB.prepare("SELECT * FROM community_mods WHERE id = ?")
+        .bind(path[1])
+        .first<ModRecord>();
+      const decision = decideVisibilityChange(
+        m ?? (seedRecord(path[1]) ? { ...seedRecord(path[1])!, owner_id: null } : null),
+        { userId: user.userId, admin },
+        b.visibility,
+      );
+      if (!decision.ok)
+        return json(
+          {
+            error:
+              decision.code === "not_published"
+                ? "Only published mods can be made private or public. / 仅已公开的 Mod 可以切换公开或私密。"
+                : decision.code === "curated"
+                  ? "Curated entries are site content; use the usage status instead. / 收录资料为站内内容，请使用状态标记。"
+                  : decision.code === "forbidden"
+                    ? "Only the author or an administrator can change visibility. / 只有作者或管理员可以切换可见性。"
+                    : "Submission unavailable. / 稿件不存在或已撤回。",
+            code: decision.code,
+          },
+          decision.status,
+        );
+      if (!decision.changed) return json({ id: m!.id, visibility: b.visibility, revision: m!.revision });
+      if (m!.revision !== b.revision)
+        throw new HttpError(409, "Updated elsewhere; reload. / 记录已更新，请刷新。");
+      const token = crypto.randomUUID(),
+        now = new Date().toISOString();
+      const r = await DB.batch([
+        DB.prepare(
+          "UPDATE community_mods SET visibility=?,revision=revision+1,review_token=? WHERE id=? AND revision=? AND status='approved' AND origin='community' AND (owner_id=? OR ?=1)",
+        ).bind(b.visibility, token, m!.id, b.revision, user.userId, admin ? 1 : 0),
+        DB.prepare(
+          "INSERT INTO mod_reviews (id,mod_id,reviewer_id,action,feedback,checklist,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM community_mods WHERE id=? AND review_token=?)",
+        ).bind(token, m!.id, user.userId, `visibility_${b.visibility}`, "", "[]", now, m!.id, token),
+      ]);
+      if (r[0].meta.changes !== 1)
+        throw new HttpError(409, "Updated elsewhere; reload. / 记录已更新，请刷新。");
+      return json({ id: m!.id, visibility: b.visibility, revision: b.revision + 1 });
     }
     if (action === "withdraw" && path[1] && req.method === "POST") {
       const b = z

@@ -7,6 +7,7 @@ import { publicationLabels } from "@/lib/mod-types";
 import { UsageBadge } from "@/components/mod-library";
 import { DeleteCreation } from "@/components/delete-creation";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
+import { Tk } from "@/components/i18n-catalog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -190,6 +191,12 @@ function ModReview({
         </div>
         <div className="adm-card-side">
           <UsageBadge value={m.usage_status} />
+          {/* 0024 — mod approuvé rendu privé par son auteur. */}
+          {m.status === "approved" && m.visibility === "private" && (
+            <span className="adm-status" data-status="private">
+              <Tk k="creations.visibility.private" />
+            </span>
+          )}
           {admin && (
             <div className="adm-card-quick">
               <Link className="button primary" href={"/mods/" + m.id + "/edit"}>

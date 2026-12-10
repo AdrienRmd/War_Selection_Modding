@@ -3,6 +3,7 @@ import { seedMods } from "@/lib/mod-seeds";
 import { voteSummary, withVotes } from "@/lib/votes";
 import { emptyMod, type ModBody, type ModEntry, type ModRecord } from "@/lib/mod-types";
 import { modSuggestions } from "@/lib/map-mods";
+import { isPublicCreation, visibilityOf } from "@/lib/visibility";
 
 const bodyKeys = Object.keys(emptyMod) as (keyof ModBody)[];
 
@@ -38,6 +39,7 @@ export function seedRecord(id: string): ModRecord | null {
     file_size: 0,
     sha256: "",
     review_token: null,
+    visibility: "public",
   };
 }
 
@@ -66,6 +68,8 @@ export function publicMod(record: ModRecord, editable = false): ModEntry {
     file_size: record.file_size,
     sha256: record.sha256,
     has_file: !!record.file_key,
+    // 0024 — visibilité choisie par l'auteur (public dans les listes publiques).
+    visibility: visibilityOf(record),
     editable,
     ...(editable ? { feedback: record.feedback } : {}),
   };
@@ -97,7 +101,9 @@ export async function listMods(
   ];
   const canEdit = (record: ModRecord) => !!admin || (!!userId && record.owner_id === userId);
   const visible = records.filter((record) =>
-    manage ? canEdit(record) : record.status === "approved",
+    // 0024 — public = approuvé ET public ; un mod privé n'apparaît que
+    // dans les vues de gestion (propriétaire / admin).
+    manage ? canEdit(record) : isPublicCreation(record),
   );
   const entries = visible.map((record) => publicMod(record, canEdit(record)));
   if (manage) return entries;

@@ -67,6 +67,9 @@ export type ModRecord = {
   file_size: number;
   sha256: string;
   review_token: string | null;
+  // 0024 — 'public' | 'private' (lib/visibility.ts). Optionnel : les graines
+  // du code (lib/mod-seeds.ts) n'ont pas de ligne en base → public.
+  visibility?: string;
 };
 export type ModEntry = ModBody & {
   id: string;
@@ -80,6 +83,8 @@ export type ModEntry = ModBody & {
   file_size: number;
   sha256: string;
   has_file: boolean;
+  /** 0024 — « public » | « private » (choix de l'auteur). */
+  visibility?: string;
   editable?: boolean;
   /** 0022 — votes communautaires (listing public uniquement) : total et
    *  état du lecteur. Absents des listings de gestion. */

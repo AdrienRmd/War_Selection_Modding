@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // de GET /api/atlas/submissions et GET /api/mods/submissions (scope owner).
 // lib/account-server.ts étant la source partagée (la route atlas l'appelle
 // pour son scope owner), on verrouille ici : (1) la requête SQL identique à
-// celle de l'API, (2) la fusion mods admin = miroir de la route, (3)
+// celle de l'API, (2) mods = scope owner strict (miroir de la route), (3)
 // l'agrégation par statut égale au décompte des items tels que l'API les
 // retourne.
 
@@ -124,32 +124,19 @@ describe("ownMods : miroir de GET /api/mods/submissions", () => {
       { status: "approved", origin: "community" },
       { status: "approved", origin: "community" },
     ]);
-    const mods = await ownMods("u1", false);
+    const mods = await ownMods("u1");
     expect(listMods).toHaveBeenCalledWith("u1", false, true);
     expect(listMods).toHaveBeenCalledTimes(1);
     expect(countCreations([], mods).mods).toEqual({ pending: 1, approved: 2 });
   });
 
-  it("admin : entrées éditoriales (hors community) + propres mods, comme la route", async () => {
-    listMods.mockImplementation(async (_u: string, admin: boolean) =>
-      admin
-        ? [
-            { status: "approved", origin: "editorial" },
-            { status: "approved", origin: "editorial" },
-            { status: "pending", origin: "community" }, // mods d'un autre joueur
-          ]
-        : [{ status: "pending", origin: "community" }],
-    );
-    const mods = await ownMods("admin", true);
+  it("admin : STRICTEMENT ses propres mods (plus d'entrées éditoriales ni de mods tiers)", async () => {
+    listMods.mockResolvedValue([{ status: "pending", origin: "community" }]);
+    const mods = await ownMods("admin");
+    // Scope owner quel que soit le rôle : un seul appel, jamais admin=true.
+    expect(listMods).toHaveBeenCalledTimes(1);
     expect(listMods).toHaveBeenCalledWith("admin", false, true);
-    expect(listMods).toHaveBeenCalledWith("admin", true, true);
-    // La soumission communautaire d'un tiers n'apparaît pas (scope owner),
-    // les 2 entrées éditoriales oui — ordre de la route : curated puis own.
-    expect(mods).toEqual([
-      { status: "approved", origin: "editorial" },
-      { status: "approved", origin: "editorial" },
-      { status: "pending", origin: "community" },
-    ]);
+    expect(mods).toEqual([{ status: "pending", origin: "community" }]);
   });
 });
 
@@ -183,10 +170,11 @@ describe("creationCounts : agrégation complète en 2 sources", () => {
       },
     };
     listMods.mockResolvedValue([{ status: "pending", origin: "community" }]);
-    const counts = await creationCounts("u1", false);
+    const counts = await creationCounts("u1");
     expect(counts).toEqual({
       maps: { approved: 1 },
       mods: { pending: 1 },
+      private: { maps: 0, mods: 0 },
     });
   });
 });

@@ -5,6 +5,7 @@
  *  Propriété des sections : docs/refonte/REGISTRE.md. */
 import { adminDeskEn } from "./sections/admin-desk.en";
 import { replayUiEn } from "./sections/replay-ui.en";
+import { creationsEn } from "./sections/creations.en";
 
 export const en = {
   common: {
@@ -770,6 +771,7 @@ export const en = {
     featuredSaved: "Featured list updated.",
     featuredError: "Featured update failed.",
   },
+  creations: creationsEn,
   admin: {
     desk: adminDeskEn,
     ingest: {
