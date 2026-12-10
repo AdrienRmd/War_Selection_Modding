@@ -2996,6 +2996,14 @@ export const french: Record<string, string> = {
   "暂无数据。": "Pas encore de données.",
   // Profil /account + ré-import avatar Discord + encart confidentialité /signin (09/12/2026)
   "已通过 Discord 连接": "Connecté avec Discord",
+  // Page /account — refonte de la mise en page (10/12/2026).
+  "头像、显示名称与界面语言。": "Avatar, nom d'affichage et langue de l'interface.",
+  "安全与会话": "Sécurité et sessions",
+  "账号的登录方式与会话管理。": "Mode de connexion et gestion des sessions.",
+  "退出所有设备会立即结束此账号在所有设备上的会话。": "« Se déconnecter de partout » ferme immédiatement les sessions de ce compte sur tous les appareils.",
+  "危险区域": "Zone sensible",
+  "按审核状态统计的地图与 Mod": "Cartes et mods par état de modération",
+  "状态": "État",
   "从 Discord 导入": "Importer depuis Discord",
   "保留头像": "Conserver l'avatar",
   "新头像将在保存后生效。": "Le nouvel avatar sera appliqué à l'enregistrement.",

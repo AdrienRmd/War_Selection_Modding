@@ -2953,6 +2953,14 @@ export const english: Record<string, string> = {
   "暂无数据。": "No data yet.",
   // Profil /account + ré-import avatar Discord + encart confidentialité /signin (09/12/2026)
   "已通过 Discord 连接": "Connected with Discord",
+  // Page /account — refonte de la mise en page (10/12/2026).
+  "头像、显示名称与界面语言。": "Avatar, display name and interface language.",
+  "安全与会话": "Security & sessions",
+  "账号的登录方式与会话管理。": "How you sign in and manage your sessions.",
+  "退出所有设备会立即结束此账号在所有设备上的会话。": "Signing out of all devices immediately ends this account's sessions everywhere.",
+  "危险区域": "Danger zone",
+  "按审核状态统计的地图与 Mod": "Maps and mods by moderation status",
+  "状态": "Status",
   "从 Discord 导入": "Import from Discord",
   "保留头像": "Keep the avatar",
   "新头像将在保存后生效。": "The new avatar will be applied when you save.",

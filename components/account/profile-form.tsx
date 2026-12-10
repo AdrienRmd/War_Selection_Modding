@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, ImagePlus, Undo2, X } from "lucide-react";
+import { Download, ImagePlus, Undo2, UserRound, X } from "lucide-react";
 import { T, useI18n } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DiscordIcon } from "@/components/auth/discord-button";
+import { AccountSectionHead } from "@/components/account/section-head";
 import {
   AVATAR_IMPORT_RESULT_PARAM,
   avatarImportMessage,
@@ -241,125 +242,137 @@ export function ProfileForm({
   const localeHintId = `${ids}-locale-hint`;
 
   return (
-    <section className="panel profile-card" aria-labelledby={`${ids}-title`}>
-      <h2 id={`${ids}-title`} className="ds-sr-only">
-        <T text="个人资料" />
-      </h2>
+    <section className="panel account-section profile-card" aria-labelledby={`${ids}-title`}>
+      <AccountSectionHead
+        id={`${ids}-title`}
+        icon={<UserRound size={18} />}
+        title="个人资料"
+        text="头像、显示名称与界面语言。"
+      />
 
-      {/* — Identité — */}
-      <div className="profile-identity">
-        <div className="profile-avatar" data-pending={preview || removeAvatar ? "true" : undefined}>
-          {avatarSrc ? (
-            <img
-              src={avatarSrc}
-              alt=""
-              width={88}
-              height={88}
-              onError={() => {
-                if (!preview) setAvatarBroken(true);
-              }}
-            />
-          ) : (
-            <span className="profile-initials" aria-hidden="true">
-              {initialsOf(name)}
-            </span>
-          )}
-        </div>
-        <div className="profile-who">
-          <p className="profile-name">{name.trim() || initial.displayName}</p>
-          {initial.discordUsername && (
-            <p className="profile-handle" translate="no">
-              @{initial.discordUsername}
-            </p>
-          )}
-          <div className="profile-badges">
-            <span className="profile-badge" data-auth-provider="discord">
-              <DiscordIcon size={14} />
-              <T text="已通过 Discord 连接" />
-            </span>
-            {initial.admin && (
-              <span className="profile-badge profile-badge-accent">
-                <T text="管理员" />
+      {/* — Identité + avatar : encart compact (refonte 10/12/2026). — */}
+      <div className="profile-identity-card">
+        <div className="profile-identity">
+          <div
+            className="profile-avatar"
+            data-pending={preview || removeAvatar ? "true" : undefined}
+          >
+            {avatarSrc ? (
+              <img
+                src={avatarSrc}
+                alt=""
+                width={88}
+                height={88}
+                onError={() => {
+                  if (!preview) setAvatarBroken(true);
+                }}
+              />
+            ) : (
+              <span className="profile-initials" aria-hidden="true">
+                {initialsOf(name)}
               </span>
             )}
           </div>
+          <div className="profile-who">
+            <p className="profile-name">{name.trim() || initial.displayName}</p>
+            {initial.discordUsername && (
+              <p className="profile-handle" translate="no">
+                @{initial.discordUsername}
+              </p>
+            )}
+            <div className="profile-badges">
+              <span className="profile-badge" data-auth-provider="discord">
+                <DiscordIcon size={14} />
+                <T text="已通过 Discord 连接" />
+              </span>
+              {initial.admin && (
+                <span className="profile-badge profile-badge-accent">
+                  <T text="管理员" />
+                </span>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* — Actions avatar — import Discord par fetch + navigation script
+        {/* — Actions avatar — import Discord par fetch + navigation script
           (pas de <form> : CSP form-action 'self', cf. startDiscordAvatarImport). */}
-      <div className="profile-avatar-actions" role="group" aria-describedby={avatarHintId}>
-        <label className="profile-action">
-          <ImagePlus size={16} aria-hidden="true" />
-          <T text="上传头像" />
-          <input
-            ref={fileRef}
-            className="ds-sr-only"
-            name="avatar"
-            type="file"
-            accept="image/png,image/jpeg"
-            form={`${ids}-profile`}
-            onChange={onFileChange}
-          />
-        </label>
-        <button
-          className="profile-action"
-          type="button"
-          disabled={importing}
-          aria-busy={importing || undefined}
-          data-action="discord-avatar-import"
-          onClick={() => {
-            if (importing) return;
-            setImporting(true);
-            void startDiscordAvatarImport(fetch, (url) => window.location.assign(url));
-          }}
-        >
-          <Download size={16} aria-hidden="true" />
-          <T text="从 Discord 导入" />
-        </button>
-        {preview ? (
-          <button className="profile-action profile-action-quiet" type="button" onClick={clearFile}>
-            <X size={16} aria-hidden="true" />
-            <T text="取消" />
+        <div className="profile-avatar-actions" role="group" aria-describedby={avatarHintId}>
+          <label className="profile-action">
+            <ImagePlus size={16} aria-hidden="true" />
+            <T text="上传头像" />
+            <input
+              ref={fileRef}
+              className="ds-sr-only"
+              name="avatar"
+              type="file"
+              accept="image/png,image/jpeg"
+              form={`${ids}-profile`}
+              onChange={onFileChange}
+            />
+          </label>
+          <button
+            className="profile-action"
+            type="button"
+            disabled={importing}
+            aria-busy={importing || undefined}
+            data-action="discord-avatar-import"
+            onClick={() => {
+              if (importing) return;
+              setImporting(true);
+              void startDiscordAvatarImport(fetch, (url) => window.location.assign(url));
+            }}
+          >
+            <Download size={16} aria-hidden="true" />
+            <T text="从 Discord 导入" />
           </button>
-        ) : (
-          hasAvatar && (
+          {preview ? (
             <button
               className="profile-action profile-action-quiet"
               type="button"
-              aria-pressed={removeAvatar}
-              onClick={() => {
-                setRemoveAvatar((v) => !v);
-                setSaved(false);
-              }}
+              onClick={clearFile}
             >
-              {removeAvatar ? (
-                <Undo2 size={16} aria-hidden="true" />
-              ) : (
-                <X size={16} aria-hidden="true" />
-              )}
-              <T text={removeAvatar ? "保留头像" : "移除头像"} />
+              <X size={16} aria-hidden="true" />
+              <T text="取消" />
             </button>
-          )
+          ) : (
+            hasAvatar && (
+              <button
+                className="profile-action profile-action-quiet"
+                type="button"
+                aria-pressed={removeAvatar}
+                onClick={() => {
+                  setRemoveAvatar((v) => !v);
+                  setSaved(false);
+                }}
+              >
+                {removeAvatar ? (
+                  <Undo2 size={16} aria-hidden="true" />
+                ) : (
+                  <X size={16} aria-hidden="true" />
+                )}
+                <T text={removeAvatar ? "保留头像" : "移除头像"} />
+              </button>
+            )
+          )}
+        </div>
+        <p className="profile-hint" id={avatarHintId}>
+          {preview ? (
+            <T text="新头像将在保存后生效。" />
+          ) : removeAvatar ? (
+            <T text="头像将在保存后移除。" />
+          ) : (
+            <T text="PNG 或 JPEG，不超过 2 MB；重新上传会替换当前头像。" />
+          )}
+        </p>
+        {importNotice && (
+          <div
+            className={`notice${importNotice.result === "ok" ? "" : " error"}`}
+            role={importNotice.result === "ok" ? "status" : "alert"}
+          >
+            <T text={importNotice.message} />
+          </div>
         )}
       </div>
-      <p className="profile-hint" id={avatarHintId}>
-        {preview ? (
-          <T text="新头像将在保存后生效。" />
-        ) : removeAvatar ? (
-          <T text="头像将在保存后移除。" />
-        ) : (
-          <T text="PNG 或 JPEG，不超过 2 MB；重新上传会替换当前头像。" />
-        )}
-      </p>
-      {importNotice && (
-        <div
-          className={`notice${importNotice.result === "ok" ? "" : " error"}`}
-          role={importNotice.result === "ok" ? "status" : "alert"}
-        >
-          <T text={importNotice.message} />
-        </div>
-      )}
 
       {/* — Profil éditable — */}
       <form id={`${ids}-profile`} className="profile-form" onSubmit={submit} noValidate>
