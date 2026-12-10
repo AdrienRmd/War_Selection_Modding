@@ -1210,6 +1210,445 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   }
 }
 
+/* ── Page /account — refonte de la mise en page (10/12/2026) ─────────────
+   Présentation seule (aucun changement d'API ni de logique). Colonne
+   principale Identité → Créations, colonne latérale Sécurité & sessions →
+   Administration, zone sensible isolée en pied de page. Charte §4 : jetons
+   --ds-* UNIQUEMENT (variations par color-mix … transparent), aucune
+   couleur hors palette ; cibles tactiles ≥ 44 px ; reduced-motion respecté. */
+.account-page {
+  display: grid;
+  gap: var(--ds-space-5);
+  align-items: start;
+  min-width: 0;
+}
+.account-main,
+.account-aside {
+  display: grid;
+  gap: var(--ds-space-5);
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .account-page {
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+    column-gap: var(--ds-space-6);
+  }
+  .account-aside {
+    position: sticky;
+    top: calc(var(--ds-nav-h) + var(--ds-space-4));
+  }
+  .account-danger {
+    grid-column: 1 / -1;
+  }
+}
+.panel.account-section {
+  display: grid;
+  gap: var(--ds-space-5);
+  padding: var(--ds-space-6);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  box-shadow: var(--ds-shadow-1);
+}
+/* En-tête de section : pastille d'icône + titre + description. */
+.account-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+.account-head-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-300);
+}
+.account-head-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.panel .account-head h2 {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: var(--ds-tracking-tight);
+}
+.panel .account-head p {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  line-height: 1.5;
+}
+.account-head-aside {
+  margin-left: auto;
+}
+
+/* Identité : encart compact — avatar à gauche, nom/badges/actions à droite. */
+.profile-card.account-section {
+  gap: var(--ds-space-5);
+}
+.profile-identity-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--ds-space-5);
+  row-gap: var(--ds-space-3);
+  align-items: center;
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+}
+.profile-identity-card .profile-identity {
+  display: contents;
+}
+.profile-identity-card .profile-avatar {
+  grid-row: 1 / span 4;
+  align-self: start;
+}
+.profile-identity-card .profile-who,
+.profile-identity-card .profile-avatar-actions,
+.profile-identity-card .profile-hint,
+.profile-identity-card .notice {
+  grid-column: 2;
+}
+.profile-identity-card .profile-hint {
+  margin-top: calc(-1 * var(--ds-space-1));
+}
+.profile-action {
+  min-height: 44px;
+}
+.profile-card .profile-form {
+  gap: var(--ds-space-5);
+  padding-top: 0;
+  border-top: 0;
+}
+.profile-card .profile-form input[name="displayName"] {
+  height: 44px;
+  font-size: max(16px, var(--ds-text-sm));
+}
+.profile-card .segmented-option span {
+  min-height: 44px;
+}
+.profile-card .profile-submit {
+  align-items: center;
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-line);
+}
+
+/* Mes créations : tableau de bord compact (statuts × cartes/mods). */
+.hub-table-wrap {
+  min-width: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+  overflow: hidden;
+}
+.hub-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--ds-text-sm);
+}
+/* :not(.rp table) : même spécificité que la règle globale de pro.css. */
+.hub-table:not(.rp table) th,
+.hub-table:not(.rp table) td {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-bottom: 1px solid var(--ds-line);
+  text-align: left;
+  vertical-align: middle;
+}
+.hub-table:not(.rp table) tbody tr:last-child th,
+.hub-table:not(.rp table) tbody tr:last-child td {
+  border-bottom: 0;
+}
+.hub-table:not(.rp table) thead th {
+  background: var(--ds-surface-1);
+  font-weight: 500;
+}
+.hub-table:not(.rp table) thead th:first-child {
+  width: 52%;
+}
+.hub-table:not(.rp table) thead th:not(:first-child),
+.hub-table:not(.rp table) .hub-num {
+  text-align: right;
+}
+.hub-type-name {
+  display: block;
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+}
+.hub-table:not(.rp table) .hub-total {
+  display: block;
+  font-family: var(--ds-font-sans);
+  color: var(--ds-amber-300);
+  font-size: var(--ds-text-2xl);
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.hub-table:not(.rp table)[data-empty="true"] .hub-total {
+  color: var(--ds-ink-faint);
+}
+.hub-table:not(.rp table) tbody th {
+  color: var(--ds-ink);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-text-sm);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.hub-table:not(.rp table) tbody th > * {
+  vertical-align: middle;
+}
+.hub-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--ds-space-2);
+  border-radius: 50%;
+  background: var(--ds-ink-faint);
+}
+.hub-table:not(.rp table) tr[data-status="pending"] .hub-dot {
+  background: var(--ds-warn);
+}
+.hub-table:not(.rp table) tr[data-status="approved"] .hub-dot {
+  background: var(--ds-good);
+}
+.hub-table:not(.rp table) tr[data-status="rejected"] .hub-dot {
+  background: var(--ds-bad);
+}
+.hub-table:not(.rp table) tr[data-status="private"] .hub-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ds-ink-muted);
+}
+.hub-table:not(.rp table) .hub-subrow th {
+  padding-left: calc(var(--ds-space-4) + var(--ds-space-5));
+  color: var(--ds-ink-muted);
+  font-weight: 400;
+}
+.hub-table:not(.rp table) .hub-num {
+  color: var(--ds-ink-strong);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-text-md);
+  font-variant-numeric: tabular-nums;
+}
+.hub-table:not(.rp table) .hub-num[data-zero="true"] {
+  color: var(--ds-ink-faint);
+}
+.panel .hub-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px dashed var(--ds-line-strong);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  line-height: 1.5;
+}
+.hub-empty svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ds-amber-400);
+}
+.hub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.hub-actions .button,
+.account-session-actions .button,
+.account-admin-link.button {
+  min-height: 44px;
+  padding: 0 var(--ds-space-4);
+}
+.hub-actions .hub-actions-view {
+  margin-left: auto;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ds-ink-muted);
+}
+.hub-actions .hub-actions-view:hover {
+  color: var(--ds-ink-strong);
+  border-color: var(--ds-line-strong);
+}
+
+/* Sécurité & sessions : faits en lecture seule + actions de session. */
+.account-facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+}
+.account-facts > div {
+  display: grid;
+  gap: 2px;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  min-width: 0;
+}
+.account-facts > div + div {
+  border-top: 1px solid var(--ds-line);
+}
+.account-facts dt {
+  color: var(--ds-ink-faint);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+}
+.account-facts dd {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-sm);
+  overflow-wrap: anywhere;
+}
+.account-facts dd strong {
+  font-weight: 500;
+}
+.account-session-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-space-2);
+}
+.account-session-actions .button {
+  font-size: var(--ds-text-sm);
+}
+.panel .account-note {
+  margin: calc(-1 * var(--ds-space-2)) 0 0;
+  color: var(--ds-ink-faint);
+  font-size: var(--ds-text-xs);
+  line-height: 1.55;
+}
+
+/* Administration : carte discrète. */
+.panel.account-admin {
+  gap: var(--ds-space-4);
+  background: transparent;
+  box-shadow: none;
+}
+.account-admin-link.button {
+  justify-self: start;
+}
+
+/* Zone sensible : isolée en pied de page, titre d'alerte discret, la
+   suppression reste repliée + confirmée par saisie du pseudo. */
+.account-danger {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-6);
+  padding-top: var(--ds-space-5);
+  border-top: 1px dashed var(--ds-line-strong);
+  min-width: 0;
+}
+.account-danger-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  color: var(--ds-ink-faint);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+}
+.account-danger-title svg {
+  color: var(--ds-bad);
+}
+.account-danger .panel.deletion-zone {
+  max-width: 640px;
+  margin: 0;
+  padding-inline: var(--ds-space-5);
+  border-color: color-mix(in srgb, var(--ds-bad) 35%, transparent);
+  border-radius: var(--ds-radius-md);
+}
+.account-danger .deletion-zone[open] {
+  background: color-mix(in srgb, var(--ds-bad) 5%, transparent);
+}
+.account-danger .deletion-zone > summary {
+  min-height: 44px;
+}
+
+@media (max-width: 640px) {
+  .panel.account-section {
+    padding: var(--ds-space-4);
+    gap: var(--ds-space-4);
+  }
+  .hub-table:not(.rp table) th,
+  .hub-table:not(.rp table) td {
+    padding: var(--ds-space-3);
+  }
+  .hub-table:not(.rp table) .hub-subrow th {
+    padding-left: calc(var(--ds-space-3) + var(--ds-space-4));
+  }
+  .hub-table:not(.rp table) thead th:first-child {
+    width: 46%;
+  }
+  .hub-table:not(.rp table) .hub-total {
+    font-size: var(--ds-text-xl);
+  }
+  .hub-actions .button {
+    flex: 1 1 100%;
+  }
+  .hub-actions .hub-actions-view {
+    margin-left: 0;
+    border-color: var(--ds-line-strong);
+  }
+}
+@media (max-width: 480px) {
+  .profile-identity-card {
+    column-gap: var(--ds-space-3);
+    padding: var(--ds-space-3);
+  }
+  .profile-identity-card .profile-avatar {
+    grid-row: 1;
+    align-self: center;
+  }
+  .profile-identity-card .profile-avatar-actions,
+  .profile-identity-card .profile-hint,
+  .profile-identity-card .notice {
+    grid-column: 1 / -1;
+  }
+  .profile-identity-card .profile-hint {
+    margin-top: 0;
+  }
+  .account-danger .panel.deletion-zone {
+    padding-inline: var(--ds-space-4);
+  }
+}
+@media (forced-colors: active) {
+  .hub-dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-actions .button,
+  .account-session-actions .button,
+  .account-admin-link.button {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* ── /signin : encart confidentialité (09/12/2026) ───────────────────── */
 .auth-privacy {
   display: grid;
