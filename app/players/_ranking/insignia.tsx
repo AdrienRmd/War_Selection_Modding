@@ -11,8 +11,8 @@
  *  Métal par groupe (data-metal : bronze → argent → or → légende) via jetons
  *  DS. Rendu vectoriel pur. A11y : nom accessible complet (role="img" +
  *  aria-label) ; en mode `interactive`, focalisable avec tooltip (survol /
- *  focus, Échap le ferme — WCAG 1.4.13). Pseudo partagé : écusson vide en
- *  pointillés, AUCUN grade. Animations : uniquement sous
+ *  focus, Échap le ferme — WCAG 1.4.13). Pseudo partagé : grade normal sur
+ *  l'XP cumulée + marqueur data-shared et mention dans tooltip/aria. Animations : uniquement sous
  *  prefers-reduced-motion: no-preference (ranking.css). */
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useT } from "@/components/i18n-catalog";
@@ -188,7 +188,7 @@ function Device({ tier }: { tier: RankTier }): ReactNode {
 }
 
 /** SVG seul (décoratif : le nom accessible est porté par le parent).
- *  tier null = aucun grade (pseudo partagé / XP non calculée). */
+ *  tier null = aucun grade (XP non calculée). */
 export function InsigniaGlyph({ tier, size = 40 }: { tier: RankTier | null; size?: number }) {
   return (
     <svg
@@ -216,14 +216,6 @@ export function useCareerLines(career: CareerStanding | null) {
     const name = t("rank.unranked");
     return { tierName: name, lines: [] as string[], aria: name };
   }
-  if (career.shared) {
-    const name = t("rank.sharedShort");
-    return {
-      tierName: name,
-      lines: [t("rank.shared"), t("rank.xpTotal", { xp: f.int(career.xp) })],
-      aria: t("rank.shared"),
-    };
-  }
   const tierName = t(tierKey(career.tier));
   const lines: string[] = [
     `${t(`rank.groups.${career.group}` as CatalogKey)} · ${t("rank.level", {
@@ -236,11 +228,13 @@ export function useCareerLines(career: CareerStanding | null) {
     lines.push(t("rank.next", { xp: f.int(career.xpToNext), tier: t(tierKey(career.next)) }));
   else lines.push(t("rank.max"));
   if (career.tier === "marshal") lines.push(t("rank.marshalNote"));
-  return {
-    tierName,
-    lines,
-    aria: t("rank.aria", { tier: tierName, level: career.level, max: RANK_TIERS.length }),
-  };
+  const aria = t("rank.aria", { tier: tierName, level: career.level, max: RANK_TIERS.length });
+  if (career.shared) {
+    // Pseudo partagé : grade normal (XP cumulée), mention en complément.
+    lines.push(t("rank.shared"));
+    return { tierName, lines, aria: `${aria}. ${t("rank.shared")}` };
+  }
+  return { tierName, lines, aria };
 }
 
 export function RankInsignia({
@@ -258,10 +252,11 @@ export function RankInsignia({
   const id = useId();
   const [dismissed, setDismissed] = useState(false);
   const { tierName, lines, aria } = useCareerLines(career);
-  const tier = career && !career.shared ? career.tier : null;
+  const tier = career ? career.tier : null;
   const data = {
-    "data-tier": tier ?? (career?.shared ? "shared" : "none"),
-    "data-metal": career && !career.shared ? career.metal : undefined,
+    "data-tier": tier ?? "none",
+    "data-metal": career?.metal,
+    "data-shared": career?.shared ? "" : undefined,
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") setDismissed(true);
@@ -307,7 +302,7 @@ export function RankProgress({
 }) {
   const t = useT();
   const f = useFormatters();
-  if (!career || career.shared) return null;
+  if (!career) return null;
   const pct = Math.round(career.progress * 100);
   const nextName = career.next ? t(tierKey(career.next)) : null;
   const label = nextName ? t("rank.progress", { tier: nextName }) : t("rank.max");

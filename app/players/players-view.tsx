@@ -394,7 +394,7 @@ export function PlayersView(props: Props) {
   );
 }
 
-/** Nom du grade de carrière (ou « pas encore de grade » / pseudo partagé). */
+/** Nom du grade de carrière (ou « pas encore de grade »). */
 function CareerName({ career }: { career: CareerStanding | null }) {
   const { tierName } = useCareerLines(career);
   return <>{tierName}</>;

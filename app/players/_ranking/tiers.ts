@@ -118,7 +118,8 @@ export interface CareerStanding {
   xpToNext: number | null;
   /** Progression 0–1 dans le grade courant (sommet ⇒ 1). */
   progress: number;
-  /** Pseudo partagé par plusieurs joueurs : AUCUN grade attribué. */
+  /** Pseudo partagé : grade affiché sur XP cumulée ; marqueur d'information
+   *  (tooltip, aria, data-shared), sans effet sur le calcul. */
   shared: boolean;
 }
 

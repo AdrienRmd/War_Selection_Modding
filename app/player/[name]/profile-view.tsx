@@ -376,12 +376,13 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
 function IdentityRank({ career }: { career: CareerStanding | null }) {
   const t = useT();
   const { tierName, lines } = useCareerLines(career);
-  const generals = career !== null && !career.shared && career.group === "generals";
+  const generals = career !== null && career.group === "generals";
   return (
     <div
       className="pl-id-rank"
-      data-tier={career && !career.shared ? career.tier : "none"}
-      data-metal={career && !career.shared ? career.metal : undefined}
+      data-tier={career ? career.tier : "none"}
+      data-metal={career?.metal}
+      data-shared={career?.shared ? "" : undefined}
     >
       <RankInsignia career={career} size={92} interactive className="pl-id-insignia" />
       <div className="pl-id-rank-text">
@@ -392,9 +393,8 @@ function IdentityRank({ career }: { career: CareerStanding | null }) {
           </p>
         ))}
         {generals ? <p className="pl-id-rank-line">{t("rank.generalsNote")}</p> : null}
-        {career?.tier === "marshal" && !career.shared ? (
-          <p className="pl-id-rank-line">{t("rank.marshalNote")}</p>
-        ) : null}
+        {career?.tier === "marshal" ? <p className="pl-id-rank-line">{t("rank.marshalNote")}</p> : null}
+        {career?.shared ? <p className="pl-id-rank-line">{t("rank.shared")}</p> : null}
         <RankProgress career={career} />
         <p className="pl-id-rank-note">
           {t("xp.observed")}{" "}
