@@ -2991,6 +2991,10 @@ export const english: Record<string, string> = {
   "（尚未填写说明）": "(No description yet)",
   "（尚未填写介绍）": "(No summary yet)",
   "（未署名）": "(no author)",
+  // 0028 — option « Autre » du type de mod (mod-editor) : type libre.
+  "其他类型": "Other",
+  "自定义类型（选填）": "Your own type (optional)",
+  "例如：地图包、音效": "e.g. Map pack, sound effects",
   "尚未填写游戏内分享码。": "No in-game share code filled in yet.",
   "作者 / 团队名（必填）": "Author / team (required)",
   "Mod 名称（必填）": "Mod title (required)",

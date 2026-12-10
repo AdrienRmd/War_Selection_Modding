@@ -3034,6 +3034,10 @@ export const french: Record<string, string> = {
   "（尚未填写说明）": "(Description à venir)",
   "（尚未填写介绍）": "(Présentation à venir)",
   "（未署名）": "(sans auteur)",
+  // 0028 — option « Autre » du type de mod (mod-editor) : type libre.
+  "其他类型": "Autre",
+  "自定义类型（选填）": "Type personnalisé (facultatif)",
+  "例如：地图包、音效": "ex. pack de cartes, effets sonores",
   "尚未填写游戏内分享码。": "Aucun code de partage renseigné pour l'instant.",
   "作者 / 团队名（必填）": "Auteur / équipe (obligatoire)",
   "Mod 名称（必填）": "Nom du mod (obligatoire)",

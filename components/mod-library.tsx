@@ -14,7 +14,7 @@ import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { pickContent } from "@/lib/bilingual";
 import { VoteButton } from "@/components/vote-button";
-import { usageLabels, kindLabels, type ModEntry } from "@/lib/mod-types";
+import { usageLabels, modKindLabel, type ModEntry } from "@/lib/mod-types";
 export function UsageBadge({ value }: { value: string }) {
   const { locale, t } = useI18n();
   const pair = usageLabels[value];
@@ -172,11 +172,9 @@ export function ModLibrary({
               >
                 <div className="mod-card-head">
                   <span className="mod-index">
-                    {kindLabels[m.kind]
-                      ? locale === "zh"
-                        ? kindLabels[m.kind][0]
-                        : t(kindLabels[m.kind][1])
-                      : m.kind}
+                    {modKindLabel(m.kind, m.kind_custom, (p) =>
+                      locale === "zh" ? p[0] : t(p[1]),
+                    )}
                   </span>
                   {/* 0026 — mise en avant admin (listMods : à la une d'abord). */}
                   {m.featured_rank != null && (
