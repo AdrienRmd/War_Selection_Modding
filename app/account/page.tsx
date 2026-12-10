@@ -13,6 +13,8 @@ import { creationCounts } from "@/lib/account-server";
 import { accountProvider } from "@/lib/discord-auth-server";
 import { isNoreplyEmail } from "@/lib/discord-auth";
 import { DiscordIcon } from "@/components/auth/discord-button";
+import { AccountSectionHead } from "@/components/account/section-head";
+import { ArrowRight, Gavel, LogOut, ShieldCheck, TriangleAlert } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,60 +41,96 @@ export default async function AccountPage() {
           title="我的账号"
           text="查看账号资料、追踪创作状态并管理登录会话。"
         />
-        <div className="auth-layout">
-          {/* Refonte 09/12/2026 : identité (avatar, pseudo, @Discord, badges
-              « connecté avec Discord » / administrateur) dans ProfileForm. */}
-          <ProfileForm
-            initial={{
-              displayName: user.displayName,
-              hasAvatar: !!user.avatarKey,
-              locale: user.locale ?? null,
-              discordUsername: link.discordUsername,
-              admin,
-            }}
-          />
-          <CreationHub counts={counts} />
-          {admin && (
-            <section className="panel">
-              <h3>
-                <T text="管理" />
-              </h3>
-              <p className="meta muted">
-                <T text="此账号可以审核地图与 Mod 投稿。" />
+        {/* Refonte 10/12/2026 (présentation seule) : colonne principale
+            Identité → Créations ; colonne latérale Sécurité & sessions →
+            Administration ; zone sensible isolée en pied de page, séparée de
+            la déconnexion. Ordre DOM = ordre de lecture mobile. */}
+        <div className="account-page">
+          <div className="account-main">
+            {/* Identité (avatar, pseudo, @Discord, badges, langue). */}
+            <ProfileForm
+              initial={{
+                displayName: user.displayName,
+                hasAvatar: !!user.avatarKey,
+                locale: user.locale ?? null,
+                discordUsername: link.discordUsername,
+                admin,
+              }}
+            />
+            <CreationHub counts={counts} />
+          </div>
+          <aside className="account-aside">
+            <section
+              className="panel account-section account-sessions"
+              aria-labelledby="account-security-title"
+            >
+              <AccountSectionHead
+                id="account-security-title"
+                icon={<ShieldCheck size={18} />}
+                title="安全与会话"
+                text="账号的登录方式与会话管理。"
+              />
+              <dl className="account-facts">
+                {/* Compte Discord sans email libre : adresse technique
+                    (<id>@users.noreply.local) masquée, elle n'est pas joignable. */}
+                {!isNoreplyEmail(user.email) && (
+                  <div>
+                    <dt>
+                      <T text="邮箱" />
+                    </dt>
+                    <dd>{user.email}</dd>
+                  </div>
+                )}
+                <div className="account-discord-link" data-auth-provider="discord">
+                  <dt>
+                    <T text="登录方式" />
+                  </dt>
+                  <dd>
+                    <strong>
+                      <DiscordIcon size={16} />
+                      {link.discordUsername ? `Discord — @${link.discordUsername}` : "Discord"}
+                    </strong>
+                  </dd>
+                </div>
+              </dl>
+              <div className="account-session-actions">
+                <a className="button" href={chatGPTSignOutPath("/account")} target="_top">
+                  <LogOut size={16} aria-hidden="true" />
+                  <T text="退出登录" />
+                </a>
+                <SignOutAllButton className="button account-signout-all" />
+              </div>
+              <p className="account-note">
+                <T text="退出所有设备会立即结束此账号在所有设备上的会话。" />
               </p>
-              <Link className="button primary" href="/admin">
-                <T text="打开管理员审核台" />
-              </Link>
             </section>
-          )}
-          <section className="panel account-sessions">
-            <h3>
-              <T text="登录会话" />
-            </h3>
-            {/* Compte Discord sans email libre : adresse technique
-                (<id>@users.noreply.local) masquée, elle n'est pas joignable. */}
-            {!isNoreplyEmail(user.email) && (
-              <p className="meta">
-                <T text="邮箱" />：<strong>{user.email}</strong>
-              </p>
+            {admin && (
+              <section
+                className="panel account-section account-admin"
+                aria-labelledby="account-admin-title"
+              >
+                <AccountSectionHead
+                  id="account-admin-title"
+                  icon={<Gavel size={18} />}
+                  title="管理"
+                  text="此账号可以审核地图与 Mod 投稿。"
+                />
+                <Link className="button account-admin-link" href="/admin">
+                  <T text="打开管理员审核台" />
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </section>
             )}
-            <p className="meta account-discord-link" data-auth-provider="discord">
-              <T text="登录方式" />：
-              <strong>
-                <DiscordIcon size={16} />
-                {link.discordUsername ? `Discord — @${link.discordUsername}` : "Discord"}
-              </strong>
-            </p>
-            <div className="review-buttons">
-              <a className="account-link" href={chatGPTSignOutPath("/account")} target="_top">
-                <T text="退出登录" />
-              </a>
-              <SignOutAllButton />
-            </div>
+          </aside>
+          {/* SB4 — suppression de compte : zone sensible isolée en bas de
+              page, loin de la déconnexion ; confirmation par saisie du pseudo. */}
+          <section className="account-danger" aria-labelledby="account-danger-title">
+            <h2 id="account-danger-title" className="account-danger-title">
+              <TriangleAlert size={16} aria-hidden="true" />
+              <T text="危险区域" />
+            </h2>
+            <DeleteAccountForm displayName={user.displayName} />
           </section>
-          {/* SB4 — suppression de compte : en bas de page, zone danger
-              distincte, confirmation par saisie du pseudo. */}
-          <DeleteAccountForm displayName={user.displayName} />
         </div>
       </main>
       <AtlasFooter />
