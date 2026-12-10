@@ -2215,8 +2215,8 @@ export const french: Record<string, string> = {
   "Warn and override": "Avertir et écraser",
   "What can be edited": "Ce qui peut être modifié",
   "What does this mod do?": "Que fait ce mod ?",
-  "When English is omitted, the English page keeps the original content.":
-    "Sans version anglaise, la page anglaise conserve le contenu d'origine.",
+  "When English is omitted, an English translation is generated automatically each night once the mod is published; until then the English page keeps the original content.":
+    "Sans version anglaise, une traduction anglaise est générée automatiquement chaque nuit une fois le mod publié ; d'ici là, la page anglaise conserve le contenu d'origine.",
   "With a recorded name": "Avec un nom renseigné",
   "Withdraw this mod?": "Retirer ce mod ?",
   "Worker construction progress": "Progression de construction des ouvriers",

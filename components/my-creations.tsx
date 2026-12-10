@@ -17,6 +17,7 @@ import { Download, ExternalLink, EyeOff, Eye, Pencil, RefreshCw, Undo2 } from "l
 import Link from "@/components/site-link";
 import { useI18n, useBilingual } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
+import { pickContent } from "@/lib/bilingual";
 import { DeskThumb, DeskEmpty } from "@/components/admin/desk";
 import { DeleteCreation } from "@/components/delete-creation";
 import { Button } from "@/components/ui/button";
@@ -133,11 +134,11 @@ export function MyCreations({ kind }: { kind: Kind }) {
       return {
         kind,
         id: m.id,
-        title: locale !== "zh" && m.title_en ? m.title_en : m.title,
+        title: pickContent(m.title, m.title_en, locale) ?? m.title,
         eyebrow: [kindLabel ? l(kindLabel[0], kindLabel[1]) : "", m.game_version.trim()]
           .filter(Boolean)
           .join(" · "),
-        summary: locale !== "zh" && m.summary_en ? m.summary_en : m.summary,
+        summary: pickContent(m.summary, m.summary_en, locale) ?? m.summary,
         date: m.created_at,
         status: m.status,
         visibility: visibilityOf(m),

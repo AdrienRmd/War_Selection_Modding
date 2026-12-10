@@ -10,8 +10,9 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { Bilingual, T, useBilingual, useI18n } from "@/components/i18n";
+import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
+import { pickContent } from "@/lib/bilingual";
 import { VoteButton } from "@/components/vote-button";
 import { usageLabels, kindLabels, type ModEntry } from "@/lib/mod-types";
 export function UsageBadge({ value }: { value: string }) {
@@ -187,11 +188,11 @@ export function ModLibrary({
                 </div>
                 <h3>
                   <Link href={"/mods/" + m.id}>
-                    <Bilingual zh={m.title} en={m.title_en} />
+                    <ContentText zh={m.title} en={m.title_en} />
                   </Link>
                 </h3>
                 <p>
-                  <Bilingual zh={m.summary} en={m.summary_en} />
+                  <ContentText zh={m.summary} en={m.summary_en} />
                 </p>
                 <p className="mod-source">{m.author}</p>
                 <div className="mod-card-footer">
@@ -209,7 +210,7 @@ export function ModLibrary({
                     voted={!!m.voted}
                     signedIn={signedIn}
                     own={!!m.mine}
-                    name={locale === "zh" ? m.title : m.title_en || m.title}
+                    name={pickContent(m.title, m.title_en, locale) ?? m.title}
                     returnTo="/mods"
                   />
                   <Link href={"/mods/" + m.id} className="text-link">

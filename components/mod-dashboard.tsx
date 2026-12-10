@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "@/components/site-link";
-import { Bilingual, useBilingual, useI18n } from "@/components/i18n";
+import { ContentText, useBilingual, useI18n } from "@/components/i18n";
 import type { ModEntry } from "@/lib/mod-types";
 import { publicationLabels } from "@/lib/mod-types";
 import { UsageBadge } from "@/components/mod-library";
@@ -203,7 +203,7 @@ function ModReview({
               : m.status}
           </p>
           <h2>
-            <Bilingual zh={m.title} en={m.title_en} />
+            <ContentText zh={m.title} en={m.title_en} />
           </h2>
           <p className="mod-source adm-card-who">{m.author}</p>
         </div>
@@ -244,7 +244,7 @@ function ModReview({
         </div>
       </div>
       <p>
-        <Bilingual zh={m.summary} en={m.summary_en} />
+        <ContentText zh={m.summary} en={m.summary_en} />
       </p>
       {!admin && (
         <div className="mod-manage-actions">

@@ -26,3 +26,18 @@ export function resolveBilingual(zh: string, en: string, locale: Locale): string
   if (hasHan(direct)) return english();
   return direct;
 }
+
+/** Contenu rédigé par un auteur (fiche mod : texte d'origine + champ EN
+ *  facultatif, éventuellement rempli par la traduction automatique
+ *  quotidienne, scripts/translate-en.mjs).
+ *  - zh : texte d'origine ;
+ *  - en : champ EN s'il existe, sinon l'origine ;
+ *  - fr : l'origine si elle n'est pas en chinois (texte d'auteur français ou
+ *    anglais — la page française ne doit pas basculer en anglais quand l'EN
+ *    est rempli), sinon l'EN (repli historique des fiches chinoises).
+ *  Renvoie `null` quand il faut passer l'origine par le dictionnaire t(). */
+export function pickContent(original: string, en: string | undefined, locale: Locale): string | null {
+  if (locale === "zh" || !en) return null;
+  if (locale === "fr" && original && !hasHan(original)) return null;
+  return en;
+}

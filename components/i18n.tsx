@@ -10,7 +10,7 @@ import {
 import { Languages } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { translate, type Locale } from "@/lib/i18n";
-import { resolveBilingual } from "@/lib/bilingual";
+import { pickContent, resolveBilingual } from "@/lib/bilingual";
 import { localizePageMeta, resolvePageMeta } from "@/lib/page-titles";
 const htmlLang: Record<Locale, string> = { zh: "zh-CN", en: "en", fr: "fr" };
 const Context = createContext<{ locale: Locale; setLocale: (l: Locale) => void }>({
@@ -114,6 +114,11 @@ export function T({ text }: { text: ReactNode }) {
 export function Bilingual({ zh, en }: { zh: string; en?: string }) {
   const { locale, t } = useI18n();
   return locale !== "zh" && en ? en : t(zh);
+}
+/** Champ de contenu d'auteur (original + EN facultatif) : cf. pickContent. */
+export function ContentText({ zh, en }: { zh: string; en?: string }) {
+  const { locale, t } = useI18n();
+  return pickContent(zh, en, locale) ?? t(zh);
 }
 export function LanguageSwitcher() {
   const { locale, setLocale, t } = useI18n();
