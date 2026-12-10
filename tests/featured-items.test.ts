@@ -22,7 +22,7 @@ import { FeaturedControl } from "@/components/featured-control";
 import { approvedMaps } from "@/lib/atlas-server";
 import { listMods } from "@/lib/mod-server";
 import { seedMods } from "@/lib/mod-seeds";
-import { orderFeaturedFirst } from "@/lib/featured-items";
+import { orderFeaturedFirst, featuredShowcase } from "@/lib/featured-items";
 
 function migrate(db: DatabaseSync) {
   const dir = join(process.cwd(), "drizzle");
@@ -357,5 +357,59 @@ describe("UI admin — contrôle « À la une » (rendu)", () => {
     expect(ranked).toContain('aria-label="Monter dans « À la une »"');
     expect(ranked).toContain('aria-label="Descendre dans « À la une »"');
     expect(ranked).toContain("Retirer de la une");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Vitrine publique « À la une » (mission likes 12/12/2026 — bloc /maps) */
+
+describe("featuredShowcase — vitrine /maps", () => {
+  it("cartes puis mods dans l'ordre des rangs ; contenus publics seuls", async () => {
+    as(admin);
+    await ranksOf({ type: "map", id: "map-mid", action: "feature" });
+    await ranksOf({ type: "map", id: "map-new", action: "feature" });
+    await ranksOf({ type: "mod", id: "mod-alice", action: "feature" });
+    await ranksOf({ type: "mod", id: SEED, action: "feature" });
+    const items = await featuredShowcase();
+    // Ordre admin : rang PAR TYPE → cartes (rang croissant) puis mods.
+    expect(items.map((i) => `${i.kind}:${i.id}`)).toEqual([
+      "map:map-mid",
+      "map:map-new",
+      "mod:mod-alice",
+      "mod:" + SEED,
+    ]);
+    expect(items[0]).toMatchObject({
+      kind: "map",
+      title: "Carte map-mid",
+      summary: "s",
+      hasCover: false,
+      titleEn: null,
+    });
+    expect(items[2]).toMatchObject({ kind: "mod", title: "Mod mod-alice" });
+    expect(items[3]!.title).toBeTruthy(); // seed : titre réel du code
+  });
+
+  it("ligne orpheline (contenu devenu non public) ignorée, jamais affichée", async () => {
+    as(admin);
+    await ranksOf({ type: "map", id: "map-mid", action: "feature" });
+    await ranksOf({ type: "map", id: "map-new", action: "feature" });
+    await ranksOf({ type: "mod", id: "mod-alice", action: "feature" });
+    // map-new passe en attente APRÈS avoir été mise à la une (ligne orpheline)
+    sqlite.prepare("UPDATE maps SET status = 'pending' WHERE id = 'map-new'").run();
+    // Ligne orpheline d'emblée : contenu privé jamais éligible au feature,
+    // mais la ligne existe (retrait toujours possible) → ignorée en lecture.
+    sqlite
+      .prepare(
+        "INSERT INTO featured_items (target_type, target_id, rank, featured_at, featured_by) VALUES ('map', 'map-private', 1, '2026-12-10T00:00:00Z', 'admin')",
+      )
+      .run();
+    const items = await featuredShowcase();
+    expect(items.map((i) => i.id)).toEqual(["map-mid", "mod-alice"]);
+  });
+
+  it("repli propre : table absente (build avant 0026) ou vide → section absente", async () => {
+    expect(await featuredShowcase()).toEqual([]); // aucun item
+    sqlite.exec("DROP TABLE featured_items");
+    expect(await featuredShowcase()).toEqual([]); // panne tolérée
   });
 });

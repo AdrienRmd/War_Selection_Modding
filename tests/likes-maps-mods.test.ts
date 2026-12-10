@@ -1,0 +1,471 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { createElement as h, type ReactElement } from "react";
+import { renderToStaticMarkup as render } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Mission likes (12/12/2026) — liker les maps/mods des AUTRES joueurs :
+//  A — VoteButton : compteur lisible (Intl/compactCount, cohérent avec le
+//      reste du site), valeur exacte conservée pour le lecteur d'écran ;
+//  B — collection /maps : vote à côté du code de partage (« Copier »),
+//      tri « Les plus aimées » (votes décroissants, ex æquo par ordre de
+//      publication), URL partageable ?sort=…, gestion admin sans vote ;
+//  C — fiche détail mod (/mods/<id>) : bloc « code + vote », publique
+//      seule (jamais sur une fiche privée) ;
+//  D — fiche détail carte collection : même bloc dans l'encadré du code ;
+//  E — profil créateur (/createurs/<id>) : chaque fiche map/mod porte son
+//      vote, compteurs servis par la page (SSR, aucun décalage).
+
+const { envStub, getChatGPTUser } = vi.hoisted(() => ({
+  envStub: {} as Record<string, unknown>,
+  getChatGPTUser: vi.fn(async () => null as unknown),
+}));
+vi.mock("cloudflare:workers", () => ({ env: envStub }));
+vi.mock("@/app/chatgpt-auth", () => ({ getChatGPTUser }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+  redirect: () => {},
+  useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/components/atlas-shell", () => ({
+  AtlasHeader: () => null,
+  AtlasFooter: () => null,
+}));
+vi.mock("@/components/motion", () => ({
+  Reveal: ({ children }: { children?: ReactElement }) => children ?? null,
+}));
+vi.mock("@/lib/page-metadata", async (orig) => ({
+  ...(await orig<typeof import("@/lib/page-metadata")>()),
+  requestLocale: vi.fn(async () => "zh"),
+}));
+
+import { LocaleProvider } from "@/components/i18n";
+import { VoteButton } from "@/components/vote-button";
+import { CollectedMaps, parseCollectionSort } from "@/components/collected-maps";
+import { CollectedMapDetail } from "@/components/collected-map-detail";
+import { ModDetail } from "@/components/mod-detail";
+import CreatorProfilePage from "@/app/createurs/[id]/page";
+import { emptyMod, type ModEntry } from "@/lib/mod-types";
+import type { CollectedMap } from "@/lib/collection";
+import type { Locale } from "@/lib/i18n";
+
+const renderIn = (el: ReactElement, locale: Locale = "zh") =>
+  render(h(LocaleProvider, { initial: locale, children: el }));
+const occurrences = (html: string, needle: string) =>
+  html.split(needle).length - 1;
+
+/* ------------------------------------------------------------------ */
+/* Fabriques                                                           */
+
+const mapItem = (
+  id: string,
+  over: Partial<CollectedMap & { votes?: number; voted?: boolean }> = {},
+): CollectedMap & { votes?: number; voted?: boolean } =>
+  ({
+    id,
+    map_code: id,
+    title: "",
+    title_en: "",
+    author: "Max",
+    players: 16,
+    category: "PVP",
+    summary: "",
+    summary_en: "",
+    description: "",
+    description_en: "",
+    mods: "",
+    mods_en: "",
+    game_version: "",
+    test_status: "untested",
+    tested_at: "",
+    test_notes: "",
+    test_notes_en: "",
+    visibility: "listed",
+    source_note: "",
+    source_note_en: "",
+    source_order: 1,
+    collected_at: "2026-09-22",
+    revision: 0,
+    updated_at: "",
+    images: [],
+    ...over,
+  }) as CollectedMap & { votes?: number; voted?: boolean };
+
+const modItem = (over: Partial<ModEntry> = {}): ModEntry => ({
+  ...emptyMod,
+  id: "mod-x",
+  title: "Mod X",
+  title_en: "Mod X EN",
+  summary: "Résumé",
+  mod_code: "mod-abc123",
+  origin: "community",
+  status: "approved",
+  visibility: "public",
+  revision: 1,
+  created_at: "2026-12-01T00:00:00Z",
+  updated_at: "2026-12-01T00:00:00Z",
+  file_name: "",
+  file_size: 0,
+  sha256: "",
+  has_file: false,
+  ...over,
+});
+
+/* ------------------------------------------------------------------ */
+/* A — VoteButton                                                      */
+
+describe("A — VoteButton : compteur lisible (Intl), valeur exacte au lecteur", () => {
+  it("zh : groupé « 1,234 » ; aria-label porte le compte exact", () => {
+    const html = renderIn(
+      h(VoteButton, {
+        type: "map",
+        id: "map-1c54042c",
+        count: 1234,
+        voted: false,
+        signedIn: true,
+        name: "America Map",
+        returnTo: "/maps",
+      }),
+    );
+    expect(html).toContain("1,234");
+    // Libellé lecteur d'écran : compte exact, jamais compacté.
+    expect(html).toContain("1234 票");
+  });
+
+  it("fr : séparateur de milliers français", () => {
+    const html = renderIn(
+      h(VoteButton, {
+        type: "mod",
+        id: "mod-x",
+        count: 1234,
+        voted: false,
+        signedIn: true,
+        name: "Mod X",
+        returnTo: "/mods",
+      }),
+      "fr",
+    );
+    const frGroup = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(1234);
+    expect(html).toContain(frGroup);
+  });
+
+  it("anonyme : invitation discrète (lien connexion), pas de blocage", () => {
+    const html = renderIn(
+      h(VoteButton, {
+        type: "map",
+        id: "map-1c54042c",
+        count: 3,
+        voted: false,
+        signedIn: false,
+        name: "America Map",
+        returnTo: "/maps",
+      }),
+    );
+    expect(html).toContain('href="/signin?return_to=%2Fmaps"');
+    expect(html).toContain("登录后投票");
+    expect(html).toContain("3");
+  });
+
+  it("propre contenu : compteur seul (statique), jamais de bouton actif", () => {
+    const html = renderIn(
+      h(VoteButton, {
+        type: "mod",
+        id: "mod-x",
+        count: 7,
+        voted: false,
+        signedIn: true,
+        own: true,
+        name: "Mod X",
+        returnTo: "/mods",
+      }),
+    );
+    expect(html).toContain("is-static");
+    expect(html).not.toContain("aria-pressed");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* B — Collection /maps                                                */
+
+describe("B — collection /maps : vote à côté du code, tri « Les plus aimées »", () => {
+  it("parseCollectionSort : ?sort=likes valide, tout le reste replie sur recent", () => {
+    expect(parseCollectionSort("likes")).toBe("likes");
+    expect(parseCollectionSort("az")).toBe("az");
+    expect(parseCollectionSort("tested")).toBe("tested");
+    expect(parseCollectionSort("recent")).toBe("recent");
+    expect(parseCollectionSort("nimporte")).toBe("recent");
+    expect(parseCollectionSort(undefined)).toBe("recent");
+    expect(parseCollectionSort(["likes", "az"])).toBe("recent");
+  });
+
+  it("chaque fiche porte un vote avec son compteur (SSR, dimensions fixes)", () => {
+    const items = [
+      mapItem("map-a", { title: "Carte A", votes: 2 }),
+      mapItem("map-b", { title: "Carte B", votes: 0 }),
+      mapItem("map-c", { title: "Carte C", votes: 12, voted: true }),
+    ];
+    const html = renderIn(h(CollectedMaps, { items, signedIn: true }));
+    // 3 fiches = 3 boutons de vote (hors zone de gestion).
+    expect(occurrences(html, 'class="vote-btn')).toBe(3);
+    // Compteur visible dans le HTML servi (anti-CLS : servies par la page).
+    expect(occurrences(html, ">12</span>")).toBe(1);
+    // Fiche votée par le lecteur : état actif.
+    expect(html).toContain("is-voted");
+    // Le vote vit À CÔTÉ du code de partage (« Copier »).
+    expect(html.indexOf("collection-actions")).toBeGreaterThan(-1);
+    expect(html.indexOf("复制")).toBeGreaterThan(-1);
+  });
+
+  it("anonyme : invitation discrète vers la connexion, page jamais bloquée", () => {
+    const html = renderIn(h(CollectedMaps, { items: [mapItem("map-a", { title: "A" })] }));
+    expect(occurrences(html, 'href="/signin?return_to=%2Fmaps"')).toBe(1);
+  });
+
+  it("tri « Les plus aimées » : votes décroissants, ex æquo par publication", () => {
+    const items = [
+      mapItem("map-old", { title: "Vieux", votes: 1, source_order: 10 }),
+      mapItem("map-t2", { title: "Populaire2", votes: 5, source_order: 2 }),
+      mapItem("map-t1", { title: "Populaire1", votes: 5, source_order: 1 }),
+      mapItem("map-zero", { title: "Zero", votes: 0, source_order: 99 }),
+    ];
+    const html = renderIn(h(CollectedMaps, { items, initialSort: "likes" }));
+    const order = ["Populaire2", "Populaire1", "Vieux", "Zero"].map((t) => html.indexOf(t));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // L'option est sélectionnée dans le sélecteur (SSR cohérent).
+    expect(html).toMatch(/<option value="likes"[^>]*selected/);
+  });
+
+  it("option visible dans les 3 locales (zh / en / fr)", () => {
+    const items = [mapItem("map-a", { title: "A" })];
+    for (const [locale, label] of [
+      ["zh", "最受喜爱"],
+      ["en", "Most liked"],
+      ["fr", "Les plus aimées"],
+    ] as const) {
+      const html = renderIn(h(CollectedMaps, { items }), locale);
+      expect(html).toContain(label);
+    }
+  });
+
+  it("surface de gestion admin : pas de vote (édition, pas consommation)", () => {
+    const html = renderIn(h(CollectedMaps, { items: [mapItem("map-a", { title: "A" })], manage: true }));
+    expect(occurrences(html, 'class="vote-btn')).toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* C — Fiche détail mod                                                */
+
+describe("C — /mods/<id> : bloc « code + vote » sur la fiche publique", () => {
+  it("lecteur connecté : bouton voté + compteur + libellé, à côté des codes", () => {
+    const html = renderIn(
+      h(ModDetail, {
+        entry: modItem(),
+        votes: 4,
+        voted: true,
+        signedIn: true,
+      }),
+    );
+    expect(html).toContain('data-testid="mod-share-vote"');
+    expect(html).toContain("喜欢这个 Mod 吗？");
+    expect(html).toContain("is-voted");
+    expect(html).toContain("已投票");
+    expect(occurrences(html, ">4</span>")).toBe(1);
+    // Le bloc vit dans l'encadré « Mod 码 » (même famille que la fiche carte).
+    expect(html.indexOf("Mod 码")).toBeGreaterThan(-1);
+  });
+
+  it("anonyme : invitation discrète (lien), compteur servi", () => {
+    const html = renderIn(
+      h(ModDetail, { entry: modItem(), votes: 9, voted: false, signedIn: false }),
+    );
+    expect(html).toContain('data-testid="mod-share-vote"');
+    expect(html).toContain('href="/signin?return_to=%2Fmods%2Fmod-x"');
+    expect(occurrences(html, ">9</span>")).toBe(1);
+  });
+
+  it("fiche privée (non votable côté API) : pas de bloc", () => {
+    const html = renderIn(
+      h(ModDetail, { entry: modItem({ visibility: "private" }), votes: 0, signedIn: true }),
+    );
+    expect(html).not.toContain("mod-share-vote");
+  });
+
+  it("fiche non approuvée : pas de bloc", () => {
+    const html = renderIn(h(ModDetail, { entry: modItem({ status: "pending" }), signedIn: true }));
+    expect(html).not.toContain("mod-share-vote");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* D — Fiche détail carte collection                                   */
+
+describe("D — /maps/<id> collection : vote dans l'encadré du code de partage", () => {
+  it("bloc présent avec compteur ; anonyme → invitation discrète", () => {
+    const html = renderIn(
+      h(CollectedMapDetail, { map: mapItem("map-a", { title: "A" }), admin: false, votes: 6, voted: false, signedIn: false }),
+    );
+    expect(html).toContain('data-testid="collected-share-vote"');
+    expect(html).toContain("喜欢这张地图？");
+    expect(html).toContain('href="/signin?return_to=%2Fmaps%2Fmap-a"');
+    expect(occurrences(html, ">6</span>")).toBe(1);
+  });
+
+  it("connecté + voté : état actif", () => {
+    const html = renderIn(
+      h(CollectedMapDetail, {
+        map: mapItem("map-a", { title: "A" }),
+        admin: false,
+        votes: 2,
+        voted: true,
+        signedIn: true,
+      }),
+    );
+    expect(html).toContain('data-testid="collected-share-vote"');
+    expect(html).toContain("is-voted");
+  });
+
+  it("fiche cachée (admin seul) : pas de vote — l'API la refuse", () => {
+    const html = renderIn(
+      h(CollectedMapDetail, {
+        map: mapItem("map-a", { title: "A", visibility: "hidden" }),
+        admin: true,
+        votes: 0,
+        signedIn: true,
+      }),
+    );
+    expect(html).not.toContain("collected-share-vote");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* E — Profil créateur (page serveur, vraie D1 en mémoire)             */
+
+function migrate(db: DatabaseSync) {
+  const dir = join(process.cwd(), "drizzle");
+  for (const file of readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f)).sort()) {
+    for (const sql of readFileSync(join(dir, file), "utf8").split("--> statement-breakpoint")) {
+      if (sql.trim()) db.exec(sql);
+    }
+  }
+}
+
+/** Adaptateur D1 minimal (prepare → bind/first/all/run), même patron que
+ * tests/votes.test.ts : l'app attend l'API D1, pas DatabaseSync brut. */
+function d1(db: DatabaseSync) {
+  const prepare = (sql: string) => {
+    let args: unknown[] = [];
+    const stmt = {
+      bind(...values: unknown[]) {
+        args = values.map((v) => (v === undefined ? null : v));
+        return stmt;
+      },
+      async first<T>() {
+        return ((db.prepare(sql).get(...(args as never[])) as T | undefined) ?? null) as T | null;
+      },
+      async all<T>() {
+        return { results: db.prepare(sql).all(...(args as never[])) as T[] };
+      },
+      async run() {
+        const r = db.prepare(sql).run(...(args as never[]));
+        return { meta: { changes: Number(r.changes) } };
+      },
+    };
+    return stmt;
+  };
+  return { prepare };
+}
+
+const ALICE = "11111111-1111-4111-8111-111111111111";
+const BOB = "22222222-2222-4222-8222-222222222222";
+const C_ALICE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+let sqlite: DatabaseSync;
+
+function as(user: { userId: string; email: string } | null) {
+  getChatGPTUser.mockResolvedValue(user as never);
+}
+const bob = { userId: BOB, email: "bob@sites.test" };
+const alice = { userId: ALICE, email: "alice@sites.test" };
+
+function vote(userId: string, type: string, targetId: string) {
+  sqlite
+    .prepare(
+      "INSERT INTO votes (id, target_type, target_id, user_id, created_at) VALUES (?, ?, ?, ?, '2026-12-10T00:00:00Z')",
+    )
+    .run(`v-${type}-${targetId}-${userId}`, type, targetId, userId);
+}
+
+beforeEach(() => {
+  sqlite = new DatabaseSync(":memory:");
+  migrate(sqlite);
+  for (const k of Object.keys(envStub)) delete envStub[k];
+  Object.assign(envStub, {
+    DB: d1(sqlite),
+    BUCKET: { put: async () => undefined, get: async () => null, delete: async () => undefined },
+  });
+  sqlite
+    .prepare(
+      "INSERT INTO users (id, email, display_name, password_hash, created_at, discord_id) VALUES (?, ?, 'n1', 'x', 1, 'd')",
+    )
+    .run(ALICE, "alice@sites.test");
+  sqlite
+    .prepare(
+      "INSERT INTO users (id, email, display_name, password_hash, created_at, discord_id) VALUES (?, ?, 'n2', 'x', 1, 'd2')",
+    )
+    .run(BOB, "bob@sites.test");
+  sqlite
+    .prepare(
+      "INSERT INTO creators (id, name, role, position, created_at, user_id, bio, status) VALUES (?, 'AliceCreator', '', 0, '2026-12-01T00:00:00Z', ?, '', 'published')",
+    )
+    .run(C_ALICE, ALICE);
+  sqlite
+    .prepare(
+      "INSERT INTO maps (id, owner_id, author, title, summary, description, game_version, players, category, mods, status, file_name, file_key, file_size, sha256, created_at, reviewed_at) VALUES ('map-alice', ?, 'Alice', 'Carte Alice', 's', 'd', 'r1', 8, 'pvp', '', 'approved', '', '', 0, '', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')",
+    )
+    .run(ALICE);
+  sqlite
+    .prepare(
+      "INSERT INTO community_mods (id, owner_id, origin, body, status, created_at, updated_at) VALUES ('mod-alice', ?, 'community', ?, 'approved', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')",
+    )
+    .run(ALICE, JSON.stringify({ title: "Mod Alice" }));
+  as(null);
+});
+
+const renderProfile = async () =>
+  renderIn(await CreatorProfilePage({ params: Promise.resolve({ id: C_ALICE }) }));
+
+describe("E — /createurs/<id> : chaque fiche map/mod porte son vote", () => {
+  it("lecteur votant (autre joueur) : 2 boutons actifs, compteurs servis en SSR", async () => {
+    vote(BOB, "map", "map-alice");
+    vote(BOB, "mod", "mod-alice");
+    as(bob);
+    const html = await renderProfile();
+    expect(occurrences(html, 'class="vote-btn')).toBe(2);
+    expect(occurrences(html, 'aria-pressed="true"')).toBe(2);
+    // Compteurs agrégés par la page (une fiche map + une fiche mod = 1 chacun).
+    expect(occurrences(html, ">1</span>")).toBe(2);
+    expect(html).toContain("Carte Alice");
+    expect(html).toContain("Mod Alice");
+  });
+
+  it("anonyme : invitation discrète vers la connexion, page intacte", async () => {
+    const html = await renderProfile();
+    expect(occurrences(html, 'href="/signin?return_to=%2Fcreateurs%2F')).toBe(2);
+    expect(html).toContain("登录后投票");
+  });
+
+  it("créateur sur SON profil : fiches automatiques = compteur seul (is-static)", async () => {
+    vote(BOB, "map", "map-alice");
+    vote(BOB, "mod", "mod-alice");
+    as(alice);
+    const html = await renderProfile();
+    expect(occurrences(html, "is-static")).toBe(2);
+    expect(html).not.toContain("aria-pressed");
+    expect(occurrences(html, ">1</span>")).toBe(2);
+  });
+});
