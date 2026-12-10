@@ -1315,51 +1315,100 @@
   overflow-wrap: anywhere;
 }
 
-/* Bandeau « Champ de bataille à la une » (/maps) */
-.pg-featured {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--ds-space-4);
+/* Vitrine « À la une — Sélection de l'équipe du site » (/maps, 0026 —
+   mission 12/12/2026) : remplace le bandeau éditorial Stalingrad. Cartes
+   vitrines des contenus mis en avant par l'admin (cartes ET mods, ordre des
+   rangs). Même famille que l'ancien bloc (cadre amre de marque, filet --ds),
+   jetons --ds-* uniquement — aucune teinte nouvelle. Anti-CLS : couverture
+   à ratio fixe (16/9), grille à cartes de hauteurs homogènes, HTML servi. */
+.pg-showcase {
   margin: var(--ds-space-5) 0 var(--ds-space-6);
-  padding: var(--ds-space-6);
-  border: 1px solid var(--ds-amber-line);
-  border-radius: var(--ds-radius-xl);
-  background:
-    linear-gradient(90deg, var(--ds-bg) 0%, color-mix(in srgb, var(--ds-bg) 72%, transparent) 55%, transparent 100%),
-    var(--pg-featured-art) center / cover no-repeat,
-    var(--ds-surface-1);
-  overflow: hidden;
   min-width: 0;
 }
-.pg-featured-text {
-  min-width: 0;
-  max-width: 56ch;
-}
-.pg-featured-text h2 {
-  margin: var(--ds-space-2) 0;
+.pg-showcase-head h2 {
+  margin: var(--ds-space-2) 0 var(--ds-space-3);
   font-size: var(--ds-text-2xl);
   font-weight: 600;
   letter-spacing: var(--ds-tracking-tight);
   color: var(--ds-ink-strong);
 }
-.pg-featured-text p:not(.ds-eyebrow) {
+.pg-showcase-grid {
+  list-style: none;
   margin: 0;
-  color: var(--ds-ink);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--ds-space-3);
 }
-@media (max-width: 640px) {
-  .pg-featured {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--ds-space-5);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--ds-bg) 60%, transparent), var(--ds-bg) 80%),
-      var(--pg-featured-art) center / cover no-repeat,
-      var(--ds-surface-1);
-  }
-  .pg-featured .pg-btn {
-    width: 100%;
-  }
+.pg-showcase-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface-1);
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    background var(--ds-dur) var(--ds-ease);
+}
+.pg-showcase-card:hover {
+  border-color: var(--ds-amber-400);
+  background: var(--ds-surface-2);
+}
+.pg-showcase-card:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.pg-showcase-art {
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: var(--ds-surface-3);
+  border-bottom: 1px solid var(--ds-line);
+}
+.pg-showcase-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pg-showcase-art--empty {
+  display: grid;
+  place-items: center;
+  color: var(--ds-ink-muted);
+}
+.pg-showcase-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-4);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.pg-showcase-body strong {
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+  overflow-wrap: break-word;
+}
+.pg-showcase-body > span {
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  overflow-wrap: break-word;
+}
+.pg-showcase-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--ds-space-2);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ds-amber-300);
+}
+.pg-showcase-card:hover .pg-showcase-cta {
+  color: var(--ds-amber-400);
 }
 
 /* ═══ 8. Préférences ═══ */
@@ -1369,6 +1418,7 @@
   }
   .pg-btn,
   .pg-card,
+  .pg-showcase-card,
   .pg-page :is(.collection-card, .map-card, .mod-card),
   .pg-page .button {
     transition: none;

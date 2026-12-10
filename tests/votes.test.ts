@@ -34,6 +34,7 @@ import {
 } from "@/lib/creators-server";
 import { listMods } from "@/lib/mod-server";
 import { seedMods } from "@/lib/mod-seeds";
+import { collectionSeed } from "@/lib/collection";
 import { approvedMaps } from "@/lib/atlas-server";
 import { voteSummary, VOTE_BUDGET } from "@/lib/votes";
 
@@ -490,5 +491,58 @@ describe("non-régression — vocabulaire 'approved' des cartes/mods (bug « 0 c
       .split("\n")
       .filter((line) => /FROM (maps|community_mods)\b/.test(line) && line.includes("'published'"));
     expect(offending).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Mission likes (12/12/2026) — cartes de la collection publiques       */
+/* votables (seeds + override featured_maps, cf. lib/votes.ts).        */
+
+describe("PUT/DELETE — cartes de la collection du curateur", () => {
+  const SEED_MAP = "map-1c54042c"; // seed réelle, visibility « listed »
+
+  it("seed publique votable : PUT idempotent (jamais 403 — pas de propriétaire), DELETE retraite", async () => {
+    as(bob);
+    const r1 = await voteReq("PUT", "map", SEED_MAP);
+    expect(r1.status).toBe(200);
+    expect(await r1.json()).toEqual({ voted: true, count: 1 });
+    const r2 = await voteReq("PUT", "map", SEED_MAP);
+    expect(((await r2.json()) as { count: number }).count).toBe(1); // idempotent, un seul vote
+    as(carol);
+    expect(((await (await voteReq("PUT", "map", SEED_MAP)).json()) as { count: number }).count).toBe(2);
+    as(bob);
+    expect(((await (await voteReq("DELETE", "map", SEED_MAP)).json()) as { count: number }).count).toBe(1);
+    // voteSummary restreint aux ids de la page agrège la collection comme
+    // les cartes soumises (compteurs + état du lecteur).
+    const summary = await voteSummary("map", CAROL, [SEED_MAP, "map-bob"]);
+    expect(summary.counts.get(SEED_MAP)).toBe(1);
+    expect(summary.voted.has(SEED_MAP)).toBe(true);
+    expect(summary.voted.has("map-bob")).toBe(false);
+  });
+
+  it("override « hidden » (featured_maps) : la fiche n'est plus votable (404)", async () => {
+    const seed = collectionSeed(SEED_MAP)!;
+    sqlite
+      .prepare(
+        "INSERT INTO featured_maps (id, body, revision, updated_at, updated_by) VALUES (?, ?, 1, '2026-12-10T00:00:00Z', 'test')",
+      )
+      .run(SEED_MAP, JSON.stringify({ ...seed, visibility: "hidden" }));
+    as(bob);
+    const r = await voteReq("PUT", "map", SEED_MAP);
+    expect(r.status).toBe(404);
+  });
+
+  it("id de collection inconnu : 404 (jamais de vote fantôme)", async () => {
+    as(bob);
+    expect((await voteReq("PUT", "map", "map-00000000")).status).toBe(404);
+  });
+
+  it("les cartes soumises restent prioritaires sur tout id homonyme (maps d'abord)", async () => {
+    // La table maps prime : « map-bob » est une carte soumise publique, pas
+    // une seed — même grammaire d'id, espaces de noms disjoints.
+    as(carol);
+    const r = await voteReq("PUT", "map", "map-bob");
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { count: number }).count).toBe(1);
   });
 });
