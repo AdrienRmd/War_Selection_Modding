@@ -145,3 +145,89 @@ export async function setItemFeatured(
   }
   return featuredItemRanks(kind);
 }
+
+/* ------------------------------------------------------------------ */
+/* Vitrine publique (mission 12/12/2026)                               */
+
+/** Entrée de la vitrine « À la une » de /maps : contenu mis en avant par
+ *  l'admin (carte ou mod), prêt au rendu (titre/résumé bilingues, couverture
+ *  pour les cartes). Le libellé localisé se fait au rendu (pickContent +
+ *  translate) : cette structure reste sérialisable et sans dépendance. */
+export interface FeaturedShowcaseEntry {
+  kind: FeaturedKind;
+  id: string;
+  rank: number;
+  title: string;
+  titleEn: string | null;
+  summary: string;
+  summaryEn: string | null;
+  /** Couverture servie par /api/atlas/files/<id>?type=cover (cartes). */
+  hasCover: boolean;
+}
+
+/** Vitrine « À la une — Sélection de l'équipe du site » (bloc /maps) :
+ *  items mis en avant via FeaturedControl, LIGNES ORPHINES IGNORÉES (contenu
+ *  devenu privé, retiré ou supprimé — la vitrine part toujours du visible).
+ *  Ordre admin : le rang 0026 est défini PAR TYPE ; la vitrine groupe donc
+ *  les cartes puis les mods, chacune strictement dans l'ordre de ses rangs.
+ *  Tolérant aux pannes (table absente avant 0026, D1 indisponible) : liste
+ *  vide — la page reste servie, la section disparaît (repli propre). */
+export async function featuredShowcase(): Promise<FeaturedShowcaseEntry[]> {
+  try {
+    const DB = bindings().DB;
+    const [mapRanks, modRanks] = await Promise.all([
+      featuredItemRanks("map"),
+      featuredItemRanks("mod"),
+    ]);
+    const out: FeaturedShowcaseEntry[] = [];
+    // Cartes : UNE requête bornée (IN découpé) sur le contenu public —
+    // jamais une requête par item.
+    if (mapRanks.length) {
+      const ids = mapRanks.map((r) => r.id);
+      const rows = new Map<string, { title: string; summary: string; cover_key: string | null }>();
+      for (let i = 0; i < ids.length; i += 90) {
+        const chunk = ids.slice(i, i + 90);
+        const r = await DB.prepare(
+          `SELECT id, title, summary, cover_key FROM maps WHERE ${PUBLIC_SQL} AND id IN (${chunk.map(() => "?").join(",")})`,
+        )
+          .bind(...chunk)
+          .all<{ id: string; title: string; summary: string; cover_key: string | null }>();
+        for (const row of r.results ?? []) rows.set(row.id, row);
+      }
+      for (const { id, rank } of mapRanks) {
+        const row = rows.get(id);
+        if (!row) continue; // ligne orpheline : ignorée
+        out.push({
+          kind: "map",
+          id,
+          rank,
+          title: row.title,
+          titleEn: null,
+          summary: row.summary,
+          summaryEn: null,
+          hasCover: !!row.cover_key,
+        });
+      }
+    }
+    // Mods (seeds du code + community_mods) : lecture un à un (faible
+    // volumétrie admin-curée), même garde de visibilité que les votes.
+    for (const { id, rank } of modRanks) {
+      const mod = await rawMod(id);
+      if (!mod || !isPublicCreation(mod)) continue; // ligne orpheline : ignorée
+      const body = JSON.parse(mod.body) as { title?: string; title_en?: string; summary?: string; summary_en?: string };
+      out.push({
+        kind: "mod",
+        id,
+        rank,
+        title: typeof body.title === "string" ? body.title : id,
+        titleEn: typeof body.title_en === "string" ? body.title_en : null,
+        summary: typeof body.summary === "string" ? body.summary : "",
+        summaryEn: typeof body.summary_en === "string" ? body.summary_en : null,
+        hasCover: false,
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}

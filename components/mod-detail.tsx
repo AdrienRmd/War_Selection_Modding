@@ -5,7 +5,9 @@ import Link from "@/components/site-link";
 import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
 import { UsageBadge } from "@/components/mod-library";
 import { Tk } from "@/components/i18n-catalog";
+import { pickContent } from "@/lib/bilingual";
 import { modKindLabel, type ModEntry } from "@/lib/mod-types";
+import { VoteButton } from "@/components/vote-button";
 type SourceRef = {
   author: string;
   url: string;
@@ -13,7 +15,24 @@ type SourceRef = {
   verifiedAt: string;
   testedInGame: boolean;
 };
-export function ModDetail({ entry: m, reference }: { entry: ModEntry; reference?: SourceRef }) {
+export function ModDetail({
+  entry: m,
+  reference,
+  votes = 0,
+  voted = false,
+  signedIn = false,
+  own = false,
+}: {
+  entry: ModEntry;
+  reference?: SourceRef;
+  /** 0022 — vote communautaire (compteur + état du lecteur, servis par la
+   *  page) ; la fiche publique seule l'affiche (l'API refuse les cibles
+   *  privées, cf. lib/votes.ts voteTarget). */
+  votes?: number;
+  voted?: boolean;
+  signedIn?: boolean;
+  own?: boolean;
+}) {
   const { locale, t } = useI18n(),
     l = useBilingual();
   const [copied, setCopied] = useState(""),
@@ -165,6 +184,29 @@ export function ModDetail({ entry: m, reference }: { entry: ModEntry; reference?
                   "No published code supplied. See the source or installation instructions.",
                 )}
               </p>
+            )}
+            {m.status === "approved" && m.visibility === "public" && (
+              <div className="share-vote" data-testid="mod-share-vote">
+                <div className="share-vote-text">
+                  <strong>
+                    <Tk k="votes.shareVoteTitleMod" />
+                  </strong>
+                  <small>
+                    <Tk k={signedIn ? "votes.shareVoteHintMod" : "votes.shareVoteSignInMod"} />
+                  </small>
+                </div>
+                <VoteButton
+                  type="mod"
+                  id={m.id}
+                  count={votes}
+                  voted={voted}
+                  signedIn={signedIn}
+                  own={own}
+                  name={pickContent(m.title, m.title_en, locale) ?? m.title}
+                  returnTo={`/mods/${m.id}`}
+                  showLabel
+                />
+              </div>
             )}
             {copyError && (
               <p role="alert">

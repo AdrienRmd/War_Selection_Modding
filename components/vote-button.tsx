@@ -8,6 +8,8 @@ import { useState } from "react";
 import { ArrowBigUp } from "lucide-react";
 import Link from "@/components/site-link";
 import { useT } from "@/components/i18n-catalog";
+import { useI18n } from "@/components/i18n";
+import { compactCount } from "@/lib/career-totals";
 import type { VoteTarget } from "@/lib/votes";
 
 export interface VoteButtonProps {
@@ -41,10 +43,15 @@ export function VoteButton({
   showLabel = false,
 }: VoteButtonProps) {
   const t = useT();
+  const { locale } = useI18n();
   const [count, setCount] = useState(initialCount);
   const [voted, setVoted] = useState(initialVoted);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Compteur lisible (Intl, cohérent avec le reste du site — cf.
+  // lib/career-totals.ts) : groupé/compact selon la locale ; la valeur
+  // exacte reste dans le libellé lecteur d'écran (countLabel ci-dessous).
+  const countText = compactCount(count, locale);
   const countLabel = count === 1 ? t("votes.countOne") : t("votes.countMany", { n: count });
   const classes = [
     "vote-btn",
@@ -72,7 +79,7 @@ export function VoteButton({
         >
           {icon}
           {label}
-          <span className="vote-count">{count}</span>
+          <span className="vote-count">{countText}</span>
         </Link>
       </span>
     );
@@ -83,7 +90,7 @@ export function VoteButton({
         <span className={classes + " is-static"} title={t("votes.ownHint")}>
           {icon}
           {label}
-          <span className="vote-count">{count}</span>
+          <span className="vote-count">{countText}</span>
           <span className="sr-only">{countLabel}</span>
         </span>
       </span>
@@ -142,7 +149,7 @@ export function VoteButton({
         {icon}
         {label}
         <span className="vote-count" aria-hidden="true">
-          {count}
+          {countText}
         </span>
       </button>
       <span className="sr-only" aria-live="polite">

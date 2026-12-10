@@ -3,19 +3,27 @@ import { MapProvenance } from "@/components/map-provenance";
 import { MapCaptures } from "@/components/map-captures";
 import Link from "@/components/site-link";
 import { T, useBilingual, useI18n } from "@/components/i18n";
+import { Tk } from "@/components/i18n-catalog";
 import { CopyMapCode } from "@/components/collected-maps";
 import { collectionLabels, type CollectedMap } from "@/lib/collection";
 import { mapName, mapNote } from "@/lib/collection-i18n";
+import { VoteButton } from "@/components/vote-button";
 import { ArrowLeft, Pencil, ClipboardList } from "lucide-react";
 export function CollectedMapDetail({
   map: m,
   admin,
   signedIn = false,
+  votes = 0,
+  voted = false,
 }: {
   map: CollectedMap;
   admin: boolean;
   /** Connecté ? (formulaire d'upload des captures en jeu, chantier 7). */
   signedIn?: boolean;
+  /** Mission likes (12/12/2026) : compteur + état du lecteur (servis par la
+   *  page, SSR — aucun décalage au chargement). Fiche cachée : pas de vote. */
+  votes?: number;
+  voted?: boolean;
 }) {
   const { locale } = useI18n();
   const l = useBilingual();
@@ -97,6 +105,31 @@ export function CollectedMapDetail({
           <ClipboardList size={28} />
           <h2>{l("已收录，不等于已验证", "Saved, not certified")}</h2>
           <CopyMapCode code={m.map_code} />
+          {/* Mission likes (12/12/2026) : vote dans l'encadré du code de
+              partage (même bloc que la fiche carte soumise) ; fiche cachée
+              (admin seul) : pas de vote — l'API la refuse (voteTarget). */}
+          {m.visibility !== "hidden" && (
+            <div className="share-vote" data-testid="collected-share-vote">
+              <div className="share-vote-text">
+                <strong>
+                  <Tk k="votes.shareVoteTitle" />
+                </strong>
+                <small>
+                  <Tk k={signedIn ? "votes.shareVoteHint" : "votes.shareVoteSignIn"} />
+                </small>
+              </div>
+              <VoteButton
+                type="map"
+                id={m.id}
+                count={votes}
+                voted={voted}
+                signedIn={signedIn}
+                name={title}
+                returnTo={`/maps/${m.id}`}
+                showLabel
+              />
+            </div>
+          )}
           <dl className="key-values">
             <div>
               <dt>{l("作者", "Author")}</dt>
