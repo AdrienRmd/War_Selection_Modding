@@ -570,7 +570,6 @@ export const zh: CatalogShape = {
     aria: "军衔 {tier}，第 {level} / {max} 级",
     xpTotal: "生涯 XP {xp}",
     shared: "该昵称由多名玩家共用——军衔按累计 XP 计算",
-    sharedShort: "共用昵称（累计 XP）",
   },
   xp: {
     unit: "XP",

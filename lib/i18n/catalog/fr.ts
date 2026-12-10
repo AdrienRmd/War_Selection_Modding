@@ -572,7 +572,6 @@ export const fr: CatalogShape = {
     aria: "Grade {tier}, {level} sur {max}",
     xpTotal: "{xp} XP de carrière",
     shared: "Pseudo partagé par plusieurs joueurs — grade sur XP cumulée",
-    sharedShort: "Pseudo partagé (XP cumulée)",
   },
   xp: {
     unit: "XP",
