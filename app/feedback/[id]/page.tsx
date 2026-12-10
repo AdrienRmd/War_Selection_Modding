@@ -6,7 +6,7 @@ import { requestLocale } from "@/lib/page-metadata";
 import Link from "@/components/site-link";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
-import "../pages-ds.css";
+import "../../pages-ds.css";
 
 export const dynamic = "force-dynamic";
 
