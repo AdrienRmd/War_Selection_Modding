@@ -12,6 +12,7 @@ import { collectedMap } from "@/lib/collection-server";
 import { bindings, isAdmin, publicMap, type MapRecord } from "@/lib/atlas-server";
 import { getFeaturedMap } from "@/lib/featured-server";
 import type { EditableMap } from "@/lib/map-content";
+import { siteModNames } from "@/lib/mod-server";
 import "../../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +27,7 @@ async function EditorContent({ slug }: { slug: string }) {
   const admin = isAdmin(user);
   type Editor =
     | { view: "collection"; item: CollectedMap }
-    | { view: "map"; initial: EditableMap }
+    | { view: "map"; initial: EditableMap; modSuggestions: string[] }
     | { view: "notice"; text: string };
   let editor: Editor;
   try {
@@ -37,7 +38,7 @@ async function EditorContent({ slug }: { slug: string }) {
         : { view: "notice", text: "只有管理员可以维护收藏地图。" };
     } else if (slug === "stalingrad") {
       editor = admin
-        ? { view: "map", initial: await getFeaturedMap() }
+        ? { view: "map", initial: await getFeaturedMap(), modSuggestions: await siteModNames() }
         : { view: "notice", text: "只有管理员可以编辑此精选档案。" };
     } else {
       const m = await bindings()
@@ -49,6 +50,7 @@ async function EditorContent({ slug }: { slug: string }) {
           ? {
               view: "map",
               initial: { ...publicMap(m), revision: m.revision, status: m.status, has_file: true },
+              modSuggestions: await siteModNames(),
             }
           : { view: "notice", text: "没有可编辑的地图，或你没有此地图的编辑权限。" };
     }
@@ -59,7 +61,7 @@ async function EditorContent({ slug }: { slug: string }) {
     editor.view === "collection" ? (
       <CollectedMapEditor initial={editor.item} />
     ) : editor.view === "map" ? (
-      <MapEditor initial={editor.initial} />
+      <MapEditor initial={editor.initial} modSuggestions={editor.modSuggestions} />
     ) : (
       <p className="notice error">
         <T text={editor.text} />

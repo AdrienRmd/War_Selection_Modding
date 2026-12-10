@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeModsText } from "@/lib/map-mods";
 import {
   bindings,
   identity,
@@ -18,10 +19,12 @@ const metadata = z.object({
   author: z.string().trim().min(2).max(40),
   summary: z.string().trim().min(10).max(180),
   description: z.string().trim().min(30).max(6000),
-  game_version: z.string().trim().min(1).max(60),
+  // Facultatif (2026-12-09) : vide → "" (colonne NOT NULL conservée, rendus sans segment).
+  game_version: z.string().trim().max(60).default(""),
   players: z.coerce.number().int().min(1).max(60),
   category: z.enum(["历史战役", "团队对抗", "生存合作", "自定义玩法"]),
-  mods: z.string().max(4000),
+  // Une ligne par mod, ordre = ordre de chargement (lib/map-mods) : trim + lignes vides retirées.
+  mods: z.string().max(4000).default("").transform(normalizeModsText),
   map_code: z.string().trim().max(150),
   revision: z.coerce.number().int().min(0),
   rules: z

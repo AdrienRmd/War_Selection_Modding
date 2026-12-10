@@ -10,6 +10,7 @@ import {
 import { Languages } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { translate, type Locale } from "@/lib/i18n";
+import { resolveBilingual } from "@/lib/bilingual";
 import { localizePageMeta, resolvePageMeta } from "@/lib/page-titles";
 const htmlLang: Record<Locale, string> = { zh: "zh-CN", en: "en", fr: "fr" };
 const Context = createContext<{ locale: Locale; setLocale: (l: Locale) => void }>({
@@ -100,17 +101,11 @@ export function useI18n() {
 // source text, en keeps the English literal, and fr resolves through the
 // dictionary: first the zh key, then the English text as key, else English.
 // Memoized so the helper is a stable effect dependency.
+// Garde « texte mixte » : un résultat fr contenant encore du chinois replie
+// sur l'anglais (cf. lib/bilingual.ts → resolveBilingual).
 export function useBilingual() {
-  const { locale, t } = useI18n();
-  return useCallback(
-    (zh: string, en: string): string => {
-      if (locale === "zh") return zh;
-      if (locale === "en") return en;
-      const direct = translate(zh, locale);
-      return direct === zh || direct === en ? t(en) : direct;
-    },
-    [locale, t],
-  );
+  const { locale } = useI18n();
+  return useCallback((zh: string, en: string): string => resolveBilingual(zh, en, locale), [locale]);
 }
 export function T({ text }: { text: ReactNode }) {
   const { locale } = useContext(Context);

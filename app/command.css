@@ -327,6 +327,136 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
 .rule-editor-row input {
   margin-top: 0;
 }
+/* Mods requis et ordre de chargement — éditeur liste (components/map-mods-field.tsx)
+   et rendu numéroté (components/map-mods-list.tsx). */
+.map-mods-field {
+  border: 0;
+  margin: 0 0 22px;
+  padding: 0;
+  min-width: 0;
+}
+.map-mods-field legend {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--foreground);
+}
+.map-mods-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.map-mods-rows {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.map-mods-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 6px 6px 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--muted) 55%, transparent);
+  transition: border-color var(--dur) var(--ease);
+}
+.map-mods-row:focus-within {
+  border-color: color-mix(in oklab, var(--ws-amber-500) 55%, transparent);
+}
+.map-mods-row[data-invalid] {
+  border-color: var(--destructive);
+}
+.map-mods-index {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ws-amber-300);
+  border: 1px solid color-mix(in oklab, var(--ws-amber-300) 40%, transparent);
+}
+.map-mods-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.atlas-form .map-mods-input input {
+  margin-top: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  font-size: 15px;
+}
+.map-mods-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ws-amber-300);
+}
+.map-mods-actions {
+  display: flex;
+  gap: 2px;
+}
+.map-mods-actions button:focus-visible,
+.map-mods-add:focus-visible {
+  outline: 2px solid var(--ws-amber-500);
+  outline-offset: 2px;
+}
+.map-mods-empty {
+  margin: 12px 0 0;
+  padding: 14px;
+  border: 1px dashed var(--input);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.map-mods-add {
+  margin-top: 12px;
+}
+.map-mods-list {
+  list-style: decimal;
+  margin: 0;
+  padding-left: 2.4em;
+  font-size: 16px;
+  line-height: 1.8;
+}
+.map-mods-list li {
+  overflow-wrap: anywhere;
+  padding-left: 4px;
+}
+.map-mods-list li::marker {
+  color: var(--ws-amber-300);
+  font-variant-numeric: tabular-nums;
+}
+.map-mods-none {
+  color: var(--muted-foreground);
+}
+@media (max-width: 640px) {
+  .map-mods-row {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .map-mods-actions {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+  .map-mods-site {
+    display: none;
+  }
+}
 .editor-cover {
   width: 100%;
   max-height: 220px;

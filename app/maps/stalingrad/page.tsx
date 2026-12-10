@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { LocalizedImage } from "@/components/localized-media";
 
 import { T } from "@/components/i18n";
+import { MapModsList } from "@/components/map-mods-list";
 import Link from "@/components/site-link";
 import { ArrowLeft, Users, Layers3, Pencil, Download, Map, ArrowUpRight } from "lucide-react";
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
@@ -106,9 +107,7 @@ export default async function Stalingrad() {
             <h3 className="mt-6">
               <T text={"所需 Mod 与加载顺序"} />
             </h3>
-            <p className="preserve-text">
-              <T text={m.mods} />
-            </p>
+            <MapModsList text={m.mods} empty="作者未填写额外 Mod。" />
             <Link href="/mods?map=stalingrad" className="text-link mt-4">
               <Layers3 size={18} /> <T text={"在独立资料库查看 Mod"} /> <ArrowUpRight size={16} />
             </Link>
@@ -139,14 +138,16 @@ export default async function Stalingrad() {
                 <T text={"加入这场战役"} />
               </h2>
               <dl className="key-values">
-                <div>
-                  <dt>
-                    <T text={"测试版本"} />
-                  </dt>
-                  <dd>
-                    <T text={m.game_version} />
-                  </dd>
-                </div>
+                {m.game_version.trim() && (
+                  <div>
+                    <dt>
+                      <T text={"测试版本"} />
+                    </dt>
+                    <dd>
+                      <T text={m.game_version} />
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt>
                     <T text={"资料更新"} />
