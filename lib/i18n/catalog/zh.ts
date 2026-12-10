@@ -429,6 +429,7 @@ export const zh: CatalogShape = {
       pref: {
         title: "游戏偏好",
         note: "基于全部 {n} 场已记录对局",
+        noteYear: "基于今年 {n} 场对局（自 1 月 1 日起）",
         empty: "暂无偏好数据：该玩家的回放提交于记录文明、单位和勋章之前。",
         noData: "暂无数据。",
         gamesShare: "{n} 场 · {pct}%",
@@ -462,6 +463,30 @@ export const zh: CatalogShape = {
           ghost: "幽灵",
           farmer: "农夫",
           "last-stand": "最后的坚守",
+        },
+        medalDialog: {
+          tierLabel: "等级",
+          howTo: "获得方式",
+          totalLabel: "该玩家累计",
+          totalYear: "今年 {n} 次",
+          totalAll: "共 {n} 次",
+          tiers: {
+            gold: "金",
+            silver: "银",
+            wood: "木",
+          },
+        },
+        medalHow: {
+          champion: "授予本局指定的 MVP；若无 MVP，则授予全场影响力占比最高的玩家（占比须大于零）。每局一枚。",
+          "first-blade": "授予本局第一次淘汰的击杀者。主动退出游戏不计为淘汰。",
+          "first-to-fall": "授予本局第一个被淘汰的玩家，主动退出也计入。",
+          "master-of-coin": "授予整局采集资源最多的玩家。每局一枚。",
+          "in-total-control": "授予在对局某一时刻最先占有本队至少 50% 领土的玩家。每队至多一枚。",
+          "cannon-fodder": "授予损失至少 15 个单位且击杀/损失比（K/D）低于 1 的玩家。",
+          deserter: "授予身处小队中却在对局结束前退出游戏的玩家。",
+          ghost: "授予不属于任何小队、在对局结束前退出游戏的玩家。",
+          farmer: "授予采集至少 5,000 资源、且每 1,000 资源击杀敌方单位少于 0.5 个的玩家（同局已获得「炮灰」则不授予）。",
+          "last-stand": "在落败队伍中，授予最后被淘汰的玩家——前提是其在倒数第二名队友倒下后坚持了至少 5 分钟。",
         },
       },
       totals: {

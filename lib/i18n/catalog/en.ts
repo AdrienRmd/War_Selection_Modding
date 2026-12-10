@@ -433,6 +433,7 @@ export const en = {
       pref: {
         title: "Play preferences",
         note: "Across all {n} recorded games",
+        noteYear: "Across the {n} games this year (since January 1)",
         empty: "No preference data yet: this player's replays were submitted before nations, units and medals were recorded.",
         noData: "No data yet.",
         gamesShare: "{n} games · {pct}%",
@@ -466,6 +467,30 @@ export const en = {
           ghost: "The Ghost",
           farmer: "The Farmer",
           "last-stand": "The Last Stand",
+        },
+        medalDialog: {
+          tierLabel: "Tier",
+          howTo: "How to earn it",
+          totalLabel: "Player total",
+          totalYear: "{n}× this year",
+          totalAll: "{n}× in total",
+          tiers: {
+            gold: "Gold",
+            silver: "Silver",
+            wood: "Wood",
+          },
+        },
+        medalHow: {
+          champion: "Awarded to the game's designated MVP; failing that, to the player with the largest impact share in the match (share above zero). One per game.",
+          "first-blade": "Awarded to the player credited with the first elimination of the game. Leaving the game voluntarily does not count as an elimination.",
+          "first-to-fall": "Awarded to the first player eliminated in the game, voluntary departures included.",
+          "master-of-coin": "Awarded to the player who gathered the most resources over the whole game. One per game.",
+          "in-total-control": "Awarded to the first player who, at some point in the game, holds at least 50% of their team's land. At most one per team.",
+          "cannon-fodder": "Awarded to any player who loses at least 15 units with a units killed/lost ratio (K/D) below 1.",
+          deserter: "Awarded to a player who leaves the game before it ends while part of a squad.",
+          ghost: "Awarded to a player who leaves the game before it ends without being part of a squad.",
+          farmer: "Awarded to a player who gathers at least 5,000 resources while killing fewer than 0.5 enemy units per 1,000 resources gathered (not awarded if the player gets Cannon Fodder in the same game).",
+          "last-stand": "Awarded, on a losing team, to the last player eliminated if they held out at least 5 minutes after the second-to-last ally fell.",
         },
       },
       totals: {

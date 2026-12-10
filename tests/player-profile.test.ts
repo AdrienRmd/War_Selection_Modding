@@ -11,7 +11,9 @@ const { envStub } = vi.hoisted(() => ({ envStub: {} as Record<string, unknown> }
 vi.mock("cloudflare:workers", () => ({ env: envStub }));
 
 import {
+  gamesOfYear,
   playerProfile,
+  yearStartMs,
   resetLeaderboardCacheForTests,
   type LedgerRow,
 } from "@/lib/player-profile";
@@ -134,5 +136,66 @@ describe("classement toutes périodes : mémoïsation 60 s", () => {
     expect(profile.found).toBe(false);
     expect(profile.rankAllTime).toBeNull();
     expect(leaderboardCalls).toBe(0);
+  });
+});
+
+// Préférences de jeu sur base ANNUELLE (09/12/2026) : vue « year » = parties
+// depuis le 1ᵉʳ janvier 00:00 UTC de l'année du rendu, ajoutée seulement si
+// ≥ 1 partie ; les autres vues (all, saisons) restent inchangées.
+describe("vue annuelle « year » (depuis le 1ᵉʳ janvier UTC)", () => {
+  it("borne = 1ᵉʳ janvier 00:00 UTC de l'année du rendu", () => {
+    expect(new Date(yearStartMs(new Date("2026-12-09T23:40:00Z"))).toISOString()).toBe(
+      "2026-01-01T00:00:00.000Z",
+    );
+    // Le 1ᵉʳ janvier à 00:30 UTC appartient déjà à la nouvelle année.
+    expect(new Date(yearStartMs(new Date("2027-01-01T00:30:00Z"))).toISOString()).toBe(
+      "2027-01-01T00:00:00.000Z",
+    );
+  });
+
+  it("filtre : 2025 exclu en 2026, bornes incluses/exclues, date illisible exclue", () => {
+    const now = new Date("2026-12-09T12:00:00Z");
+    const rows = [
+      row({ code: "Y1", started_at: "2026-01-01T00:00:00.000Z" }),
+      row({ code: "Y2", started_at: "2026-12-09T11:00:00.000Z" }),
+      row({ code: "OLD", started_at: "2025-12-31T23:59:59.999Z" }),
+      row({ code: "OLD2", started_at: "2025-06-01T10:00:00.000Z" }),
+      row({ code: "BAD", started_at: "pas une date" }),
+    ];
+    expect(gamesOfYear(rows, now).map((r) => r.code)).toEqual(["Y1", "Y2"]);
+  });
+
+  it("joueur actif cette année : vue year = parties 2026 seulement ; all inchangée", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T23:40:00Z"));
+    ledger = [
+      row({ code: "A", season: "2026-12", started_at: "2026-12-01T10:00:00.000Z", points: 50 }),
+      row({ code: "B", season: "2026-03", started_at: "2026-03-01T10:00:00.000Z", points: 20 }),
+      row({ code: "C", season: "2025-11", started_at: "2025-11-20T10:00:00.000Z", points: 999 }),
+      row({ code: "D", season: "2025-01", started_at: "2025-01-05T10:00:00.000Z", points: 7 }),
+    ];
+    const p = await playerProfile("dbat", "fr");
+    const year = p.views.find((v) => v.key === "year");
+    const all = p.views.find((v) => v.key === "all");
+    expect(year?.games).toBe(2);
+    expect(year?.points).toBe(70);
+    expect(all?.games).toBe(4);
+    expect(all?.points).toBe(1076);
+    // Ordre : current puis all restent en tête (repli views[0] inchangé).
+    expect(p.views[0].key).toBe("current");
+    expect(p.views.map((v) => v.key)).toContain("2025-11");
+  });
+
+  it("0 partie dans l'année : aucune vue year (la page retombe sur all)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T23:40:00Z"));
+    ledger = [
+      row({ code: "C", season: "2025-11", started_at: "2025-11-20T10:00:00.000Z" }),
+      row({ code: "D", season: "2025-01", started_at: "2025-01-05T10:00:00.000Z" }),
+    ];
+    const p = await playerProfile("dbat", "fr");
+    expect(p.found).toBe(true);
+    expect(p.views.some((v) => v.key === "year")).toBe(false);
+    expect(p.views.find((v) => v.key === "all")?.games).toBe(2);
   });
 });
