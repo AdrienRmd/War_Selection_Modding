@@ -1,21 +1,15 @@
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import type { Metadata } from "next";
-import { pageMetadata, requestLocale } from "@/lib/page-metadata";
-import { makeT } from "@/lib/i18n/catalog";
+import { pageMetadata } from "@/lib/page-metadata";
 import { XP_VERSION } from "@/lib/replay/xp";
 import { XpExplainView } from "./xp-view";
 import "../_ranking/ranking.css";
 
+// SEO 10/12 : title/description/canonical/OG depuis le registre
+// lib/page-titles (clé playersXp → xp.page.metaTitle + xp.page.lead), même
+// source que la resynchro client du LocaleProvider.
 export async function generateMetadata(): Promise<Metadata> {
-  const base = await pageMetadata("players", "/players/xp");
-  const t = makeT(await requestLocale());
-  const title = `${t("xp.page.title")} | WS ATLAS`;
-  return {
-    ...base,
-    title,
-    description: t("xp.page.lead"),
-    openGraph: { ...base.openGraph, title, description: t("xp.page.lead") },
-  };
+  return pageMetadata("playersXp");
 }
 
 /** /players/xp — « Comment fonctionne l'XP » (10/12/2026) : formule exacte

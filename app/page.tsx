@@ -84,7 +84,10 @@ export default async function Home() {
           <meta key={l} property="og:locale:alternate" content={ogLocaleOf(l)} />
         ))}
       {/* SEO 08/11 — données structurées schema.org : WebSite + WebApplication
-          (langue = locale servie, EN par défaut depuis M4). */}
+          (langue = locale servie, EN par défaut depuis M4).
+          SEO 10/12 : url = canonical exact (slash final) ; WebSite.name =
+          og:site_name « WS ATLAS » (nom de site cohérent pour Google),
+          « War Selection Stats » en alternateName. */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -92,16 +95,16 @@ export default async function Home() {
             {
               "@context": "https://schema.org",
               "@type": "WebSite",
-              name: "WS ATLAS — War Selection Stats",
-              alternateName: "WS ATLAS",
-              url: SITE_ORIGIN,
+              name: "WS ATLAS",
+              alternateName: "War Selection Stats",
+              url: `${SITE_ORIGIN}/`,
               inLanguage,
             },
             {
               "@context": "https://schema.org",
               "@type": "WebApplication",
               name: "WS ATLAS — War Selection Stats",
-              url: SITE_ORIGIN,
+              url: `${SITE_ORIGIN}/`,
               applicationCategory: "GameApplication",
               operatingSystem: "Web",
               description: t("home.meta.description"),

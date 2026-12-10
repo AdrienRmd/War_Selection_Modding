@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LocaleProvider } from "@/components/i18n";
 import { UpdateBanner } from "@/components/update-banner";
 import { FeedbackWidget } from "@/components/feedback-widget";
-import { pageMetadata, requestLocale } from "@/lib/page-metadata";
+import { pageMetadata, requestLocale, SITE_ORIGIN } from "@/lib/page-metadata";
 import "./globals.css";
 import "./atlas.css";
 import "./command.css";
@@ -29,6 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const meta = await pageMetadata("home");
   return {
     ...meta,
+    // SEO 10/12 : base absolue de TOUTES les URL relatives de metadata
+    // (og/twitter images, canonical…) — héritée par chaque page (fusion
+    // clé à clé). Sans elle, vinext retombe sur http://localhost:3000.
+    metadataBase: new URL(SITE_ORIGIN),
     icons: {
       icon: [
         { url: "/atlas-emblem-192.png", type: "image/png", sizes: "192x192" },

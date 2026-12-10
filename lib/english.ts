@@ -70,6 +70,7 @@ export const english: Record<string, string> = {
   // Mission 08/11 (lot) — page contact + lien Steam footer.
   "联系我们 — 开发者 | WS ATLAS": "Contact us — Developers | WS ATLAS",
   // 0027 (10/12) — feedback visiteurs : repli zh du registre page-titles.
+  "XP 如何计算 | WS ATLAS": "War Selection XP & military ranks explained | WS ATLAS",
   "提出改进建议 | WS ATLAS": "Suggest an improvement | WS ATLAS",
   "向 WS ATLAS 提出改进建议或提问，可附截图；凭参考号查看回复。": "Spot something to improve or ask a question about WS ATLAS — attach screenshots and follow the answer with your reference ID.",
   "WS ATLAS 的开发者与联系方式：GitHub 与电子邮件。": "WS ATLAS developers and how to reach them: GitHub and e-mail.",
@@ -81,7 +82,7 @@ export const english: Record<string, string> = {
   "显示人口曲线说明": "Show population chart explanation",
 
   // Mission 08/11 — SEO : titles/descriptions ciblés.
-  "War Selection 玩家排行榜 | WS ATLAS": "War Selection Leaderboard — Player Rankings | WS ATLAS",
+  "War Selection 玩家排行榜 | WS ATLAS": "War Selection player stats & leaderboard | WS ATLAS",
   "War Selection 单位档案 | WS ATLAS": "War Selection Units — Complete Stats | WS ATLAS",
   "War Selection 全部单位的档案：属性、时代、克制与数据图鉴。": "Every War Selection unit: stats, eras, counters and game data.",
   "War Selection 科技档案 | WS ATLAS": "War Selection Researches — Full Tree | WS ATLAS",
@@ -2808,7 +2809,7 @@ export const english: Record<string, string> = {
   "玩家排行榜 | WS ATLAS": "Players Ladder | WS ATLAS",
   玩家排行榜: "Players ladder",
   "每赛季的玩家积分榜：参赛、胜利、MVP 与击杀都折算成积分。数据来自已公开的回放。":
-    "Seasonal player ladder: games, wins, MVPs and kills all convert to points. Data comes from published replays.",
+    "War Selection player stats and season leaderboard: points, wins, win rate, MVPs and average match rating for every ranked player, built from published replays.",
   赛季: "Season",
   "积分 = 参赛×1 + 胜利×2 + MVP×2 + 击杀÷100（取整）。":
     "Points = games×1 + wins×2 + MVPs×2 + kills÷100 (rounded down).",

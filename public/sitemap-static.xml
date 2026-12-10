@@ -62,6 +62,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://stats.warselection.fr/players/xp</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://stats.warselection.fr/season-statistics</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>daily</changefreq>

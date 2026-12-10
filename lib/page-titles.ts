@@ -73,6 +73,16 @@ export const pageRoutes: Record<string, PageRoute> = {
       description: "每赛季的玩家积分榜：参赛、胜利、MVP 与击杀都折算成积分。数据来自已公开的回放。",
     },
   },
+  // SEO 10/12 : /players/xp (page statique « Comment fonctionne l'XP »)
+  // déclarée au sitemap → registre + canonical propre ; catalogue typé.
+  playersXp: {
+    canonical: "/players/xp",
+    path: /^\/players\/xp$/,
+    meta: {
+      catalog: { title: "xp.page.metaTitle", description: "xp.page.lead" },
+      title: "XP 如何计算 | WS ATLAS",
+    },
+  },
   steam: {
     canonical: "/steam",
     path: /^\/steam$/,

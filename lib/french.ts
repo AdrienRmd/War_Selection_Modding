@@ -72,6 +72,7 @@ export const french: Record<string, string> = {
   // 0027 (10/12) — feedback visiteurs : titre/description du registre
   // (le catalogue typé feedback.meta.* prime en fr/en, ces clés couvrent le
   // repli zh du registre page-titles).
+  "XP 如何计算 | WS ATLAS": "Comment fonctionne l'XP | WS ATLAS",
   "提出改进建议 | WS ATLAS": "Proposer une amélioration | WS ATLAS",
   "向 WS ATLAS 提出改进建议或提问，可附截图；凭参考号查看回复。": "Une idée d’amélioration ou une question sur WS ATLAS ? Envoyez-la avec des captures et suivez la réponse via votre référence.",
   "WS ATLAS 的开发者与联系方式：GitHub 与电子邮件。": "Les développeurs de WS ATLAS et leurs contacts : GitHub et e-mail.",

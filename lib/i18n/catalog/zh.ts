@@ -603,6 +603,7 @@ export const zh: CatalogShape = {
     page: {
       eyebrow: "玩家 · 生涯",
       title: "XP 如何计算",
+      metaTitle: "XP 如何计算 | WS ATLAS",
       lead: "每一局已收录的对局都会获得 XP。XP 只增不减：累计后对应法国陆军 22 级军衔之一，从二等兵到法国元帅。",
       formulaTitle: "每局 XP（公式 v{v}）",
       formulaBase: "参与：10 XP，胜利：+40 XP，MVP：+10 XP。",

@@ -19,6 +19,7 @@ describe("sitemap.xml — vitrine des sections de données (V3-P1)", () => {
       "https://stats.warselection.fr/workbench",
       "https://stats.warselection.fr/workbench/simple",
       "https://stats.warselection.fr/players",
+      "https://stats.warselection.fr/players/xp",
       "https://stats.warselection.fr/season-statistics",
     ]) {
       expect(locs, `${route} absente du sitemap`).toContain(route);
