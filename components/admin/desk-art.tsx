@@ -15,7 +15,7 @@
  *  prefers-reduced-motion. Tous les SVG sont décoratifs (aria-hidden). */
 import { useId, type ReactNode } from "react";
 
-export type FlowKind = "map" | "mod" | "replay" | "creator";
+export type FlowKind = "map" | "mod" | "replay" | "creator" | "feedback";
 
 const polar = (cx: number, cy: number, r: number, deg: number): [number, number] => {
   const a = ((deg - 90) * Math.PI) / 180;
@@ -239,6 +239,20 @@ const GLYPHS: Record<FlowKind, ReactNode> = {
           className="adm-ins-fill"
           d="M32 10.2l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z"
         />
+      </g>
+    </>
+  ),
+  /* Feedback visiteur : bulle de dialogue + tiret de réponse qui s'écrit. */
+  feedback: (
+    <>
+      <path
+        className="adm-ins-line"
+        d="M17 21.5h30a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H30l-8.5 6.5v-6.5H17a3 3 0 0 1-3-3v-12a3 3 0 0 1 3-3z"
+      />
+      <path className="adm-ins-faint" d="M22 29h18M22 34h10" />
+      <path className="adm-ins-accent adm-anim-route" d="M24 49.5h22" pathLength={1} />
+      <g className="adm-anim-bob">
+        <circle className="adm-ins-fill" cx={44} cy={49.5} r={2.6} />
       </g>
     </>
   ),

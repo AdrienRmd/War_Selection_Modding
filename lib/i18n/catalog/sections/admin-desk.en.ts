@@ -11,6 +11,7 @@ export const adminDeskEn = {
   pendingLegend: "Pulsing marker = awaiting review",
   tabs: {
     creators: "Creators",
+    feedback: "Feedback",
   },
   sections: {
     maps: { title: "Map submissions", hint: "Checklist, feedback and publication of player-submitted maps." },
@@ -19,6 +20,7 @@ export const adminDeskEn = {
     mods: { title: "Mod submissions", hint: "Community entries to review; curated entries stay editable." },
     replays: { title: "Replay submissions", hint: "Codes submitted from the replay analyzer." },
     creators: { title: "Creator applications", hint: "Identity, social links and claimed works, checked by hand." },
+    feedback: { title: "Visitor feedback", hint: "Improvement suggestions and questions from any page, with screenshots; replies go to the tracking page." },
   },
   thumb: {
     noCover: "No cover",
@@ -29,6 +31,7 @@ export const adminDeskEn = {
     captures: "Queue clear — no capture to review.",
     creators: "Queue clear — no pending creator application.",
     replays: "Queue clear — no replay submission yet.",
+    feedback: "Queue clear — no visitor feedback yet.",
   },
   pending: "{n} pending",
 };

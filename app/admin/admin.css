@@ -24,6 +24,10 @@
 .adm-desk [data-kind="creator"] {
   --adm-tone: var(--ds-amber-400);
 }
+.adm-tone-feedback,
+.adm-desk [data-kind="feedback"] {
+  --adm-tone: var(--ds-viz-2);
+}
 
 .adm-desk {
   display: grid;

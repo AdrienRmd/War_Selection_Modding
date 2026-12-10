@@ -55,6 +55,9 @@ export function SiteFooter() {
             <li>{ext("https://store.steampowered.com/app/1022450", t("footer.steam"))}</li>
             <li>{ext("https://discord.gg/6u4fnNB", t("footer.discord"))}</li>
             <li><Link href="/contact">{t("footer.contact")}</Link></li>
+            <li>
+              <Link href="/feedback">{t("footer.feedback")}</Link>
+            </li>
           </ul>
         </nav>
       </div>

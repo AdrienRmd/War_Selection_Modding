@@ -229,6 +229,15 @@ export const pageRoutes: Record<string, PageRoute> = {
   },
   terms: { canonical: "/terms", path: /^\/terms$/, meta: { title: "使用条款 — WS ATLAS" } },
   privacy: { canonical: "/privacy", path: /^\/privacy$/, meta: { title: "隐私政策 — WS ATLAS" } },
+  feedback: {
+    canonical: "/feedback",
+    path: /^\/feedback$/,
+    meta: {
+      catalog: { title: "feedback.meta.title", description: "feedback.meta.description" },
+      title: "提出改进建议 | WS ATLAS",
+      description: "向 WS ATLAS 提出改进建议或提问，可附截图；凭参考号查看回复。",
+    },
+  },
 };
 
 /** Trouve la méta d'une page par chemin (sans query) ; undefined si inconnue. */

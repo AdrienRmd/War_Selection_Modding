@@ -626,6 +626,49 @@ export const steamMeta = sqliteTable("steam_meta", {
   updatedAt: text("updated_at").notNull(),
 });
 
+/* Feedback visiteurs (migration 0027, 10/12/2026) — suggestion/question
+ * anonyme (nom libre, pas de compte) avec captures PNG/JPEG dans R2
+ * (feedback/<id>/<n>.<ext>), réponse admin visible sur /feedback/<id>
+ * (l'ID court non devinable = capability de suivi).
+ * ip_hash = SHA-256 de l'IP (anti-abus uniquement, jamais affichée). */
+export const feedback = sqliteTable(
+  "feedback",
+  {
+    /** ID court public (12 car. hex) — référence de suivi du visiteur. */
+    id: text("id").primaryKey(),
+    createdAt: text("created_at").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    authorName: text("author_name").notNull(),
+    /** 'suggestion' | 'question'. */
+    kind: text("kind").notNull(),
+    body: text("body").notNull(),
+    /** Locale de soumission (fr | en | zh) — pour contextualiser la réponse. */
+    locale: text("locale").notNull().default("fr"),
+    imageCount: integer("image_count").notNull().default(0),
+    /** 'new' | 'read' | 'answered'. */
+    status: text("status").notNull().default("new"),
+    adminReply: text("admin_reply"),
+    adminRepliedAt: text("admin_replied_at"),
+  },
+  (t) => [
+    index("idx_feedback_created").on(t.createdAt),
+    index("idx_feedback_ip").on(t.ipHash, t.createdAt),
+  ],
+);
+
+export const feedbackImages = sqliteTable(
+  "feedback_images",
+  {
+    feedbackId: text("feedback_id").notNull(),
+    /** Rang de l'image (1..N, ordre de soumission). */
+    n: integer("n").notNull(),
+    storageKey: text("storage_key").notNull(),
+    /** 'image/png' | 'image/jpeg' (validé par magie à l'upload). */
+    contentType: text("content_type").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.feedbackId, t.n] })],
+);
+
 /* Vues de lecture Steam Charts (migration 0018, mission ws-data 02/12/2026) :
  * contrat « lisible » au-dessus des tables ci-dessus — horodatage ISO 8601 UTC,
  * unités réelles (pas de ×10/×100). AUCUN stockage dupliqué : le collecteur

@@ -13,6 +13,7 @@ export const adminDeskZh: Shape<typeof adminDeskEn> = {
   pendingLegend: "脉冲标记 = 等待审核",
   tabs: {
     creators: "创作者",
+    feedback: "访客反馈",
   },
   sections: {
     maps: { title: "地图投稿", hint: "玩家提交地图的检查清单、审核意见与发布。" },
@@ -21,6 +22,7 @@ export const adminDeskZh: Shape<typeof adminDeskEn> = {
     mods: { title: "Mod 投稿", hint: "待审核的社区投稿；收录资料仍可编辑。" },
     replays: { title: "回放投稿", hint: "从回放分析页提交的代码。" },
     creators: { title: "创作者申请", hint: "人工核对身份、社交链接与所关联的作品。" },
+    feedback: { title: "访客反馈", hint: "来自全站的改进建议与提问（含截图）；回复会发布到跟踪页面。" },
   },
   thumb: {
     noCover: "无封面",
@@ -31,6 +33,7 @@ export const adminDeskZh: Shape<typeof adminDeskEn> = {
     captures: "队列已清空——暂无截图待处理。",
     creators: "队列已清空——没有待审的创作者申请。",
     replays: "队列已清空——暂无回放投稿。",
+    feedback: "队列已清空——暂无访客反馈。",
   },
   pending: "{n} 待审核",
 };

@@ -73,6 +73,7 @@ describe("registre des titres lib/page-titles", () => {
       "contact",
       "creatorApply",
       "creators",
+      "feedback",
       "guidelines",
       "home",
       "maps",
