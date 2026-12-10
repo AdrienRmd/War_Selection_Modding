@@ -19,6 +19,7 @@
 import type { ReplayAnalysis } from "@/lib/replay/analysis";
 import { clampEfficiencyPct, playerMultiRow, playerSeries } from "@/lib/replay/analysis";
 import { buildReplayDigest, type DigestPlayer } from "@/lib/replay/digest";
+import { xpForMatch, xpPlayersFromDigest, type XpBreakdown } from "@/lib/replay/xp";
 import { playerMetrics, type PlayerMetrics } from "@/lib/replay/rating";
 import type { Player, ReplayParseSuccess } from "@/lib/replay/structure";
 import { researchesIndex } from "@/lib/researches";
@@ -122,6 +123,9 @@ export interface PlayerSheet {
   contributions?: PlayerContributions;
   /** Index d'équipe dans l'analyse (= `SheetEvent.team`) — optionnel. */
   teamIdx?: number;
+  /** XP de carrière gagnées dans la partie (lib/replay/xp.ts, même calcul
+   *  que l'ingestion) — optionnel : fiche sérialisée avant le 10/12. */
+  xp?: XpBreakdown | null;
 }
 
 export interface MatchSheet {
@@ -432,7 +436,15 @@ export function buildMatchSheet(result: ReplayParseSuccess, analysis: ReplayAnal
         ctx,
       ),
     );
+  // XP : MÊMES entrées que l'ingestion (joueurs du digest, durée du digest,
+  // mode du replay = verdict.modeKey du récolteur) ⇒ valeur identique à
+  // celle enregistrée dans replay_player_games.xp.
+  const xp = xpForMatch(xpPlayersFromDigest(digest.players), {
+    durationS: digest.durationS,
+    modeKey: result.match.mode,
+  });
   for (const p of players) {
+    p.xp = xp.get(p.name.slice(0, 40)) ?? null;
     p.contributions = contributions.get(p.id);
     p.teamIdx = analysis.teams.findIndex((t) => t.players.some((x) => x.player.id === p.id));
   }

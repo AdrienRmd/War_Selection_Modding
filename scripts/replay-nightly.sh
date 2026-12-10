@@ -100,16 +100,35 @@ run_backfill() {
   fi
 }
 
+# Carrière XP (10/12/2026) : flag « pseudo partagé » de player_career
+# (scripts/career-shared.mjs — calcul global des chevauchements, trop coûteux
+# pour l'ingestion). Au plus une fois par 20 h (fichier stamp), sous le MÊME
+# flock, best effort : sans effet sur le code de sortie de la récolte ; sans
+# table player_career (migration 0025 non appliquée) : no-op.
+# Désactivable : REPLAY_CAREER_SHARED=0.
+run_career_shared() {
+  [ "${REPLAY_CAREER_SHARED:-1}" = "0" ] && return 0
+  [[ " $* " == *" --dry-run "* ]] && return 0
+  if "$NODE" --import tsx scripts/career-shared.mjs --min-interval-h 20 \
+     --stamp "$LOGS/.career-shared.stamp" >>"$LOGS/replay-nightly.log" 2>&1; then
+    say "career-shared : terminé"
+  else
+    say "career-shared : sortie $? (ignorée — best effort)"
+  fi
+}
+
 # tsx : node --import tsx (résout les imports .ts de lib/replay).
 if REPLAY_NIGHTLY_REPORT_FILE="$REPORT" INGEST_SECRET="${INGEST_SECRET:-}" \
    "$NODE" --import tsx scripts/replay-nightly.mjs "$@" \
    --report-file "$REPORT" >>"$LOGS/replay-nightly.log" 2>&1; then
   say "fin OK — rapport $REPORT"
   run_backfill "$@"
+  run_career_shared "$@"
   exit 0
 else
   RC=$?
   say "fin en ÉCHEC (exit $RC) — rapport $REPORT (les codes non traités seront repris au prochain run)"
   run_backfill "$@"
+  run_career_shared "$@"
   exit "$RC"
 fi

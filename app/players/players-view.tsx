@@ -19,7 +19,8 @@ import {
   type LadderSort,
 } from "./_ranking/ladder";
 import type { RatingForm } from "./_ranking/ratings";
-import { RankInsignia, RankProgress } from "./_ranking/insignia";
+import { RankInsignia, RankProgress, useCareerLines } from "./_ranking/insignia";
+import type { CareerStanding } from "./_ranking/tiers";
 import { FormSkeleton, StreamedFormCell, useFormatters } from "./_ranking/form";
 
 interface Props {
@@ -32,6 +33,8 @@ interface Props {
   lastGame: string;
   page: LadderPage;
   podium: LadderRow[];
+  /** Grades de carrière (XP) des joueurs affichés, par pseudo. */
+  careers: Record<string, CareerStanding>;
   forms: Promise<Record<string, RatingForm>>;
   formWindow: number;
 }
@@ -203,19 +206,13 @@ export function PlayersView(props: Props) {
                   <span className="pl-podium-rank ds-num" aria-hidden="true">
                     {row.rank}
                   </span>
-                  <RankInsignia
-                    standing={row.standing}
-                    mode={mode}
-                    season={season}
-                    size={56}
-                    interactive
-                  />
+                  <RankInsignia career={props.careers[row.name] ?? null} size={56} interactive />
                   <a className="pl-podium-name" href={profileHref(row.name)}>
                     <span className="ds-sr-only">#{row.rank} </span>
                     {row.name}
                   </a>
                   <p className="pl-podium-tier">
-                    {t(`rank.tiers.${row.standing.tier}` as CatalogKey)}
+                    <CareerName career={props.careers[row.name] ?? null} />
                   </p>
                   <p className="pl-podium-points">
                     <span className="ds-num">{f.int(row.points)}</span>{" "}
@@ -322,23 +319,18 @@ export function PlayersView(props: Props) {
                     </td>
                     <th scope="row" className="pl-c-player">
                       <span className="pl-player">
-                        <RankInsignia
-                          standing={row.standing}
-                          mode={mode}
-                          season={season}
-                          size={28}
-                        />
+                        <RankInsignia career={props.careers[row.name] ?? null} size={28} />
                         <span className="pl-player-text">
                           <a className="pl-player-link" href={profileHref(row.name)}>
                             {row.name}
                           </a>
                           <span className="pl-player-tier">
-                            {t(`rank.tiers.${row.standing.tier}` as CatalogKey)}
+                            <CareerName career={props.careers[row.name] ?? null} />
                             {row.standing.topPercent !== null ? (
                               <span className="ds-num">{t("rank.topShort", { pct: row.standing.topPercent })}</span>
                             ) : null}
                           </span>
-                          <RankProgress standing={row.standing} compact />
+                          <RankProgress career={props.careers[row.name] ?? null} compact />
                         </span>
                       </span>
                     </th>
@@ -392,6 +384,7 @@ export function PlayersView(props: Props) {
             <a href="https://ws-stats.pl/saves" target="_blank" rel="noopener noreferrer">
               {t("players.method.wsStats")}
             </a>
+            <a href="/players/xp">{t("xp.how")}</a>
             <a href="/methodologie">{t("players.method.methodology")}</a>
             <a href="/season-statistics">{t("players.method.seasonStats")}</a>
           </p>
@@ -399,6 +392,12 @@ export function PlayersView(props: Props) {
       </details>
     </div>
   );
+}
+
+/** Nom du grade de carrière (ou « pas encore de grade » / pseudo partagé). */
+function CareerName({ career }: { career: CareerStanding | null }) {
+  const { tierName } = useCareerLines(career);
+  return <>{tierName}</>;
 }
 
 function Pagination({ page, pages, base }: { page: number; pages: number; base: HrefParams }) {

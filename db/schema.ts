@@ -484,12 +484,37 @@ export const replayPlayerGames = sqliteTable(
     buildingsDestroyed: integer("buildings_destroyed"),
     /** Crédits d'élimination ×100 (digest el). */
     eliminationsX100: integer("eliminations_x100"),
+    /* XP de carrière (migration 0025, 10/12/2026) — lib/replay/xp.ts.
+     *  NULL = pas encore calculée (backfill scripts/backfill-xp.mjs). */
+    /** XP gagnées dans cette partie (0–100, formule xp_v). */
+    xp: integer("xp"),
+    /** Version de formule ayant produit `xp` (XP_VERSION). */
+    xpV: integer("xp_v"),
   },
   (t) => [
     uniqueIndex("pk_replay_player_games").on(t.code, t.playerName),
     index("idx_replay_player_games_name").on(t.playerName, t.startedAt),
     index("idx_replay_player_games_season").on(t.playerName, t.season),
   ],
+);
+
+// XP de carrière (migration 0025, 10/12/2026) — table DÉRIVÉE de
+// replay_player_games (SUM(xp) par pseudo), recalculée à l'ingestion pour
+// les joueurs de la partie, reconstruite par rebuildPlayerStats / backfill.
+// `shared` : pseudo porté simultanément par plusieurs personnes (garde de
+// chevauchement, scripts/career-shared.mjs) ⇒ aucun grade attribué.
+export const playerCareer = sqliteTable(
+  "player_career",
+  {
+    playerName: text("player_name").primaryKey(),
+    xp: integer("xp").notNull().default(0),
+    games: integer("games").notNull().default(0),
+    shared: integer("shared").notNull().default(0),
+    /** Plus petite version de formule des lignes sommées (0 = incomplet). */
+    xpV: integer("xp_v").notNull().default(0),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [index("idx_player_career_xp").on(t.xp)],
 );
 
 // Refonte M0 (05/12/2026, migration 0019 additive) — benchmarks globaux de

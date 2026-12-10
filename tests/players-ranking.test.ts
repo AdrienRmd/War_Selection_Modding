@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
-  MARSHAL_MIN_N,
+  RANK_GROUPS,
   RANK_TIERS,
-  TIER_THRESHOLDS,
+  XP_THRESHOLDS,
   buildPointsIndex,
+  careerStandingOf,
+  groupLevels,
+  groupOf,
+  metalOf,
   nextTier,
   pointsPercentile,
-  pointsToNextTier,
   standingFromCounts,
   standingOf,
-  tierOf,
-  tierProgress,
+  tierForXp,
   topPercentOf,
+  xpProgress,
 } from "@/app/players/_ranking/tiers";
 import {
   normalizeQuery,
@@ -31,74 +34,108 @@ import {
 } from "@/app/players/_ranking/ratings";
 import type { ReplayDigest } from "@/lib/replay/digest";
 
-describe("paliers de rang", () => {
-  it("11 paliers ordonnés, seuils croissants, resserrés vers le haut", () => {
-    expect(RANK_TIERS).toHaveLength(11);
-    const th = RANK_TIERS.map((t) => TIER_THRESHOLDS[t]);
-    expect(th[0]).toBe(0);
-    for (let i = 1; i < th.length; i++) expect(th[i]).toBeGreaterThan(th[i - 1]);
-    // Les écarts ne croissent jamais au-delà de 12 points et se resserrent au sommet.
-    const gaps = th.slice(1).map((v, i) => v - th[i]);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(12);
-    expect(gaps[gaps.length - 1]).toBeLessThanOrEqual(gaps[0]);
-    expect(TIER_THRESHOLDS.marshal).toBe(99);
+describe("grades de carrière (XP v1, 22 grades)", () => {
+  it("22 grades dans l'ordre arrêté, 5 groupes", () => {
+    expect(RANK_TIERS).toEqual([
+      "private2",
+      "private1",
+      "corporal",
+      "corporalChief",
+      "corporalChief1",
+      "sergeant",
+      "staffSergeant",
+      "warrantOfficer",
+      "chiefWarrantOfficer",
+      "major",
+      "aspirant",
+      "secondLieutenant",
+      "lieutenant",
+      "captain",
+      "commandant",
+      "ltColonel",
+      "colonel",
+      "brigadierGeneral",
+      "divisionGeneral",
+      "corpsGeneral",
+      "armyGeneral",
+      "marshal",
+    ]);
+    expect(RANK_GROUPS.map((g) => groupLevels(g))).toEqual([
+      [1, 5],
+      [6, 10],
+      [11, 14],
+      [15, 17],
+      [18, 22],
+    ]);
+    expect(groupOf("corporalChief1")).toBe("ranks");
+    expect(groupOf("major")).toBe("nco");
+    expect(groupOf("aspirant")).toBe("juniorOfficers");
+    expect(groupOf("colonel")).toBe("seniorOfficers");
+    expect(groupOf("brigadierGeneral")).toBe("generals");
+    expect(metalOf("private2")).toBe("bronze");
+    expect(metalOf("sergeant")).toBe("silver");
+    expect(metalOf("captain")).toBe("gold");
+    expect(metalOf("commandant")).toBe("gold");
+    expect(metalOf("marshal")).toBe("legend");
   });
-  it("tierOf : bornes basses incluses, null ⇒ recrue", () => {
-    expect(tierOf(null)).toBe("recruit");
-    expect(tierOf(0)).toBe("recruit");
-    expect(tierOf(9.9)).toBe("recruit");
-    expect(tierOf(10)).toBe("private");
-    expect(tierOf(46)).toBe("staffSergeant");
-    expect(tierOf(80)).toBe("major");
-    expect(tierOf(94.9)).toBe("colonel");
-    expect(tierOf(95)).toBe("general");
-    expect(tierOf(98.9)).toBe("general");
-    expect(tierOf(99)).toBe("marshal");
-    expect(tierOf(100)).toBe("marshal");
-  });
-  it("garde de population : n < 30 ⇒ plafond Colonel", () => {
-    expect(MARSHAL_MIN_N).toBe(30);
-    expect(tierOf(100, 29)).toBe("colonel");
-    expect(tierOf(96, 10)).toBe("colonel");
-    expect(tierOf(50, 10)).toBe("staffSergeant");
-    expect(tierOf(100, 30)).toBe("marshal");
-    expect(nextTier("colonel", 29)).toBeNull();
-    expect(nextTier("colonel", 30)).toBe("general");
-    expect(tierProgress(100, 29)).toBe(1);
-    // 2e sur 20 : percentile 94,7, plafonné Colonel, top 10 % (jamais « top 1 % »).
-    const small = buildPointsIndex(Array.from({ length: 20 }, (_, i) => i));
-    const s = standingOf(small, 18, 2);
-    expect(s.tier).toBe("colonel");
-    expect(s.next).toBeNull();
-    expect(s.pointsToNext).toBeNull();
-    expect(s.topPercent).toBe(10);
-    expect(standingOf(small, 19, 1).tier).toBe("colonel");
-    expect(standingFromCounts(20, 19, 1).tier).toBe("colonel");
-    // 2e sur 40 (début de saison) : percentile 97,4 ⇒ Général, top 5 %.
-    const early = buildPointsIndex(Array.from({ length: 40 }, (_, i) => i));
-    expect(standingOf(early, 38, 2).tier).toBe("general");
-    expect(standingOf(early, 38, 2).topPercent).toBe(5);
-    expect(standingOf(early, 39, 1).tier).toBe("marshal");
-  });
-  it("répartition sur une population uniforme de 1000 : chaque palier peuplé, Maréchal ≈ 1 %", () => {
-    const idx = buildPointsIndex(Array.from({ length: 1000 }, (_, i) => i));
-    const counts = new Map<string, number>();
-    for (let p = 0; p < 1000; p++) {
-      const t = standingOf(idx, p, 1000 - p).tier;
-      counts.set(t, (counts.get(t) ?? 0) + 1);
+  it("seuils EXACTS : grade 1 = 0, puis ceil(1000 × 2,5ⁿ) (vérifié en BigInt)", () => {
+    expect(XP_THRESHOLDS).toHaveLength(22);
+    expect(XP_THRESHOLDS[0]).toBe(0);
+    for (let n = 0; n < 21; n++) {
+      const one = BigInt(1);
+      const num = BigInt(1000) * BigInt(5) ** BigInt(n);
+      const den = BigInt(2) ** BigInt(n);
+      expect(XP_THRESHOLDS[n + 1], `palier ${n}`).toBe(Number((num + den - one) / den));
+      expect(Number.isSafeInteger(XP_THRESHOLDS[n + 1])).toBe(true);
     }
-    for (const t of RANK_TIERS) expect(counts.get(t) ?? 0).toBeGreaterThan(0);
-    expect(counts.get("marshal")).toBeLessThanOrEqual(11);
-    expect(counts.get("general")).toBe(40);
+    expect(XP_THRESHOLDS[1]).toBe(1000);
+    expect(XP_THRESHOLDS[5]).toBe(39_063);
+    expect(XP_THRESHOLDS[21]).toBe(90_949_470_178);
   });
-  it("progression : 0 au seuil, 1 pour Maréchal, null ⇒ 0", () => {
-    expect(tierProgress(58)).toBe(0);
-    expect(tierProgress(64)).toBeCloseTo(0.5);
-    expect(tierProgress(99.5)).toBe(1);
-    expect(tierProgress(null)).toBe(0);
+  it("échelle strictement monotone, ratio ×2,5 (à l'arrondi près)", () => {
+    for (let i = 2; i < XP_THRESHOLDS.length; i++) {
+      expect(XP_THRESHOLDS[i]).toBeGreaterThan(XP_THRESHOLDS[i - 1]);
+      expect(XP_THRESHOLDS[i] / XP_THRESHOLDS[i - 1]).toBeCloseTo(2.5, 3);
+    }
+  });
+  it("tierForXp : bornes basses incluses", () => {
+    expect(tierForXp(0)).toBe("private2");
+    expect(tierForXp(-5)).toBe("private2");
+    expect(tierForXp(Number.NaN)).toBe("private2");
+    expect(tierForXp(999)).toBe("private2");
+    expect(tierForXp(1000)).toBe("private1");
+    expect(tierForXp(2499)).toBe("private1");
+    expect(tierForXp(2500)).toBe("corporal");
+    expect(tierForXp(39_062)).toBe("corporalChief1");
+    expect(tierForXp(39_063)).toBe("sergeant");
+    for (let i = 0; i < RANK_TIERS.length; i++) {
+      expect(tierForXp(XP_THRESHOLDS[i])).toBe(RANK_TIERS[i]);
+      if (i > 0) expect(tierForXp(XP_THRESHOLDS[i] - 1)).toBe(RANK_TIERS[i - 1]);
+    }
+    expect(tierForXp(1e12)).toBe("marshal");
+  });
+  it("progression : XP manquantes exactes, sommet ⇒ 1", () => {
+    expect(xpProgress(0)).toEqual({ progress: 0, xpToNext: 1000 });
+    expect(xpProgress(500)).toEqual({ progress: 0.5, xpToNext: 500 });
+    expect(xpProgress(1870)).toEqual({ progress: 870 / 1500, xpToNext: 630 });
+    expect(xpProgress(XP_THRESHOLDS[21])).toEqual({ progress: 1, xpToNext: null });
     expect(nextTier("marshal")).toBeNull();
-    expect(nextTier("recruit")).toBe("private");
-    expect(nextTier("sergeant")).toBe("staffSergeant");
+    expect(nextTier("private2")).toBe("private1");
+  });
+  it("careerStandingOf : grade, groupe, métal, XP avant le suivant, pseudo partagé", () => {
+    const c = careerStandingOf(11_245, 230);
+    expect(c).toMatchObject({
+      tier: "corporalChief",
+      level: 4,
+      group: "ranks",
+      metal: "bronze",
+      xp: 11_245,
+      games: 230,
+      next: "corporalChief1",
+      xpToNext: 15_625 - 11_245,
+      shared: false,
+    });
+    expect(careerStandingOf(50, 1, true).shared).toBe(true);
   });
 });
 
@@ -113,29 +150,7 @@ describe("percentile des points", () => {
     expect(pointsPercentile(buildPointsIndex([7]), 7)).toBeNull();
     const s = standingOf(buildPointsIndex([7]), 7, 1);
     expect(s.percentile).toBeNull();
-    expect(s.tier).toBe("recruit");
-    expect(s.next).toBeNull();
-  });
-  it("points vers le palier suivant : minimal et suffisant", () => {
-    const big = buildPointsIndex(Array.from({ length: 200 }, (_, i) => i));
-    const p = 100;
-    const need = pointsToNextTier(big, p);
-    expect(need).not.toBeNull();
-    const target = TIER_THRESHOLDS[nextTier(tierOf(pointsPercentile(big, p), 200), 200)!];
-    // Vérification par reconstruction : avec p+need le joueur atteint le seuil, pas avec p+need-1.
-    const pctWith = (v: number) => {
-      const others = big.asc.filter((_, i) => i !== big.asc.indexOf(p));
-      const below = others.filter((x) => x < v).length;
-      const eq = others.filter((x) => x === v).length;
-      return (100 * (below + eq / 2)) / others.length;
-    };
-    expect(pctWith(p + need!)).toBeGreaterThanOrEqual(target);
-    expect(pctWith(p + need! - 1)).toBeLessThan(target);
-  });
-  it("Maréchal : plus de palier suivant", () => {
-    const big = buildPointsIndex(Array.from({ length: 200 }, (_, i) => i));
-    expect(pointsToNextTier(big, 199)).toBeNull();
-    expect(standingOf(big, 199, 1).tier).toBe("marshal");
+    expect(s.topPercent).toBe(100);
   });
   it("top % : ≥ 1, arrondi supérieur", () => {
     expect(topPercentOf(1, 1000)).toBe(1);
@@ -148,7 +163,6 @@ describe("percentile des points", () => {
     const a = standingOf(idx, 4, null);
     const b = standingFromCounts(8, 3, 3);
     expect(b.percentile).toBe(a.percentile);
-    expect(b.tier).toBe(a.tier);
     expect(b.rank).toBe(3);
   });
 });
@@ -172,13 +186,14 @@ describe("classement : tri, recherche, pagination", () => {
     src("Bravo", 50, { games: 12, wins: 12 }),
     src("Delta", 10, { games: 40, wins: 8, losses: 4, kills: 10 }),
   ]);
-  it("rang aux points (égalité : victoires ↓) et insigne pour chacun", () => {
+  it("rang aux points (égalité : victoires ↓) et top % de saison pour chacun", () => {
     expect(rows.map((r) => r.name)).toEqual(["Bravo", "alpha", "Charlie", "Delta"]);
     expect(rows[0].rank).toBe(1);
-    // Bravo et alpha à égalité de points : même percentile (rang moyen, 83,3) ⇒ même palier.
-    expect(rows[0].standing.tier).toBe("major");
+    // Bravo et alpha à égalité de points : même percentile (rang moyen, 83,3).
+    expect(rows[0].standing.percentile).toBe(83.3);
     expect(rows[1].standing.percentile).toBe(rows[0].standing.percentile);
-    expect(rows[3].standing.tier).toBe("recruit");
+    expect(rows[3].standing.percentile).toBe(0);
+    expect(rows[3].standing.topPercent).toBe(100);
     expect(rows[3].kd).toBe(2.5);
     expect(rows[0].kd).toBeNull();
   });

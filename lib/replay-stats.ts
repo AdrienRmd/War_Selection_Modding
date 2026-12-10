@@ -34,6 +34,13 @@ import {
   DIGEST_V4_FIELDS,
 } from "@/lib/replay/digest";
 import { rebuildAllBenchmarks, refreshBenchmarksForReplay } from "@/lib/replay-benchmarks";
+import {
+  XP_VERSION,
+  careerOrphansSql,
+  careerUpsertSql,
+  xpForMatch,
+  xpPlayersFromDigest,
+} from "@/lib/replay/xp";
 
 export const REPLAY_CATEGORIES = ["big", "solo"] as const;
 export type ReplayCategory = (typeof REPLAY_CATEGORIES)[number];
@@ -342,6 +349,14 @@ function ledgerStatements(
 ): D1Statement[] {
   const unitsByAge = new Map((digest.unitsByAge ?? []).map(([n, v]) => [n, v]));
   const ageReach = new Map((digest.ageReach ?? []).map(([n, v]) => [n, v]));
+  // XP de carrière (migration 0025) : calcul au niveau de la PARTIE (rang
+  // d'équipe, moyenne de kills) sur les mêmes valeurs que les colonnes
+  // écrites (won, mvp, kills, units_lost, impact_pct, duration_s, mode_key)
+  // ⇒ le backfill depuis le registre retrouve exactement la même valeur.
+  const xp = xpForMatch(xpPlayersFromDigest(digest.players), {
+    durationS: row.duration_s,
+    modeKey: row.mode_key,
+  });
   return digest.players.map((p) => {
     const ua = unitsByAge.get(p.n) ?? [];
     const ar = ageReach.get(p.n) ?? [];
@@ -352,9 +367,9 @@ function ledgerStatements(
             points, region, bronze_nation, last_nation, last_age_research, medals, units_by_age,
             age_reach, started_at, duration_s, team_size, mode_key,
             res_food, res_wood, res_iron, researches, units_built, buildings_built,
-            enemy_units_killed, buildings_destroyed, eliminations_x100)
+            enemy_units_killed, buildings_destroyed, eliminations_x100, xp, xp_v)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                 ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(code, player_name) DO UPDATE SET
            won = excluded.won, mvp = excluded.mvp, impact_pct = excluded.impact_pct,
            mmr = excluded.mmr, kills = excluded.kills, units_lost = excluded.units_lost,
@@ -369,7 +384,8 @@ function ledgerStatements(
            units_built = excluded.units_built, buildings_built = excluded.buildings_built,
            enemy_units_killed = excluded.enemy_units_killed,
            buildings_destroyed = excluded.buildings_destroyed,
-           eliminations_x100 = excluded.eliminations_x100`,
+           eliminations_x100 = excluded.eliminations_x100,
+           xp = excluded.xp, xp_v = excluded.xp_v`,
       )
       .bind(
         row.code,
@@ -397,8 +413,27 @@ function ledgerStatements(
         // Totaux de carrière (migration 0023) : NULL = non mesuré par le
         // replay (digest v3 / données absentes), jamais 0 par défaut.
         ...careerLedgerValues(p),
+        xp.get(p.n)?.xp ?? 0,
+        XP_VERSION,
       );
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Carrière XP (player_career, migration 0025)                         */
+/* ------------------------------------------------------------------ */
+
+/** Recalcule player_career DEPUIS LE REGISTRE pour une liste de pseudos
+ *  (null = tous) : idempotent (jamais de « +xp » qui doublerait sur une
+ *  republication), `shared` préservé (posé par le cron, scripts/
+ *  career-shared.mjs). xp_v = plus petite version des lignes sommées
+ *  (0 si une ligne n'a pas encore d'XP : backfill en attente). */
+export function careerStatements(names: ReadonlyArray<string> | null, now: string, db: D1Like): D1Statement[] {
+  const filter = names === null ? "1 = 1" : "player_name IN (SELECT value FROM json_each(?))";
+  const args = names === null ? [] : [JSON.stringify([...new Set(names)])];
+  const upsert = db.prepare(careerUpsertSql(filter)).bind(now, ...args);
+  const orphans = db.prepare(careerOrphansSql(filter)).bind(...args);
+  return [upsert, orphans];
 }
 
 /** Colonnes « totaux de carrière » d'un joueur du digest (ordre SQL de
@@ -441,6 +476,11 @@ export async function applyReplayStats(code: string): Promise<void> {
       db,
     ),
     ...ledgerStatements(row, digest, db),
+    ...careerStatements(
+      digest.players.map((p) => p.n),
+      now,
+      db,
+    ),
     db.prepare("UPDATE replay_results SET aggregated_at = ? WHERE code = ?").bind(now, code),
   ]);
   // Refonte M1 : benchmarks (mode, saison) et (mode, all) — table dérivée,
@@ -467,6 +507,11 @@ export async function removeReplayStats(code: string): Promise<void> {
     ),
     db.prepare("UPDATE replay_results SET aggregated_at = NULL WHERE code = ?").bind(code),
     db.prepare("DELETE FROM replay_player_games WHERE code = ?").bind(code),
+    ...careerStatements(
+      digest.players.map((p) => p.n),
+      new Date().toISOString(),
+      db,
+    ),
     db.prepare(
       "DELETE FROM player_stats WHERE season = ? AND category = ? AND player_name IN (SELECT value FROM json_each(?)) AND games = 0",
     ).bind(row.season, row.category, JSON.stringify(digest.players.map((p) => p.n))),
@@ -532,6 +577,8 @@ export async function rebuildPlayerStats(): Promise<{ players: number; replays: 
         .bind(season, category, name, acc.games, acc.wins, acc.mvps, acc.kills, acc.losses, acc.points, acc.last),
     );
   }
+  // Carrière XP : reconstruite depuis le registre fraîchement réécrit.
+  statements.push(...careerStatements(null, now, db));
   await db.batch(statements);
   // Benchmarks reconstruits depuis la même source (dérivés, jamais bloquants).
   try {

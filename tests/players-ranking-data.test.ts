@@ -119,7 +119,7 @@ describe("seasonLadder", () => {
     const a = await seasonLadder("2026-11", "big");
     const b = await seasonLadder("2026-11", "big");
     expect(a.rows[0].name).toBe("p119");
-    expect(a.rows[0].standing.tier).toBe("marshal");
+    expect(a.rows[0].standing.percentile).toBe(100);
     expect(b.rows).toBe(a.rows);
     expect(calls.filter((c) => c.sql.includes("FROM player_stats WHERE season")).length).toBe(1);
   });

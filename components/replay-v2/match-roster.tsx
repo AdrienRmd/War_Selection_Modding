@@ -12,6 +12,7 @@ import { fmtScore, sheetHref } from "./format";
 import { modeKeyLabel } from "./landing";
 import { MatchMeta } from "./match-meta";
 import { MvpPodium } from "./mvp-podium";
+import { XpChip } from "./xp-award";
 
 function Row({
   sheet,
@@ -55,6 +56,7 @@ function Row({
               {t("replay.ui.sheet.potmShort")}
             </span>
           ) : null}
+          <XpChip xp={p.xp} />
         </span>
         <span className="rv-roster-score ds-num">
           {r?.rating.score !== null && r ? fmtScore(r.rating.score as number, locale) : "—"}
