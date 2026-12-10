@@ -137,3 +137,50 @@ export const emptyMod: ModBody = {
   kind: "gameplay",
   usage_status: "testing",
 };
+
+/** Ligne de code mod valide : même motif que le serveur (route /api/mods) —
+ *  libellé facultatif (≤ 100 car.) puis un code mod-… (3–80 alphanum.). */
+export const MOD_CODE_LINE = /^.{0,100}?\bmod-[A-Za-z0-9]{3,80}\s*$/;
+
+/** Validation de formulaire du champ « Codes de mod en jeu » (11/12/2026 :
+ *  obligatoire dans le formulaire ; le serveur garde la règle historique
+ *  « code OU URL OU fichier »). Découpage identique au serveur : trim global,
+ *  lignes non vides. `null` = valide. */
+export function modCodeProblem(text: string, required = true): "missing" | "invalid" | null {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  if (!lines.length) return required ? "missing" : null;
+  return lines.every((line) => MOD_CODE_LINE.test(line)) ? null : "invalid";
+}
+
+/** Champs retirés du formulaire (11/12/2026) : jamais envoyés par l'éditeur ;
+ *  absents d'une requête, le serveur conserve la valeur enregistrée (édition)
+ *  ou "" (création). La fiche publique continue de les afficher. */
+export const MOD_FORM_OMITTED = [
+  "instructions",
+  "instructions_en",
+  "compatibility",
+  "compatibility_en",
+] as const;
+
+/** Complète un corps validé avec les champs omis, repris du corps enregistré
+ *  (JSON brut de community_mods.body) ou "" à défaut. Pure (testable). */
+export function keepOmittedModFields<T extends object>(
+  body: T,
+  previousJson: string | null | undefined,
+): T & Record<(typeof MOD_FORM_OMITTED)[number], string> {
+  let previous: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = previousJson ? JSON.parse(previousJson) : {};
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+      previous = parsed as Record<string, unknown>;
+  } catch {
+    previous = {};
+  }
+  const out = { ...body } as T & Record<(typeof MOD_FORM_OMITTED)[number], string>;
+  for (const key of MOD_FORM_OMITTED)
+    if (typeof (body as Record<string, unknown>)[key] !== "string") {
+      const old = previous[key];
+      out[key] = typeof old === "string" ? old : "";
+    }
+  return out;
+}

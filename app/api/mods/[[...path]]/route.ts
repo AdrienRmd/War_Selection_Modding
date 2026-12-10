@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { bindings, identity, HttpError, sameOrigin, limitedBody, json, discardUnusedBody } from "@/lib/atlas-server";
 import { rawMod, listMods, publicMod, seedRecord } from "@/lib/mod-server";
-import { usageStates, kindLabels, KIND_CUSTOM_MAX, type ModRecord } from "@/lib/mod-types";
+import {
+  usageStates,
+  kindLabels,
+  KIND_CUSTOM_MAX,
+  MOD_CODE_LINE,
+  keepOmittedModFields,
+  type ModRecord,
+} from "@/lib/mod-types";
 import { canViewCreation, decideVisibilityChange, visibilityValues } from "@/lib/visibility";
 import {
   creationDeleteAttemptKey,
@@ -20,10 +27,12 @@ const fields = z.object({
   summary_en: z.string().trim().max(500),
   description: z.string().trim().min(20).max(12000),
   description_en: z.string().trim().max(18000),
-  instructions: z.string().trim().max(6000),
-  instructions_en: z.string().trim().max(9000),
-  compatibility: z.string().trim().max(3000),
-  compatibility_en: z.string().trim().max(4500),
+  // 11/12/2026 — retirés du formulaire : facultatifs dans la requête ;
+  // absents → valeur enregistrée conservée (keepOmittedModFields).
+  instructions: z.string().trim().max(6000).optional(),
+  instructions_en: z.string().trim().max(9000).optional(),
+  compatibility: z.string().trim().max(3000).optional(),
+  compatibility_en: z.string().trim().max(4500).optional(),
   game_version: z.string().trim().max(100),
   mod_code: z.string().trim().max(2000),
   source_url: z.string().trim().max(500),
@@ -263,7 +272,10 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       }).formData();
     if (form.get("rights") !== "true")
       throw new HttpError(400, "Confirm attribution and upload rights. / 请确认署名与上传权限。");
-    const body = fields.parse(Object.fromEntries(form.entries()));
+    const body = keepOmittedModFields(
+      fields.parse(Object.fromEntries(form.entries())),
+      current?.body,
+    );
     // 0028 — type libre (colonne kind_custom, hors body JSON) : conservé
     // uniquement pour kind = "other" ; vide = repli « Autre » à l'affichage.
     const kind_custom =
@@ -293,7 +305,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       body.mod_code
         .split(/\r?\n/)
         .filter(Boolean)
-        .some((line) => !/^.{0,100}?\bmod-[A-Za-z0-9]{3,80}\s*$/.test(line))
+        .some((line) => !MOD_CODE_LINE.test(line))
     )
       throw new HttpError(
         400,

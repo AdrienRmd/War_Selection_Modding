@@ -1951,6 +1951,10 @@ export const french: Record<string, string> = {
   "If another mod changes these values": "Si un autre mod modifie ces valeurs",
   "Image source ↗": "Source de l'image ↗",
   "In-game loading": "Chargement en jeu",
+  "In-game mod codes (required)": "Codes de mod en jeu (obligatoire)",
+  "Enter at least one valid mod-… code.": "Indiquez au moins un code mod-… valide.",
+  "Each line must contain one mod-… code (3–80 letters or digits), optionally preceded by a label.": "Chaque ligne doit contenir un code mod-… (3 à 80 lettres ou chiffres), éventuellement précédé d'un libellé.",
+  "No mod code entered yet (required).": "Aucun code de mod saisi (obligatoire).",
   "In-game mod codes (optional)": "Codes de mod en jeu (facultatif)",
   "Installation, dependencies & load order": "Installation, dépendances et ordre de chargement",
   "Installation, dependencies, and load order (optional)":

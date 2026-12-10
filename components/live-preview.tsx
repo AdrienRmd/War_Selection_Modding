@@ -139,11 +139,14 @@ export function ModPreviewCard({
   data,
   kindCustom = "",
   origin = "community",
+  codeRequired = false,
 }: {
   data: ModBody;
   /** 0028 — type libre (kind = "other"), affiché tel quel. */
   kindCustom?: string;
   origin?: string;
+  /** 11/12/2026 — code obligatoire au formulaire : aperçu vide = rappel. */
+  codeRequired?: boolean;
 }) {
   const { locale, t } = useI18n(),
     l = useBilingual();
@@ -231,6 +234,10 @@ export function ModPreviewCard({
                   );
                 })}
               </div>
+            ) : codeRequired ? (
+              <p className="caption">
+                {l("尚未填写 Mod 码（必填）。", "No mod code entered yet (required).")}
+              </p>
             ) : (
               <p>
                 {l(
