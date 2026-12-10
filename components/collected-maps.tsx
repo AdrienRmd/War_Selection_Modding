@@ -5,18 +5,13 @@ import { T, useBilingual, useI18n } from "@/components/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Map, Search, Copy, ArrowUpRight, Pencil, ClipboardList } from "lucide-react";
-import { collectionLabels, type CollectedMap } from "@/lib/collection";
+import {
+  collectionLabels,
+  type CollectedMap,
+  type CollectionSort,
+} from "@/lib/collection";
 import { mapName, mapNote, mapSearchExtra } from "@/lib/collection-i18n";
 import { VoteButton } from "@/components/vote-button";
-
-/** Tri du listing collection (12/12/2026) : « likes » = les plus aimées
- *  (compteurs agrégés côté serveur, table votes cible map — mission likes).
- *  Valeur d'URL partageable (?sort=likes), validée côté serveur pour un SSR
- *  cohérent (le HTML rend directement le bon ordre). */
-export type CollectionSort = "recent" | "az" | "tested" | "likes";
-export function parseCollectionSort(raw: unknown): CollectionSort {
-  return raw === "az" || raw === "tested" || raw === "likes" ? raw : "recent";
-}
 
 export function CopyMapCode({ code }: { code: string }) {
   const { locale, t } = useI18n();

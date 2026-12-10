@@ -154,3 +154,15 @@ export const collectionLabels = {
   survival: ["生存", "Survival"],
   other: ["其他", "Other"],
 } as const;
+
+/** Tri du listing collection (12/12/2026) : « likes » = les plus aimées
+ *  (compteurs agrégés côté serveur, table votes cible map — mission likes).
+ *  Valeur d'URL partageable (?sort=likes), validée côté serveur pour un SSR
+ *  cohérent (le HTML rend directement le bon ordre).
+ *  Vit dans lib (module partagé) et NON dans components/collected-maps.tsx
+ *  ("use client") : une page serveur ne peut pas appeler une fonction d'un
+ *  module client (RSC → exception → /maps 500, incident 10/12/2026). */
+export type CollectionSort = "recent" | "az" | "tested" | "likes";
+export function parseCollectionSort(raw: unknown): CollectionSort {
+  return raw === "az" || raw === "tested" || raw === "likes" ? raw : "recent";
+}
