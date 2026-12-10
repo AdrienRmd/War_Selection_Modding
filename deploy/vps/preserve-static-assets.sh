@@ -100,6 +100,10 @@ archive_current() {
   fi
   mkdir -p "$ARCHIVE_DIR/$id"
   rsync -a --delete "$STATIC_DIR/" "$ARCHIVE_DIR/$id/"
+  # mtime de l'entrée = date d'archivage (la rotation trie par mtime) : sans
+  # ce touch, un buildId ré-archivé garde le mtime de sa 1re création et peut
+  # être purgé alors qu'il vient d'être servi (cas 4fe0f16b, 2026-12-10).
+  touch -- "$ARCHIVE_DIR/$id"
   log "archive-current : buildId=$id archivé ($(find "$ARCHIVE_DIR/$id" -type f | wc -l) fichiers)"
 }
 
@@ -115,6 +119,7 @@ restore_previous() {
   #    de référence pour la rotation).
   mkdir -p "$ARCHIVE_DIR/$new_id"
   rsync -a --delete "$STATIC_DIR/" "$ARCHIVE_DIR/$new_id/"
+  touch -- "$ARCHIVE_DIR/$new_id" # cf. archive_current : mtime = archivage
   log "restore-previous : nouveau buildId=$new_id archivé"
 
   # 2. Rotation : garder les KEEP entrées les plus récentes (mtime), purger

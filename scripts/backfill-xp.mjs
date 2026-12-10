@@ -123,7 +123,7 @@ const careers = [...perName.entries()].map(([name, a]) => ({
 }));
 careers.sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
 const gradeCounts = {};
-for (const c of careers) if (!c.shared) gradeCounts[c.tier] = (gradeCounts[c.tier] ?? 0) + 1;
+for (const c of careers) gradeCounts[c.tier] = (gradeCounts[c.tier] ?? 0) + 1;
 const report = {
   at: new Date().toISOString(),
   dryRun: DRY,
@@ -149,13 +149,13 @@ const report = {
     eq100: sorted.filter((v) => v === 100).length,
   },
   gradeCounts,
-  top: careers.filter((c) => !c.shared).slice(0, TOP),
+  top: careers.slice(0, TOP),
   topShared: careers.filter((c) => c.shared).slice(0, 5),
 };
 log(`XP/partie : min ${report.xpPerGame.min} · p10 ${report.xpPerGame.p10} · médiane ${report.xpPerGame.median} · moyenne ${report.xpPerGame.mean} · p90 ${report.xpPerGame.p90} · max ${report.xpPerGame.max} · à 0 : ${report.xpPerGame.zero} · à 100 : ${report.xpPerGame.eq100}`);
-log(`top ${TOP} (pseudos non partagés) :`);
+log(`top ${TOP} (pseudos partagés inclus, comme sur le site) :`);
 for (const [i, c] of report.top.entries())
-  log(`  ${String(i + 1).padStart(2)}. ${c.name} — ${c.xp} XP, ${c.games} parties → grade ${c.level} ${c.tier}`);
+  log(`  ${String(i + 1).padStart(2)}. ${c.name}${c.shared ? " [partagé]" : ""} — ${c.xp} XP, ${c.games} parties → grade ${c.level} ${c.tier}`);
 const REPORT_FILE = opt("report-file");
 if (REPORT_FILE) writeFileSync(REPORT_FILE, JSON.stringify(report, null, 2));
 

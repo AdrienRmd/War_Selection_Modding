@@ -575,7 +575,6 @@ export const en = {
     aria: "Rank {tier}, {level} of {max}",
     xpTotal: "{xp} career XP",
     shared: "Name shared by several players — rank based on combined XP",
-    sharedShort: "Shared name (combined XP)",
   },
   xp: {
     unit: "XP",
