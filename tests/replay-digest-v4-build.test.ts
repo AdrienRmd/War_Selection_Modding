@@ -45,13 +45,20 @@ interface Loaded {
 }
 
 const loaded: Loaded[] = [];
+const LEGACY_UNIT_IDS = JSON.parse(
+  readFileSync(join(__dirname, "..", "public", "legacy-ids.json"), "utf8"),
+).units as Record<string, string>;
 if (latestDataset && existsSync(REPLAYS_DIR)) {
   const context = buildGameContext(
     JSON.parse(readFileSync(join(DATASETS, latestDataset, "content", "context.json"), "utf8")),
   );
   for (const file of readdirSync(REPLAYS_DIR).filter((f) => /^(wsva|replay)-[A-Za-z0-9]{11}\.json$/.test(f)).sort()) {
     const code = file.replace(/^(wsva|replay)-/, "").replace(/\.json$/, "");
-    const result = new ReplayInfoParser(context, code).parse(JSON.parse(readFileSync(join(REPLAYS_DIR, file), "utf8")));
+    // Même moteur que la récolte (10/12/2026) : mapping legacy fourni pour
+    // les replays sans section 7.
+    const result = new ReplayInfoParser(context, code, LEGACY_UNIT_IDS).parse(
+      JSON.parse(readFileSync(join(REPLAYS_DIR, file), "utf8")),
+    );
     if (!isReplaySuccess(result)) continue;
     const analysis = buildReplayAnalysis(result);
     loaded.push({ code, result, analysis, digest: buildReplayDigest(result, analysis) });
@@ -200,8 +207,10 @@ real(`digest v4 sur replays réels (dataset ${latestDataset ?? "absent"})`, () =
 });
 
 describe("digest v4 — garde-fous sans données réelles", () => {
-  it("DIGEST_VERSION = 4 et bornes v4 inchangées (signatures M0)", () => {
-    expect(DIGEST_VERSION).toBe(4);
+  it("DIGEST_VERSION = 5 (parseur corrigé, 10/12/2026) et bornes v4 inchangées (signatures M0)", () => {
+    // v5 = même schéma que v4 ; marque les digests dont le parseur résout
+    // les ids d'unités (legacy + asset-…) — cible de la reprise historique.
+    expect(DIGEST_VERSION).toBe(5);
     expect(DIGEST_V4_FIELDS).toEqual(["rf", "rw", "ri", "c", "b", "rs", "am", "rt"]);
     expect(DIGEST_V4_BOUNDS.rt).toEqual([0, 100]);
   });

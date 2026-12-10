@@ -43,6 +43,7 @@ import {
   sameRoster,
   sanitizeRunSummary,
   storedDigestVersion,
+  digestRefreshAllowed,
   totalsSince,
   type RunSummary,
 } from "@/app/admin/ingest/ingest-lib";
@@ -137,6 +138,16 @@ describe("ingest-lib (pur)", () => {
       { key: "2026-12-04", count: 3 },
       { key: "2026-12-05", count: 0 },
     ]);
+  });
+
+  it("digestRefreshAllowed : v3/v4 → v5 oui, même version ou rétrograde → 409", () => {
+    expect(digestRefreshAllowed(3, 5)).toBe(true);
+    expect(digestRefreshAllowed(4, 5)).toBe(true); // digests v4 cassés (parseur)
+    expect(digestRefreshAllowed(5, 5)).toBe(false); // idempotence
+    expect(digestRefreshAllowed(5, 4)).toBe(false);
+    expect(digestRefreshAllowed(3, 4)).toBe(true); // ancien comportement conservé
+    expect(digestRefreshAllowed(4, 4)).toBe(false);
+    expect(digestRefreshAllowed(3, Number.NaN)).toBe(false);
   });
 
   it("storedDigestVersion / sameRoster / parseBackfillRequest", () => {

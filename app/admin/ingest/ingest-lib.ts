@@ -172,6 +172,14 @@ export function storedDigestVersion(data: string | null | undefined): number {
   }
 }
 
+/** Le backfill peut-il remplacer un digest stocké (version `stored`, cf.
+ *  storedDigestVersion) par un digest de version `incoming` ? Seulement si
+ *  l'entrant est STRICTEMENT plus récent (v4 → v5 : parseur corrigé,
+ *  10/12/2026) ; sinon 409 (idempotence). Pure, testée. */
+export function digestRefreshAllowed(stored: number, incoming: number): boolean {
+  return Number.isFinite(incoming) && Math.floor(incoming) > stored;
+}
+
 /** Ensemble des joueurs (pseudos triés) d'un digest — garde anti-mélange :
  *  un rafraîchissement v4 doit porter EXACTEMENT les mêmes joueurs. */
 export function sameRoster(

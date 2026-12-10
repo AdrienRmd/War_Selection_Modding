@@ -76,6 +76,40 @@ export function buildCareerTotals(raw: CareerTotalsRaw | null): CareerTotals {
   };
 }
 
+/** Seuil d'affichage d'un total (10/12/2026) : part MINIMALE des parties
+ *  du joueur où la métrique est mesurée. En dessous, un total brut serait
+ *  trompeur (incident : « Troupes créées 197 » mesuré sur 1 partie sur 140)
+ *  — la vue affiche alors « donnée trop rare : mesurée sur N/M parties ».
+ *  Aucune extrapolation : au-dessus du seuil, total mesuré + couverture. */
+export const CAREER_COVERAGE_MIN = 0.5;
+
+/** État d'affichage d'une métrique :
+ *  - none : jamais mesurée (« — » + message « non mesuré ») ;
+ *  - rare : mesurée sur moins de CAREER_COVERAGE_MIN des parties (pas de
+ *    total, état clair N/M) ;
+ *  - partial : total + « sur N parties sur M » ;
+ *  - full : total, toutes les parties mesurées. */
+export type CareerCoverageState = "none" | "rare" | "partial" | "full";
+
+/** État de couverture d'une métrique (pure, testée). `totalGames` ≤ 0 ou
+ *  métrique non mesurée → none ; couverture > total (incohérence) → full. */
+export function careerCoverageState(
+  metric: Pick<CareerMetricTotal, "games">,
+  totalGames: number,
+  min: number = CAREER_COVERAGE_MIN,
+): CareerCoverageState {
+  const games = n0(metric.games);
+  const total = n0(totalGames);
+  if (games === 0 || total === 0) return "none";
+  if (games >= total) return "full";
+  return games / total < min ? "rare" : "partial";
+}
+
+/** Un total chiffré est-il affichable (couverture suffisante) ? */
+export function careerTotalShown(state: CareerCoverageState): boolean {
+  return state === "partial" || state === "full";
+}
+
 /** Parts food/wood/iron en % entiers dont la somme fait exactement 100
  *  (méthode du plus fort reste) — barre empilée de la vue. Total nul →
  *  [0, 0, 0]. */

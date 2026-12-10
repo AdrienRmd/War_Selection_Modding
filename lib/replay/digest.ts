@@ -76,8 +76,13 @@ export interface DigestPlayer {
   el?: number;
 }
 
-/** Version courante du schéma de digest produit par buildReplayDigest. */
-export const DIGEST_VERSION = 4;
+/** Version courante du digest produit par buildReplayDigest.
+ *  5 (10/12/2026) : schéma IDENTIQUE à v4 ; marque les digests construits
+ *  par un parseur qui résout les ids d'unités (mapping legacy des replays
+ *  sans section 7 + ids `asset-…` du jeu ≥ 297). Les digests v4 récoltés
+ *  avant ce correctif ont perdu tués/perdus/créés (k=l=0, c/b/ke/kb/el
+ *  absents) : la reprise (scripts/backfill-digest-v4.mjs) cible v < 5. */
+export const DIGEST_VERSION = 5;
 
 /** Bornes des champs V4 (miroir exact de cleanDigest, lib/replay-stats.ts). */
 export const DIGEST_V4_BOUNDS = {

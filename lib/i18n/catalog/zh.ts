@@ -494,7 +494,8 @@ export const zh: CatalogShape = {
         note: "累计 {n} 场已记录对局",
         empty: "该玩家有对局被记录后，这里将显示生涯总计。",
         coverage: "基于 {total} 场中的 {n} 场（其余回放不含该数据）",
-        notMeasured: "暂无数据：仅统计自 2026 年 12 月 9 日起采集、且回放包含击杀明细的对局。",
+        notMeasured: "暂无数据：该玩家已记录的对局均不含此数据。",
+        rare: "数据过少：仅在 {total} 场中的 {n} 场有记录。覆盖率低于 {pct}% 时不显示总计。",
         resources: {
           label: "采集资源",
           food: "食物",

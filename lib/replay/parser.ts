@@ -174,6 +174,17 @@ export function parseJsonLenient(text: string): any {
   }
 }
 
+/** Id d'unité canonique (celui du contexte de jeu, `WarSelection/…`).
+ *  Depuis la version de jeu 297 (déc. 2026), le mapping index → id de la
+ *  section 7 d'un replay porte des ids d'asset `asset-<hash>/<âge>/<…>` (un
+ *  hash distinct par unité) au lieu de `WarSelection/<âge>/<…>` ; le
+ *  chemin après le hash est identique (430/430 unités vérifiées sur deux
+ *  replays réels). Tout autre id est rendu tel quel. Pure, testée. */
+export function canonicalUnitId(unitId: string): string {
+  const m = /^asset-[^/]+\/(.+)$/.exec(unitId);
+  return m ? `WarSelection/${m[1]}` : unitId;
+}
+
 export class ReplayInfoParser {
   static timeLinePeriod = 30000; // ms
 
@@ -1435,14 +1446,14 @@ export class ReplayInfoParser {
     return { killedByFactions, killedPlain, lostByFactions, lostPlain };
   }
 
-  /** Unité du dataset (contexte de jeu) par son index dans le replay. */
+  /** Unité du dataset (contexte de jeu) par son index dans le replay.
+   *  Id brut d'abord, puis forme canonique (ids `asset-<hash>/…` du jeu
+   *  ≥ 297, cf. canonicalUnitId) : sans ce repli, TOUTES les unités d'un
+   *  replay récent étaient écartées (tués/perdus/créés vides, 12/2026). */
   private getUnitContext(unitIndex: number): ReplayUnitContext | undefined {
     const unitId = this.unitIds?.[String(unitIndex)];
-    const unit = unitId ? this.context.units.get(unitId) : undefined;
-    if (!unit) {
-      return undefined;
-    }
-    return unit;
+    if (!unitId) return undefined;
+    return this.context.units.get(unitId) ?? this.context.units.get(canonicalUnitId(unitId));
   }
 
   private getWonderLeaders(

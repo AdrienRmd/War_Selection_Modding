@@ -19,6 +19,7 @@ import {
   appendRun,
   BACKFILL_REQUEST_KEY,
   bucketSeries,
+  digestRefreshAllowed,
   latestRun,
   parseBackfillRequest,
   parseRuns,
@@ -146,7 +147,8 @@ export type RefreshResult = {
  *  recalculée (backfill). Garde-fous :
  *  - 400 corps/digest invalide ou digest non v4 ;
  *  - 404 code inconnu de replay_results (rien n'est créé ici) ;
- *  - 409 déjà en v4 (idempotence : un second passage ne réécrit rien) ;
+ *  - 409 version stockée ≥ version entrante (idempotence : un second
+ *    passage ne réécrit rien ; v4 → v5 autorisé, cf. DIGEST_VERSION) ;
  *  - 422 joueurs différents du digest stocké (jamais de mélange de parties).
  *  Statut, team_size et mode_key existants sont CONSERVÉS. Les stats sont
  *  retirées puis réappliquées (replays publiés uniquement) : les totaux
@@ -166,7 +168,11 @@ export async function refreshStoredDigest(body: unknown): Promise<RefreshResult>
     .bind(code)
     .first<{ team_size: number; mode_key: string; started_at: string; data: string; status: string }>();
   if (!row) throw new HttpError(404, "Unknown replay.");
-  if (storedDigestVersion(row.data) >= 4) throw new HttpError(409, "Digest already v4.");
+  // Idempotence relative à la version ENTRANTE (v5, 10/12/2026 : un digest
+  // v4 cassé par le parseur d'alors est remplaçable par un v5 ; un second
+  // passage v5 → 409).
+  if (!digestRefreshAllowed(storedDigestVersion(row.data), digest.v))
+    throw new HttpError(409, "Digest already up to date.");
   const stored = cleanDigest(JSON.parse(row.data));
   if (!stored || !sameRoster(stored.players, digest.players))
     throw new HttpError(422, "Player roster differs from the stored digest.");

@@ -498,7 +498,8 @@ export const en = {
         note: "Across {n} recorded games",
         empty: "Career totals will appear as soon as one of this player's games is recorded.",
         coverage: "Over {n} of {total} games (the other replays do not carry this data)",
-        notMeasured: "Not measured yet: counted on games harvested since December 9, 2026 whose replay details the units killed.",
+        notMeasured: "Not measured yet: none of this player's recorded games carries this data.",
+        rare: "Too little data: measured in {n}/{total} games. No total is shown below {pct}% coverage.",
         resources: {
           label: "Resources gathered",
           food: "Food",

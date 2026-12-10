@@ -16,7 +16,10 @@ vi.mock("cloudflare:workers", () => ({ env: envStub }));
 vi.mock("@/app/chatgpt-auth", () => ({ getChatGPTUser: vi.fn() }));
 
 import {
+  CAREER_COVERAGE_MIN,
   buildCareerTotals,
+  careerCoverageState,
+  careerTotalShown,
   compactCount,
   eliminationsLabel,
   resourceShares,
@@ -87,6 +90,56 @@ describe("buildCareerTotals", () => {
     const dirty = buildCareerTotals({ ...RAW, res_food: null, res_wood: Number.NaN, researches: -4 });
     expect(dirty.resources.value).toBe(40_000);
     expect(dirty.researches.value).toBe(0);
+  });
+});
+
+describe("careerCoverageState — seuil d'affichage (10/12/2026)", () => {
+  it("seuil par défaut = 50 % des parties", () => {
+    expect(CAREER_COVERAGE_MIN).toBe(0.5);
+  });
+  it("0 / rare / partielle / complète", () => {
+    expect(careerCoverageState({ games: 0 }, 140)).toBe("none");
+    // Incident réel : « Troupes créées 197 » mesuré sur 1 partie sur 140.
+    expect(careerCoverageState({ games: 1 }, 140)).toBe("rare");
+    expect(careerCoverageState({ games: 69 }, 140)).toBe("rare");
+    expect(careerCoverageState({ games: 70 }, 140)).toBe("partial");
+    expect(careerCoverageState({ games: 139 }, 140)).toBe("partial");
+    expect(careerCoverageState({ games: 140 }, 140)).toBe("full");
+  });
+  it("entrées dégénérées : jamais de total affiché à tort", () => {
+    expect(careerCoverageState({ games: 5 }, 0)).toBe("none");
+    expect(careerCoverageState({ games: Number.NaN }, 10)).toBe("none");
+    expect(careerCoverageState({ games: 12 }, 10)).toBe("full"); // incohérence bornée
+    expect(careerCoverageState({ games: 3 }, 10, 0.2)).toBe("partial"); // seuil paramétrable
+  });
+  it("total affiché seulement pour partial/full", () => {
+    expect(careerTotalShown("none")).toBe(false);
+    expect(careerTotalShown("rare")).toBe(false);
+    expect(careerTotalShown("partial")).toBe(true);
+    expect(careerTotalShown("full")).toBe(true);
+  });
+  it("profil réel de l'incident (140 parties) → états attendus par métrique", () => {
+    const t = buildCareerTotals({
+      ...RAW,
+      games: 140,
+      k_games: 60,
+      res_games: 139,
+      rs_games: 140,
+      built_games: 1,
+      units_built: 197,
+      ke_games: 1,
+      kb_games: 0,
+      buildings_destroyed: null,
+      el_games: 1,
+    });
+    const s = (m: { games: number }) => careerCoverageState(m, t.games);
+    expect(s(t.resources)).toBe("partial");
+    expect(s(t.researches)).toBe("full");
+    expect(s(t.unitsBuilt)).toBe("rare"); // plus de « 197 » trompeur
+    expect(s(t.unitsKilled)).toBe("rare");
+    expect(s(t.enemyUnitsKilled)).toBe("rare");
+    expect(s(t.buildingsDestroyed)).toBe("none");
+    expect(s(t.eliminations)).toBe("rare");
   });
 });
 
@@ -205,13 +258,20 @@ const latestDataset = existsSync(DATASETS)
       .at(-1)
   : undefined;
 const loaded: Array<{ code: string; result: ReplayParseSuccess; digest: ReplayDigest }> = [];
+const LEGACY_UNIT_IDS = JSON.parse(
+  readFileSync(join(__dirname, "..", "public", "legacy-ids.json"), "utf8"),
+).units as Record<string, string>;
 if (latestDataset && existsSync(REPLAYS_DIR)) {
   const context = buildGameContext(
     JSON.parse(readFileSync(join(DATASETS, latestDataset, "content", "context.json"), "utf8")),
   );
   for (const file of readdirSync(REPLAYS_DIR).filter((f) => /^(wsva|replay)-[A-Za-z0-9]{11}\.json$/.test(f)).sort()) {
     const code = file.replace(/^(wsva|replay)-/, "").replace(/\.json$/, "");
-    const result = new ReplayInfoParser(context, code).parse(JSON.parse(readFileSync(join(REPLAYS_DIR, file), "utf8")));
+    // Même moteur que la récolte (10/12/2026) : mapping legacy fourni pour
+    // les replays sans section 7.
+    const result = new ReplayInfoParser(context, code, LEGACY_UNIT_IDS).parse(
+      JSON.parse(readFileSync(join(REPLAYS_DIR, file), "utf8")),
+    );
     if (!isReplaySuccess(result)) continue;
     loaded.push({ code, result, digest: buildReplayDigest(result, buildReplayAnalysis(result)) });
   }
