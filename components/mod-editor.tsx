@@ -367,8 +367,8 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
               <h2>{l("英文资料（选填）", "English content (optional)")}</h2>
               <p className="bilingual-note">
                 {l(
-                  "未提供英文时，英文页面将保留原文。",
-                  "When English is omitted, the English page keeps the original content.",
+                  "未提供英文时，Mod 公开后每晚会自动生成英文翻译；在此之前英文页面保留原文。",
+                  "When English is omitted, an English translation is generated automatically each night once the mod is published; until then the English page keeps the original content.",
                 )}
               </p>
             </div>

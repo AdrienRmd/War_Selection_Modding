@@ -1,0 +1,17 @@
+[Unit]
+Description=WS ATLAS - traduction automatique FR->EN des fiches mods/cartes (quotidienne, 02:00 UTC)
+Documentation=file:///home/ubuntu/war_selecion/scripts/translate-en.mjs
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ubuntu/war_selecion
+# Journal : systemd (journalctl --user -u ws-traduction-en-0200utc) + fichier
+# horodaté ~/ws-atlas-logs/traduction-en.log (écrit par le script).
+# Pas de chevauchement : flock -n global ; écritures D1 sous
+# /run/user/1000/ws-d1-ecriture.lock (pris par le script, attente 600 s).
+ExecStart=/usr/bin/flock -n /home/ubuntu/ws-atlas-logs/.traduction-en.lock /usr/bin/node --no-warnings /home/ubuntu/war_selecion/scripts/translate-en.mjs --limit 20 --timeout 180
+Environment=PATH=/home/ubuntu/bin:/home/ubuntu/.local/bin:/home/ubuntu/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+# 20 fiches x 180 s max + marge écritures.
+TimeoutStartSec=75min
+Nice=10
+MemoryMax=1G

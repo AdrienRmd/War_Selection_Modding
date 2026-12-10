@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ArrowLeft, Layers3, Copy, ArrowUpRight, Download } from "lucide-react";
 import Link from "@/components/site-link";
-import { Bilingual, T, useBilingual, useI18n } from "@/components/i18n";
+import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
 import { UsageBadge } from "@/components/mod-library";
 import { Tk } from "@/components/i18n-catalog";
 import { kindLabels, type ModEntry } from "@/lib/mod-types";
@@ -60,7 +60,7 @@ export function ModDetail({ entry: m, reference }: { entry: ModEntry; reference?
             / {m.origin.toUpperCase()}
           </p>
           <h1>
-            <Bilingual zh={m.title} en={m.title_en} />
+            <ContentText zh={m.title} en={m.title_en} />
           </h1>
           <UsageBadge value={m.usage_status} />
           <p className="mod-source">
@@ -85,7 +85,7 @@ export function ModDetail({ entry: m, reference }: { entry: ModEntry; reference?
       <div className="mod-detail-grid">
         <article className="panel">
           <p>
-            <Bilingual zh={m.summary} en={m.summary_en} />
+            <ContentText zh={m.summary} en={m.summary_en} />
           </p>
           {sections
             .filter(([, z, e]) => z || e)
@@ -93,7 +93,7 @@ export function ModDetail({ entry: m, reference }: { entry: ModEntry; reference?
               <section key={title} className="mod-detail-copy">
                 <h2>{title}</h2>
                 <p>
-                  <Bilingual zh={z} en={e} />
+                  <ContentText zh={z} en={e} />
                 </p>
               </section>
             ))}

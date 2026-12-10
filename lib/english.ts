@@ -2180,8 +2180,8 @@ export const english: Record<string, string> = {
   "Warn and override": "Warn and override",
   "What can be edited": "What can be edited",
   "What does this mod do?": "What does this mod do?",
-  "When English is omitted, the English page keeps the original content.":
-    "When English is omitted, the English page keeps the original content.",
+  "When English is omitted, an English translation is generated automatically each night once the mod is published; until then the English page keeps the original content.":
+    "When English is omitted, an English translation is generated automatically each night once the mod is published; until then the English page keeps the original content.",
   "With a recorded name": "With a recorded name",
   "Withdraw this mod?": "Withdraw this mod?",
   "Worker construction progress": "Worker construction progress",

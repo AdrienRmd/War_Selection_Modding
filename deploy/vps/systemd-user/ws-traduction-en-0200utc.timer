@@ -1,0 +1,12 @@
+[Unit]
+Description=WS ATLAS - traduction automatique EN chaque jour a 02:00 UTC (horaire UTC explicite)
+
+[Timer]
+# Horaire UTC assumé (L1) : indépendant du fuseau du serveur.
+OnCalendar=*-*-* 02:00:00 UTC
+# Run manqué (VPS arrêté à 02:00) : rattrapé au démarrage.
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

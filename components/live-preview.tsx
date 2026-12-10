@@ -12,7 +12,7 @@
  * `<ModPreviewCard/>` (mod). Sobre, DS : aucune nouvelle couleur. */
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown, Eye, Layers3 } from "lucide-react";
-import { Bilingual, T, useBilingual, useI18n } from "@/components/i18n";
+import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
 import { MapModsList } from "@/components/map-mods-list";
 import { ShareCode } from "@/components/share-code";
 import { UsageBadge } from "@/components/mod-library";
@@ -179,7 +179,7 @@ export function ModPreviewCard({
             {kind} / {origin.toUpperCase()}
           </p>
           <h3 className="live-preview-title">
-            <Bilingual
+            <ContentText
               zh={data.title.trim() || "（未命名 Mod）"}
               en={data.title_en.trim() || data.title.trim() || "（未命名 Mod）"}
             />
@@ -193,7 +193,7 @@ export function ModPreviewCard({
       <div className="mod-detail-grid">
         <article className="panel live-preview-panel">
           <p>
-            <Bilingual
+            <ContentText
               zh={data.summary.trim() || "（尚未填写介绍）"}
               en={data.summary_en.trim() || data.summary.trim() || "（尚未填写介绍）"}
             />
@@ -204,7 +204,7 @@ export function ModPreviewCard({
               <section key={title} className="mod-detail-copy">
                 <h2>{title}</h2>
                 <p>
-                  <Bilingual zh={z} en={e} />
+                  <ContentText zh={z} en={e} />
                 </p>
               </section>
             ))}
