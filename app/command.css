@@ -1757,23 +1757,158 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
 .live-preview-panel h2 {
   margin-top: 0;
 }
-.live-preview .mod-title-row {
-  margin-bottom: 14px;
+/* Bug « aperçu écrasé » (10/12) — cause racine : l'aperçu réutilise les
+   grilles PLEINE PAGE (.overview-grid = minmax(0,1.7fr) minmax(300px,1fr) ;
+   .mod-detail-grid = 1.6fr 1fr) alors qu'il vit dans la colonne étroite
+   .detail-aside (~430 px). Côté carte, l'aside imposait 300 px : la colonne
+   description tombait à ~23 px et son padding (56 px) passait SOUS l'aside
+   (texte lettre par lettre + panneaux qui se chevauchent).
+   Correctif : la mise en page suit la largeur de l'APERÇU lui-même
+   (container query), pas celle de la fenêtre — 1 colonne par défaut,
+   2 colonnes seulement si l'aperçu dispose de ≥ 640 px. */
+.live-preview {
+  container: live-preview / inline-size;
+  min-width: 0;
 }
-.live-preview .mod-title-row h3 {
+/* Le cadre porte déjà son propre rembourrage (en-tête + corps) : le padding
+   générique de .panel le doublait et rognait ~56 px de largeur utile. */
+.live-map-card,
+.live-mod-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.live-preview .live-preview-hero {
+  padding-top: 0;
+}
+.live-preview.panel {
+  padding: 0;
+  overflow: hidden;
+}
+.live-preview .live-preview-toggle {
+  padding: 14px 18px;
+  text-align: left;
+}
+.live-preview .live-preview-body {
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+.live-preview .eyebrow {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.live-preview .mod-detail-grid .panel h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.live-preview-body {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.live-preview-body > *,
+.live-preview .panel,
+.live-preview .overview-grid > *,
+.live-preview .mod-detail-grid > *,
+.live-preview .mod-title-row > div {
+  min-width: 0;
+}
+.live-preview .overview-grid,
+.live-preview .mod-detail-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
   margin: 0;
 }
-.live-preview .mod-detail-grid {
-  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
+/* Panneaux imbriqués dans le panneau d'aperçu : padding réduit (le 28 px des
+   pages publiques double l'indentation dans une colonne étroite). */
+.live-preview .panel {
+  padding: 18px;
 }
-@media (max-width: 720px) {
+.live-preview .panel > :first-child,
+.live-preview .mod-detail-grid .panel > p:first-child {
+  margin-top: 0;
+}
+.live-preview .panel > :last-child {
+  margin-bottom: 0;
+}
+.live-preview .key-values {
+  margin-top: 0;
+}
+.live-preview .key-values > div {
+  padding: 10px 0;
+}
+.live-preview .public-map-cover {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  border-radius: var(--radius-md);
+}
+.live-preview .mod-title-row {
+  gap: 14px;
+  align-items: flex-start;
+  margin: 4px 0 0;
+}
+.live-preview .mod-emblem {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.live-preview .mod-title-row .eyebrow {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.live-preview .mod-title-row h3 {
+  margin: 0 0 8px;
+}
+.live-preview .mod-title-row .mod-source {
+  margin: 8px 0 0;
+}
+.live-preview .mod-detail-copy h2,
+.live-preview-panel h2 {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.live-preview .mod-detail-copy h2 {
+  margin: 18px 0 6px;
+}
+.live-preview .mod-detail-copy p,
+.live-preview .live-preview-text {
+  margin: 0;
+  line-height: 1.7;
+}
+.live-preview .mod-code-list {
+  margin: 12px 0 0;
+}
+.live-preview .bilingual-note {
+  margin: 10px 0 0;
+}
+@container live-preview (min-width: 640px) {
+  .live-preview .overview-grid,
   .live-preview .mod-detail-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
+    gap: 18px;
   }
 }
-/* Aperçu mod dans la colonne étroite (mod-editor-layout aside) : une seule
-   colonne — la grille publique 2 colonnes est trop large pour un aside. */
-.detail-aside .live-preview .mod-detail-grid,
-.mod-editor-layout aside .live-preview .mod-detail-grid {
-  grid-template-columns: minmax(0, 1fr);
+/* En-tête repliable sur colonne étroite (mobile) : la note devient une
+   seconde ligne sous le titre au lieu d'écraser le libellé. */
+@container live-preview (max-width: 420px) {
+  .live-preview-toggle {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .live-preview-note {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 24px;
+    text-align: left;
+  }
+  .live-preview-chevron {
+    margin-left: auto;
+  }
+}
+.live-preview .live-preview-panel h2.mt-8 {
+  margin-top: 22px;
 }

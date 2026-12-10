@@ -70,6 +70,8 @@ export function publicMod(record: ModRecord, editable = false): ModEntry {
     has_file: !!record.file_key,
     // 0024 — visibilité choisie par l'auteur (public dans les listes publiques).
     visibility: visibilityOf(record),
+    // 0028 — type libre (texte d'auteur, non traduit) ; "" avant migration.
+    kind_custom: body.kind === "other" ? (record.kind_custom ?? "") : "",
     editable,
     ...(editable ? { feedback: record.feedback } : {}),
   };

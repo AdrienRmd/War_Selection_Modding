@@ -144,6 +144,15 @@
   color: var(--primary);
   white-space: pre-line;
 }
+/* Codes de mod obligatoires (11/12/2026) : erreur de champ immédiate. */
+.mod-code-error {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-bad, #c0392b);
+}
+textarea[name="mod_code"][aria-invalid="true"] {
+  border-color: var(--ds-bad, #c0392b);
+}
 .translated-value {
   white-space: pre-wrap;
 }

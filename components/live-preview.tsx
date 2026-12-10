@@ -16,7 +16,7 @@ import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
 import { MapModsList } from "@/components/map-mods-list";
 import { ShareCode } from "@/components/share-code";
 import { UsageBadge } from "@/components/mod-library";
-import { kindLabels, type ModBody } from "@/lib/mod-types";
+import { modKindLabel, type ModBody } from "@/lib/mod-types";
 
 /** Valeurs du formulaire de carte, lues en direct (champs natifs + états). */
 export interface MapDraft {
@@ -80,9 +80,7 @@ export function MapPreviewCard({ draft }: { draft: MapDraft }) {
         <h3 className="live-preview-title">{title}</h3>
         {draft.summary.trim() && <p className="live-preview-lead">{draft.summary}</p>}
       </div>
-      {draft.coverUrl && (
-        <img className="public-map-cover" src={draft.coverUrl} alt={title} />
-      )}
+      {draft.coverUrl && <img className="public-map-cover" src={draft.coverUrl} alt={title} />}
       <div className="overview-grid">
         <article className="panel live-preview-panel">
           <h2>
@@ -139,18 +137,25 @@ export function MapPreviewCard({ draft }: { draft: MapDraft }) {
  * mêmes sections, mêmes lignes de codes mod-… ; sans boutons d'action. */
 export function ModPreviewCard({
   data,
+  kindCustom = "",
   origin = "community",
+  codeRequired = false,
 }: {
   data: ModBody;
+  /** 0028 — type libre (kind = "other"), affiché tel quel. */
+  kindCustom?: string;
   origin?: string;
+  /** 11/12/2026 — code obligatoire au formulaire : aperçu vide = rappel. */
+  codeRequired?: boolean;
 }) {
   const { locale, t } = useI18n(),
     l = useBilingual();
-  const kind = kindLabels[data.kind]
-    ? locale === "zh"
-      ? kindLabels[data.kind][0]
-      : t(kindLabels[data.kind][1])
-    : data.kind;
+  const kind = modKindLabel(data.kind, kindCustom, (p) => (locale === "zh" ? p[0] : t(p[1])));
+  // Libellés d'attente : TOUJOURS via le dictionnaire (t), jamais via
+  // ContentText — pickContent renverrait le littéral chinois passé en `en`
+  // hors locale zh (cause du « （未命名 Mod） » brut en français).
+  const title = data.title.trim(),
+    summary = data.summary.trim();
   const sections: Array<[string, string, string]> = [
     [l("这个 Mod 做什么？", "What does this mod do?"), data.description, data.description_en],
     [
@@ -179,24 +184,23 @@ export function ModPreviewCard({
             {kind} / {origin.toUpperCase()}
           </p>
           <h3 className="live-preview-title">
-            <ContentText
-              zh={data.title.trim() || "（未命名 Mod）"}
-              en={data.title_en.trim() || data.title.trim() || "（未命名 Mod）"}
-            />
+            {title ? <ContentText zh={title} en={data.title_en.trim()} /> : t("（未命名 Mod）")}
           </h3>
           <UsageBadge value={data.usage_status} />
           <p className="mod-source">
-            {l("作者 / 署名", "Author / attribution")}: {data.author.trim() || l("（未署名）", "(no author)")}
+            {l("作者 / 署名", "Author / attribution")}:{" "}
+            {data.author.trim() || l("（未署名）", "(no author)")}
           </p>
         </div>
       </div>
       <div className="mod-detail-grid">
         <article className="panel live-preview-panel">
-          <p>
-            <ContentText
-              zh={data.summary.trim() || "（尚未填写介绍）"}
-              en={data.summary_en.trim() || data.summary.trim() || "（尚未填写介绍）"}
-            />
+          <p className="live-preview-lead">
+            {summary ? (
+              <ContentText zh={summary} en={data.summary_en.trim()} />
+            ) : (
+              t("（尚未填写介绍）")
+            )}
           </p>
           {sections
             .filter(([, z, e]) => z.trim() || e.trim())
@@ -230,6 +234,10 @@ export function ModPreviewCard({
                   );
                 })}
               </div>
+            ) : codeRequired ? (
+              <p className="caption">
+                {l("尚未填写 Mod 码（必填）。", "No mod code entered yet (required).")}
+              </p>
             ) : (
               <p>
                 {l(
