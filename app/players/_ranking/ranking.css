@@ -626,7 +626,6 @@ tr[data-top="1"] .pl-rank {
 .pl-page [data-tier="private2"] {
   --pl-tier: var(--ds-ink-muted);
 }
-.pl-page [data-tier="shared"],
 .pl-page [data-tier="none"] {
   --pl-tier: var(--ds-ink-faint);
 }

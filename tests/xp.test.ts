@@ -27,7 +27,7 @@ import {
   xpPlayersFromDigest,
   type XpPlayer,
 } from "@/lib/replay/xp";
-import { InsigniaGlyph, RankInsignia } from "@/app/players/_ranking/insignia";
+import { InsigniaGlyph, RankInsignia, RankProgress } from "@/app/players/_ranking/insignia";
 import { RANK_GROUPS, RANK_TIERS, careerStandingOf, XP_THRESHOLDS } from "@/app/players/_ranking/tiers";
 import { XpBreakdownList } from "@/components/replay-v2/xp-award";
 import { XpExplainView } from "@/app/players/xp/xp-view";
@@ -282,12 +282,22 @@ describe("insignes des 22 grades", () => {
     const general = renderIn(h(RankInsignia, { career: careerStandingOf(XP_THRESHOLDS[17]) }));
     expect(general).toContain('data-metal="legend"');
   });
-  it("pseudo partagé : aucun grade, écusson vide, libellé dédié", () => {
-    const html = renderIn(h(RankInsignia, { career: careerStandingOf(40_000, 600, true), interactive: true }));
-    expect(html).toContain('data-tier="shared"');
-    expect(html).not.toContain("data-metal");
-    expect(html).toContain("pl-ins-shield--none");
-    expect(html).toContain("Pseudo partagé par plusieurs joueurs : grade non attribué");
+  it("pseudo partagé : grade normal sur XP cumulée + mention partagé", () => {
+    const c = careerStandingOf(40_000, 600, true);
+    const plain = careerStandingOf(40_000, 600);
+    expect(c.tier).toBe(plain.tier);
+    const html = renderIn(h(RankInsignia, { career: c, interactive: true }));
+    expect(html).toContain(`data-tier="${c.tier}"`);
+    expect(html).toContain('data-shared=""');
+    expect(html).toContain(`data-metal="${c.metal}"`);
+    expect(html).not.toContain("pl-ins-shield--none");
+    expect(html).toContain("Pseudo partagé par plusieurs joueurs — grade sur XP cumulée");
+    expect(html).toMatch(/aria-label="Grade [^"]+, \d+ sur 22\. Pseudo partagé/);
+    // Non partagé : pas de marqueur.
+    expect(renderIn(h(RankInsignia, { career: plain }))).not.toContain("data-shared");
+    const progress = renderIn(h(RankProgress, { career: c }));
+    expect(progress).toContain('role="progressbar"');
+    expect(progress).toContain(`data-tier="${c.tier}"`);
   });
   it("tooltip : XP avant le grade suivant", () => {
     const html = renderIn(h(RankInsignia, { career: careerStandingOf(11_245, 10), interactive: true }));
