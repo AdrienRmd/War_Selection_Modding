@@ -13,6 +13,7 @@ export const adminDeskFr: Shape<typeof adminDeskEn> = {
   pendingLegend: "Repère pulsé = en attente de revue",
   tabs: {
     creators: "Créateurs",
+    feedback: "Feedback",
   },
   sections: {
     maps: { title: "Cartes soumises", hint: "Checklist, avis et publication des cartes envoyées par les joueurs." },
@@ -21,6 +22,7 @@ export const adminDeskFr: Shape<typeof adminDeskEn> = {
     mods: { title: "Mods soumis", hint: "Entrées communautaires à relire ; les entrées éditoriales restent modifiables." },
     replays: { title: "Replays soumis", hint: "Codes envoyés depuis l'analyseur de replays." },
     creators: { title: "Candidatures créateur", hint: "Identité, réseaux et œuvres revendiquées, vérifiés à la main." },
+    feedback: { title: "Feedback des visiteurs", hint: "Suggestions d’amélioration et questions depuis toutes les pages, avec captures ; les réponses partent sur la page de suivi." },
   },
   thumb: {
     noCover: "Sans couverture",
@@ -30,7 +32,8 @@ export const adminDeskFr: Shape<typeof adminDeskEn> = {
   empty: {
     captures: "File vide — aucune capture à relire.",
     creators: "File vide — aucune candidature créateur en attente.",
-    replays: "File vide — aucun replay soumis pour l'instant.",
+    replays: "File vide — aucun replay soumis pour l’instant.",
+    feedback: "File vide — aucun feedback visiteur pour l’instant.",
   },
   pending: "{n} en attente",
 };

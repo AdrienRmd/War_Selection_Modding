@@ -196,6 +196,12 @@ const PAGES: Entry[] = [
   },
   { path: "/contact", lastmod: g(["app/contact/page.tsx"]), changefreq: "yearly", priority: "0.3" },
   {
+    path: "/feedback",
+    lastmod: g(["app/feedback/page.tsx", "components/feedback-form.tsx", "lib/feedback-server.ts"]),
+    changefreq: "yearly",
+    priority: "0.3",
+  },
+  {
     path: "/legal",
     lastmod: g(["lib/legal.ts", "app/legal/page.tsx"]),
     changefreq: "yearly",

@@ -2,6 +2,7 @@ import type { CatalogShape } from "./types";
 import { adminDeskFr } from "./sections/admin-desk.fr";
 import { replayUiFr } from "./sections/replay-ui.fr";
 import { creationsFr } from "./sections/creations.fr";
+import { feedbackFr } from "./sections/feedback.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
 export const fr: CatalogShape = {
@@ -45,6 +46,7 @@ export const fr: CatalogShape = {
     discord: "Discord",
     contact: "Contact",
     league: "Ligue War Selection",
+    feedback: "Feedback",
     version: "{version}",
     disclaimer:
       "Projet de fans non officiel, sans lien avec Glyph Worlds. Le jeu et tout son contenu appartiennent à leurs propriétaires respectifs.",
@@ -776,6 +778,7 @@ export const fr: CatalogShape = {
     shareVoteSignIn: "Connectez-vous pour voter pour cette carte.",
   },
   creations: creationsFr,
+  feedback: feedbackFr,
   admin: {
     desk: adminDeskFr,
     ingest: {

@@ -3,26 +3,30 @@ import { useState, type ReactNode, type KeyboardEvent } from "react";
 import { useI18n } from "@/components/i18n";
 import Link from "@/components/site-link";
 import { useT } from "@/components/i18n-catalog";
-export type CreationTabKey = "maps" | "mods" | "replays" | "creators";
+export type CreationTabKey = "maps" | "mods" | "replays" | "creators" | "feedback";
 /** Onglets de gestion des créations ; `replays` est optionnel (page /replay
  *  uniquement — Chantier B) : l'onglet n'apparaît que si le nœud est fourni.
- *  `creators` idem (poste /admin uniquement, refonte 09/12/2026). */
+ *  `creators` idem (poste /admin uniquement, refonte 09/12/2026).
+ *  `feedback` idem (0027 : file du feedback visiteur, /admin uniquement). */
 export function CreationTabs({
   maps,
   mods,
   replays,
   creators,
+  feedback,
 }: {
   maps: ReactNode;
   mods: ReactNode;
   replays?: ReactNode;
   creators?: ReactNode;
+  feedback?: ReactNode;
 }) {
   const { t } = useI18n();
   const tk = useT();
   const tabs: CreationTabKey[] = ["maps", "mods"];
   if (replays) tabs.push("replays");
   if (creators) tabs.push("creators");
+  if (feedback) tabs.push("feedback");
   const [active, setActive] = useState<CreationTabKey>("mods");
   function keys(e: KeyboardEvent<HTMLButtonElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -56,7 +60,9 @@ export function CreationTabs({
                 ? t("Mod 作品")
                 : key === "replays"
                   ? t("回放投稿")
-                  : tk("admin.desk.tabs.creators")}
+                  : key === "creators"
+                    ? tk("admin.desk.tabs.creators")
+                    : tk("admin.desk.tabs.feedback")}
           </button>
         ))}
       </div>
@@ -76,7 +82,9 @@ export function CreationTabs({
                 ? mods
                 : key === "replays"
                   ? (replays ?? null)
-                  : (creators ?? null)
+                  : key === "creators"
+                    ? (creators ?? null)
+                    : (feedback ?? null)
             : null}
         </div>
       ))}

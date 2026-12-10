@@ -6,6 +6,7 @@
 import { adminDeskEn } from "./sections/admin-desk.en";
 import { replayUiEn } from "./sections/replay-ui.en";
 import { creationsEn } from "./sections/creations.en";
+import { feedbackEn } from "./sections/feedback.en";
 
 export const en = {
   common: {
@@ -48,6 +49,7 @@ export const en = {
     discord: "Discord",
     contact: "Contact",
     league: "War Selection League",
+    feedback: "Feedback",
     version: "{version}",
     disclaimer:
       "Unofficial fan project, not affiliated with Glyph Worlds. The game and all its content belong to their respective owners.",
@@ -779,6 +781,7 @@ export const en = {
     shareVoteSignIn: "Sign in to vote for this map.",
   },
   creations: creationsEn,
+  feedback: feedbackEn,
   admin: {
     desk: adminDeskEn,
     ingest: {

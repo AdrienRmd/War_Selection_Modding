@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LocaleProvider } from "@/components/i18n";
 import { UpdateBanner } from "@/components/update-banner";
+import { FeedbackWidget } from "@/components/feedback-widget";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
 import "./globals.css";
 import "./atlas.css";
@@ -18,6 +19,7 @@ import "./pro.css"; // couche Pro (refonte 02/12)
 import "./ds/tokens.css";
 import "./ds/ds.css";
 import "./ds/votes.css"; // votes communautaires (0022)
+import "./feedback.css"; // feedback visiteurs : widget + formulaire + suivi (0027)
 
 // Title/description localisés (cookie > Accept-Language > fr, voir
 // lib/page-metadata) pour l'accueil et toutes les pages sans metadata propre.
@@ -75,6 +77,8 @@ export default async function RootLayout({
           {/* HOTFIX 31/10 : bandeau « nouvelle version disponible » — monté
               dans le layout racine donc présent sur toutes les pages. */}
           <UpdateBanner />
+          {/* 0027 — suggestion/question visiteur, toutes pages, tout appareil. */}
+          <FeedbackWidget />
         </LocaleProvider>
       </body>
     </html>

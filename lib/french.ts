@@ -69,6 +69,11 @@ export const french: Record<string, string> = {
 
   // Mission 08/11 (lot) — page contact + lien Steam footer.
   "联系我们 — 开发者 | WS ATLAS": "Nous contacter — Développeurs | WS ATLAS",
+  // 0027 (10/12) — feedback visiteurs : titre/description du registre
+  // (le catalogue typé feedback.meta.* prime en fr/en, ces clés couvrent le
+  // repli zh du registre page-titles).
+  "提出改进建议 | WS ATLAS": "Proposer une amélioration | WS ATLAS",
+  "向 WS ATLAS 提出改进建议或提问，可附截图；凭参考号查看回复。": "Une idée d’amélioration ou une question sur WS ATLAS ? Envoyez-la avec des captures et suivez la réponse via votre référence.",
   "WS ATLAS 的开发者与联系方式：GitHub 与电子邮件。": "Les développeurs de WS ATLAS et leurs contacts : GitHub et e-mail.",
   "有问题、建议或想参与项目？以下是本站的开发者。": "Une question, une suggestion, l'envie de contribuer ? Voici les développeurs du site.",
   "开发者": "Développeurs",

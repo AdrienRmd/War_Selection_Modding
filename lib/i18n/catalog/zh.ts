@@ -2,6 +2,7 @@ import type { CatalogShape } from "./types";
 import { adminDeskZh } from "./sections/admin-desk.zh";
 import { replayUiZh } from "./sections/replay-ui.zh";
 import { creationsZh } from "./sections/creations.zh";
+import { feedbackZh } from "./sections/feedback.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
 export const zh: CatalogShape = {
@@ -45,6 +46,7 @@ export const zh: CatalogShape = {
     discord: "Discord 社区",
     contact: "联系我们",
     league: "War Selection 联赛",
+    feedback: "反馈",
     version: "{version}",
     disclaimer: "非官方粉丝项目，与 Glyph Worlds 无关联；游戏及全部内容归其各自所有者所有。",
   },
@@ -774,6 +776,7 @@ export const zh: CatalogShape = {
     shareVoteSignIn: "登录后即可为这张地图投票。",
   },
   creations: creationsZh,
+  feedback: feedbackZh,
   admin: {
     desk: adminDeskZh,
     ingest: {

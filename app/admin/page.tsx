@@ -7,6 +7,7 @@ import { SubmissionDashboard } from "@/components/submission-dashboard";
 import { MapCapturesModeration } from "@/components/map-captures-moderation";
 import { CreatorFeatured } from "@/components/creator-featured";
 import { CreatorsModeration } from "@/components/creators-moderation";
+import { FeedbackModeration } from "@/components/feedback-moderation";
 import { ModDashboard } from "@/components/mod-dashboard";
 import { ReplayModeration } from "@/components/replay/replay-moderation";
 import { CreationTabs } from "@/components/creation-tabs";
@@ -55,6 +56,11 @@ export default async function Admin() {
             creators={
               <DeskSection id="creators" kind="creator">
                 <CreatorsModeration />
+              </DeskSection>
+            }
+            feedback={
+              <DeskSection id="feedback" kind="feedback">
+                <FeedbackModeration />
               </DeskSection>
             }
           />
