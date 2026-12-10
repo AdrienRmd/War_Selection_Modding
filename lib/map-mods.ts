@@ -64,6 +64,25 @@ export function modSuggestions(names: readonly string[], limit = 300): string[] 
   return [...seen].sort((a, b) => a.localeCompare(b, "zh-CN")).slice(0, limit);
 }
 
+/** Menu « choisir un mod du site » : candidats = suggestions publiées NON
+ *  déjà présentes dans la liste (comparaison insensible à la casse),
+ *  filtrées par la recherche, ordre alphabétique du catalogue conservé. */
+export function availableModSuggestions(
+  suggestions: readonly string[],
+  taken: readonly string[],
+  query = "",
+  limit = 30,
+): string[] {
+  const used = new Set(
+    taken.map((name) => name.trim().toLowerCase()).filter(Boolean),
+  );
+  const needle = query.trim().toLowerCase();
+  return suggestions
+    .filter((name) => !used.has(name.trim().toLowerCase()))
+    .filter((name) => !needle || name.toLowerCase().includes(needle))
+    .slice(0, limit);
+}
+
 /** Libellé d'un item saisi par un auteur : sans Han → tel quel (nom de mod,
  *  jamais passé aux modèles du dictionnaire, ex. « A / B » ↛ « A sur B ») ;
  *  avec Han → traduit seulement si la traduction est complète (jamais de

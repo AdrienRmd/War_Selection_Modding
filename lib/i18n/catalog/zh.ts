@@ -44,6 +44,8 @@ export const zh: CatalogShape = {
     steam: "War Selection 在 Steam 上",
     discord: "Discord 社区",
     contact: "联系我们",
+    league: "War Selection 联赛",
+    version: "{version}",
     disclaimer: "非官方粉丝项目，与 Glyph Worlds 无关联；游戏及全部内容归其各自所有者所有。",
   },
   replay: {

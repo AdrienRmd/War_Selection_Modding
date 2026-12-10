@@ -427,6 +427,74 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
 .map-mods-add {
   margin-top: 12px;
 }
+.map-mods-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.map-mods-add-row .map-mods-add {
+  margin-top: 12px;
+}
+/* Menu « choisir un mod du site » (Popover) — liste cherchable, clic = ajout
+   en fin de liste. Palette : variables existantes uniquement (zéro nouvelle
+   couleur, registre §4). */
+.map-mods-picker {
+  width: min(340px, calc(100vw - 48px));
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--popover, var(--background));
+  box-shadow: 0 14px 40px -18px rgba(0, 0, 0, 0.65);
+}
+.map-mods-picker input {
+  min-height: 38px;
+}
+.map-mods-picker-list {
+  display: grid;
+  gap: 2px;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.map-mods-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.map-mods-picker-item svg {
+  flex: none;
+  color: var(--ws-amber-300);
+}
+.map-mods-picker-item:hover,
+.map-mods-picker-item:focus-visible {
+  background: color-mix(in oklab, var(--ws-amber-500) 14%, transparent);
+  outline: none;
+}
+.map-mods-picker-empty {
+  margin: 0;
+  padding: 12px 10px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.map-mods-picker-hint {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
 .map-mods-list {
   list-style: decimal;
   margin: 0;
@@ -1603,4 +1671,109 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
     grid-template-columns: 1fr;
     padding: 24px 20px;
   }
+}
+
+/* Chantier F (10/12/2026) — aperçu live du rendu final
+   (components/live-preview.tsx). Cadre repliable + mini-hero + réutilisation
+   directe des classes publiques (overview-grid, panel, download-panel,
+   mod-title-row, mod-detail-grid…). Palette : variables existantes
+   uniquement — zéro nouvelle couleur (registre §4). */
+.live-preview {
+  display: grid;
+}
+.live-preview-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.live-preview-toggle > svg {
+  color: var(--ws-amber-300);
+  flex: none;
+}
+.live-preview-toggle:focus-visible {
+  outline: 2px solid var(--ws-amber-500);
+  outline-offset: 2px;
+}
+.live-preview-note {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.live-preview-chevron {
+  transition: transform var(--dur, 160ms) var(--ease, ease);
+}
+.live-preview[data-open] .live-preview-chevron {
+  transform: rotate(180deg);
+}
+.live-preview-body {
+  display: grid;
+  gap: 16px;
+  padding: 4px 14px 16px;
+  border-top: 1px solid var(--input);
+}
+.live-preview-hero {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+}
+.live-preview-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ws-amber-300);
+}
+.live-preview-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--foreground);
+  overflow-wrap: break-word;
+}
+.live-preview-lead {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  overflow-wrap: break-word;
+}
+.live-preview-text {
+  min-height: 3em;
+}
+.live-preview-panel h2 {
+  margin-top: 0;
+}
+.live-preview .mod-title-row {
+  margin-bottom: 14px;
+}
+.live-preview .mod-title-row h3 {
+  margin: 0;
+}
+.live-preview .mod-detail-grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
+}
+@media (max-width: 720px) {
+  .live-preview .mod-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Aperçu mod dans la colonne étroite (mod-editor-layout aside) : une seule
+   colonne — la grille publique 2 colonnes est trop large pour un aside. */
+.detail-aside .live-preview .mod-detail-grid,
+.mod-editor-layout aside .live-preview .mod-detail-grid {
+  grid-template-columns: minmax(0, 1fr);
 }

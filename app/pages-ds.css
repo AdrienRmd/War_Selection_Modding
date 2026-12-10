@@ -1384,3 +1384,46 @@
     border-color: var(--ds-ink-muted);
   }
 }
+
+/* ═══ Chantier J (10/12/2026) — candidature : fond DS uni + cascade ═══
+   La page « devenir créateur » abandonne le décor Field Archive global
+   (image + grille + voile sur body::before/::after) : fond noir de base du
+   DS (--ds-bg), sans décor. :has() est couvert partout depuis 2023 ; sans
+   support, le décor historique reste (dégradation gracieuse, aucun contenu
+   ne dépend de cette règle). */
+body:has(.pg-page-plain) {
+  background: var(--ds-bg);
+}
+body:has(.pg-page-plain)::before,
+body:has(.pg-page-plain)::after {
+  background: none;
+}
+
+/* Cascade légère au chargement (étapes de la carte anonyme) — même motif
+   que .ds-reveal : masquage initial UNIQUEMENT sous html.ds-js, annulé sans
+   JS ou en prefers-reduced-motion. Pas de décor, rien d'autre n'anime. */
+@keyframes pg-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html.ds-js .pg-page-plain .pg-steps li {
+  animation: pg-step-in var(--ds-dur-reveal) var(--ds-ease) both;
+  animation-delay: calc((var(--pg-i, 1) + 1) * var(--ds-stagger) * 2);
+}
+html.ds-js .pg-page-plain .pg-steps li:nth-child(1) {
+  --pg-i: 0;
+}
+html.ds-js .pg-page-plain .pg-steps li:nth-child(2) {
+  --pg-i: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ds-js .pg-page-plain .pg-steps li {
+    animation: none;
+  }
+}

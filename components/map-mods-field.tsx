@@ -1,12 +1,14 @@
 "use client";
 import { useId, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, CheckCircle2, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, ChevronDown, Plus, Search, X } from "lucide-react";
 import { T, useI18n } from "@/components/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   MAX_MAP_MOD_LENGTH,
   MAX_MAP_MODS,
+  availableModSuggestions,
   moveModItem,
   parseModList,
   serializeModList,
@@ -18,10 +20,13 @@ type Row = { id: number; value: string };
 /** Éditeur « Mods requis et ordre de chargement » : une entrée par mod,
  *  l'ordre affiché = ordre de chargement. Chaque entrée propose les mods
  *  publiés du site (datalist native, noms fournis par la page serveur — aucun
- *  fetch client) ou accepte une saisie libre. Réordonnancement par flèches
- *  (boutons, accessibles au clavier), suppression par entrée, 20 entrées max,
- *  80 caractères par entrée. La valeur part dans le formulaire via un champ
- *  caché `name` (lignes jointes par « \n », format stocké `maps.mods`). */
+ *  fetch client) ou accepte une saisie libre. Menu déroulant dédié
+ *  « 从本站选择 » : liste cherchable des mods publiés non déjà pris, un clic
+ *  ajoute en fin de liste (multi-sélection, le menu reste ouvert).
+ *  Réordonnancement par flèches (boutons, accessibles au clavier),
+ *  suppression par entrée, 20 entrées max, 80 caractères par entrée. La
+ *  valeur part dans le formulaire via un champ caché `name` (lignes jointes
+ *  par « \n », format stocké `maps.mods`). */
 export function MapModsField({
   name = "mods",
   defaultValue,
@@ -50,6 +55,12 @@ export function MapModsField({
   const known = useMemo(() => new Set(suggestions), [suggestions]);
   const serialized = serializeModList(rows.map((r) => r.value));
   const problem = validateModList(rows.map((r) => r.value));
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState("");
+  const picked = useMemo(
+    () => availableModSuggestions(suggestions, rows.map((r) => r.value), pickerQuery),
+    [suggestions, rows, pickerQuery],
+  );
 
   const focusLater = (key: string) =>
     requestAnimationFrame(() =>
@@ -70,6 +81,11 @@ export function MapModsField({
     commit(next);
     const neighbour = next[Math.min(index, next.length - 1)];
     focusLater(neighbour ? `input-${neighbour.id}` : "add");
+  };
+  const pickFromSite = (name: string) => {
+    if (rows.length >= MAX_MAP_MODS) return;
+    const id = nextId.current--;
+    commit([...rows, { id, value: name }]);
   };
   const move = (index: number, delta: -1 | 1) => {
     const row = rows[index];
@@ -179,16 +195,72 @@ export function MapModsField({
             : t(`第 ${problem.index + 1} 个 Mod 超过 ${problem.max} 个字符。`)}
         </small>
       )}
-      <Button
-        data-focus="add"
-        type="button"
-        variant="outline"
-        className="map-mods-add"
-        disabled={rows.length >= MAX_MAP_MODS}
-        onClick={add}
-      >
-        <Plus size={16} /> <T text={"添加 Mod"} />
-      </Button>
+      <div className="map-mods-add-row">
+        <Button
+          data-focus="add"
+          type="button"
+          variant="outline"
+          className="map-mods-add"
+          disabled={rows.length >= MAX_MAP_MODS}
+          onClick={add}
+        >
+          <Plus size={16} /> <T text={"添加 Mod"} />
+        </Button>
+        {suggestions.length > 0 && (
+          <Popover open={pickerOpen} onOpenChange={(open) => {
+            setPickerOpen(open);
+            if (!open) setPickerQuery("");
+          }}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="map-mods-add"
+                disabled={rows.length >= MAX_MAP_MODS}
+                aria-label={t("从本站选择")}
+              >
+                <Search size={16} /> <T text={"从本站选择"} />
+                <ChevronDown size={14} aria-hidden="true" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="map-mods-picker" align="start">
+              <Input
+                autoFocus
+                value={pickerQuery}
+                onChange={(e) => setPickerQuery(e.target.value)}
+                placeholder={t("搜索本站 Mod…")}
+                aria-label={t("搜索本站 Mod…")}
+                autoComplete="off"
+              />
+              <div className="map-mods-picker-list" role="listbox"
+                aria-label={t("从本站选择")}>
+                {picked.length ? (
+                  picked.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      className="map-mods-picker-item"
+                      onClick={() => pickFromSite(name)}
+                    >
+                      <CheckCircle2 size={14} aria-hidden="true" />
+                      {name}
+                    </button>
+                  ))
+                ) : (
+                  <p className="map-mods-picker-empty">
+                    <T text={"没有匹配的本站 Mod。"} />
+                  </p>
+                )}
+              </div>
+              <small className="map-mods-picker-hint">
+                <T text={"点击即添加到列表末尾，可继续选择或关闭菜单。"} />
+              </small>
+            </PopoverContent>
+          </Popover>
+        )}
+      </div>
     </fieldset>
   );
 }

@@ -71,10 +71,18 @@ describe("registre des titres lib/page-titles", () => {
     const described = Object.entries(pageRoutes).filter(([, r]) => r.meta.description);
     expect(described.map(([k]) => k).sort()).toEqual([
       "contact",
+      "creatorApply",
       "creators",
+      "guidelines",
       "home",
+      "maps",
+      "mapsSlug",
+      "mapsStalingrad",
       "methodology",
+      "modding",
+      "mods",
       "players",
+      "reference",
       "replay",
       "researches",
       "seasonStats",
