@@ -26,7 +26,8 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$BACKUP_DIR/pre-0009-$STAMP.tar.gz"
 LOG="$BACKUP_DIR/apply-0009-$STAMP.log"
 DRY_RUN="${DRY_RUN:-0}"
-W=(node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
+. deploy/vps/lib-d1-retry.sh  # d1_retry : backoff 5/15/60 s sur SQLITE_BUSY
+W=(d1_retry node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
 
 # Échappe une valeur pour un littéral SQL ('…').
 sqlescape() { printf "%s" "$1" | sed "s/'/''/g"; }

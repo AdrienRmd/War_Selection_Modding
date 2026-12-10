@@ -21,7 +21,8 @@ DRY_RUN="${DRY_RUN:-0}"
 SQL_FILE="drizzle/0019_replay_benchmarks.sql"
 COLS="mode season metric n p10 p25 p50 p75 p90 p95 p99 updated_at"
 
-W=(node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
+. deploy/vps/lib-d1-retry.sh  # d1_retry : backoff 5/15/60 s sur SQLITE_BUSY
+W=(d1_retry node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
 
 mkdir -p "$BACKUP_DIR"
 

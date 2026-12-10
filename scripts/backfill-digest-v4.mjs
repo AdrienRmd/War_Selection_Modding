@@ -17,7 +17,9 @@
 //      60 s, 3 consécutifs → arrêt propre du run) → parse local (lib/replay
 //      via tsx — le MÊME moteur que la récolte nocturne) → digest v4.
 //   3. POST $SITE/admin/ingest/api/digest (X-Ingest-Secret) : le serveur
-//      remplace le digest stocké (200), refuse un code déjà à jour (409 :
+//      remplace le digest stocké (200 ; 503 passager « Temporary failure. »
+//      = SQLITE_BUSY → backoff 5/15/60 s, cf. scripts/lib/site-retry.mjs),
+//      refuse un code déjà à jour (409 :
 //      version stockée ≥ v du digest, DIGEST_VERSION = 5 depuis le 10/12), inconnu
 //      (404) ou dont les joueurs diffèrent (422). L'ingest historique
 //      (/api/replay/ingest) répond 409 sur tout code connu : il ne peut pas
@@ -35,6 +37,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
+import { parseBackoff, sendWithBackoff } from "./lib/site-retry.mjs";
 
 const UA = "ws-atlas-backfill-v4/1.0 (+https://stats.warselection.fr)";
 const args = process.argv.slice(2);
@@ -52,6 +55,11 @@ const DELAY_MS = Math.max(0, Number(opt("delay-ms", process.env.BACKFILL_DELAY_M
 const PAUSE_429_MS = Number(process.env.BACKFILL_429_PAUSE_MS || "60000");
 const MAX_429_STREAK = 3;
 const MAX_TRANSIENT_TRIES = 3;
+// 503 passager du site (SQLITE_BUSY : wrangler/apply-NNNN écrit la même base)
+// : backoff 5/15/60 s par code ; après BUSY_STREAK_STOP codes consécutifs
+// encore occupés, arrêt POLI (reprise au cycle suivant), pas « configuration ».
+const BUSY_BACKOFF_MS = parseBackoff(process.env.BACKFILL_BUSY_BACKOFF_MS);
+const BUSY_STREAK_STOP = 3;
 const SITE = opt("site", "http://127.0.0.1:8787").replace(/\/+$/, "");
 const API_BASE = opt("api-base", "https://games-api.warselect.io/getByReplay?code=");
 const STATE_PATH = opt("state", "/home/ubuntu/War-Selection/datasets/replays/auto-ingest/backfill-v4.json");
@@ -243,6 +251,7 @@ async function main() {
   };
 
   let streak429 = 0;
+  let busyStreak = 0;
   for (const code of batch) {
     report.processed += 1;
     await sleep(DELAY_MS);
@@ -291,14 +300,31 @@ async function main() {
 
     let res;
     try {
-      res = await site("/admin/ingest/api/digest", { method: "POST", body: JSON.stringify({ code, digest: parsed.digest }) });
+      res = await sendWithBackoff(
+        () => site("/admin/ingest/api/digest", { method: "POST", body: JSON.stringify({ code, digest: parsed.digest }) }),
+        { delays: BUSY_BACKOFF_MS, onRetry: (n, ms) => log(`${code}: site HTTP 503 passager (base occupée ?) — essai ${n + 1} dans ${Math.round(ms / 1000)} s`) },
+      );
     } catch (e) {
       markTransient(code, `site ${e instanceof Error ? e.message : String(e)}`);
       continue;
     }
+    if (res.busy) {
+      // Base occupée : PAS d'essai consommé dans state.tries (une contention
+      // ne dit rien du code) — il reste candidat au cycle suivant.
+      report.http5xx += 1;
+      warn(`${code}: site HTTP 503 passager ×${res.attempts} — repris au prochain cycle`);
+      busyStreak += 1;
+      if (busyStreak >= BUSY_STREAK_STOP) {
+        report.stopped = `site HTTP 503 passager sur ${busyStreak} codes consécutifs — arrêt poli, reprise au prochain cycle`;
+        warn(report.stopped);
+        break;
+      }
+      continue;
+    }
+    busyStreak = 0;
     if (res.status === 200) { report.created += 1; delete state.tries[code]; done.add(code); }
     else if (res.status === 409) { report.conflict += 1; done.add(code); }
-    else if (res.status === 403 || res.status === 503) {
+    else if (res.status === 403 || res.config) {
       // Configuration (secret refusé / récolte éteinte) : inutile d'insister.
       report.errors += 1;
       report.stopped = `site HTTP ${res.status} — arrêt (configuration)`;
