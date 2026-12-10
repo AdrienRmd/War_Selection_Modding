@@ -165,3 +165,102 @@
   font-size: var(--ds-text-xs);
   color: var(--ds-amber-300);
 }
+
+/* Fiche carte — bloc « code de partage + vote » (10/12/2026). Le vote vit
+   DANS l'encadré du code (.share-code-box, atlas.css) : rangée séparée par
+   un filet, libellé + compteur. Jetons --ds-* uniquement ; état voté =
+   ambre en opacité (.vote-btn.is-voted ci-dessus), aucune teinte nouvelle. */
+.share-vote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-2);
+  padding-top: var(--ds-space-3);
+  border-top: 1px solid var(--ds-line-strong);
+}
+.share-vote-only .share-vote {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.share-code-box.share-vote-only {
+  border-style: solid;
+  border-color: var(--ds-line-strong);
+}
+.share-vote-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 14ch;
+}
+.share-vote-text strong {
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+}
+.share-vote-text small {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.vote-btn.has-label {
+  gap: var(--ds-space-2);
+  padding: 0 var(--ds-space-2) 0 var(--ds-space-4);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+}
+.vote-btn.has-label .vote-count {
+  min-width: 2.25em;
+  padding: 2px var(--ds-space-2);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-3);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-sm);
+  text-align: center;
+}
+.vote-btn.has-label.is-voted .vote-count {
+  background: var(--ds-amber-soft);
+}
+@media (max-width: 640px) {
+  /* L11 — mobile : aucun texte du bloc sous 16 px. */
+  .share-vote-text small,
+  .vote-btn.has-label .vote-count {
+    font-size: var(--ds-text-md);
+  }
+  .share-vote .vote-wrap,
+  .share-vote .vote-btn.has-label {
+    width: 100%;
+  }
+}
+
+/* Listes publiques — badge « À la une » (0026, cartes et mods). Ambre de
+   marque en opacité, comme .pg-creator-card.is-featured. */
+.featured-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--ds-space-2);
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-300);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+}
+.map-card-shell.is-featured > .map-card,
+.mod-card.is-featured {
+  border-color: var(--ds-amber-line);
+}
+.map-card-votes .featured-badge {
+  margin-right: auto;
+}
+@media (max-width: 640px) {
+  .featured-badge {
+    font-size: var(--ds-text-md);
+  }
+}

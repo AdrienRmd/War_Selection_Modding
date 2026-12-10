@@ -766,6 +766,12 @@ export const fr: CatalogShape = {
     featuredDown: "Descendre dans « À la une »",
     featuredSaved: "Sélection « À la une » mise à jour.",
     featuredError: "Mise à jour de « À la une » impossible.",
+    featuredBadge: "À la une",
+    voted: "Voté",
+    ownLabel: "Votre contenu",
+    shareVoteTitle: "Cette carte vous plaît ?",
+    shareVoteHint: "Votre vote aide les joueurs à repérer les meilleures cartes.",
+    shareVoteSignIn: "Connectez-vous pour voter pour cette carte.",
   },
   creations: creationsFr,
   admin: {

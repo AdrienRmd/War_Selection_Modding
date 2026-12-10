@@ -153,7 +153,9 @@ export function SubmissionForm({
             )}
           </label>
           <label>
-            <T text={"游戏版本"} />{" "}
+            {/* Libellé dédié au formulaire : la clé « 游戏版本 » sert aussi à
+                l'affichage replay (replay-result.tsx), on ne la modifie pas. */}
+            <T text={"游戏版本（选填）"} />{" "}
             <Input name="game_version" maxLength={60} placeholder={t("填写实际测试客户端版本")} />
             <small className="field-hint">
               <T text={"选填 · 留空则不显示版本"} />
@@ -217,7 +219,12 @@ export function SubmissionForm({
             )}
           />
         </label>
-        <MapModsField name="mods" defaultValue="" suggestions={modSuggestions} />
+        <MapModsField
+          name="mods"
+          defaultValue=""
+          suggestions={modSuggestions}
+          label="所需 Mod 与加载顺序（选填）"
+        />
         <div className="form-section-heading">
           <span>02</span>
           <div>

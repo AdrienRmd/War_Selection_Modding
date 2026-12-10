@@ -90,6 +90,32 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
   const m = publicMap(record);
   // 0022 — compteur + état du lecteur (2 requêtes, tolérant aux pannes).
   const votes = await voteSummary("map", viewerId, [m.id]);
+  // Bloc « code de partage + vote » (10/12/2026) : le vote quitte l'en-tête
+  // et se place DANS l'encadré du code de partage, avec un libellé explicite.
+  // Carte privée : pas de vote (l'API le refuse, cf. voteTarget).
+  const voteRow = isPrivate ? null : (
+    <div className="share-vote" data-testid="share-vote">
+      <div className="share-vote-text">
+        <strong>
+          <Tk k="votes.shareVoteTitle" />
+        </strong>
+        <small>
+          <Tk k={viewerId ? "votes.shareVoteHint" : "votes.shareVoteSignIn"} />
+        </small>
+      </div>
+      <VoteButton
+        type="map"
+        id={m.id}
+        count={votes.counts.get(m.id) ?? 0}
+        voted={votes.voted.has(m.id)}
+        signedIn={!!viewerId}
+        own={!!viewerId && record.owner_id === viewerId}
+        name={m.title}
+        returnTo={`/maps/${m.id}`}
+        showLabel
+      />
+    </div>
+  );
   return (
     <>
       <AtlasHeader />
@@ -98,21 +124,9 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
           <ArrowLeft size={16} /> <T text={"返回地图档案"} />
         </Link>
         <PageHero
-          eyebrow={<Tk k="pages.archives.mapEyebrow" vars={{ category: m.category }} />}
+          eyebrow={<Tk k="pages.archives.mapEyebrow" vars={{ category: m.category }} localizeVars />}
           title={m.title}
           lead={m.summary}
-          actions={
-            <VoteButton
-              type="map"
-              id={m.id}
-              count={votes.counts.get(m.id) ?? 0}
-              voted={votes.voted.has(m.id)}
-              signedIn={!!viewerId}
-              own={!!viewerId && record.owner_id === viewerId}
-              name={m.title}
-              returnTo={`/maps/${m.id}`}
-            />
-          }
         />
         {m.has_cover && (
           <LocalizedImage
@@ -245,7 +259,11 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
             </dl>
             {/* SB5 — parcours code-only : le code est l'accès principal,
                 copie en un clic ; le ZIP n'existe pas forcément. */}
-            {m.map_code && <ShareCode code={m.map_code} />}
+            {m.map_code ? (
+              <ShareCode code={m.map_code}>{voteRow}</ShareCode>
+            ) : (
+              voteRow && <div className="share-code-box share-vote-only">{voteRow}</div>
+            )}
             {m.has_file ? (
               <a className="button primary" href={`/api/atlas/files/${m.id}`}>
                 <Download size={18} /> <T text={"下载地图 ZIP 包"} />

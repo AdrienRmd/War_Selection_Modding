@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Search, ArrowUpRight, Plus, Layers3 } from "lucide-react";
+import { Search, ArrowUpRight, Plus, Layers3, Star } from "lucide-react";
 import Link from "@/components/site-link";
 import { Input } from "@/components/ui/input";
 import {
@@ -164,7 +164,11 @@ export function ModLibrary({
           </div>
           <div className="mod-grid">
             {items.map((m) => (
-              <article className="mod-card" key={m.id}>
+              <article
+                className={"mod-card" + (m.featured_rank != null ? " is-featured" : "")}
+                key={m.id}
+                data-featured={m.featured_rank ?? undefined}
+              >
                 <div className="mod-card-head">
                   <span className="mod-index">
                     {kindLabels[m.kind]
@@ -173,6 +177,12 @@ export function ModLibrary({
                         : t(kindLabels[m.kind][1])
                       : m.kind}
                   </span>
+                  {/* 0026 — mise en avant admin (listMods : à la une d'abord). */}
+                  {m.featured_rank != null && (
+                    <span className="featured-badge">
+                      <Star size={12} aria-hidden="true" /> {tk("votes.featuredBadge")}
+                    </span>
+                  )}
                   <UsageBadge value={m.usage_status} />
                 </div>
                 <h3>

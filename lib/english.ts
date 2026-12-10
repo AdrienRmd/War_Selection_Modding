@@ -2982,4 +2982,8 @@ export const english: Record<string, string> = {
   "作者 / 署名": "Author / attribution",
   "加入 / 更新条件": "Add / update condition",
   "再显示 12 张地图": "Show 12 more maps",
+  // Formulaire de soumission de carte : libellés « (Facultatif) » dédiés (10/12/2026) —
+  // la clé « 游戏版本 » (affichage replay) reste inchangée.
+  "游戏版本（选填）": "Game version (Optional)",
+  "所需 Mod 与加载顺序（选填）": "Required mods and load order (Optional)",
 };

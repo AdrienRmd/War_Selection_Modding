@@ -8,6 +8,11 @@ import { UsageBadge } from "@/components/mod-library";
 import { DeleteCreation } from "@/components/delete-creation";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 import { Tk } from "@/components/i18n-catalog";
+import {
+  FeaturedControl,
+  useFeaturedItemRanks,
+  type FeaturedRanks,
+} from "@/components/featured-control";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,6 +46,8 @@ export function ModDashboard({ admin = false }: { admin?: boolean }) {
     [busy, setBusy] = useState(true),
     [error, setError] = useState(""),
     [filter, setFilter] = useState(admin ? "pending" : "all");
+  // 0026 — rangs « À la une » des mods (desk admin seulement).
+  const [featured, setFeatured] = useFeaturedItemRanks("mod", admin);
   async function refresh() {
     setBusy(true);
     setError("");
@@ -109,7 +116,14 @@ export function ModDashboard({ admin = false }: { admin?: boolean }) {
       ) : (
         <div className="mod-dashboard">
           {shown.map((m) => (
-            <ModReview key={m.id + "-" + m.revision} entry={m} admin={admin} refresh={refresh} />
+            <ModReview
+              key={m.id + "-" + m.revision}
+              entry={m}
+              admin={admin}
+              refresh={refresh}
+              featuredRank={featured.get(m.id) ?? null}
+              onFeatured={setFeatured}
+            />
           ))}
           {!shown.length && admin && (
             <DeskEmpty
@@ -141,10 +155,14 @@ function ModReview({
   entry: m,
   admin,
   refresh,
+  featuredRank = null,
+  onFeatured,
 }: {
   entry: ModEntry;
   admin: boolean;
   refresh: () => Promise<void>;
+  featuredRank?: number | null;
+  onFeatured?: (ranks: FeaturedRanks) => void;
 }) {
   const { locale, t } = useI18n(),
     l = useBilingual();
@@ -210,6 +228,17 @@ function ModReview({
                   {l("下载检查", "Download for review")}
                 </a>
               )}
+              {/* 0026 — « À la une » : mods publics (seeds compris). */}
+              {onFeatured &&
+                m.status === "approved" &&
+                (m.visibility !== "private" || featuredRank !== null) && (
+                  <FeaturedControl
+                    itemType="mod"
+                    id={m.id}
+                    rank={featuredRank}
+                    onRanks={onFeatured}
+                  />
+                )}
             </div>
           )}
         </div>

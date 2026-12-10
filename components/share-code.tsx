@@ -1,12 +1,14 @@
 "use client";
 import { T } from "@/components/i18n";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Copy, Check, KeyRound } from "lucide-react";
 
 // SB5 — code de partage en évidence sur la fiche publique, copie en un clic
 // (même pattern que les Mod codes de /mods : presse-papiers + repli manuel).
-export function ShareCode({ code }: { code: string }) {
+// `children` : rangée complémentaire DANS le bloc (vote de la fiche carte,
+// demande du 10/12/2026 : le vote se lit à côté du code de partage).
+export function ShareCode({ code, children }: { code: string; children?: ReactNode }) {
   const [copied, setCopied] = useState(false),
     [failed, setFailed] = useState(false);
   async function copy() {
@@ -39,6 +41,7 @@ export function ShareCode({ code }: { code: string }) {
           <T text={"浏览器不允许复制，请手动选择代码。"} />
         </p>
       )}
+      {children}
     </div>
   );
 }

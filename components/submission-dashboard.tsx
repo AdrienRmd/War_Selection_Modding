@@ -31,6 +31,11 @@ import type { PublicMap } from "@/components/community-maps";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 import { MapModsList } from "@/components/map-mods-list";
 import { Tk } from "@/components/i18n-catalog";
+import {
+  FeaturedControl,
+  useFeaturedItemRanks,
+  type FeaturedRanks,
+} from "@/components/featured-control";
 const checklist = [
   ["ownership", "已核对分享授权与署名"],
   ["files", "已人工检查地图包与文件内容"],
@@ -43,6 +48,8 @@ export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [filter, setFilter] = useState(admin ? "pending" : "all");
+  // 0026 — rangs « À la une » des cartes (desk admin seulement).
+  const [featured, setFeatured] = useFeaturedItemRanks("map", admin);
   const loadSubmissions = useCallback(async (): Promise<PublicMap[]> => {
     const r = await fetch(`/api/atlas/submissions${admin ? "?scope=admin" : ""}`);
     const d = (await r.json()) as { error?: string; items: PublicMap[] };
@@ -136,7 +143,14 @@ export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
       ) : shown.length ? (
         <div className="submission-list">
           {shown.map((m) => (
-            <SubmissionCard key={`${m.id}-${m.revision}`} map={m} admin={admin} refresh={refresh} />
+            <SubmissionCard
+              key={`${m.id}-${m.revision}`}
+              map={m}
+              admin={admin}
+              refresh={refresh}
+              featuredRank={featured.get(m.id) ?? null}
+              onFeatured={setFeatured}
+            />
           ))}
         </div>
       ) : (
@@ -177,10 +191,14 @@ export function SubmissionCard({
   map: m,
   admin,
   refresh,
+  featuredRank = null,
+  onFeatured,
 }: {
   map: PublicMap;
   admin: boolean;
   refresh: () => Promise<void>;
+  featuredRank?: number | null;
+  onFeatured?: (ranks: FeaturedRanks) => void;
 }) {
   const { t, locale } = useI18n();
   const [checks, setChecks] = useState<string[]>([]),
@@ -264,6 +282,18 @@ export function SubmissionCard({
                   <T text={"查看发布页面"} /> <ExternalLink size={16} />
                 </Link>
               )}
+              {/* 0026 — « À la une » : cartes publiques seulement (le
+                  retrait reste possible si la carte a été repassée privée). */}
+              {onFeatured &&
+                m.status === "approved" &&
+                (m.visibility !== "private" || featuredRank !== null) && (
+                  <FeaturedControl
+                    itemType="map"
+                    id={m.id}
+                    rank={featuredRank}
+                    onRanks={onFeatured}
+                  />
+                )}
             </div>
           )}
         </div>

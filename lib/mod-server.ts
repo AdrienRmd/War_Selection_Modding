@@ -113,7 +113,16 @@ export async function listMods(
   // 0022 — listing public : votes + état du lecteur, UN agrégat (2 requêtes)
   // pour toute la liste ; l'ordre par défaut est INCHANGÉ (le tri « Top
   // votes » est optionnel et côté client).
-  return withVotes(entries, await voteSummary("mod", userId ?? null)).map((entry) => ({
+  // 0026 — « À la une » : mods mis en avant par l'admin en tête (rang
+  // croissant), le reste dans l'ordre par défaut inchangé.
+  const { featuredItemRankMap, orderFeaturedFirst, withFeaturedRank } = await import(
+    "@/lib/featured-items"
+  );
+  const ranks = await featuredItemRankMap("mod");
+  return orderFeaturedFirst(
+    withFeaturedRank(withVotes(entries, await voteSummary("mod", userId ?? null)), ranks),
+    ranks,
+  ).map((entry) => ({
     ...entry,
     mine: mine.has(entry.id),
   }));

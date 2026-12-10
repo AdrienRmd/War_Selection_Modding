@@ -764,6 +764,12 @@ export const zh: CatalogShape = {
     featuredDown: "在精选中下移",
     featuredSaved: "精选列表已更新。",
     featuredError: "精选更新失败。",
+    featuredBadge: "精选",
+    voted: "已投票",
+    ownLabel: "你的作品",
+    shareVoteTitle: "喜欢这张地图？",
+    shareVoteHint: "你的投票帮助玩家发现优秀地图。",
+    shareVoteSignIn: "登录后即可为这张地图投票。",
   },
   creations: creationsZh,
   admin: {

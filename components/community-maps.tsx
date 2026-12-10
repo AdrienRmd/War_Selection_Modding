@@ -3,7 +3,8 @@ import { T, useI18n } from "@/components/i18n";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/site-link";
-import { Map, ArrowUpRight, Users, Search, BadgeCheck } from "lucide-react";
+import { Map, ArrowUpRight, Users, Search, BadgeCheck, Star } from "lucide-react";
+import { useT } from "@/components/i18n-catalog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,9 +45,12 @@ export type PublicMap = {
   votes?: number;
   voted?: boolean;
   mine?: boolean;
+  // 0026 — rang « À la une » (null = pas à la une).
+  featured_rank?: number | null;
 };
 export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
   const { t } = useI18n();
+  const tk = useT();
   const [items, setItems] = useState<PublicMap[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -155,7 +159,11 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
           <div className="community-grid">
             {visible.map((m) => (
               // 0022 — le vote vit HORS du <Link> (pas d'interactif imbriqué).
-              <div className="map-card-shell" key={m.id}>
+              <div
+                className={"map-card-shell" + (m.featured_rank != null ? " is-featured" : "")}
+                key={m.id}
+                data-featured={m.featured_rank ?? undefined}
+              >
                 <Link href={`/maps/${m.id}`} className="map-card">
                   <div className="map-card-cover">
                     {m.has_cover ? (
@@ -214,6 +222,12 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
                   </div>
                 </Link>
                 <div className="map-card-votes">
+                  {/* 0026 — mise en avant admin (ordre serveur : à la une d'abord). */}
+                  {m.featured_rank != null && (
+                    <span className="featured-badge">
+                      <Star size={12} aria-hidden="true" /> {tk("votes.featuredBadge")}
+                    </span>
+                  )}
                   <VoteButton
                     type="map"
                     id={m.id}

@@ -27,11 +27,15 @@ export function MapModsField({
   defaultValue,
   suggestions,
   onChange,
+  label = "所需 Mod 与加载顺序",
 }: {
   name?: string;
   defaultValue: string;
   suggestions: readonly string[];
   onChange?: (serialized: string) => void;
+  /** Clé i18n (chinoise) de la légende — le formulaire de soumission y
+   *  ajoute la mention « （选填） » sans toucher le libellé d'affichage. */
+  label?: string;
 }) {
   const { t } = useI18n();
   const uid = useId();
@@ -79,7 +83,7 @@ export function MapModsField({
   return (
     <fieldset className="map-mods-field" ref={root}>
       <legend>
-        <T text={"所需 Mod 与加载顺序"} />
+        <T text={label} />
         <span className="map-mods-count" aria-live="polite">
           {rows.length} / {MAX_MAP_MODS}
         </span>
