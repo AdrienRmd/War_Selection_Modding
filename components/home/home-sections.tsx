@@ -31,6 +31,14 @@ function SectionHead({ id, eyebrow, title, action }: { id: string; eyebrow: stri
 
 const STAT_KEYS = ["replays", "players", "playerGames", "hours"] as const;
 
+/** Micro-légende de chaque compteur (clés littérales → typage CatalogKey). */
+const STAT_HINT_KEYS = {
+  replays: "home.stats.hintReplays",
+  players: "home.stats.hintPlayers",
+  playerGames: "home.stats.hintPlayerGames",
+  hours: "home.stats.hintHours",
+} as const;
+
 export function HomeStatsSection({ stats }: { stats: HomeStats | null }) {
   const t = useT();
   const { locale } = useI18n();
@@ -49,6 +57,7 @@ export function HomeStatsSection({ stats }: { stats: HomeStats | null }) {
               <dd className="home-stat-value">
                 <Counter value={stats[key]} />
               </dd>
+              <dd className="home-stat-hint">{t(STAT_HINT_KEYS[key])}</dd>
               {key === "replays" && stats.last24h > 0 && (
                 <dd className="home-stat-delta ds-num">
                   {t("home.stats.last24h", { n: new Intl.NumberFormat(LOCALE_TAG[locale]).format(stats.last24h) })}
@@ -76,6 +85,7 @@ export function HomeStatsSkeleton() {
           <div key={key} className="home-stat ds-card">
             <span className="ds-skeleton" style={{ display: "block", width: "60%", height: 14 }} />
             <span className="ds-skeleton" style={{ display: "block", width: "75%", height: 44, marginTop: 14 }} />
+            <span className="ds-skeleton" style={{ display: "block", width: "90%", height: 34, marginTop: 8 }} />
           </div>
         ))}
       </div>
