@@ -12,7 +12,8 @@ import type {
   PersonalRecord,
   RatingForm,
 } from "../../players/_ranking/ratings";
-import { RankInsignia, RankProgress, useStandingLines } from "../../players/_ranking/insignia";
+import { RankInsignia, RankProgress, useCareerLines } from "../../players/_ranking/insignia";
+import type { CareerStanding } from "../../players/_ranking/tiers";
 import { GradeChip, Sparkline, useFormatters } from "../../players/_ranking/form";
 import type { PrefChoice, ProfilePreferences } from "@/lib/player-preferences";
 import { prefNoteKey } from "@/lib/preferences-basis";
@@ -36,9 +37,11 @@ export type ProfileData =
       name: string;
       found: true;
       current: SeasonStanding | null;
+      /** Grade de carrière (XP) — null : aucune XP enregistrée. */
+      career: CareerStanding | null;
       history: SeasonStanding[];
       rankAllTime: number | null;
-      career: {
+      stats: {
         games: number;
         wins: number;
         losses: number;
@@ -65,6 +68,8 @@ export type ProfileData =
         durationS: number;
         nation: string;
         rating: GameRating | null;
+        /** XP gagnées (null : pas encore calculées). */
+        xp: number | null;
       }>;
     };
 
@@ -97,7 +102,7 @@ export function ProfileView({ data }: { data: ProfileData }) {
 function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> }) {
   const t = useT();
   const f = useFormatters();
-  const { current, career, form } = data;
+  const { current, stats: career, form } = data;
   const mode = (current?.category ?? "big") as "big" | "solo";
   const hasEstimated = form.estimated || data.recent.some((g) => g.rating?.estimated);
 
@@ -154,7 +159,7 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
             ) : null}
           </ul>
         </div>
-        {current ? <IdentityRank standing={current} mode={mode} /> : null}
+        <IdentityRank career={data.career} />
       </Tilt>
 
       <section className="pl-section" aria-labelledby="pl-career-title">
@@ -262,6 +267,9 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
                       {g.mvp ? (
                         <span className="pl-game-mvp">{t("players.profile.recent.mvp")}</span>
                       ) : null}
+                      {g.xp !== null ? (
+                        <span className="ds-num pl-game-xp">{t("xp.gained", { xp: g.xp })}</span>
+                      ) : null}
                       <span className="ds-num pl-game-impact">
                         {t("players.profile.recent.impact", { pct: g.impactPct })}
                       </span>
@@ -328,13 +336,6 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
           <ol className="pl-history">
             {data.history.map((s) => (
               <li key={`${s.season}-${s.category}`} className="pl-history-item ds-card">
-                <RankInsignia
-                  standing={s.standing}
-                  mode={s.category}
-                  season={s.season}
-                  size={34}
-                  interactive
-                />
                 <span className="pl-history-text">
                   <a
                     className="pl-history-season"
@@ -344,12 +345,17 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
                     {t(`players.modes.${s.category}` as CatalogKey)}
                   </a>
                   <span className="pl-history-tier">
-                    {s.standing.percentile === null
-                      ? t("rank.unranked")
-                      : t(`rank.tiers.${s.standing.tier}` as CatalogKey)}
-                    {s.standing.topPercent !== null ? (
-                      <span className="ds-num">{t("rank.topShort", { pct: s.standing.topPercent })}</span>
-                    ) : null}
+                    {s.standing.topPercent !== null && s.standing.percentile !== null ? (
+                      <span className="ds-num">
+                        {t("rank.top", {
+                          pct: s.standing.topPercent,
+                          mode: t(`players.modeNoun.${s.category}` as CatalogKey),
+                          season: f.season(s.season),
+                        })}
+                      </span>
+                    ) : (
+                      t("rank.unranked")
+                    )}
                   </span>
                 </span>
                 <span className="pl-history-nums ds-num">
@@ -367,18 +373,17 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
   );
 }
 
-function IdentityRank({ standing, mode }: { standing: SeasonStanding; mode: "big" | "solo" }) {
-  const { tierName, lines } = useStandingLines(standing.standing, mode, standing.season);
+function IdentityRank({ career }: { career: CareerStanding | null }) {
+  const t = useT();
+  const { tierName, lines } = useCareerLines(career);
+  const generals = career !== null && !career.shared && career.group === "generals";
   return (
-    <div className="pl-id-rank" data-tier={standing.standing.tier}>
-      <RankInsignia
-        standing={standing.standing}
-        mode={mode}
-        season={standing.season}
-        size={92}
-        interactive
-        className="pl-id-insignia"
-      />
+    <div
+      className="pl-id-rank"
+      data-tier={career && !career.shared ? career.tier : "none"}
+      data-metal={career && !career.shared ? career.metal : undefined}
+    >
+      <RankInsignia career={career} size={92} interactive className="pl-id-insignia" />
       <div className="pl-id-rank-text">
         <p className="pl-id-tier">{tierName}</p>
         {lines.slice(0, 2).map((line) => (
@@ -386,7 +391,17 @@ function IdentityRank({ standing, mode }: { standing: SeasonStanding; mode: "big
             {line}
           </p>
         ))}
-        <RankProgress standing={standing.standing} />
+        {generals ? <p className="pl-id-rank-line">{t("rank.generalsNote")}</p> : null}
+        {career?.tier === "marshal" && !career.shared ? (
+          <p className="pl-id-rank-line">{t("rank.marshalNote")}</p>
+        ) : null}
+        <RankProgress career={career} />
+        <p className="pl-id-rank-note">
+          {t("xp.observed")}{" "}
+          <a href="/players/xp" className="pl-id-rank-link">
+            {t("xp.how")}
+          </a>
+        </p>
       </div>
     </div>
   );

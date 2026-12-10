@@ -283,6 +283,10 @@ function makeDb(state: State) {
         for (const r of state.results) r.aggregated_at = null;
         return { meta: { changes: 1 } };
       }
+      // Carrière XP (migration 0025) : recalcul depuis le registre, couvert
+      // en SQLite RÉEL par tests/career-xp.test.ts — sans effet ici.
+      if (s.startsWith("INSERT INTO player_career") || s.startsWith("DELETE FROM player_career"))
+        return { meta: { changes: 0 } };
       throw new Error("SQL non simulée (run) : " + s.slice(0, 90));
     },
     async first<T>() {

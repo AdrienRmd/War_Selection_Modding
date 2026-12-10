@@ -1,0 +1,72 @@
+/* XP de carrière gagnées dans la partie (10/12/2026) — components/replay-v2/xp-award.tsx. */
+.rv-xp-chip {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-amber-400);
+  font: 600 11px var(--ds-font-mono);
+  letter-spacing: 0.02em;
+}
+.rv-xp {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4) var(--ds-space-5);
+}
+.rv-xp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+.rv-xp-head .rv-h3 {
+  margin: 0;
+  flex: 1;
+}
+.rv-xp-icon {
+  color: var(--ds-amber-400);
+}
+.rv-xp-total {
+  color: var(--ds-amber-300);
+  font-size: var(--ds-text-2xl);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+}
+.rv-xp-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.rv-xp-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--ds-line);
+  font-size: var(--ds-text-sm);
+}
+.rv-xp-row dt {
+  color: var(--ds-ink);
+}
+.rv-xp-row dd {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-weight: 600;
+}
+.rv-xp-row[data-muted] dt,
+.rv-xp-row[data-muted] dd {
+  color: var(--ds-ink-muted);
+  font-weight: 400;
+}
+.rv-xp-row--total {
+  border-bottom: 0;
+}
+.rv-xp-row--total dd {
+  color: var(--ds-amber-300);
+}
+.rv-xp-note {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+}
+.rv-xp-link {
+  color: var(--ds-amber-400);
+}

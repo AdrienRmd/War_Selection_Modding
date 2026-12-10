@@ -9,6 +9,7 @@ import type { CatalogKey } from "@/lib/i18n/catalog";
 import type { MatchSheet, PlayerSheet } from "./model";
 import type { RatedPlayer } from "./rate";
 import { SheetHeader, averageAxes, teamLabelKey } from "./sheet-header";
+import { XpAward } from "./xp-award";
 import {
   BuildingsTab,
   KillsTab,
@@ -243,6 +244,7 @@ export function BattleSheet({
         all={[...ratedAll.values()]}
         benchN={benchN}
       />
+      <XpAward xp={player.xp} name={player.name} />
       <MatchMeta sheet={sheet} />
       <MvpPodium sheet={sheet} ratedAll={ratedAll} focus={player.name} onOpen={onOpen} />
       <SheetTabs sheet={sheet} player={player} rated={rated} />

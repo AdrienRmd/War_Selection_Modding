@@ -2,7 +2,7 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import { listSeasons, type ReplayCategory } from "@/lib/replay-stats";
-import { categoryCounts, formsFor, seasonLadder } from "./_ranking/data";
+import { careerStandings, categoryCounts, formsFor, seasonLadder } from "./_ranking/data";
 import { isLadderSort, normalizeQuery, pageOf, type LadderSort } from "./_ranking/ladder";
 import { FORM_WINDOW } from "./_ranking/ratings";
 import { PlayersView } from "./players-view";
@@ -55,6 +55,8 @@ export default async function Players({
   const showPodium = page.page === 1 && !query && sort === "points" && rows.length >= 3;
   const podium = showPodium ? rows.slice(0, 3) : [];
   const lastGame = rows.reduce((max, r) => (r.lastPlayed > max ? r.lastPlayed : max), "");
+  // Grades de carrière (XP) des seuls joueurs affichés (≤ 28 lectures PK).
+  const careers = await careerStandings([...podium, ...page.rows].map((r) => r.name));
   // Promesse NON attendue : diffusée vers le client (Suspense par cellule).
   const forms = formsFor(
     season,
@@ -76,6 +78,7 @@ export default async function Players({
           lastGame={lastGame}
           page={page}
           podium={podium}
+          careers={careers}
           forms={forms}
           formWindow={FORM_WINDOW}
         />

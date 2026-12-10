@@ -609,30 +609,26 @@ tr[data-top="1"] .pl-rank {
   color: var(--pl-tier);
   line-height: 0;
 }
-.pl-page [data-tier="recruit"] {
-  --pl-tier: var(--ds-ink-faint);
-}
-.pl-page [data-tier="private"] {
-  --pl-tier: var(--ds-ink-muted);
-}
-.pl-page [data-tier="corporal"],
-.pl-page [data-tier="sergeant"],
-.pl-page [data-tier="staffSergeant"] {
+/* Métal par groupe de grades (XP v1, 10/12/2026) : militaires du rang =
+   bronze, sous-officiers = argent, officiers = or, généraux = légende. */
+.pl-page [data-metal="bronze"] {
   --pl-tier: var(--ds-viz-2);
 }
-.pl-page [data-tier="lieutenant"],
-.pl-page [data-tier="captain"],
-.pl-page [data-tier="major"] {
+.pl-page [data-metal="silver"] {
   --pl-tier: var(--ds-ink);
 }
-.pl-page [data-tier="colonel"] {
+.pl-page [data-metal="gold"] {
   --pl-tier: var(--ds-amber-500);
 }
-.pl-page [data-tier="general"] {
-  --pl-tier: var(--ds-amber-400);
-}
-.pl-page [data-tier="marshal"] {
+.pl-page [data-metal="legend"] {
   --pl-tier: var(--ds-amber-300);
+}
+.pl-page [data-tier="private2"] {
+  --pl-tier: var(--ds-ink-muted);
+}
+.pl-page [data-tier="shared"],
+.pl-page [data-tier="none"] {
+  --pl-tier: var(--ds-ink-faint);
 }
 .pl-ins-svg {
   overflow: visible;
@@ -661,10 +657,37 @@ tr[data-top="1"] .pl-rank {
 .pl-ins-fill {
   fill: var(--pl-tier);
 }
-.pl-insignia[data-tier="marshal"] .pl-ins-svg,
-.pl-insignia[data-tier="general"] .pl-ins-svg,
-.pl-insignia[data-tier="colonel"] .pl-ins-svg {
-  filter: drop-shadow(0 0 6px var(--ds-amber-glow));
+.pl-ins-cut {
+  fill: none;
+  stroke: var(--ds-surface-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.pl-ins-baton {
+  stroke-width: 2.6;
+}
+.pl-ins-shield--none {
+  stroke-dasharray: 4 3;
+}
+.pl-insignia[data-metal="gold"] .pl-ins-svg {
+  filter: drop-shadow(0 0 4px var(--ds-amber-glow));
+}
+.pl-insignia[data-metal="legend"] .pl-ins-svg {
+  filter: drop-shadow(0 0 8px var(--ds-amber-glow));
+}
+/* Légende : lueur lente, UNIQUEMENT si l'utilisateur accepte le mouvement. */
+@media (prefers-reduced-motion: no-preference) {
+  .pl-insignia[data-metal="legend"] .pl-ins-svg {
+    animation: pl-legend-glow 3.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes pl-legend-glow {
+  from {
+    filter: drop-shadow(0 0 4px var(--ds-amber-glow));
+  }
+  to {
+    filter: drop-shadow(0 0 11px var(--ds-amber-glow));
+  }
 }
 .pl-insignia--interactive {
   border-radius: var(--ds-radius-sm);
@@ -1002,6 +1025,19 @@ a.pl-pager-step:hover {
 }
 .pl-id-rank .pl-progress {
   margin-top: var(--ds-space-2);
+}
+.pl-id-rank-note {
+  margin: var(--ds-space-1) 0 0;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+}
+.pl-id-rank-link,
+.pl-xp-page a {
+  color: var(--ds-amber-400);
+}
+.pl-game-xp {
+  color: var(--ds-amber-400);
+  font-weight: 600;
 }
 
 .pl-section {
@@ -1443,4 +1479,54 @@ a.pl-pager-step:hover {
   .pl-progress-fill {
     background: Highlight;
   }
+}
+
+/* ═══ Page « Comment fonctionne l'XP » (10/12/2026) ═══ */
+.pl-xp-block {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-5);
+}
+.pl-xp-block h2,
+.pl-xp-block h3,
+.pl-xp-group h3 {
+  margin: 0;
+}
+.pl-xp-block ul {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--ds-ink);
+}
+.pl-xp-formula {
+  margin: 0;
+  padding: var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink-strong);
+  overflow-x: auto;
+}
+.pl-xp-group {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
+  overflow-x: auto;
+}
+.pl-xp-group + .pl-xp-group {
+  margin-top: var(--ds-space-3);
+}
+.pl-xp-group-note,
+.pl-xp-marshal {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  font-weight: 400;
+}
+.pl-xp-marshal {
+  display: block;
+  max-width: 46ch;
+}
+.pl-xp-table th,
+.pl-xp-table td {
+  vertical-align: middle;
 }

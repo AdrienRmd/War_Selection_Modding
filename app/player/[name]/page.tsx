@@ -6,6 +6,7 @@ import { profilePreferences } from "@/lib/player-preferences";
 import { playerCareerTotals } from "@/lib/player-career-totals";
 import {
   PROFILE_GAMES_WINDOW,
+  careerStanding,
   currentStanding,
   playerStandings,
   profileGames,
@@ -69,8 +70,9 @@ export async function generateMetadata({
   };
 }
 
-/** /player/[name] — profil joueur (refonte M5a) : identité, insigne de rang
- *  + progression, carrière (registre replay_player_games), performance
+/** /player/[name] — profil joueur (refonte M5a) : identité, grade de
+ *  carrière XP (22 grades, 10/12) + progression, percentile de saison en
+ *  secondaire, carrière (registre replay_player_games), performance
  *  détaillée v4 quand disponible (repli v3 propre), dernières parties
  *  notées, records personnels, préférences de jeu (pays, nations, unités
  *  par âge, médailles — 09/12), totaux de carrière (ressources, recherches,
@@ -83,10 +85,11 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
   const profile = await playerProfile(playerName, locale);
   let data: ProfileData = { name: profile.name, found: false };
   if (profile.found) {
-    const [standings, games, totals] = await Promise.all([
+    const [standings, games, totals, career] = await Promise.all([
       playerStandings(profile.name),
       profileGames(profile.name),
       playerCareerTotals(profile.name),
+      careerStanding(profile.name),
     ]);
     const current = await currentStanding(profile.name, standings);
     const all = profile.views.find((v) => v.key === "all") ?? profile.views[0];
@@ -97,9 +100,10 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
       name: profile.name,
       found: true,
       current,
+      career,
       history: standings,
       rankAllTime: profile.rankAllTime,
-      career: {
+      stats: {
         games: all.games,
         wins: all.wins,
         losses: all.losses,
@@ -130,6 +134,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
         durationS: g.durationS,
         nation: nations.get(g.code) ?? "",
         rating: g.facts?.rating ?? null,
+        xp: g.xp,
       })),
     };
   }

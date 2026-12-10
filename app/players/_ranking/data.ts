@@ -19,7 +19,14 @@ import {
   type GamePlayerFacts,
   type RatingForm,
 } from "./ratings";
-import { standingFromCounts, standingOf, type PointsIndex, type RankStanding } from "./tiers";
+import {
+  careerStandingOf,
+  standingFromCounts,
+  standingOf,
+  type CareerStanding,
+  type PointsIndex,
+  type RankStanding,
+} from "./tiers";
 
 interface D1Statement {
   bind: (...values: unknown[]) => D1Statement;
@@ -227,6 +234,59 @@ export async function currentStanding(
   return { ...pick, standing: standingOf(index, pick.points, row?.rank ?? pick.standing.rank) };
 }
 
+/* ------------------------------------------------------------------ */
+/* Grade de carrière (XP, player_career — migration 0025)              */
+/* ------------------------------------------------------------------ */
+
+interface CareerRow {
+  player_name: string;
+  xp: number;
+  games: number;
+  shared: number;
+}
+
+const careerOf = (r: CareerRow): CareerStanding =>
+  careerStandingOf(Number(r.xp) || 0, Number(r.games) || 0, Number(r.shared) === 1);
+
+/** Grade de carrière d'un joueur. null : aucune XP enregistrée (ou table
+ *  absente avant la migration 0025 — jamais d'erreur de page). */
+export async function careerStanding(name: string): Promise<CareerStanding | null> {
+  try {
+    const row = await db()
+      .prepare("SELECT player_name, xp, games, shared FROM player_career WHERE player_name = ?")
+      .bind(name)
+      .first<CareerRow>();
+    return row ? careerOf(row) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Grades de carrière d'une liste de joueurs affichés (≤ quelques dizaines). */
+export async function careerStandings(
+  names: ReadonlyArray<string>,
+): Promise<Record<string, CareerStanding>> {
+  const out: Record<string, CareerStanding> = {};
+  const unique = [...new Set(names)];
+  try {
+    for (let i = 0; i < unique.length; i += BIND_CHUNK) {
+      const chunk = unique.slice(i, i + BIND_CHUNK);
+      const res = await db()
+        .prepare(
+          `SELECT player_name, xp, games, shared FROM player_career WHERE player_name IN (${chunk
+            .map(() => "?")
+            .join(",")})`,
+        )
+        .bind(...chunk)
+        .all<CareerRow>();
+      for (const r of res.results ?? []) out[r.player_name] = careerOf(r);
+    }
+  } catch {
+    // table absente (avant 0025) : aucun grade affiché
+  }
+  return out;
+}
+
 /** Parties munies de faits (records, moyennes de carrière). */
 export const withFacts = (games: ReadonlyArray<ProfileGame>) =>
   games.flatMap((g) => (g.facts ? [{ code: g.code, at: g.at, facts: g.facts }] : []));
@@ -246,15 +306,18 @@ export interface ProfileGame {
   impactPct: number;
   durationS: number;
   teamSize: number;
+  /** XP gagnées (null : pas encore calculées). */
+  xp: number | null;
 }
 
 export async function profileGames(name: string): Promise<ProfileGame[]> {
   const res = await db()
     .prepare(
-      "SELECT code, season, category, started_at, won, mvp, impact_pct, duration_s, team_size FROM replay_player_games WHERE player_name = ? ORDER BY started_at DESC LIMIT ?",
+      "SELECT code, season, category, started_at, won, mvp, impact_pct, duration_s, team_size, xp FROM replay_player_games WHERE player_name = ? ORDER BY started_at DESC LIMIT ?",
     )
     .bind(name, PROFILE_GAMES_WINDOW)
     .all<{
+      xp?: number | null;
       code: string;
       season: string;
       category: string;
@@ -280,6 +343,7 @@ export async function profileGames(name: string): Promise<ProfileGame[]> {
       impactPct: r.impact_pct,
       durationS: r.duration_s,
       teamSize: r.team_size,
+      xp: typeof r.xp === "number" ? r.xp : null,
     });
   }
   return out;

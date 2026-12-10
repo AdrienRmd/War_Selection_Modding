@@ -1,20 +1,24 @@
 "use client";
-/** Insigne de rang SVG (refonte M5a) — remplace les badges côté joueurs.
- *  Écusson + device par palier (point, chevrons, chevrons+arc, barrettes,
- *  étoile, deux étoiles, lauriers — 11 paliers M14), couleur bronze → argent → or via jetons DS (data-tier).
- *  Rendu vectoriel pur, aucune image. A11y : nom accessible complet
- *  (role="img" + aria-label) ; en mode `interactive`, l'insigne est
- *  focalisable et affiche un tooltip (survol / focus, Échap le ferme —
- *  WCAG 1.4.13), relié par aria-describedby. */
-import { useId, useState, type KeyboardEvent } from "react";
+/** Insigne de GRADE de carrière SVG (M5a → XP v1 du 10/12/2026).
+ *  Écusson + device par grade, grammaire M14 conservée (chevrons, barrettes,
+ *  étoiles, lauriers) étendue aux 22 grades de l'armée française :
+ *    militaires du rang : point, 1–3 chevrons, 3 chevrons + arc ;
+ *    sous-officiers     : 2–3 galons obliques, barrette liserée (adjudant),
+ *                         barrette pleine liserée (adjudant-chef), + arc (major) ;
+ *    officiers          : barrette fendue (aspirant), 1–5 barrettes
+ *                         (lieutenant-colonel : barrettes alternées) ;
+ *    généraux           : 2★ → 5★ en arc ; Maréchal : 7★ + bâtons croisés.
+ *  Métal par groupe (data-metal : bronze → argent → or → légende) via jetons
+ *  DS. Rendu vectoriel pur. A11y : nom accessible complet (role="img" +
+ *  aria-label) ; en mode `interactive`, focalisable avec tooltip (survol /
+ *  focus, Échap le ferme — WCAG 1.4.13). Pseudo partagé : écusson vide en
+ *  pointillés, AUCUN grade. Animations : uniquement sous
+ *  prefers-reduced-motion: no-preference (ranking.css). */
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useT } from "@/components/i18n-catalog";
-import { MARSHAL_MIN_N, RANK_TIERS, type RankStanding, type RankTier } from "./tiers";
-
-/** Texte « sommet » : vrai sommet (Maréchal) ou plafond de population. */
-function maxLine(t: ReturnType<typeof useT>, standing: RankStanding): string {
-  return standing.tier === "marshal" ? t("rank.max") : t("rank.capped", { n: MARSHAL_MIN_N });
-}
 import type { CatalogKey } from "@/lib/i18n/catalog";
+import { RANK_TIERS, type CareerStanding, type RankTier } from "./tiers";
+import { useFormatters } from "./form";
 
 const SHIELD = "M24 3 L43 10 V27 C43 39.5 35 48 24 53 C13 48 5 39.5 5 27 V10 Z";
 
@@ -29,90 +33,163 @@ function starPath(cx: number, cy: number, r: number): string {
 }
 
 const chevron = (y: number) => `M14.5 ${y} L24 ${y + 6} L33.5 ${y}`;
+/** Galon oblique de sous-officier (montant vers la droite). */
+const oblique = (y: number) => `M15 ${y + 5} L33 ${y}`;
+const ARC = "M14.5 37 Q24 43.5 33.5 37";
 
-function Device({ tier }: { tier: RankTier }) {
+function Chevrons({ ys }: { ys: number[] }) {
+  return (
+    <>
+      {ys.map((y) => (
+        <path key={y} d={chevron(y)} className="pl-ins-stroke" />
+      ))}
+    </>
+  );
+}
+
+/** n barrettes horizontales centrées ; `hollow` : indices en contour seul. */
+function Bars({ n, hollow = [] }: { n: number; hollow?: number[] }) {
+  const h = n >= 4 ? 3.6 : n === 3 ? 5.5 : 6;
+  const gap = n >= 4 ? 2.4 : n === 3 ? 3.5 : 4;
+  const total = n * h + (n - 1) * gap;
+  const top = 28 - total / 2;
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => (
+        <rect
+          key={i}
+          x="14.5"
+          y={(top + i * (h + gap)).toFixed(2)}
+          width="19"
+          height={h}
+          rx="1.2"
+          className={hollow.includes(i) ? "pl-ins-stroke pl-ins-thin" : "pl-ins-fill"}
+        />
+      ))}
+    </>
+  );
+}
+
+/** n étoiles en arc (généraux). */
+function Stars({ n, r = 5.2 }: { n: number; r?: number }) {
+  const span = n <= 2 ? 14 : n === 3 ? 22 : 26;
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => {
+        const t = n === 1 ? 0.5 : i / (n - 1);
+        const cx = 24 - span / 2 + t * span;
+        const cy = 26 - Math.sin(Math.PI * t) * (n >= 4 ? 5 : 3);
+        return <path key={i} d={starPath(cx, cy, r)} className="pl-ins-fill" />;
+      })}
+    </>
+  );
+}
+
+function Device({ tier }: { tier: RankTier }): ReactNode {
   switch (tier) {
-    case "recruit":
+    case "private2":
       return <circle cx="24" cy="28" r="4" className="pl-ins-stroke" />;
-    case "private":
-      return <path d={chevron(25)} className="pl-ins-stroke" />;
+    case "private1":
+      return <Chevrons ys={[25]} />;
     case "corporal":
+      return <Chevrons ys={[21, 29]} />;
+    case "corporalChief":
+      return <Chevrons ys={[17, 25, 33]} />;
+    case "corporalChief1":
       return (
         <>
-          <path d={chevron(21)} className="pl-ins-stroke" />
-          <path d={chevron(29)} className="pl-ins-stroke" />
+          <Chevrons ys={[15, 22, 29]} />
+          <path d={ARC} className="pl-ins-stroke" />
         </>
       );
     case "sergeant":
       return (
         <>
-          <path d={chevron(17)} className="pl-ins-stroke" />
-          <path d={chevron(25)} className="pl-ins-stroke" />
-          <path d={chevron(33)} className="pl-ins-stroke" />
+          <path d={oblique(20)} className="pl-ins-stroke" />
+          <path d={oblique(29)} className="pl-ins-stroke" />
         </>
       );
     case "staffSergeant":
       return (
         <>
-          <path d={chevron(15)} className="pl-ins-stroke" />
-          <path d={chevron(22)} className="pl-ins-stroke" />
-          <path d={chevron(29)} className="pl-ins-stroke" />
-          <path d="M14.5 37 Q24 43.5 33.5 37" className="pl-ins-stroke" />
+          <path d={oblique(16)} className="pl-ins-stroke" />
+          <path d={oblique(24.5)} className="pl-ins-stroke" />
+          <path d={oblique(33)} className="pl-ins-stroke" />
         </>
       );
-    case "lieutenant":
-      return <rect x="14.5" y="25" width="19" height="6" rx="1.5" className="pl-ins-fill" />;
-    case "captain":
+    case "warrantOfficer":
       return (
         <>
-          <rect x="14.5" y="20" width="19" height="6" rx="1.5" className="pl-ins-fill" />
-          <rect x="14.5" y="30" width="19" height="6" rx="1.5" className="pl-ins-fill" />
+          <rect x="14.5" y="24" width="19" height="8" rx="1.5" className="pl-ins-stroke pl-ins-thin" />
+          <path d="M16.5 28 H31.5" className="pl-ins-stroke pl-ins-thin" />
+        </>
+      );
+    case "chiefWarrantOfficer":
+      return (
+        <>
+          <rect x="14.5" y="24" width="19" height="8" rx="1.5" className="pl-ins-fill" />
+          <path d="M16.5 28 H31.5" className="pl-ins-cut" />
         </>
       );
     case "major":
       return (
         <>
-          <rect x="14.5" y="16" width="19" height="5.5" rx="1.5" className="pl-ins-fill" />
-          <rect x="14.5" y="25" width="19" height="5.5" rx="1.5" className="pl-ins-fill" />
-          <rect x="14.5" y="34" width="19" height="5.5" rx="1.5" className="pl-ins-fill" />
+          <rect x="14.5" y="20" width="19" height="8" rx="1.5" className="pl-ins-fill" />
+          <path d="M16.5 24 H31.5" className="pl-ins-cut" />
+          <path d="M14.5 33 Q24 39.5 33.5 33" className="pl-ins-stroke" />
         </>
       );
+    case "aspirant":
+      return (
+        <>
+          <rect x="14.5" y="25" width="8" height="6" rx="1.2" className="pl-ins-fill" />
+          <rect x="25.5" y="25" width="8" height="6" rx="1.2" className="pl-ins-fill" />
+        </>
+      );
+    case "secondLieutenant":
+      return <Bars n={1} />;
+    case "lieutenant":
+      return <Bars n={2} />;
+    case "captain":
+      return <Bars n={3} />;
+    case "commandant":
+      return <Bars n={4} />;
+    case "ltColonel":
+      return <Bars n={5} hollow={[1, 3]} />;
     case "colonel":
-      return (
-        <>
-          <path d={starPath(24, 22, 8)} className="pl-ins-fill" />
-          <rect x="14.5" y="33" width="19" height="5" rx="1.5" className="pl-ins-fill" />
-        </>
-      );
-    case "general":
-      return (
-        <>
-          <path d={starPath(17, 26, 6.5)} className="pl-ins-fill" />
-          <path d={starPath(31, 26, 6.5)} className="pl-ins-fill" />
-          <rect x="14.5" y="35" width="19" height="4.5" rx="1.5" className="pl-ins-fill" />
-        </>
-      );
+      return <Bars n={5} />;
+    case "brigadierGeneral":
+      return <Stars n={2} r={6} />;
+    case "divisionGeneral":
+      return <Stars n={3} r={5.6} />;
+    case "corpsGeneral":
+      return <Stars n={4} r={4.8} />;
+    case "armyGeneral":
+      return <Stars n={5} r={4.4} />;
     case "marshal":
       return (
         <>
-          <path d={starPath(24, 25, 10)} className="pl-ins-fill" />
-          <path d="M12 21 C10.5 30 14 38 21 42" className="pl-ins-stroke pl-ins-thin" />
-          <path d="M36 21 C37.5 30 34 38 27 42" className="pl-ins-stroke pl-ins-thin" />
-          <path
-            d="M11.5 27 l-3 -1.5 M12.5 33 l-3 0 M15 38 l-2.5 1.5"
-            className="pl-ins-stroke pl-ins-thin"
-          />
-          <path
-            d="M36.5 27 l3 -1.5 M35.5 33 l3 0 M33 38 l2.5 1.5"
-            className="pl-ins-stroke pl-ins-thin"
-          />
+          {Array.from({ length: 7 }, (_, i) => {
+            const a = Math.PI * (1.1 + (0.8 * i) / 6);
+            return (
+              <path
+                key={i}
+                d={starPath(24 + 13 * Math.cos(a), 30 + 13 * Math.sin(a), 2.9)}
+                className="pl-ins-fill"
+              />
+            );
+          })}
+          <path d="M15 42 L33 26" className="pl-ins-stroke pl-ins-baton" />
+          <path d="M33 42 L15 26" className="pl-ins-stroke pl-ins-baton" />
+          <circle cx="24" cy="34" r="2.2" className="pl-ins-fill" />
         </>
       );
   }
 }
 
-/** SVG seul (décoratif : le nom accessible est porté par le parent). */
-export function InsigniaGlyph({ tier, size = 40 }: { tier: RankTier; size?: number }) {
+/** SVG seul (décoratif : le nom accessible est porté par le parent).
+ *  tier null = aucun grade (pseudo partagé / XP non calculée). */
+export function InsigniaGlyph({ tier, size = 40 }: { tier: RankTier | null; size?: number }) {
   return (
     <svg
       className="pl-ins-svg"
@@ -122,53 +199,57 @@ export function InsigniaGlyph({ tier, size = 40 }: { tier: RankTier; size?: numb
       aria-hidden="true"
       focusable="false"
     >
-      <path d={SHIELD} className="pl-ins-shield" />
+      <path d={SHIELD} className={tier ? "pl-ins-shield" : "pl-ins-shield pl-ins-shield--none"} />
       <path d="M24 7.5 L39 13 V27 C39 37 32.5 44 24 48.5" className="pl-ins-sheen" />
-      <Device tier={tier} />
+      {tier ? <Device tier={tier} /> : <path d="M19 28 H29" className="pl-ins-stroke pl-ins-thin" />}
     </svg>
   );
 }
 
-export type ModeKey = "big" | "solo";
+const tierKey = (tier: RankTier) => `rank.tiers.${tier}` as CatalogKey;
 
-/** Lignes de description d'un standing (tooltip, profil). */
-export function useStandingLines(standing: RankStanding, mode: ModeKey, season: string) {
+/** Lignes de description d'un grade (tooltip, profil). */
+export function useCareerLines(career: CareerStanding | null) {
   const t = useT();
-  const tierName =
-    standing.percentile === null
-      ? t("rank.unranked")
-      : t(`rank.tiers.${standing.tier}` as CatalogKey);
-  const lines: string[] = [t("rank.level", { level: standing.level, max: RANK_TIERS.length })];
-  if (standing.topPercent !== null && standing.percentile !== null)
-    lines.push(
-      t("rank.top", {
-        pct: standing.topPercent,
-        mode: t(`players.modeNoun.${mode}` as CatalogKey),
-        season,
-      }),
-    );
-  if (standing.next && standing.pointsToNext !== null)
-    lines.push(
-      t("rank.next", {
-        pts: standing.pointsToNext,
-        tier: t(`rank.tiers.${standing.next}` as CatalogKey),
-      }),
-    );
-  else if (!standing.next && standing.percentile !== null) lines.push(maxLine(t, standing));
-  return { tierName, lines, aria: t("rank.aria", { tier: tierName, level: standing.level, max: RANK_TIERS.length }) };
+  const f = useFormatters();
+  if (!career) {
+    const name = t("rank.unranked");
+    return { tierName: name, lines: [] as string[], aria: name };
+  }
+  if (career.shared) {
+    const name = t("rank.sharedShort");
+    return {
+      tierName: name,
+      lines: [t("rank.shared"), t("rank.xpTotal", { xp: f.int(career.xp) })],
+      aria: t("rank.shared"),
+    };
+  }
+  const tierName = t(tierKey(career.tier));
+  const lines: string[] = [
+    `${t(`rank.groups.${career.group}` as CatalogKey)} · ${t("rank.level", {
+      level: career.level,
+      max: RANK_TIERS.length,
+    })}`,
+    t("rank.xpTotal", { xp: f.int(career.xp) }),
+  ];
+  if (career.next && career.xpToNext !== null)
+    lines.push(t("rank.next", { xp: f.int(career.xpToNext), tier: t(tierKey(career.next)) }));
+  else lines.push(t("rank.max"));
+  if (career.tier === "marshal") lines.push(t("rank.marshalNote"));
+  return {
+    tierName,
+    lines,
+    aria: t("rank.aria", { tier: tierName, level: career.level, max: RANK_TIERS.length }),
+  };
 }
 
 export function RankInsignia({
-  standing,
-  mode,
-  season,
+  career,
   size = 40,
   interactive = false,
   className = "",
 }: {
-  standing: RankStanding;
-  mode: ModeKey;
-  season: string;
+  career: CareerStanding | null;
   size?: number;
   /** Focalisable + tooltip (profil, podium). Dans un tableau dense : false. */
   interactive?: boolean;
@@ -176,26 +257,26 @@ export function RankInsignia({
 }) {
   const id = useId();
   const [dismissed, setDismissed] = useState(false);
-  const { tierName, lines, aria } = useStandingLines(standing, mode, season);
+  const { tierName, lines, aria } = useCareerLines(career);
+  const tier = career && !career.shared ? career.tier : null;
+  const data = {
+    "data-tier": tier ?? (career?.shared ? "shared" : "none"),
+    "data-metal": career && !career.shared ? career.metal : undefined,
+  };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") setDismissed(true);
   };
   if (!interactive) {
     return (
-      <span
-        className={`pl-insignia ${className}`}
-        data-tier={standing.tier}
-        role="img"
-        aria-label={aria}
-      >
-        <InsigniaGlyph tier={standing.tier} size={size} />
+      <span className={`pl-insignia ${className}`} {...data} role="img" aria-label={aria}>
+        <InsigniaGlyph tier={tier} size={size} />
       </span>
     );
   }
   return (
     <span
       className={`pl-insignia pl-insignia--interactive ${className}`}
-      data-tier={standing.tier}
+      {...data}
       data-dismissed={dismissed ? "" : undefined}
       role="img"
       aria-label={aria}
@@ -205,7 +286,7 @@ export function RankInsignia({
       onBlur={() => setDismissed(false)}
       onPointerEnter={() => setDismissed(false)}
     >
-      <InsigniaGlyph tier={standing.tier} size={size} />
+      <InsigniaGlyph tier={tier} size={size} />
       <span className="pl-tooltip ds-glass" role="tooltip" id={`${id}-tip`}>
         <strong>{tierName}</strong>
         {lines.map((line) => (
@@ -216,27 +297,29 @@ export function RankInsignia({
   );
 }
 
-/** Barre de progression vers le palier suivant. */
+/** Barre de progression XP vers le grade suivant. */
 export function RankProgress({
-  standing,
+  career,
   compact = false,
 }: {
-  standing: RankStanding;
+  career: CareerStanding | null;
   compact?: boolean;
 }) {
   const t = useT();
-  if (standing.percentile === null) return null;
-  const pct = Math.round(standing.progress * 100);
-  const nextName = standing.next ? t(`rank.tiers.${standing.next}` as CatalogKey) : null;
-  const label = nextName ? t("rank.progress", { tier: nextName }) : maxLine(t, standing);
-  const valueText =
-    nextName && standing.pointsToNext !== null
-      ? `${pct}% · ${t("rank.next", { pts: standing.pointsToNext, tier: nextName })}`
-      : `${pct}%`;
+  const f = useFormatters();
+  if (!career || career.shared) return null;
+  const pct = Math.round(career.progress * 100);
+  const nextName = career.next ? t(tierKey(career.next)) : null;
+  const label = nextName ? t("rank.progress", { tier: nextName }) : t("rank.max");
+  const nextLine =
+    nextName && career.xpToNext !== null
+      ? t("rank.next", { xp: f.int(career.xpToNext), tier: nextName })
+      : null;
   return (
     <div
       className={`pl-progress${compact ? " pl-progress--compact" : ""}`}
-      data-tier={standing.tier}
+      data-tier={career.tier}
+      data-metal={career.metal}
     >
       <div
         className="pl-progress-track"
@@ -245,23 +328,13 @@ export function RankProgress({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        aria-valuetext={valueText}
+        aria-valuetext={nextLine ? `${pct}% · ${nextLine}` : `${pct}%`}
       >
         <span className="pl-progress-fill" style={{ width: `${pct}%` }} />
       </div>
       {!compact ? (
         <p className="pl-progress-caption">
-          {nextName && standing.pointsToNext !== null ? (
-            <>
-              <span className="ds-num">
-                {t("rank.next", { pts: standing.pointsToNext, tier: nextName })}
-              </span>
-            </>
-          ) : nextName ? (
-            <span>{label}</span>
-          ) : (
-            <span>{label}</span>
-          )}
+          <span className="ds-num">{nextLine ?? label}</span>
         </p>
       ) : null}
     </div>
