@@ -68,3 +68,119 @@ describe("contre-vérification : la routine EN couvre tous les champs retirés",
     );
   });
 });
+
+// Restructuration 11/12/2026 : section « 02 · Codes et instructions »
+// retirée ; « Codes de mod en jeu » obligatoire dans « 01 · Essentiel ».
+import { keepOmittedModFields, modCodeProblem, MOD_FORM_OMITTED } from "@/lib/mod-types";
+import { ModPreviewCard } from "@/components/live-preview";
+
+describe("codes de mod obligatoires dans la section 01", () => {
+  it("plus de section 02, plus de champs installation / compatibilité", () => {
+    const html = renderFr();
+    expect(html).not.toMatch(/<span>02<\/span>/);
+    expect(html).not.toMatch(/Codes et instructions d.utilisation/);
+    expect(html).not.toMatch(/Toute nouvelle soumission doit fournir/);
+    for (const name of ["instructions", "compatibility"]) expect(html).not.toContain(`name="${name}"`);
+    expect(html).not.toMatch(/Installation, dépendances et ordre de chargement \(facultatif\)/);
+    expect(html).not.toMatch(/Compatibilité, conflits et périmètre de test/);
+  });
+  it("champ codes en section 01, obligatoire, aide de format conservée", () => {
+    const html = renderFr();
+    const s01 = html.indexOf("<span>01</span>");
+    const field = html.indexOf('name="mod_code"');
+    expect(s01).toBeGreaterThan(-1);
+    expect(field).toBeGreaterThan(s01);
+    expect(field).toBeLessThan(html.indexOf("detail-aside"));
+    expect(html).toContain("Codes de mod en jeu (obligatoire)");
+    expect(html).not.toContain("Codes de mod en jeu (facultatif)");
+    expect(html).toMatch(/<textarea[^>]*name="mod_code"[^>]*required/);
+    expect(html).toContain("Mod gameplay : mod-…");
+    expect(html).toContain("Un code mod-… par ligne");
+    expect(hasHan(text(html))).toBe(false);
+  });
+  it("format invalide : erreur immédiate (aria-invalid + message)", () => {
+    const html = renderFr(entry({ mod_code: "pas un code" }));
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain("Chaque ligne doit contenir un code mod-…");
+  });
+  it("fiche éditoriale (admin) : code facultatif", () => {
+    const html = render(
+      h(LocaleProvider, {
+        initial: "fr",
+        children: h(ModEditor, { initial: entry({ origin: "curated" }), admin: true }),
+      }),
+    );
+    expect(html).toContain("Codes de mod en jeu (facultatif)");
+    expect(html).not.toMatch(/<textarea[^>]*name="mod_code"[^>]*required/);
+  });
+  it("modCodeProblem : même découpage que le serveur", () => {
+    expect(modCodeProblem("")).toBe("missing");
+    expect(modCodeProblem("  \n ")).toBe("missing");
+    expect(modCodeProblem("", false)).toBeNull();
+    expect(modCodeProblem("mod-ObN4zEbPvC6")).toBeNull();
+    expect(modCodeProblem("Wave PVE: mod-MtNRIa6lil4\n\nVisuel : mod-TbiDQ5Es1k0  ")).toBeNull();
+    expect(modCodeProblem("mod-ab")).toBe("invalid");
+    expect(modCodeProblem("mod-ObN4zEbPvC6\nhello")).toBe("invalid");
+    expect(modCodeProblem("mod-ObN4zEbPvC6 suite")).toBe("invalid");
+  });
+  it("l'éditeur n'envoie pas les champs retirés", () => {
+    const editor = readFileSync("components/mod-editor.tsx", "utf8");
+    expect(editor).toMatch(/if \(!omitted\.includes\(key\)\) form\.set\(key/);
+    expect([...MOD_FORM_OMITTED]).toEqual([
+      "instructions",
+      "instructions_en",
+      "compatibility",
+      "compatibility_en",
+    ]);
+  });
+});
+
+describe("serveur : champs installation / compatibilité absents de la payload", () => {
+  const route = readFileSync("app/api/mods/[[...path]]/route.ts", "utf8");
+  it("facultatifs dans le schéma zod (absence ≠ 400)", () => {
+    for (const f of MOD_FORM_OMITTED)
+      expect(route).toMatch(new RegExp(`\\b${f}: z\\.string\\(\\)\\.trim\\(\\)\\.max\\(\\d+\\)\\.optional\\(\\)`));
+  });
+  it("règle « code OU URL OU fichier » inchangée", () => {
+    expect(route).toContain("if (creating && !body.mod_code && !body.source_url && !file_key)");
+  });
+  it("édition : valeurs existantes conservées ; création : vides", () => {
+    const prev = JSON.stringify({ instructions: "Charger A puis B", compatibility_en: "Tested", x: 1 });
+    const parsed = { title: "t" };
+    expect(keepOmittedModFields(parsed, prev)).toEqual({
+      title: "t",
+      instructions: "Charger A puis B",
+      instructions_en: "",
+      compatibility: "",
+      compatibility_en: "Tested",
+    });
+    expect(keepOmittedModFields({}, null)).toEqual({
+      instructions: "",
+      instructions_en: "",
+      compatibility: "",
+      compatibility_en: "",
+    });
+    expect(keepOmittedModFields({}, "{corrompu")).toMatchObject({ instructions: "" });
+    // Un ancien client qui envoie encore les champs garde la main.
+    expect(keepOmittedModFields({ instructions: "neuf" }, prev).instructions).toBe("neuf");
+  });
+});
+
+describe("aperçu : nouvelle structure", () => {
+  const preview = (over: Partial<ModEntry>, codeRequired = true) =>
+    render(
+      h(LocaleProvider, {
+        initial: "fr",
+        children: h(ModPreviewCard, { data: { ...emptyMod, ...over }, codeRequired }),
+      }),
+    );
+  it("codes affichés ; rappel « obligatoire » quand vide ; aucun bloc vide", () => {
+    expect(preview({ mod_code: "Visuel : mod-TbiDQ5Es1k0" })).toContain("mod-TbiDQ5Es1k0");
+    const empty = preview({});
+    expect(empty).toContain("Aucun code de mod saisi (obligatoire).");
+    expect(empty).not.toMatch(/Installation, dépendances|Compatibilité/);
+  });
+  it("données existantes d'installation toujours affichées (comme la fiche)", () => {
+    expect(preview({ instructions: "Charger A puis B" })).toContain("Charger A puis B");
+  });
+});

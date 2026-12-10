@@ -1923,6 +1923,10 @@ export const english: Record<string, string> = {
   "If another mod changes these values": "If another mod changes these values",
   "Image source ↗": "Image source ↗",
   "In-game loading": "In-game loading",
+  "In-game mod codes (required)": "In-game mod codes (required)",
+  "Enter at least one valid mod-… code.": "Enter at least one valid mod-… code.",
+  "Each line must contain one mod-… code (3–80 letters or digits), optionally preceded by a label.": "Each line must contain one mod-… code (3–80 letters or digits), optionally preceded by a label.",
+  "No mod code entered yet (required).": "No mod code entered yet (required).",
   "In-game mod codes (optional)": "In-game mod codes (optional)",
   "Installation, dependencies & load order": "Installation, dependencies & load order",
   "Installation, dependencies, and load order (optional)":
