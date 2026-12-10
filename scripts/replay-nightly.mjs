@@ -256,9 +256,13 @@ const { buildGameContext } = await import("../lib/replay/context.ts");
 const { buildReplayAnalysis } = await import("../lib/replay/analysis.ts");
 const { buildReplayDigest } = await import("../lib/replay/digest.ts");
 const gameContext = buildGameContext(JSON.parse(readFileSync(CONTEXT_PATH, "utf8")));
+// Mapping legacy index → id des replays SANS section 7 (versions de jeu
+// anciennes) — le navigateur le charge (lib/replay/index.ts) ; sans lui le
+// parseur écartait toutes les unités (tués/perdus/créés vides, 12/2026).
+const legacyUnitIds = JSON.parse(readFileSync(path.join(REPO_ROOT, "public/legacy-ids.json"), "utf8")).units;
 
 function parseReplay(code, json) {
-  const result = new ReplayInfoParser(gameContext, code).parse(json);
+  const result = new ReplayInfoParser(gameContext, code, legacyUnitIds).parse(json);
   if (result.error !== 0) return { error: result.message };
   const analysis = buildReplayAnalysis(result);
   const mvp = [...result.players].sort((a, b) => (b.mvpScore ?? 0) - (a.mvpScore ?? 0))[0];

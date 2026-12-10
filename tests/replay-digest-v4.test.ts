@@ -69,7 +69,7 @@ describe("cleanDigest — champs v4", () => {
 
   it("conserve tous les champs v4 valides et la version", () => {
     const out = cleanDigest(JSON.parse(JSON.stringify(v4)))!;
-    expect(out.v).toBe(4);
+    expect(out.v).toBe(DIGEST_VERSION); // 5 depuis le 10/12/2026 (schéma v4 inchangé)
     expect(out.players[0]).toMatchObject({ rf: 18_420, rw: 9_100, ri: 4_400, c: 212, b: 37, rs: 41, am: 96, rt: 74 });
     expect(out.players[1].rf).toBe(18_421);
     // les champs v3 sont intacts

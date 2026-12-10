@@ -495,7 +495,8 @@ export const fr: CatalogShape = {
         note: "Cumul de {n} parties enregistrées",
         empty: "Les totaux de carrière apparaîtront dès qu'une partie de ce joueur sera enregistrée.",
         coverage: "Sur {n} parties sur {total} (les autres replays ne portent pas cette donnée)",
-        notMeasured: "Pas encore mesuré : compté sur les parties récoltées depuis le 9 décembre 2026 dont le replay détaille les unités tuées.",
+        notMeasured: "Pas encore mesuré : aucune partie enregistrée de ce joueur ne détaille cette donnée.",
+        rare: "Donnée trop rare : mesurée sur {n}/{total} parties. Aucun total n'est affiché sous {pct} % de couverture.",
         resources: {
           label: "Ressources collectées",
           food: "Nourriture",

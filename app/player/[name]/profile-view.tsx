@@ -19,9 +19,13 @@ import { prefNoteKey } from "@/lib/preferences-basis";
 import { useI18n } from "@/components/i18n";
 import { MedalButton } from "./medal-popover";
 import {
+  CAREER_COVERAGE_MIN,
+  careerCoverageState,
+  careerTotalShown,
   compactCount,
   eliminationsLabel,
   resourceShares,
+  type CareerCoverageState,
   type CareerMetricTotal,
   type CareerTotals,
 } from "@/lib/career-totals";
@@ -564,7 +568,7 @@ function UnitsCard({ prefs }: { prefs: ProfilePreferences }) {
 
 /* ─── Totaux de carrière (09/12/2026) ─── */
 
-function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
+export function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
   const t = useT();
   const { locale } = useI18n();
   const f = useFormatters();
@@ -580,11 +584,21 @@ function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
   }
   const big = (n: number) => compactCount(n, locale);
   const exact = (n: number) => f.int(n);
-  /** Couverture : « sur N parties » seulement si partielle. */
+  /** État de couverture (seuil CAREER_COVERAGE_MIN) : total affiché
+   *  seulement au-dessus du seuil ; « sur N parties » si partiel ; en
+   *  dessous, état « donnée trop rare » (N/M), jamais un total trompeur. */
+  const stateOf = (m: CareerMetricTotal) => careerCoverageState(m, totals.games);
   const coverage = (m: CareerMetricTotal) =>
-    m.games > 0 && m.games < totals.games
+    stateOf(m) === "partial"
       ? t("players.profile.totals.coverage", { n: f.int(m.games), total: f.int(totals.games) })
       : null;
+  const rare = (m: CareerMetricTotal) =>
+    t("players.profile.totals.rare", {
+      n: f.int(m.games),
+      total: f.int(totals.games),
+      pct: Math.round(CAREER_COVERAGE_MIN * 100),
+    });
+  const card = (m: CareerMetricTotal) => ({ state: stateOf(m), coverage: coverage(m), rare: rare(m) });
   const [food, wood, iron] = resourceShares(
     totals.resources.food,
     totals.resources.wood,
@@ -602,12 +616,11 @@ function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
           index={0}
           wide
           label={t("players.profile.totals.resources.label")}
-          metric={res}
           display={big(res.value)}
           exact={exact(res.value)}
-          coverage={coverage(res)}
+          {...card(res)}
         >
-          {res.games > 0 && res.value > 0 ? (
+          {careerTotalShown(stateOf(res)) && res.value > 0 ? (
             <>
               <span className="pl-tot-stack" aria-hidden="true">
                 <span className="pl-tot-seg" data-res="food" style={{ width: `${food}%` }} />
@@ -639,21 +652,19 @@ function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
         <TotalCard
           index={1}
           label={t("players.profile.totals.researches.label")}
-          metric={totals.researches}
           display={big(totals.researches.value)}
           exact={exact(totals.researches.value)}
-          coverage={coverage(totals.researches)}
+          {...card(totals.researches)}
         />
         <TotalCard
           index={2}
           label={t("players.profile.totals.unitsBuilt.label")}
-          metric={totals.unitsBuilt}
           display={big(totals.unitsBuilt.value)}
           exact={exact(totals.unitsBuilt.value)}
-          coverage={coverage(totals.unitsBuilt)}
+          {...card(totals.unitsBuilt)}
           notMeasured={t("players.profile.totals.unitsBuilt.notMeasured")}
           sub={
-            totals.unitsBuilt.games > 0
+            careerTotalShown(stateOf(totals.unitsBuilt))
               ? t("players.profile.totals.unitsBuilt.buildings", {
                   n: big(totals.unitsBuilt.buildings),
                 })
@@ -663,13 +674,12 @@ function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
         <TotalCard
           index={3}
           label={t("players.profile.totals.unitsKilled.label")}
-          metric={totals.unitsKilled}
           display={big(totals.unitsKilled.value)}
           exact={exact(totals.unitsKilled.value)}
-          coverage={coverage(totals.unitsKilled)}
+          {...card(totals.unitsKilled)}
           notMeasured={t("players.profile.totals.unitsKilled.notMeasured")}
           sub={
-            totals.enemyUnitsKilled.games > 0
+            careerTotalShown(stateOf(totals.enemyUnitsKilled))
               ? t("players.profile.totals.unitsKilled.enemy", {
                   n: big(totals.enemyUnitsKilled.value),
                   games: f.int(totals.enemyUnitsKilled.games),
@@ -680,19 +690,17 @@ function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
         <TotalCard
           index={4}
           label={t("players.profile.totals.buildingsDestroyed.label")}
-          metric={totals.buildingsDestroyed}
           display={big(totals.buildingsDestroyed.value)}
           exact={exact(totals.buildingsDestroyed.value)}
-          coverage={coverage(totals.buildingsDestroyed)}
+          {...card(totals.buildingsDestroyed)}
         />
         <TotalCard
           index={5}
           label={t("players.profile.totals.eliminations.label")}
-          metric={totals.eliminations}
           display={eliminationsLabel(totals.eliminations.value, locale)}
           exact={eliminationsLabel(totals.eliminations.value, locale)}
-          coverage={coverage(totals.eliminations)}
-          sub={totals.eliminations.games > 0 ? t("players.profile.totals.eliminations.hint") : null}
+          {...card(totals.eliminations)}
+          sub={t("players.profile.totals.eliminations.hint")}
         />
       </dl>
       <p className="pl-note">{t("players.profile.totals.method")}</p>
@@ -703,10 +711,11 @@ function CareerTotalsSection({ totals }: { totals: CareerTotals | null }) {
 function TotalCard({
   index,
   label,
-  metric,
   display,
   exact,
+  state,
   coverage,
+  rare,
   sub,
   notMeasured,
   wide,
@@ -714,10 +723,12 @@ function TotalCard({
 }: {
   index: number;
   label: string;
-  metric: CareerMetricTotal;
   display: string;
   exact: string;
+  state: CareerCoverageState;
   coverage: string | null;
+  /** Message « donnée trop rare : N/M parties » (état rare). */
+  rare: string;
   sub?: string | null;
   /** Message « non mesuré » propre à la métrique (défaut : date de début). */
   notMeasured?: string;
@@ -725,11 +736,11 @@ function TotalCard({
   children?: React.ReactNode;
 }) {
   const t = useT();
-  const measured = metric.games > 0;
+  const measured = careerTotalShown(state);
   return (
     <Reveal index={index} className={`pl-tot-card ds-card${wide ? " pl-tot-card--wide" : ""}`}>
       <dt className="pl-tot-label">{label}</dt>
-      <dd className="pl-tot-body">
+      <dd className="pl-tot-body" data-coverage={state}>
         {measured ? (
           <span className="pl-tot-value ds-num" title={display !== exact ? exact : undefined}>
             <span aria-hidden={display !== exact ? true : undefined}>{display}</span>
@@ -741,7 +752,7 @@ function TotalCard({
               —
             </span>
             <span className="pl-tot-sub">
-              {notMeasured ?? t("players.profile.totals.notMeasured")}
+              {state === "rare" ? rare : (notMeasured ?? t("players.profile.totals.notMeasured"))}
             </span>
           </>
         )}

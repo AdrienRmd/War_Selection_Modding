@@ -17,7 +17,8 @@
 //      60 s, 3 consécutifs → arrêt propre du run) → parse local (lib/replay
 //      via tsx — le MÊME moteur que la récolte nocturne) → digest v4.
 //   3. POST $SITE/admin/ingest/api/digest (X-Ingest-Secret) : le serveur
-//      remplace le digest stocké (200), refuse un code déjà v4 (409), inconnu
+//      remplace le digest stocké (200), refuse un code déjà à jour (409 :
+//      version stockée ≥ v du digest, DIGEST_VERSION = 5 depuis le 10/12), inconnu
 //      (404) ou dont les joueurs diffèrent (422). L'ingest historique
 //      (/api/replay/ingest) répond 409 sur tout code connu : il ne peut pas
 //      servir au rattrapage.
@@ -70,7 +71,7 @@ const report = {
   processed: 0,
   fetches: 0,
   created: 0, // digests rafraîchis (200)
-  conflict: 0, // déjà v4 (409)
+  conflict: 0, // déjà à jour (409 : version stockée ≥ entrante)
   http4xx: 0, // échecs définitifs : API 4xx, site 400/404/422
   http5xx: 0, // site 5xx
   transient: 0, // réseau/timeout/5xx API (repris au run suivant)
@@ -125,16 +126,16 @@ function d1Path() {
     : [];
   return files.length === 1 ? path.join(D1_DIR, files[0]) : null;
 }
-function candidateCodes(failed) {
+function candidateCodes(failed, targetVersion) {
   const file = d1Path();
   if (!file) throw new Error(`base D1 introuvable (${D1_DIR}) — --d1-sqlite`);
   const db = new DatabaseSync(file, { readOnly: true });
   try {
     const rows = db
       .prepare(
-        "SELECT code FROM replay_results WHERE json_valid(data) AND (json_extract(data, '$.v') IS NULL OR json_extract(data, '$.v') < 4) ORDER BY started_at DESC",
+        "SELECT code FROM replay_results WHERE json_valid(data) AND (json_extract(data, '$.v') IS NULL OR json_extract(data, '$.v') < ?) ORDER BY started_at DESC",
       )
-      .all();
+      .all(targetVersion);
     return rows.map((r) => r.code).filter((c) => typeof c === "string" && !failed[c]);
   } finally {
     db.close();
@@ -206,20 +207,23 @@ async function main() {
   const { ReplayInfoParser } = await import("../lib/replay/parser.ts");
   const { buildGameContext } = await import("../lib/replay/context.ts");
   const { buildReplayAnalysis } = await import("../lib/replay/analysis.ts");
-  const { buildReplayDigest } = await import("../lib/replay/digest.ts");
+  const { buildReplayDigest, DIGEST_VERSION } = await import("../lib/replay/digest.ts");
   const gameContext = buildGameContext(JSON.parse(readFileSync(CONTEXT_PATH, "utf8")));
+  // Replays sans section 7 : mapping legacy (même source que le navigateur,
+  // lib/replay/index.ts) — sans lui, tués/perdus/créés vides (12/2026).
+  const legacyUnitIds = JSON.parse(readFileSync(path.join(REPO_ROOT, "public/legacy-ids.json"), "utf8")).units;
   const parse = (code, json) => {
-    const result = new ReplayInfoParser(gameContext, code).parse(json);
+    const result = new ReplayInfoParser(gameContext, code, legacyUnitIds).parse(json);
     if (result.error !== 0) return { error: result.message };
     return { digest: buildReplayDigest(result, buildReplayAnalysis(result)) };
   };
 
   const state = loadState();
-  const all = CODES ? CODES.split(",").map((c) => c.trim()).filter(Boolean) : candidateCodes(state.failed);
+  const all = CODES ? CODES.split(",").map((c) => c.trim()).filter(Boolean) : candidateCodes(state.failed, DIGEST_VERSION);
   report.candidates = all.length;
   const batch = all.slice(0, LIMIT);
   const done = new Set();
-  log(`${all.length} code(s) sans digest v4 — lot de ${batch.length}${DRY_RUN ? " (dry-run)" : ""}`);
+  log(`${all.length} code(s) sous le digest v${DIGEST_VERSION} — lot de ${batch.length}${DRY_RUN ? " (dry-run)" : ""}`);
 
   const closeFatal = (code, reason, counter = "http4xx") => {
     report[counter] += 1;
@@ -279,8 +283,8 @@ async function main() {
       warn(`${code}: parse ${String(parsed.error).slice(0, 80)}`);
       continue;
     }
-    if (!(parsed.digest?.v >= 4)) {
-      closeFatal(code, "digest non v4", "skippedInvalid");
+    if (!(parsed.digest?.v >= DIGEST_VERSION)) {
+      closeFatal(code, `digest non v${DIGEST_VERSION}`, "skippedInvalid");
       continue;
     }
     if (DRY_RUN) { log(`dry-run ${code}: digest v${parsed.digest.v} prêt`); continue; }
@@ -328,7 +332,7 @@ try {
     writeFileSync(REPORT_FILE, JSON.stringify(report, null, 2));
   }
   log(
-    `fin — ${report.created} rafraîchi(s), ${report.conflict} déjà v4, ${report.http4xx} échec(s) définitif(s), ` +
+    `fin — ${report.created} rafraîchi(s), ${report.conflict} déjà à jour, ${report.http4xx} échec(s) définitif(s), ` +
       `${report.transient + report.http5xx} passager(s), ${report.parseFailed} parse KO, ${report.pending} restant(s)`,
   );
 }
