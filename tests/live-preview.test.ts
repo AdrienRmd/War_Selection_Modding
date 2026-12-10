@@ -151,6 +151,49 @@ describe("F — aperçu live d'un mod", () => {
   });
 });
 
+describe("Aperçu mod — zéro chinois résiduel, type libre (10/12)", () => {
+  // Régression : les libellés d'attente passaient par ContentText avec le
+  // littéral chinois en `en` → rendus bruts hors locale zh.
+  for (const locale of ["fr", "en"] as const) {
+    it(`mod vide en ${locale} : libellés d'attente traduits, aucun caractère Han`, () => {
+      const html = renderIn(h(ModPreviewCard, { data: { ...emptyMod } }), locale);
+      expect(hasHan(text(html))).toBe(false);
+      expect(text(html)).not.toMatch(/[（）]/);
+    });
+  }
+  it("mod vide en fr : (Mod sans titre) / (Présentation à venir) / Codes de mod", () => {
+    const html = renderIn(h(ModPreviewCard, { data: { ...emptyMod } }), "fr");
+    expect(html).toContain("(Mod sans titre)");
+    expect(html).toContain("(Présentation à venir)");
+    expect(html).toContain("Codes de mod");
+  });
+  it("en zh, les libellés d'attente restent en chinois", () => {
+    const html = renderIn(h(ModPreviewCard, { data: { ...emptyMod } }), "zh");
+    expect(html).toContain("（未命名 Mod）");
+  });
+  it("titre d'auteur sans EN : affiché tel quel en en/fr (repli origine)", () => {
+    const html = renderIn(h(ModPreviewCard, { data: { ...emptyMod, title: "Sons réalistes" } }), "en");
+    expect(html).toContain("Sons réalistes");
+  });
+  it("type « Autre » : texte libre tel quel, repli « Autre » si vide", () => {
+    const custom = renderIn(
+      h(ModPreviewCard, { data: { ...emptyMod, kind: "other" }, kindCustom: "Pack sonore" }),
+      "fr",
+    );
+    expect(custom).toContain("Pack sonore");
+    const empty = renderIn(h(ModPreviewCard, { data: { ...emptyMod, kind: "other" } }), "fr");
+    expect(empty).toContain("Autre");
+    expect(hasHan(text(empty))).toBe(false);
+  });
+  it("aucune « carte associée » dans l'aperçu mod", () => {
+    const html = renderIn(
+      h(ModPreviewCard, { data: { ...emptyMod, title: "X", map_slug: "stalingrad" } }),
+      "fr",
+    );
+    expect(html).not.toMatch(/Stalingrad|Carte associée|Associated map/i);
+  });
+});
+
 describe("F — cadre repliable", () => {
   it("ouvert par défaut : bouton Aperçu + corps rendu ; aria-expanded vrai", () => {
     const html = renderIn(h(LivePreview, { children: h("p", null, "contenu") }), "fr");

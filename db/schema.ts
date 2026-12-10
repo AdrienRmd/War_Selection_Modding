@@ -115,6 +115,8 @@ export const communityMods = sqliteTable(
     reviewToken: text("review_token"),
     // 0024 : visibilité choisie par l'auteur (cf. maps.visibility).
     visibility: text("visibility").notNull().default("public"),
+    // 0028 : type libre saisi par l'auteur quand body.kind = "other".
+    kindCustom: text("kind_custom").notNull().default(""),
   },
   (t) => [
     index("idx_mods_owner_status").on(t.ownerId, t.status),

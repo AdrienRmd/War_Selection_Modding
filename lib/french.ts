@@ -1952,6 +1952,10 @@ export const french: Record<string, string> = {
   "If another mod changes these values": "Si un autre mod modifie ces valeurs",
   "Image source ↗": "Source de l'image ↗",
   "In-game loading": "Chargement en jeu",
+  "In-game mod codes (required)": "Codes de mod en jeu (obligatoire)",
+  "Enter at least one valid mod-… code.": "Indiquez au moins un code mod-… valide.",
+  "Each line must contain one mod-… code (3–80 letters or digits), optionally preceded by a label.": "Chaque ligne doit contenir un code mod-… (3 à 80 lettres ou chiffres), éventuellement précédé d'un libellé.",
+  "No mod code entered yet (required).": "Aucun code de mod saisi (obligatoire).",
   "In-game mod codes (optional)": "Codes de mod en jeu (facultatif)",
   "Installation, dependencies & load order": "Installation, dépendances et ordre de chargement",
   "Installation, dependencies, and load order (optional)":
@@ -3043,6 +3047,10 @@ export const french: Record<string, string> = {
   "（尚未填写说明）": "(Description à venir)",
   "（尚未填写介绍）": "(Présentation à venir)",
   "（未署名）": "(sans auteur)",
+  // 0028 — option « Autre » du type de mod (mod-editor) : type libre.
+  "其他类型": "Autre",
+  "自定义类型（选填）": "Type personnalisé (facultatif)",
+  "例如：地图包、音效": "ex. pack de cartes, effets sonores",
   "尚未填写游戏内分享码。": "Aucun code de partage renseigné pour l'instant.",
   "作者 / 团队名（必填）": "Auteur / équipe (obligatoire)",
   "Mod 名称（必填）": "Nom du mod (obligatoire)",

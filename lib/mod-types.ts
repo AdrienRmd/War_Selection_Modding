@@ -24,7 +24,25 @@ export const kindLabels: Record<string, [string, string]> = {
   bundle: ["大型 / 组合 Mod", "Mod collection"],
   tool: ["工具", "Tool"],
   tutorial: ["教程 / 示例", "Tutorial / example"],
+  // 0028 — type libre : l'auteur saisit son propre type (colonne
+  // community_mods.kind_custom), affiché tel quel, jamais traduit.
+  other: ["其他类型", "Other"],
 };
+/** Longueur maximale du type libre (kind = "other"). */
+export const KIND_CUSTOM_MAX = 60;
+/** Libellé du type d'un mod. `kind = "other"` : texte saisi par l'auteur tel
+ *  quel (non traduit), repli sur « Autre » si vide. Type inconnu : l'id brut
+ *  (comportement historique). `label` résout une paire [zh, en] dans la
+ *  locale courante (useBilingual ou équivalent). */
+export function modKindLabel(
+  kind: string,
+  kindCustom: string | null | undefined,
+  label: (pair: [string, string]) => string,
+): string {
+  const custom = kind === "other" ? (kindCustom ?? "").trim() : "";
+  if (custom) return custom;
+  return Object.hasOwn(kindLabels, kind) ? label(kindLabels[kind]) : kind;
+}
 export const publicationLabels: Record<string, [string, string]> = {
   all: ["全部", "All"],
   pending: ["待审核", "Pending"],
@@ -70,6 +88,8 @@ export type ModRecord = {
   // 0024 — 'public' | 'private' (lib/visibility.ts). Optionnel : les graines
   // du code (lib/mod-seeds.ts) n'ont pas de ligne en base → public.
   visibility?: string;
+  // 0028 — type libre (kind = "other") ; absent avant la migration.
+  kind_custom?: string | null;
 };
 export type ModEntry = ModBody & {
   id: string;
@@ -85,6 +105,8 @@ export type ModEntry = ModBody & {
   has_file: boolean;
   /** 0024 — « public » | « private » (choix de l'auteur). */
   visibility?: string;
+  /** 0028 — type libre saisi par l'auteur quand kind = "other". */
+  kind_custom?: string;
   editable?: boolean;
   /** 0022 — votes communautaires (listing public uniquement) : total et
    *  état du lecteur. Absents des listings de gestion. */
@@ -115,3 +137,50 @@ export const emptyMod: ModBody = {
   kind: "gameplay",
   usage_status: "testing",
 };
+
+/** Ligne de code mod valide : même motif que le serveur (route /api/mods) —
+ *  libellé facultatif (≤ 100 car.) puis un code mod-… (3–80 alphanum.). */
+export const MOD_CODE_LINE = /^.{0,100}?\bmod-[A-Za-z0-9]{3,80}\s*$/;
+
+/** Validation de formulaire du champ « Codes de mod en jeu » (11/12/2026 :
+ *  obligatoire dans le formulaire ; le serveur garde la règle historique
+ *  « code OU URL OU fichier »). Découpage identique au serveur : trim global,
+ *  lignes non vides. `null` = valide. */
+export function modCodeProblem(text: string, required = true): "missing" | "invalid" | null {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  if (!lines.length) return required ? "missing" : null;
+  return lines.every((line) => MOD_CODE_LINE.test(line)) ? null : "invalid";
+}
+
+/** Champs retirés du formulaire (11/12/2026) : jamais envoyés par l'éditeur ;
+ *  absents d'une requête, le serveur conserve la valeur enregistrée (édition)
+ *  ou "" (création). La fiche publique continue de les afficher. */
+export const MOD_FORM_OMITTED = [
+  "instructions",
+  "instructions_en",
+  "compatibility",
+  "compatibility_en",
+] as const;
+
+/** Complète un corps validé avec les champs omis, repris du corps enregistré
+ *  (JSON brut de community_mods.body) ou "" à défaut. Pure (testable). */
+export function keepOmittedModFields<T extends object>(
+  body: T,
+  previousJson: string | null | undefined,
+): T & Record<(typeof MOD_FORM_OMITTED)[number], string> {
+  let previous: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = previousJson ? JSON.parse(previousJson) : {};
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+      previous = parsed as Record<string, unknown>;
+  } catch {
+    previous = {};
+  }
+  const out = { ...body } as T & Record<(typeof MOD_FORM_OMITTED)[number], string>;
+  for (const key of MOD_FORM_OMITTED)
+    if (typeof (body as Record<string, unknown>)[key] !== "string") {
+      const old = previous[key];
+      out[key] = typeof old === "string" ? old : "";
+    }
+  return out;
+}

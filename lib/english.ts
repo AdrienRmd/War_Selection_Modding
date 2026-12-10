@@ -1924,6 +1924,10 @@ export const english: Record<string, string> = {
   "If another mod changes these values": "If another mod changes these values",
   "Image source ↗": "Image source ↗",
   "In-game loading": "In-game loading",
+  "In-game mod codes (required)": "In-game mod codes (required)",
+  "Enter at least one valid mod-… code.": "Enter at least one valid mod-… code.",
+  "Each line must contain one mod-… code (3–80 letters or digits), optionally preceded by a label.": "Each line must contain one mod-… code (3–80 letters or digits), optionally preceded by a label.",
+  "No mod code entered yet (required).": "No mod code entered yet (required).",
   "In-game mod codes (optional)": "In-game mod codes (optional)",
   "Installation, dependencies & load order": "Installation, dependencies & load order",
   "Installation, dependencies, and load order (optional)":
@@ -3000,6 +3004,10 @@ export const english: Record<string, string> = {
   "（尚未填写说明）": "(No description yet)",
   "（尚未填写介绍）": "(No summary yet)",
   "（未署名）": "(no author)",
+  // 0028 — option « Autre » du type de mod (mod-editor) : type libre.
+  "其他类型": "Other",
+  "自定义类型（选填）": "Your own type (optional)",
+  "例如：地图包、音效": "e.g. Map pack, sound effects",
   "尚未填写游戏内分享码。": "No in-game share code filled in yet.",
   "作者 / 团队名（必填）": "Author / team (required)",
   "Mod 名称（必填）": "Mod title (required)",
