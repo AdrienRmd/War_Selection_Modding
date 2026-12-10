@@ -18,6 +18,7 @@ import {
 import { mapCodeLooksPlausible, normalizeMapCode } from "@/lib/map-code";
 import { resourceImageUrl } from "@/lib/units";
 import { MapModsField, modListProblem } from "@/components/map-mods-field";
+import { LivePreview, MapPreviewCard, type MapDraft } from "@/components/live-preview";
 export function SubmissionForm({
   initialAuthor = "",
   modSuggestions = [],
@@ -34,7 +35,50 @@ export function SubmissionForm({
     [done, setDone] = useState(false),
     [fileName, setFileName] = useState(""),
     [coverName, setCoverName] = useState(""),
-    [mapCode, setMapCode] = useState("");
+    [mapCode, setMapCode] = useState(""),
+    [coverUrl, setCoverUrl] = useState("");
+  /* Chantier F — aperçu live : le formulaire est en champs natifs, on relit
+   * les valeurs au fil de la frappe (délégation d'événement sur le <form>,
+   * léger délai anti-rebond) ; catégorie/couverture suivent leurs états. */
+  const [draft, setDraft] = useState<MapDraft>({
+    title: "",
+    author: initialAuthor,
+    category: "历史战役",
+    summary: "",
+    description: "",
+    gameVersion: "",
+    players: "30",
+    mods: "",
+    coverUrl: "",
+    mapCode: "",
+  });
+  const readTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const coverUrlRef = useRef("");
+  const scheduleRead = (form: HTMLFormElement) => {
+    if (readTimer.current) clearTimeout(readTimer.current);
+    readTimer.current = setTimeout(() => {
+      const data = new FormData(form);
+      setDraft({
+        title: String(data.get("title") || ""),
+        author: String(data.get("author") || ""),
+        category,
+        summary: String(data.get("summary") || ""),
+        description: String(data.get("description") || ""),
+        gameVersion: String(data.get("game_version") || ""),
+        players: String(data.get("players") || ""),
+        mods: String(data.get("mods") || ""),
+        coverUrl: coverUrlRef.current,
+        mapCode: String(data.get("map_code") || ""),
+      });
+    }, 120);
+  };
+  const onCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setCoverName(file?.name || "");
+    if (coverUrlRef.current) URL.revokeObjectURL(coverUrlRef.current);
+    coverUrlRef.current = file ? URL.createObjectURL(file) : "";
+    setCoverUrl(coverUrlRef.current);
+  };
   const id = useRef<string | null>(null);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -113,7 +157,11 @@ export function SubmissionForm({
     );
   return (
     <div className="form-layout">
-      <form className="atlas-form panel" onSubmit={submit}>
+      <form
+        className="atlas-form panel"
+        onSubmit={submit}
+        onInput={(e) => scheduleRead(e.currentTarget)}
+      >
         <div className="form-section-heading">
           <span>01</span>
           <div>
@@ -167,7 +215,13 @@ export function SubmissionForm({
           </label>
           <label>
             <T text={"地图类型"} />{" "}
-            <Select value={category} onValueChange={setCategory}>
+            <Select
+              value={category}
+              onValueChange={(c) => {
+                setCategory(c);
+                setDraft((d) => ({ ...d, category: c }));
+              }}
+            >
               <SelectTrigger aria-label={t("地图类型")}>
                 <SelectValue />
               </SelectTrigger>
@@ -264,7 +318,7 @@ export function SubmissionForm({
               type="file"
               name="cover"
               accept="image/png,image/jpeg"
-              onChange={(e) => setCoverName(e.target.files?.[0]?.name || "")}
+              onChange={onCoverChange}
             />
           </label>
         </div>
@@ -302,6 +356,9 @@ export function SubmissionForm({
         </div>
       </form>
       <aside className="detail-aside">
+        <LivePreview>
+          <MapPreviewCard draft={{ ...draft, coverUrl }} />
+        </LivePreview>
         <div className="art-panel submit-art" aria-hidden="true">
           {[0, 1, 2].map((id) => (
             <img key={id} src={resourceImageUrl(id)} alt="" width={44} height={44} loading="lazy" />

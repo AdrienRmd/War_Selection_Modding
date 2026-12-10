@@ -2,6 +2,7 @@
 import Link from "@/components/site-link";
 import { ArrowUpRight } from "lucide-react";
 import { useT } from "@/components/i18n-catalog";
+import { SITE_VERSION } from "@/lib/site-version";
 
 /** Pied de page WS ATLAS (refonte M0, 05/12/2026) — catalogue typé,
  *  styles app/ds/ds.css (.atlas-footer). */
@@ -49,6 +50,7 @@ export function SiteFooter() {
         <nav className="atlas-footer-col" aria-label={t("footer.community")}>
           <p className="atlas-footer-title">{t("footer.community")}</p>
           <ul>
+            <li>{ext("https://warselection.fr/league", t("footer.league"))}</li>
             <li>{ext("https://github.com/AustinLiu5567/ws-lab", t("footer.source"))}</li>
             <li>{ext("https://store.steampowered.com/app/1022450", t("footer.steam"))}</li>
             <li>{ext("https://discord.gg/6u4fnNB", t("footer.discord"))}</li>
@@ -58,7 +60,7 @@ export function SiteFooter() {
       </div>
       <div className="atlas-footer-bottom">
         <span className="ds-num">
-          © {year} WS <b>ATLAS</b>
+          © {year} WS <b>ATLAS</b> · {t("footer.version", { version: SITE_VERSION })}
         </span>
         <p>{t("footer.disclaimer")}</p>
       </div>

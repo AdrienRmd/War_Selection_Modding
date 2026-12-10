@@ -90,7 +90,14 @@ export const pageRoutes: Record<string, PageRoute> = {
       description: "已公开回放汇总：流行模式、平均时长、服务器地区与产量最高的单位。",
     },
   },
-  modding: { canonical: "/modding", path: /^\/modding$/, meta: { title: "参数档案 | WS ATLAS" } },
+  modding: {
+    canonical: "/modding",
+    path: /^\/modding$/,
+    meta: {
+      title: "参数档案 | WS ATLAS",
+      description: "浏览游戏参数与 Mod 制作资料：可修改的范围、方法与数据来源。",
+    },
+  },
   methodology: {
     canonical: "/methodologie",
     path: /^\/methodologie$/,
@@ -113,17 +120,33 @@ export const pageRoutes: Record<string, PageRoute> = {
   creatorApply: {
     canonical: "/createurs/candidature",
     path: /^\/createurs\/candidature$/,
-    meta: { title: "申请成为创作者 | WS ATLAS" },
+    meta: {
+      title: "申请成为创作者 | WS ATLAS",
+      description:
+        "提交名称、简介、社交链接与作品申请成为 WS ATLAS 认证创作者，人工审核后公开。",
+    },
   },
   creatorProfile: {
     path: /^\/createurs\/[^/]+$/,
     meta: { title: "创作者档案 | WS ATLAS" },
   },
-  maps: { canonical: "/maps", path: /^\/maps$/, meta: { title: "地图档案 | WS ATLAS" } },
+  maps: {
+    canonical: "/maps",
+    path: /^\/maps$/,
+    meta: {
+      title: "地图档案 | WS ATLAS",
+      description:
+        "浏览玩家提交并经社区审核的 War Selection 地图：玩法说明、所需 Mod、分享码与 ZIP 下载。",
+    },
+  },
   mapsStalingrad: {
     canonical: "/maps/stalingrad",
     path: /^\/maps\/stalingrad$/,
-    meta: { title: "斯大林格勒 · 地图档案 | WS ATLAS" },
+    meta: {
+      title: "斯大林格勒 · 地图档案 | WS ATLAS",
+      description:
+        "斯大林格勒地图的完整社区档案：配置、玩法、相关 Mod 与实测状态。",
+    },
   },
   mapsCollectionManage: {
     path: /^\/maps\/collection\/manage$/,
@@ -135,9 +158,21 @@ export const pageRoutes: Record<string, PageRoute> = {
   },
   mapsSlug: {
     path: /^\/maps\/[^/]+$/,
-    meta: { title: "玩家地图档案 | WS ATLAS" },
+    meta: {
+      title: "玩家地图档案 | WS ATLAS",
+      description:
+        "玩家地图档案：玩法与使用说明、所需 Mod 与加载顺序、分享码与文件下载。",
+    },
   },
-  mods: { canonical: "/mods", path: /^\/mods$/, meta: { title: "Mod 资料库 | WS ATLAS" } },
+  mods: {
+    canonical: "/mods",
+    path: /^\/mods$/,
+    meta: {
+      title: "Mod 资料库 | WS ATLAS",
+      description:
+        "War Selection Mod 资料库：玩法与视觉 Mod、组合包与工具，附分享码、安装与兼容性说明。",
+    },
+  },
   modsSlugEdit: {
     path: /^\/mods\/[^/]+\/edit$/,
     meta: { title: "编辑 Mod | WS ATLAS" },
@@ -166,12 +201,18 @@ export const pageRoutes: Record<string, PageRoute> = {
   reference: {
     canonical: "/reference",
     path: /^\/reference$/,
-    meta: { title: "斯大林格勒完整技术档案 | WS ATLAS" },
+    meta: {
+      title: "斯大林格勒完整技术档案 | WS ATLAS",
+      description: "斯大林格勒完整技术参考：单位、参数与机制的原始数据快照。",
+    },
   },
   guidelines: {
     canonical: "/guidelines",
     path: /^\/guidelines$/,
-    meta: { title: "投稿与审核规范 | WS ATLAS" },
+    meta: {
+      title: "投稿与审核规范 | WS ATLAS",
+      description: "投稿与审核规范：什么可以提交、如何审核、授权与公开范围。",
+    },
   },
   signin: { path: /^\/signin$/, meta: { title: "登录 | WS ATLAS" } },
   account: { path: /^\/account$/, meta: { title: "我的账号 | WS ATLAS" } },

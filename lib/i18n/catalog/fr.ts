@@ -44,6 +44,8 @@ export const fr: CatalogShape = {
     steam: "War Selection sur Steam",
     discord: "Discord",
     contact: "Contact",
+    league: "Ligue War Selection",
+    version: "{version}",
     disclaimer:
       "Projet de fans non officiel, sans lien avec Glyph Worlds. Le jeu et tout son contenu appartiennent à leurs propriétaires respectifs.",
   },

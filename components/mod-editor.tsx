@@ -24,6 +24,7 @@ import {
   type ModEntry,
 } from "@/lib/mod-types";
 import { DeleteCreation } from "@/components/delete-creation";
+import { LivePreview, ModPreviewCard } from "@/components/live-preview";
 
 export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admin?: boolean }) {
   const l = useBilingual();
@@ -431,6 +432,9 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
           </label>
         </section>
         <aside className="detail-aside">
+          <LivePreview>
+            <ModPreviewCard data={data} origin={initial?.origin ?? "community"} />
+          </LivePreview>
           <section className="atlas-form panel">
             <div className="form-section-heading">
               <FileArchive size={24} />

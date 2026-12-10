@@ -160,6 +160,7 @@ export const french: Record<string, string> = {
   "制作地图与 Mod 的创作者们：作品、频道与社区，一站呈现。": "Les créateurs de cartes et de mods, réunis en un seul endroit : œuvres, chaînes et communautés.",
   "创作者档案 | WS ATLAS": "Profil de créateur | WS ATLAS",
   "申请成为创作者 | WS ATLAS": "Devenir créateur | WS ATLAS",
+  "提交名称、简介、社交链接与作品申请成为 WS ATLAS 认证创作者，人工审核后公开。": "Devenez créateur certifié WS ATLAS : nom, présentation, réseaux et œuvres, publiés après vérification humaine.",
   "他们制作地图与 Mod，在这里被看见：作品、频道与社区。": "Ils font les cartes et les mods, et sont visibles ici : œuvres, chaînes et communautés.",
   登录后申请成为创作者: "Se connecter pour devenir créateur",
   申请成为创作者: "Devenir créateur",
@@ -870,6 +871,7 @@ export const french: Record<string, string> = {
   "版本冲突时不会覆盖其他人的修改。离开前请保存；未保存内容不会跨设备同步。":
     "En cas de conflit de versions, les modifications d'autrui ne sont pas écrasées. Enregistrez avant de partir ; le contenu non enregistré n'est pas synchronisé entre appareils.",
   "投稿与审核规范 | WS ATLAS": "Règles de soumission et de modération | WS ATLAS",
+  "投稿与审核规范：什么可以提交、如何审核、授权与公开范围。": "Les règles de soumission et de modération : que peut-on soumettre, comment c'est vérifié, autorisations et périmètre public.",
   "把创作分享出来，把审核认真做好。": "Partagez vos créations. Modérez-les avec soin.",
   "玩家地图的提交、检查、发布与隐私说明。":
     "Comment les cartes des joueurs sont soumises, vérifiées et publiées, et comment vos informations sont traitées.",
@@ -951,6 +953,7 @@ export const french: Record<string, string> = {
   "选择基础单位，调整数值，导出 Lua。":
     "Choisissez une unité de base, ajustez ses valeurs, exportez en Lua.",
   "斯大林格勒 · 地图档案 | WS ATLAS": "Stalingrad · Archive de cartes | WS ATLAS",
+  "斯大林格勒地图的完整社区档案：配置、玩法、相关 Mod 与实测状态。": "Le dossier communautaire complet de la carte Stalingrad : configuration, gameplay, mods associés et statut de test.",
   "地图档案暂时无法读取，请稍后刷新。":
     "L'archive de cartes est temporairement indisponible. Actualisez plus tard.",
   编辑斯大林格勒: "Modifier Stalingrad",
@@ -1134,6 +1137,7 @@ export const french: Record<string, string> = {
   "编辑自己的地图、查看审核意见。已发布地图修改后需要重新审核。":
     "Modifiez vos cartes et consultez les retours de modération. Les changements d'une carte publiée requièrent une nouvelle modération.",
   "地图档案 | WS ATLAS": "Archive de cartes | WS ATLAS",
+  "浏览玩家提交并经社区审核的 War Selection 地图：玩法说明、所需 Mod、分享码与 ZIP 下载。": "Parcourez les cartes War Selection soumises par les joueurs et vérifiées par la communauté : description, mods requis, code de partage et ZIP.",
   "FEATURED MAP · 作者管理": "CARTE À LA UNE · GESTION PAR L'AUTEUR",
   "独立维护的精选地图，编辑入口不再依赖投稿记录。":
     "Une carte mise en avant maintenue indépendamment, avec un éditeur distinct des relevés de soumission.",
@@ -2575,10 +2579,13 @@ export const french: Record<string, string> = {
   "单位档案 | WS ATLAS": "Archives des unités | WS ATLAS",
   "科技档案 | WS ATLAS": "Archive des recherches | WS ATLAS",
   "参数档案 | WS ATLAS": "Archive de modding | WS ATLAS",
+  "浏览游戏参数与 Mod 制作资料：可修改的范围、方法与数据来源。": "Parcourez les paramètres du jeu et la documentation de création de mods : périmètre modifiable, méthodes et sources des données.",
   "玩家地图档案 | WS ATLAS": "Archive des cartes de joueurs | WS ATLAS",
+  "玩家地图档案：玩法与使用说明、所需 Mod 与加载顺序、分享码与文件下载。": "Le dossier d'une carte de joueur : description, mods requis et ordre de chargement, code de partage et fichiers.",
   "编辑地图 | WS ATLAS": "Modifier la carte | WS ATLAS",
   "收藏地图管理 | WS ATLAS": "Gérer les cartes sauvegardées | WS ATLAS",
   "Mod 资料库 | WS ATLAS": "Bibliothèque de mods | WS ATLAS",
+  "War Selection Mod 资料库：玩法与视觉 Mod、组合包与工具，附分享码、安装与兼容性说明。": "La bibliothèque de mods War Selection : gameplay et visuels, collections et outils, avec codes, installation et compatibilité.",
   "Mod 档案 | WS ATLAS": "Fiche du mod | WS ATLAS",
   "编辑 Mod | WS ATLAS": "Modifier le mod | WS ATLAS",
   "提交 Mod | WS ATLAS": "Soumettre un mod | WS ATLAS",
@@ -2588,6 +2595,7 @@ export const french: Record<string, string> = {
   "三步创建 War Selection 平衡 Mod：选择单位、修改数值（原值可见）、导出 Lua。数据来自当前同步的游戏版本。":
     "Créez un mod d'équilibrage War Selection en trois étapes : choisissez les unités, modifiez les valeurs (originaux visibles), exportez en Lua. Données issues de la version du jeu actuellement synchronisée.",
   "斯大林格勒完整技术档案 | WS ATLAS": "Archive technique complète de Stalingrad | WS ATLAS",
+  "斯大林格勒完整技术参考：单位、参数与机制的原始数据快照。": "Référence technique complète de Stalingrad : instantanés des données brutes d'unités, de paramètres et de mécaniques.",
   "登录 | WS ATLAS": "Se connecter | WS ATLAS",
   "我的账号 | WS ATLAS": "Mon compte | WS ATLAS",
   "我的创作 | WS ATLAS": "Mes créations | WS ATLAS",
@@ -3010,6 +3018,18 @@ export const french: Record<string, string> = {
   "最多 ${max} 个 Mod。": "${max} mods au maximum.",
   "第 ${i} 个 Mod 超过 ${max} 个字符。": "Le mod n° ${i} dépasse ${max} caractères.",
   "添加 Mod": "Ajouter un mod",
+  "从本站选择": "Choisir depuis le site",
+  "搜索本站 Mod…": "Rechercher un mod du site…",
+  "没有匹配的本站 Mod。": "Aucun mod du site ne correspond.",
+  "点击即添加到列表末尾，可继续选择或关闭菜单。": "Un clic ajoute le mod en fin de liste ; continuez la sélection ou fermez le menu.",
+  "实时预览": "Aperçu en direct",
+  "提交前的最终效果。": "Le rendu final avant envoi.",
+  "（未命名地图）": "(Carte sans titre)",
+  "（未命名 Mod）": "(Mod sans titre)",
+  "（尚未填写说明）": "(Description à venir)",
+  "（尚未填写介绍）": "(Présentation à venir)",
+  "（未署名）": "(sans auteur)",
+  "尚未填写游戏内分享码。": "Aucun code de partage renseigné pour l'instant.",
   "作者 / 团队名（必填）": "Auteur / équipe (obligatoire)",
   "Mod 名称（必填）": "Nom du mod (obligatoire)",
   "授权 / 许可证（选填）": "Autorisation / licence (facultatif)",

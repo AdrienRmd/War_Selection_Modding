@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { createElement as h } from "react";
+import { renderToStaticMarkup as render } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // « À la une » des cartes et mods (mission 10/12/2026, migration 0026).
@@ -15,6 +17,8 @@ vi.mock("cloudflare:workers", () => ({ env: envStub }));
 vi.mock("@/app/chatgpt-auth", () => ({ getChatGPTUser }));
 
 import { GET, PATCH } from "@/app/api/featured-items/route";
+import { LocaleProvider } from "@/components/i18n";
+import { FeaturedControl } from "@/components/featured-control";
 import { approvedMaps } from "@/lib/atlas-server";
 import { listMods } from "@/lib/mod-server";
 import { seedMods } from "@/lib/mod-seeds";
@@ -314,5 +318,44 @@ describe("listes publiques — à la une d'abord", () => {
         ]),
       ).map((i) => i.id),
     ).toEqual(["d", "c", "a", "b"]);
+  });
+});
+
+// ------------------------------------------------------------------ UI admin
+// Point ouvert du rapport 20261210-2014 : l'UI « À la une » n'avait pas été
+// vérifiée en rendu. La session admin réelle reste à valider en un clic
+// (OAuth Discord — pas de contournement), mais le composant rend bien ses
+// états (ajout / rang + flèches + retrait) via le catalogue typé.
+
+describe("UI admin — contrôle « À la une » (rendu)", () => {
+  it("non classé → bouton « Mettre à la une » ; classé → rang + flèches + retrait", () => {
+    const add = render(
+      h(LocaleProvider, {
+        initial: "fr",
+        children: h(FeaturedControl, {
+          id: "map-1",
+          rank: null,
+          onRanks: () => undefined,
+          itemType: "map",
+        }),
+      }),
+    );
+    expect(add).toContain("Mettre à la une");
+    expect(add).not.toContain("Retirer de la une");
+    const ranked = render(
+      h(LocaleProvider, {
+        initial: "fr",
+        children: h(FeaturedControl, {
+          id: "map-1",
+          rank: 2,
+          onRanks: () => undefined,
+          itemType: "map",
+        }),
+      }),
+    );
+    expect(ranked).toContain("À la une n° 2");
+    expect(ranked).toContain('aria-label="Monter dans « À la une »"');
+    expect(ranked).toContain('aria-label="Descendre dans « À la une »"');
+    expect(ranked).toContain("Retirer de la une");
   });
 });

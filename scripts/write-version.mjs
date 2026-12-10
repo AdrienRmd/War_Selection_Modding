@@ -44,7 +44,22 @@ try {
   // Déploiement hors dépôt git : on garde "unknown" plutôt que d'échouer.
 }
 
-const payload = { buildId, commit, builtAt: new Date().toISOString() };
+// Chantier K — numéro de version public « vNNN » = nombre de commits de la
+// branche à la build (même valeur que le define __SITE_VERSION__ du bundle,
+// cf. vite.config.ts) : le footer l'affiche, /version.json la rend
+// observable au curl sans ouvrir la page.
+let version = null;
+try {
+  const count = execFileSync("git", ["rev-list", "--count", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
+  if (/^[0-9]+$/.test(count)) version = Number(count);
+} catch {
+  // Hors dépôt git : version absente plutôt qu'un numéro faux.
+}
+
+const payload = { buildId, commit, ...(version !== null ? { version } : {}), builtAt: new Date().toISOString() };
 writeFileSync(versionFile, `${JSON.stringify(payload, null, 2)}\n`);
 
 if (existsSync(headersFile)) {

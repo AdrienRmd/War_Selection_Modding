@@ -32,14 +32,16 @@ export default async function CreatorApplyPage() {
   return (
     <>
       <AtlasHeader />
-      <main className="shell pg-page">
+      <main className="shell pg-page pg-page-plain">
         <PageHero
           eyebrow={<Tk k="pages.creators.applyEyebrow" />}
           title={<Tk k="pages.creators.applyTitle" />}
           lead={<Tk k="pages.creators.applyLead" />}
         />
         {user ? (
-          <CreatorApplicationForm defaultName={user.displayName} />
+          <Reveal index={1}>
+            <CreatorApplicationForm defaultName={user.displayName} />
+          </Reveal>
         ) : (
           <Reveal index={1}>
           <section className="pg-card pg-apply-card">

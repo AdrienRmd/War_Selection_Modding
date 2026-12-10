@@ -47,6 +47,8 @@ export const en = {
     steam: "War Selection on Steam",
     discord: "Discord",
     contact: "Contact",
+    league: "War Selection League",
+    version: "{version}",
     disclaimer:
       "Unofficial fan project, not affiliated with Glyph Worlds. The game and all its content belong to their respective owners.",
   },

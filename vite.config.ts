@@ -1,5 +1,7 @@
 import vinext from "vinext";
 import { defineConfig } from "vite";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import hostingConfig from "./.openai/hosting.json";
 import { sites } from "./build/sites-vite-plugin";
 
@@ -47,6 +49,23 @@ export default defineConfig(async () => {
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
+  // Chantier K — version du site injectée au bundle (footer « vNNN ») :
+  // nombre de commits de la branche à la build, chaque déploiement
+  // incrémente naturellement (zéro maintenance). Même valeur publiée dans
+  // /version.json par scripts/write-version.mjs.
+  const root = fileURLToPath(new URL(".", import.meta.url));
+  const siteVersion = (() => {
+    try {
+      const count = execFileSync("git", ["rev-list", "--count", "HEAD"], {
+        cwd: root,
+        encoding: "utf8",
+      }).trim();
+      return /^[0-9]+$/.test(count) ? `v${count}` : "v?";
+    } catch {
+      return "v?";
+    }
+  })();
+
   return {
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
@@ -60,5 +79,8 @@ export default defineConfig(async () => {
         config: localBindingConfig,
       }),
     ],
+    define: {
+      __SITE_VERSION__: JSON.stringify(siteVersion),
+    },
   };
 });
