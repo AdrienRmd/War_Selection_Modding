@@ -27,7 +27,8 @@ LOG="$BACKUP_DIR/apply-0016-$STAMP.log"
 DRY_RUN="${DRY_RUN:-0}"
 SQL_FILE="drizzle/0016_replays_source.sql"
 
-W=(node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
+. deploy/vps/lib-d1-retry.sh  # d1_retry : backoff 5/15/60 s sur SQLITE_BUSY
+W=(d1_retry node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
 
 mkdir -p "$BACKUP_DIR"
 

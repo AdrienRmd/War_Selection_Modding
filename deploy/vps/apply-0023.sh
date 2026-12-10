@@ -32,7 +32,8 @@ BATCH="${BATCH:-1000}"
 SQL_FILE="drizzle/0023_career_totals.sql"
 COLS="res_food res_wood res_iron researches units_built buildings_built enemy_units_killed buildings_destroyed eliminations_x100"
 
-W=(node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
+. deploy/vps/lib-d1-retry.sh  # d1_retry : backoff 5/15/60 s sur SQLITE_BUSY
+W=(d1_retry node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
 
 mkdir -p "$BACKUP_DIR"
 

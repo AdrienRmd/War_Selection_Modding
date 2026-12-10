@@ -34,7 +34,8 @@ SQL_FILE="drizzle/0020_discord_auth.sql"
 USER_COLS="discord_id gotrue_id discord_username has_password"
 STATE_COLS="state_hash verifier return_to mode expires_at created_at"
 
-W=(node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
+. deploy/vps/lib-d1-retry.sh  # d1_retry : backoff 5/15/60 s sur SQLITE_BUSY
+W=(d1_retry node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
 
 mkdir -p "$BACKUP_DIR"
 

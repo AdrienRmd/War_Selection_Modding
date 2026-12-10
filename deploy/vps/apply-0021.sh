@@ -40,7 +40,8 @@ DRY_RUN="${DRY_RUN:-0}"
 SQL_FILE="drizzle/0021_discord_only.sql"
 CONFIG="dist/server/wrangler.json"
 
-W=(node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config "$CONFIG" --persist-to "$STATE_DIR")
+. deploy/vps/lib-d1-retry.sh  # d1_retry : backoff 5/15/60 s sur SQLITE_BUSY
+W=(d1_retry node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config "$CONFIG" --persist-to "$STATE_DIR")
 R2=(node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js r2 object delete --local --config "$CONFIG" --persist-to "$STATE_DIR")
 
 mkdir -p "$BACKUP_DIR"
