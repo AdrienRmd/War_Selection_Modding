@@ -51,11 +51,20 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
       );
     }
     if (!item || (item.visibility === "hidden" && !viewer.admin)) notFound();
+    // Mission likes (12/12/2026) : compteur + état du lecteur (2 requêtes,
+    // tolérant aux pannes) pour le bloc « code de partage + vote ».
+    const collectedVotes = await voteSummary("map", viewer.user?.userId ?? null, [slug]);
     return (
       <>
         <AtlasHeader />
         <main className="shell pg-page">
-          <CollectedMapDetail map={item} admin={viewer.admin} signedIn={!!viewer.user} />
+          <CollectedMapDetail
+            map={item}
+            admin={viewer.admin}
+            signedIn={!!viewer.user}
+            votes={collectedVotes.counts.get(slug) ?? 0}
+            voted={collectedVotes.voted.has(slug)}
+          />
         </main>
         <AtlasFooter />
       </>

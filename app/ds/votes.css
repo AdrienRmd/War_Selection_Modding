@@ -264,3 +264,43 @@
     font-size: var(--ds-text-md);
   }
 }
+
+/* Mission likes (12/12/2026) — extension des surfaces.
+   Profil créateur : chaque fiche (lien) porte son vote À CÔTÉ (jamais
+   d'interactif imbriqué) ; collection /maps : code de partage + vote sur
+   la même rangée. Jetons --ds-* uniquement, dimensions fixes (44 px) :
+   aucun layout shift au chargement du compteur (SSR). */
+.pg-items > li {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+.pg-items > li > .pg-item {
+  flex: 1 1 auto;
+}
+.pg-items > li > .vote-wrap {
+  flex: 0 0 auto;
+}
+
+/* Fiche collection : le séparateur du bloc actions (même filet que
+   l'ancien .collection-code, jeton existant — aucune teinte nouvelle) ; le
+   vote complète la rangée du code de partage (« Copier »). */
+.collection-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.collection-actions .collection-code {
+  flex: 1 1 auto;
+  border-top: 0;
+  padding-top: 0;
+}
+.collection-actions .vote-wrap {
+  flex: 0 0 auto;
+}

@@ -6,7 +6,11 @@
  *
  * Cibles votables (revérifiées côté serveur à chaque PUT) :
  *  - creator : creators.status = 'published' ;
- *  - map     : maps.status = 'approved' ET visibility = 'public' (0024) ;
+ *  - map     : maps.status = 'approved' ET visibility = 'public' (0024),
+ *              OU carte de la collection publique du curateur (seed /
+ *              featured_maps, visibility ≠ 'hidden' — mission 12/12/2026) :
+ *              pas de compte propriétaire, donc jamais de refus « pour
+ *              soi-même » sur ces fiches ;
  *  - mod     : rawMod(id).status = 'approved' — les 23 mods de base vivent
  *              dans le code (seedMods), une ligne community_mods masque son
  *              seed (même règle de visibilité que /mods/[id]).
@@ -21,6 +25,7 @@
 import { bindings } from "@/lib/atlas-server";
 import { rawMod } from "@/lib/mod-server";
 import { PUBLIC_SQL, isPublicCreation } from "@/lib/visibility";
+import { collectedMap } from "@/lib/collection-server";
 
 export const VOTE_TARGETS = ["creator", "map", "mod"] as const;
 export type VoteTarget = (typeof VOTE_TARGETS)[number];
@@ -60,7 +65,12 @@ export async function voteTarget(
     const row = await DB.prepare(`SELECT owner_id FROM maps WHERE id = ? AND ${PUBLIC_SQL}`)
       .bind(id)
       .first<{ owner_id: string | null }>();
-    return row ? { ownerId: row.owner_id ?? null } : null;
+    if (row) return { ownerId: row.owner_id ?? null };
+    // Collection publique (fiches « code de partage » du curateur) : sans
+    // compte propriétaire — le vote y est toujours « d'autrui ». Repli
+    // silencieux si la lecture de la collection échoue (cible → 404).
+    const collected = await collectedMap(id).catch(() => null);
+    return collected && collected.visibility !== "hidden" ? { ownerId: null } : null;
   }
   const mod = await rawMod(id);
   return isPublicCreation(mod) ? { ownerId: mod!.owner_id ?? null } : null;

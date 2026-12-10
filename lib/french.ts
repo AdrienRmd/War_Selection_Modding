@@ -2094,9 +2094,12 @@ export const french: Record<string, string> = {
     "Envoyez une photo d'une vraie partie pour montrer le rendu réel de cette carte. Les captures sont vérifiées avant publication.",
   "排序方式": "Ordre de tri",
   "最新收录": "Récemment ajoutées",
+  "最受喜爱": "Les plus aimées",
   "名称 A→Z": "Nom A→Z",
   "已实测优先": "Testées d'abord",
   "按收录导入顺序展示。": "Affichées par ordre d'ajout à la collection (ordre d'import).",
+  "按点赞数排序，同票按收录顺序展示。":
+    "Tri par nombre de mentions « j'aime » ; à égalité, ordre de publication.",
   "PLAYER SUBMISSIONS": "SOUMISSIONS DES JOUEURS",
   players: "joueurs",
   "Players (source)": "Joueurs (relevé d'origine)",

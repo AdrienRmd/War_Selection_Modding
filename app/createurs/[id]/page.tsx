@@ -12,6 +12,8 @@ import { makeT } from "@/lib/i18n/catalog";
 import type { Locale } from "@/lib/i18n";
 import { identity } from "@/lib/atlas-server";
 import { creatorProfile, CREATOR_PLATFORMS } from "@/lib/creators-server";
+import { voteSummary } from "@/lib/votes";
+import { VoteButton } from "@/components/vote-button";
 import { Map as MapIcon, Puzzle, ArrowUpRight, Clock } from "lucide-react";
 import "../../pages-ds.css";
 
@@ -54,6 +56,15 @@ export default async function CreatorProfilePage({ params }: { params: Params })
     ...profile.manualMods.map((m) => ({ ...m, manual: true })),
   ];
   const t = makeT(locale);
+  // 0022 — votes des fiches de la collection : UN agrégat par type (2 requêtes
+  // chacun, tolérant aux pannes), jamais une requête par fiche. Les items
+  // automatiques appartiennent au créateur (« own » si le lecteur est le
+  // créateur) ; les manuels sont des contenus d'autrui associés en modération.
+  const viewerId = user?.userId ?? null;
+  const [mapVotes, modVotes] = await Promise.all([
+    voteSummary("map", viewerId, maps.map((m) => m.id)),
+    voteSummary("mod", viewerId, mods.map((m) => m.id)),
+  ]);
   return (
     <>
       <AtlasHeader />
@@ -122,6 +133,16 @@ export default async function CreatorProfilePage({ params }: { params: Params })
                         {m.players} <T text="人" /> · {m.category}
                       </span>
                     </Link>
+                    <VoteButton
+                      type="map"
+                      id={m.id}
+                      count={mapVotes.counts.get(m.id) ?? 0}
+                      voted={mapVotes.voted.has(m.id)}
+                      signedIn={!!user}
+                      own={profile.mine && !m.manual}
+                      name={m.title}
+                      returnTo={`/createurs/${profile.id}`}
+                    />
                   </li>
                 ))}
               </ul>
@@ -146,6 +167,16 @@ export default async function CreatorProfilePage({ params }: { params: Params })
                     <Link className="pg-item" href={`/mods/${m.id}`}>
                       <strong>{m.title}</strong>
                     </Link>
+                    <VoteButton
+                      type="mod"
+                      id={m.id}
+                      count={modVotes.counts.get(m.id) ?? 0}
+                      voted={modVotes.voted.has(m.id)}
+                      signedIn={!!user}
+                      own={profile.mine && !m.manual}
+                      name={m.title}
+                      returnTo={`/createurs/${profile.id}`}
+                    />
                   </li>
                 ))}
               </ul>

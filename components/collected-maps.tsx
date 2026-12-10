@@ -7,6 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Map, Search, Copy, ArrowUpRight, Pencil, ClipboardList } from "lucide-react";
 import { collectionLabels, type CollectedMap } from "@/lib/collection";
 import { mapName, mapNote, mapSearchExtra } from "@/lib/collection-i18n";
+import { VoteButton } from "@/components/vote-button";
+
+/** Tri du listing collection (12/12/2026) : « likes » = les plus aimées
+ *  (compteurs agrégés côté serveur, table votes cible map — mission likes).
+ *  Valeur d'URL partageable (?sort=likes), validée côté serveur pour un SSR
+ *  cohérent (le HTML rend directement le bon ordre). */
+export type CollectionSort = "recent" | "az" | "tested" | "likes";
+export function parseCollectionSort(raw: unknown): CollectionSort {
+  return raw === "az" || raw === "tested" || raw === "likes" ? raw : "recent";
+}
 
 export function CopyMapCode({ code }: { code: string }) {
   const { locale, t } = useI18n();
@@ -41,10 +51,16 @@ export function CollectedMaps({
   items,
   admin = false,
   manage = false,
+  signedIn = false,
+  initialSort = "recent",
 }: {
-  items: CollectedMap[];
+  items: Array<CollectedMap & { votes?: number; voted?: boolean }>;
   admin?: boolean;
   manage?: boolean;
+  /** Lecteur connecté (vote direct) ; sinon lien de connexion discret. */
+  signedIn?: boolean;
+  /** Tri initial servi par la page (paramètre ?sort=… validé). */
+  initialSort?: CollectionSort;
 }) {
   const { locale, t } = useI18n();
   const l = useBilingual();
@@ -58,24 +74,37 @@ export function CollectedMaps({
     // n'est PAS un signal de fraîcheur par carte ; la mention discrète sous la
     // barre l'assume. Persisté en localStorage (leçon 16), lu APRÈS montage
     // pour éviter tout écart d'hydratation SSR/client.
-    [sort, setSort] = useState<"recent" | "az" | "tested">("recent"),
+    [sort, setSort] = useState<CollectionSort>(initialSort),
     [limit, setLimit] = useState(12);
   // Préférence de tri persistée (leçon 16) : lue APRÈS l'hydratation via
   // callback asynchrone — jamais pendant le rendu initial (le HTML serveur
-  // rend toujours le tri par défaut « recent », aucun écart d'hydratation).
+  // rend toujours le tri demandé — paramètre d'URL ou défaut, aucun écart
+  // d'hydratation). Un lien partagé ?sort=… prime sur la préférence locale.
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("sort")) return;
     const saved = window.localStorage.getItem("atlas.maps.sort");
     const apply = window.setTimeout(() => {
-      if (saved === "az" || saved === "tested" || saved === "recent") setSort(saved);
+      if (saved === "az" || saved === "tested" || saved === "recent" || saved === "likes")
+        setSort(saved);
     }, 0);
     return () => window.clearTimeout(apply);
   }, []);
-  const applySort = (value: "recent" | "az" | "tested") => {
+  const applySort = (value: CollectionSort) => {
     setSort(value);
     try {
       window.localStorage.setItem("atlas.maps.sort", value);
     } catch {
       /* stockage indisponible (navigation privée) : tri non persisté */
+    }
+    // Tri partageable (12/12/2026) : vit dans ?sort=…, mis à jour sans
+    // rechargement (replaceState — l'URL copiée rouvre le même tri).
+    try {
+      const url = new URL(window.location.href);
+      if (value === "recent") url.searchParams.delete("sort");
+      else url.searchParams.set("sort", value);
+      window.history.replaceState(null, "", url);
+    } catch {
+      /* historique indisponible : tri actif mais non partageable */
     }
   };
   // Filtre « Joueurs : NvN » (finitions 01/11) — construit sur les formats
@@ -134,7 +163,9 @@ export function CollectedMaps({
   // décroissant (source_order) ; A→Z = locale du visiteur sur le titre
   // affiché (repli sur le code de partage si la fiche n'a pas de nom) ;
   // testées d'abord = tout statut ≠ « 待实测 » avant les non testées,
-  // à statut égal par ordre d'import décroissant.
+  // à statut égal par ordre d'import décroissant ; les plus aimées
+  // (12/12/2026) = votes décroissants, ex æquo par ordre de publication
+  // (source_order, même signal que « Récemment ajoutées »).
   const sortedMatches = (() => {
     const list = [...matches];
     if (sort === "az") {
@@ -147,6 +178,8 @@ export function CollectedMaps({
           Number(a.test_status === "untested") - Number(b.test_status === "untested") ||
           b.source_order - a.source_order,
       );
+    } else if (sort === "likes") {
+      list.sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0) || b.source_order - a.source_order);
     } else {
       list.sort((a, b) => b.source_order - a.source_order);
     }
@@ -234,11 +267,12 @@ export function CollectedMaps({
           aria-label={l("排序方式", "Sort order")}
           value={sort}
           onChange={(e) => {
-            applySort(e.target.value as "recent" | "az" | "tested");
+            applySort(e.target.value as CollectionSort);
             setLimit(12);
           }}
         >
           <option value="recent">{l("最新收录", "Recently added")}</option>
+          <option value="likes">{l("最受喜爱", "Most liked")}</option>
           <option value="az">{l("名称 A→Z", "Name A→Z")}</option>
           <option value="tested">{l("已实测优先", "Tested first")}</option>
         </select>
@@ -251,6 +285,11 @@ export function CollectedMaps({
       {sort === "recent" && (
         <p className="caption collection-sort-note">
           {l("按收录导入顺序展示。", "Shown by collection import order.")}
+        </p>
+      )}
+      {sort === "likes" && (
+        <p className="caption collection-sort-note">
+          {l("按点赞数排序，同票按收录顺序展示。", "Sorted by likes; ties keep the collection order.")}
         </p>
       )}
       <div className="collection-grid">
@@ -319,7 +358,22 @@ export function CollectedMaps({
                       : l("人数待确认", "Player count unknown")}
                   </span>
                 </div>
-                <CopyMapCode code={m.map_code} />
+                <div className="collection-actions">
+                  <CopyMapCode code={m.map_code} />
+                  {/* Mission likes (12/12/2026) : vote à côté du code de
+                      partage ; caché sur la surface de gestion admin. */}
+                  {!manage && (
+                    <VoteButton
+                      type="map"
+                      id={m.id}
+                      count={m.votes ?? 0}
+                      voted={!!m.voted}
+                      signedIn={signedIn}
+                      name={title}
+                      returnTo="/maps"
+                    />
+                  )}
+                </div>
                 {admin && (
                   <Link className="collection-edit" href={`/maps/${m.id}/edit`}>
                     <Pencil size={14} />
