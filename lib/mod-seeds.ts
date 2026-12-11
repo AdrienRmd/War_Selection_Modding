@@ -169,18 +169,101 @@ function curatedSeed(id: string, body: Partial<ModBody>, date: string, origin: s
   };
 }
 
+/* 11/12/2026 (mission D) — descriptions courtes FR « à quoi sert ce mod » :
+ * une phrase orientée BUT (les résumés EN/zh décrivent le contenu, pas
+ * l'usage). Titres FR uniquement quand le nom n'est pas un nom propre. */
+const stalingradFrench: Record<string, { title: string; summary: string }> = {
+  "stalingrad-rules": {
+    title: "Stalingrad · Règles de base",
+    summary:
+      "Le socle de Stalingrad : nations attribuées aux 30 emplacements, âges initialisés, règles de construction des universités.",
+  },
+  "ground-balance": {
+    title: "Équilibrage sol et anti-aérien",
+    summary:
+      "Rééquilibre infanterie, véhicules, anti-aérien et marine, plus quelques valeurs d'armure, soin et réparation.",
+  },
+  "air-logistics": {
+    title: "Puissance aérienne et logistique de vol",
+    summary:
+      "Retouche 10 unités volantes : plus de carburant embarqué pour 8 types d'appareils, ravitaillement ralenti.",
+  },
+  "lean-economy": {
+    title: "Économie resserrée",
+    summary:
+      "Limite l'ouvrier industriel 201 à 60 exemplaires et double l'efficacité des livraisons de ressources.",
+  },
+  "late-game": {
+    title: "Économie de fin de partie et merveilles",
+    summary:
+      "Les mines rapportent nourriture, bois et fer (production doublée à l'ère industrielle II) ; les merveilles coûtent plus et rapportent.",
+  },
+  "legendary-heroes": {
+    title: "Héros légendaires universitaires",
+    summary: "Ajoute 4 héros aux universités (Vasily a aussi une forme déployée), un seul exemplaire de chaque.",
+  },
+  housing: {
+    title: "Capacité de logement doublée",
+    summary: "Double la population des 6 types de maisons industrielles pour les grandes batailles.",
+  },
+  strongpoints: {
+    title: "Trois points stratégiques urbains",
+    summary:
+      "Les équipes se disputent les quartiers sud, centre et nord ; l'équipe qui tient un point reçoit des ressources.",
+  },
+  transport: {
+    title: "Transport de véhicules",
+    summary: "Donne une capacité de transport à 54 types d'unités : cavalerie, véhicules et navires.",
+  },
+  "opening-guide": {
+    title: "Guide d'ouverture chinois–anglais",
+    summary: "Affiche 10 messages de règles bilingues en début de partie, à partir de la 15ᵉ seconde.",
+  },
+  "old-territory": {
+    title: "Ancien système de territoire",
+    summary: "L'ancien système qui convertissait la superficie contrôlée en population et ressources.",
+  },
+  "general-winter": {
+    title: "Général Hiver",
+    summary: "Hivers périodiques : vitesse et vision réduites, ambiance visuelle froide.",
+  },
+  "order-227": {
+    title: "Ordre n° 227",
+    summary: "À l'ère industrielle II : coûts, vie et dégâts ajustés pour des unités soviétiques et allemandes.",
+  },
+  "old-paratroopers": {
+    title: "Anciens parachutistes italiens",
+    summary: "L'ancienne version du largage, neutralisée : elle ne fait plus qu'écrire des journaux.",
+  },
+  "paratrooper-test": {
+    title: "Parachutistes 3 boutons · test isolé",
+    summary: "Test : 3 options de largage ciblé pour les unités 444 et 448, bombardement normal conservé.",
+  },
+  "paratrooper-diagnostics": {
+    title: "Diagnostics de l'API parachutistes",
+    summary: "Imprime les interfaces des unités 444, 448, 450 et 451 pour diagnostiquer la compatibilité.",
+  },
+  "external-config": {
+    title: "Ressources de carte et configuration externe",
+    summary: "Réserves de ressources, colis historiques, armes nucléaires et réglages de l'éditeur de carte.",
+  },
+};
+
 const stalingradSeeds: ModEntry[] = modLibrary.map((m) => {
   const english = stalingradEnglish[m.slug];
   if (!english) throw new Error("Missing Stalingrad translation: " + m.slug);
+  const french = stalingradFrench[m.slug];
   const paired = m.kind.includes("V");
   return curatedSeed(
     m.slug,
     {
       title: m.name,
       title_en: english.title,
+      title_fr: french?.title ?? "",
       author: "Austin",
       summary: m.description,
       summary_en: english.summary,
+      summary_fr: french?.summary ?? "",
       description: m.description + "\n\n" + m.note + "\n\n参考文件：" + m.file,
       description_en:
         english.description + "\n\n" + english.note + "\n\nReference files: " + m.file,
@@ -217,9 +300,11 @@ const githubBodies: (ModBody & { id: string })[] = [
     id: "github-diplomacy",
     title: "外交系统",
     title_en: "Diplomacy",
+      title_fr: "Diplomatie",
     author: "ShiJueXiangGuan, UIXlangGuan, WaiJiaoMod",
     summary: "通过结盟、和平与宣战按钮改变玩家关系，支持盟友共同胜利。",
     summary_en: "Player diplomacy with alliance, peace, war, and shared allied victory.",
+      summary_fr: "Diplomatie entre joueurs : alliances, paix, guerre et victoire partagée entre alliés.",
     description:
       "这是完整的玩家外交组合。选择操作后点击对方领土，即可发出提议或宣战；结盟与和平需要对方回应，宣战立即生效。所有存活玩家互为盟友时可共同获胜。默认至少三名玩家存活才能结盟，每人最多五名盟友。\n\n原作者：ShiJueXiangGuan、UIXlangGuan、WaiJiaoMod；英文翻译与重发布：JSuisMort。",
     description_en:
@@ -246,9 +331,11 @@ const githubBodies: (ModBody & { id: string })[] = [
     id: "github-wave-winter",
     title: "PVE 波次与寒冬",
     title_en: "Wave PVE & General Winter",
+      title_fr: "Vagues PVE & Général Hiver",
     author: "Austin & Nuanyang",
     summary: "递增 AI 攻势与周期暴风雪，可组合成生存防守地图。",
     summary_en: "Escalating AI waves and recurring blizzards for survival-defense maps.",
+      summary_fr: "Vagues d'IA croissantes et blizzards récurrents pour les cartes survie-défense.",
     description:
       "波次系统让专用 AI 阵营持续进攻玩家基地，随阶段与存活人数调整压力，并支持奇观胜利。寒冬部分降低移动和视野，配合冷蓝光照。可单用 PVE，或使用寒冬双脚本，或全部组合；不是无需配置即可运行的完整地图。\n\nAustin 与 Nuanyang 原作；AdrienRmd 英文化。",
     description_en:
@@ -273,9 +360,11 @@ const githubBodies: (ModBody & { id: string })[] = [
     id: "github-nuclear-bomb",
     title: "可配置核弹",
     title_en: "Nuclear Bomb",
+      title_fr: "Bombe nucléaire",
     author: "AdrienRmd",
     summary: "让四种后期飞机获得可配置成本与威力的核弹能力。",
     summary_en: "Configurable nuclear-bomb capability for four late-game aircraft.",
+      summary_fr: "Bombe nucléaire configurable pour 4 appareils de fin de partie.",
     description:
       "在后期科技后开放飞机核弹，并为间谍核弹设置独立科技门槛。设置面板可调整食物、木材、铁的成本，以及爆炸范围和伤害。每架飞机每局只能投放一枚，适合设计高代价的后期打击规则。",
     description_en:
@@ -301,9 +390,11 @@ const githubBodies: (ModBody & { id: string })[] = [
     id: "github-adjust-resources",
     title: "地图资源调整",
     title_en: "Adjust Resources",
+      title_fr: "Ajuster les ressources",
     author: "Austin",
     summary: "统一调整地图中食物、矿物与树木的可采集资源量。",
     summary_en: "Tune gatherable food, minerals, and wood across a map.",
+      summary_fr: "Règle les ressources récoltables (nourriture, minerais, bois) d'une carte.",
     description:
       "开局时统一重设浆果、鱼群、小麦、石矿和铁矿的单点资源量；树木使用百分比缩放储量。它改变地图经济的起始条件，不是玩家初始国库设置，也不提供资源再生。\n\nAustin 原作，AdrienRmd 修改英文文本。",
     description_en:
@@ -329,9 +420,11 @@ const githubBodies: (ModBody & { id: string })[] = [
     id: "github-economy-gather",
     title: "采集与仓储工具组",
     title_en: "Economy Gather",
+      title_fr: "Récolte économique",
     author: "AdrienRmd",
     summary: "按需调整工人与渔船效率，以及农田、码头、神庙和仓库储量。",
     summary_en: "Independent gathering, carrying, and building-storage adjustments.",
+      summary_fr: "Réglages indépendants de récolte, transport et stockage dans les bâtiments.",
     description:
       "六个独立模块覆盖工人与渔船的采集／携带能力，以及多类建筑的储量比例。地图作者可仅选需要的部分，而不必整套启用。除 Worker 需要直接编辑脚本外，其余五项通过设置面板调整；默认数值另有参考表。",
     description_en:
@@ -358,9 +451,11 @@ const githubBodies: (ModBody & { id: string })[] = [
     id: "github-wsunitstats",
     title: "WS Unit Stats 数据与 Modding 参考",
     title_en: "WS Unit Stats — Data & Modding Reference",
+      title_fr: "WS Unit Stats — données et référence modding",
     author: "IbubussI (repository owner)",
     summary: "查询单位与科技属性，并辅助浏览 Modding 引擎数据结构。",
     summary_en: "Unit/research statistics and engine-data navigation for modders.",
+      summary_fr: "Statistiques d'unités et de recherches et navigation des données du moteur pour moddeurs.",
     description:
       "这是 wsunitstats.com 的源码项目，不是可安装玩法 Mod。网站提供单位和科技数据、研究后的属性比较及引擎数据浏览；Java 导出器从游戏数据生成网站所需内容。可作为设计与核对参数的参考入口。",
     description_en:

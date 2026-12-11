@@ -53,9 +53,15 @@ export const publicationLabels: Record<string, [string, string]> = {
 export type ModBody = {
   title: string;
   title_en: string;
+  /** 11/12 (mission D) : titre court FR — graines curées uniquement ;
+   *  chaîne vide = pas de FR (repli EN), comme tous les champs texte. */
+  title_fr: string;
   author: string;
   summary: string;
   summary_en: string;
+  /** 11/12 (mission D) : « à quoi sert ce mod » en une phrase FR — graines
+   *  curées uniquement ; chaîne vide = repli EN. */
+  summary_fr: string;
   description: string;
   description_en: string;
   instructions: string;
@@ -120,6 +126,10 @@ export type ModEntry = ModBody & {
 export const emptyMod: ModBody = {
   title: "",
   title_en: "",
+  // 11/12 (mission D) : présents dans emptyMod pour que bodyKeys/cleanBody
+  // les transportent (chaîne vide = pas de FR → repli EN à l'affichage).
+  title_fr: "",
+  summary_fr: "",
   author: "",
   summary: "",
   summary_en: "",

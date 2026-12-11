@@ -680,6 +680,7 @@ export const en = {
       editLead: "Maintain share codes, instructions and files so players get a reliable current version.",
     },
     creators: {
+    heroCounts: "{creators} creators · {mods} mods · {maps} maps",
       eyebrow: "Creators",
       title: "Content creators",
       lead: "They build the maps and mods. Here they get seen: their work, channels and communities.",

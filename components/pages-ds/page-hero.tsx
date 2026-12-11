@@ -15,6 +15,7 @@ export function PageHero({
   aside,
   titleId,
   animated = false,
+  variant,
 }: {
   eyebrow: ReactNode;
   title: ReactNode;
@@ -23,10 +24,18 @@ export function PageHero({
   /** Bloc à droite du titre (desktop), sous le chapô (mobile). */
   aside?: ReactNode;
   titleId?: string;
-  /** Décor animé d'arrière-plan (CSS pur, opt-in — /maps uniquement). */
+  /** Décor animé d'arrière-plan (CSS pur, opt-in — /maps et /createurs). */
   animated?: boolean;
+  /** Variante de décor (consult Claude 11/12) : classe pg-hero--<variant>,
+   *  même famille animée, réglages distincts (position du halo…). */
+  variant?: string;
 }) {
-  const className = ["pg-hero", aside && "pg-hero--aside", animated && "pg-hero--animated"]
+  const className = [
+    "pg-hero",
+    aside && "pg-hero--aside",
+    animated && "pg-hero--animated",
+    variant && `pg-hero--${variant}`,
+  ]
     .filter(Boolean)
     .join(" ");
   return (

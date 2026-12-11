@@ -2,6 +2,7 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Tk } from "@/components/i18n-catalog";
 import { Reveal, Tilt } from "@/components/motion";
 import { PageHero } from "@/components/pages-ds/page-hero";
+import { HeroShimmerTitle } from "@/components/pages-ds/hero-title";
 import { LocalizedImage } from "@/components/localized-media";
 import Link from "@/components/site-link";
 import type { Metadata } from "next";
@@ -184,10 +185,26 @@ export default async function CreatorsPage({
     <>
       <AtlasHeader />
       <main className="shell pg-page">
+        {/* Mission E (11/12/2026) — hero animé (dictée : titre + fond
+            animés, « page importante, doit être parfaite ») : même décor
+            « relevé cartographique » que /maps (grille + courbes + halo
+            ambre) + titre à balayage ambré (texte peint dès la 1ʳᵉ frame,
+            LCP préservé, coupé sous prefers-reduced-motion). */}
         <PageHero
+          animated
+          variant="creators"
           eyebrow={<Tk k="pages.creators.eyebrow" />}
-          title={<Tk k="pages.creators.title" />}
+          title={<HeroShimmerTitle text={t("pages.creators.title")} />}
           lead={<Tk k="pages.creators.lead" />}
+          aside={
+            <p className="pg-hero-counts">
+              {t("pages.creators.heroCounts", {
+                creators: String(creators.length),
+                mods: String(creators.reduce((sum, c) => sum + c.modsCount, 0)),
+                maps: String(creators.reduce((sum, c) => sum + c.mapsCount, 0)),
+              })}
+            </p>
+          }
           actions={
             !user ? (
               <Link className="pg-btn pg-btn--primary" href="/signin?return_to=%2Fcreateurs">
