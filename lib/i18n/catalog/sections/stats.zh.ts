@@ -1,0 +1,78 @@
+/** Section `stats.*` — 中文（/stats 页面，11/12/2026）。 */
+import type { statsEn } from "./stats.en";
+
+type Shape<T> = { readonly [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
+
+export const statsZh: Shape<typeof statsEn> = {
+  meta: {
+    title: "War Selection 数据统计 — 每局平均 | WS ATLAS",
+    description:
+      "War Selection 玩家每局平均做了什么：训练部队、建筑、科技、击杀、资源与对局时长，按月统计，数据来自已公开回放。",
+  },
+  eyebrow: "档案 · 数据统计",
+  title: "数据统计",
+  lead: "玩家在一局中平均做了什么：部队、建筑、科技、击杀与资源 —— 按每名玩家每局计算，按月统计，数据来自已公开回放。",
+  filters: "统计筛选",
+  season: "月份",
+  mode: "模式",
+  modes: {
+    all: "全部对局",
+    big: "大型对局",
+    solo: "单人",
+  },
+  summary: {
+    label: "本月样本",
+    participations: "参与人次",
+    matches: "对局",
+    players: "玩家",
+  },
+  perPlayerGame: "每名玩家每局",
+  perGame: "每局",
+  groups: {
+    army: "军队",
+    armyHint: "训练的部队及其摧毁的目标。",
+    economy: "经济",
+    economyHint: "建筑、科技与采集的资源。",
+    match: "对局",
+    matchHint: "一局的平均时长。",
+  },
+  metrics: {
+    unitsBuilt: "训练部队",
+    buildingsBuilt: "建造建筑",
+    researches: "科技研究",
+    enemyUnitsKilled: "击杀敌方部队",
+    buildingsDestroyed: "摧毁敌方建筑",
+    kills: "击杀（游戏统计）",
+    eliminations: "淘汰",
+    resFood: "采集食物",
+    resWood: "采集木材",
+    resIron: "采集铁矿",
+    duration: "对局时长",
+  },
+  coverage: {
+    participations: "{total} 人次中已统计 {n}（{pct}）",
+    matches: "{total} 局中已统计 {n}（{pct}）",
+    meter: "覆盖率 {pct}",
+  },
+  state: {
+    none: "本月未统计",
+    few: "已统计对局过少（{n}）",
+  },
+  duration: {
+    minutes: "{m} 分钟",
+    hours: "{h} 小时 {m} 分",
+  },
+  empty: {
+    title: "本月暂无公开对局",
+    body: "请在上方选择其他月份，或上传回放来补充统计。",
+  },
+  unavailable: {
+    title: "统计暂时不可用",
+    body: "无法读取回放数据库，请几分钟后重试。",
+  },
+  method: {
+    title: "平均值如何计算",
+    body: "每个参与人次（一名玩家在一局中）计一次：平均值只计算回放实际记录了该数值的对局（旧回放并未记录所有计数，这些对局被排除，而不是按 0 计算）。覆盖率表示已统计对局的比例。时长按每局平均。至少需要 {min} 局已统计对局才显示平均值。",
+    ladder: "本月排行",
+  },
+};

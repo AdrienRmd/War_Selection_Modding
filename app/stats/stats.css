@@ -1,0 +1,172 @@
+/* /stats — moyennes par joueur et par partie (11/12/2026).
+   Jetons du design system (--ds-*) uniquement, classes st-*. Les filtres
+   réutilisent les classes du classement (pl-segment, pl-chip, ranking.css). */
+
+.st-stats {
+  display: grid;
+  gap: var(--ds-space-5);
+  min-width: 0;
+}
+.st-toolbar {
+  display: grid;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+.st-fallback {
+  margin: 0;
+}
+
+/* Échantillon du mois */
+.st-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-3);
+  margin: 0;
+}
+.st-summary-item {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  min-width: 0;
+}
+.st-summary-item dt {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+}
+.st-summary-item dd {
+  margin: 4px 0 0;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-strong);
+}
+
+/* Groupes de métriques */
+.st-group {
+  display: grid;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+.st-group-head h2 {
+  margin: 0;
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+  color: var(--ds-ink-strong);
+}
+.st-group-head p {
+  margin: 4px 0 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-muted);
+}
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Carte d'une métrique */
+.st-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  box-shadow: var(--ds-shadow-1);
+}
+.st-card-label {
+  margin: 0;
+  font-family: var(--ds-font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+}
+.st-card-value {
+  margin: 0;
+  font-family: var(--ds-font-mono);
+  font-size: clamp(1.7rem, 1.3rem + 1vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-strong);
+}
+.st-card-value--empty {
+  color: var(--ds-ink-faint);
+}
+.st-card-unit {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-muted);
+}
+.st-card-coverage {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+  line-height: 1.5;
+  color: var(--ds-ink-faint);
+}
+.st-meter {
+  margin-top: auto;
+  height: 4px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-3);
+  overflow: hidden;
+}
+.st-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ds-amber-400);
+}
+.st-card[data-state="few"] .st-meter span,
+.st-card[data-state="none"] .st-meter span {
+  background: var(--ds-ink-faint);
+}
+.st-card[data-metric="resFood"] .st-meter span {
+  background: var(--ds-res-food);
+}
+.st-card[data-metric="resWood"] .st-meter span {
+  background: var(--ds-res-wood);
+}
+.st-card[data-metric="resIron"] .st-meter span {
+  background: var(--ds-res-iron);
+}
+
+/* Méthode */
+.st-method {
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border: 1px dashed var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+}
+.st-method h2 {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+}
+.st-method p {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-text-sm);
+  line-height: 1.6;
+  color: var(--ds-ink-muted);
+}
+
+@media (max-width: 640px) {
+  .st-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
