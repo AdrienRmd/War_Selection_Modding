@@ -475,6 +475,11 @@ describe("non-régression — vocabulaire 'approved' des cartes/mods (bug « 0 c
     expect(p.autoMods.map((m) => m.id)).toEqual(["mod-alice"]);
     expect(p.manualMaps.map((m) => m.id)).toEqual(["map-bob"]);
     expect(p.manualMods.map((m) => m.id)).toEqual([SEED]);
+    // Grille vitrine du profil (createurs-ui) : date de dépôt + couverture.
+    for (const m of [...p.autoMaps, ...p.manualMaps]) {
+      expect(typeof m.createdAt).toBe("string");
+      expect(typeof m.hasCover).toBe("boolean");
+    }
     expect(p.mapsCount).toBe(2);
     expect(p.modsCount).toBe(2);
   });
