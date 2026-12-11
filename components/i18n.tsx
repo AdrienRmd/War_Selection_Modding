@@ -116,8 +116,10 @@ export function Bilingual({ zh, en }: { zh: string; en?: string }) {
   return locale !== "zh" && en ? en : t(zh);
 }
 /** Champ de contenu d'auteur (original + EN facultatif) : cf. pickContent. */
-export function ContentText({ zh, en }: { zh: string; en?: string }) {
+export function ContentText({ zh, en, fr }: { zh: string; en?: string; fr?: string }) {
   const { locale, t } = useI18n();
+  // 11/12 (mission D) : source FR explicite prioritaire en français.
+  if (locale === "fr" && fr) return fr;
   return pickContent(zh, en, locale) ?? t(zh);
 }
 export function LanguageSwitcher() {

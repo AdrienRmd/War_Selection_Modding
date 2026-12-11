@@ -2888,6 +2888,22 @@ export const french: Record<string, string> = {
   流行模式: "Modes populaires",
   服务器地区: "Régions serveur",
   "暂无地区数据。": "Pas encore de données de région.",
+  // Refonte /mods (mission D, 11/12/2026) — hiérarchie 3 niveaux.
+  "可直接使用的 Mod": "Mods utilisables en partie",
+  "状态为保留方案或待测试的 Mod。": "Statut : conservé ou en test.",
+  "档案与诊断": "Archives & diagnostics",
+  "已暂停、弃用或诊断用途的 Mod，保留作历史档案。":
+    "Mods en pause, retirés ou de diagnostic, conservés comme archive historique.",
+  "项资料": "entrées",
+  "推荐": "Recommandés",
+  "试用中": "À l'essai",
+  "已归档": "Archivés",
+  "推荐 Mod": "Mods recommandés",
+  "保留方案与参考资料：可直接加入对局。":
+    "Conservés et référencés : directement utilisables en partie.",
+  "试用中的 Mod": "Mods à l'essai",
+  "待测试或待修复验收：先在私人测试局验证。":
+    "En test ou en vérification : à essayer d'abord en partie privée.",
   自定义地图: "Cartes personnalisées",
   产量最高的单位: "Unités les plus produites",
   搜索玩家: "Rechercher des joueurs",

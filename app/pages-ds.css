@@ -74,6 +74,122 @@
   overflow-wrap: break-word;
   text-wrap: balance;
 }
+
+/* Variante /createurs (consult Claude) : même famille « relevé
+   cartographique », halo remonté (le titre « reçoit » la lumière) et
+   grille légèrement plus lente — différenciation sobre, pas un gadget. */
+.pg-hero--creators .pg-hero-bg-glow {
+  top: 28%;
+}
+.pg-hero--creators .pg-hero-bg-grid {
+  animation-duration: 44s;
+}
+/* Micro-texte d'angle (mono, tabulaire) — compteurs du hero. */
+.pg-hero-counts {
+  margin: 0;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mission E (11/12/2026, consult Claude) — titre « balayage de relevé »
+   (/createurs) : texte peint dès la première frame (LCP préservé), encre
+   secondaire → forte pendant qu'un filet ambre vertical le traverse (UNE
+   fois), soulignement ambre qui se dessine et reste. Coupé sous
+   prefers-reduced-motion (état final direct). */
+.pg-shimmer-title {
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+}
+.pg-shimmer-title-text {
+  display: inline;
+  color: var(--ds-ink);
+}
+.pg-shimmer-title-head {
+  color: var(--ds-ink-strong);
+}
+.pg-shimmer-title-underline {
+  display: block;
+  height: 2px;
+  margin-top: 12px;
+  border-radius: var(--ds-radius-pill);
+  background: linear-gradient(90deg, var(--ds-amber-400), transparent 72%);
+  opacity: 0.9;
+  transform-origin: left center;
+}
+.pg-shimmer-scan {
+  position: absolute;
+  top: -6%;
+  left: 0;
+  width: 2px;
+  height: 112%;
+  border-radius: 1px;
+  background: linear-gradient(180deg, transparent 8%, var(--ds-amber-400) 50%, transparent 92%);
+  box-shadow: 0 0 14px var(--ds-amber-soft);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Deux valeurs d'encre (consult Claude) : la tête passe muted → strong,
+     la queue muted → courant — pendant le passage du filet. */
+  html.ds-js .pg-shimmer-title-text {
+    animation: pg-shimmer-ink 1.1s var(--ds-ease) 0.55s both;
+  }
+  html.ds-js .pg-shimmer-title-head {
+    animation: pg-shimmer-ink-strong 1.1s var(--ds-ease) 0.55s both;
+  }
+  html.ds-js .pg-shimmer-scan {
+    animation: pg-shimmer-scan 1.25s var(--ds-ease) 0.5s both;
+  }
+  html.ds-js .pg-shimmer-title-underline {
+    animation: pg-shimmer-underline 0.8s var(--ds-ease) 1.5s both;
+  }
+}
+@keyframes pg-shimmer-ink {
+  from {
+    color: var(--ds-ink-muted);
+  }
+  to {
+    color: var(--ds-ink);
+  }
+}
+@keyframes pg-shimmer-ink-strong {
+  from {
+    color: var(--ds-ink-muted);
+  }
+  to {
+    color: var(--ds-ink-strong);
+  }
+}
+@keyframes pg-shimmer-scan {
+  from {
+    opacity: 0;
+    left: -4%;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    left: 104%;
+  }
+}
+@keyframes pg-shimmer-underline {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+}
 .pg-hero-lead {
   margin: var(--ds-space-3) 0 0;
   max-width: 64ch;

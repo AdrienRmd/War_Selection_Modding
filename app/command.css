@@ -599,6 +599,115 @@ des color-mix de jetons pour les teintes — harmonisation sans rupture, la
   color: var(--muted-foreground);
   font-size: 14px;
 }
+/* Refonte /mods (mission D, 11/12) — hiérarchie 3 niveaux : sections
+   titrées, carte « à la une » large, liste d'archives compacte. */
+.mod-section {
+  margin-bottom: 30px;
+}
+.mod-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.mod-section-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+}
+.mod-section-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.mod-grid-featured {
+  margin-bottom: 0;
+}
+.mod-card.is-featured {
+  grid-column: span 2;
+  border-color: var(--ds-amber-line);
+}
+.mod-card.is-featured h3 {
+  font-size: 19px;
+}
+/* « À quoi sert ce mod » : une phrase clampée à 2 lignes (le reste vit sur
+   la fiche) — répond à « on n'arrive pas à choisir quel mod sert à quoi ». */
+.mod-purpose {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.mod-archive {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  margin-top: 10px;
+}
+.mod-archive > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--foreground);
+  list-style: none;
+}
+.mod-archive > summary::-webkit-details-marker {
+  display: none;
+}
+.mod-archive-count {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.mod-archive-note {
+  margin: 0;
+  padding: 0 18px 12px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.mod-archive-list {
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+}
+.mod-archive-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+.mod-archive-title {
+  display: block;
+  min-width: 0;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.mod-archive-title:hover {
+  text-decoration: underline;
+}
+.mod-archive-purpose {
+  display: block;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mod-archive-votes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
 .mod-card {
   padding: 24px;
   transition:
