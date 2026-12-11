@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** DIAGNOSTIC PROD — pourquoi « on ne voit rien » sur les graphiques replay.
- *  Attaque https://ws.aremond.ovh (VRAIE prod, vraies données) avec Chromium :
+ *  Attaque https://stats.warselection.fr (VRAIE prod, vraies données) avec Chromium :
  *    1. dimensions réelles des conteneurs/SVG (ResizeObserver a-t-il déclenché ?)
  *    2. captures PNG des 4 graphes (power, stage×2, versus) × (1440, 375)
  *    3. mesures pixels : teintes distinctes, saturation HSL, variance dans
@@ -108,11 +108,11 @@ for (const [kind, viewport] of [
   ["m375", { width: 375, height: 780, isMobile: true, hasTouch: true }],
 ]) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
-  await context.addCookies([{ name: "atlas_locale", value: "en", url: "https://ws.aremond.ovh" }]);
+  await context.addCookies([{ name: "atlas_locale", value: "en", url: "https://stats.warselection.fr" }]);
   const page = await context.newPage();
   page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") report.console.push(`${kind}: [${m.type()}] ${m.text().slice(0, 160)}`); });
   page.on("pageerror", (e) => report.console.push(`${kind}: [pageerror] ${String(e).slice(0, 200)}`));
-  await page.goto(`https://ws.aremond.ovh/replay?code=${CODE}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.goto(`https://stats.warselection.fr/replay?code=${CODE}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForSelector(".rp-chart", { timeout: 60000 });
   await page.waitForTimeout(1200); // hydratation + ResizeObserver + images
 
