@@ -61,6 +61,11 @@ export async function pageMetadata(
       description: meta.description,
       ...(canonical ? { url: canonical } : {}),
       locale: ogLocaleOf(locale),
+      // SEO 11/12 : l'openGraph d'une page REMPLACE celui du layout (fusion
+      // clé à clé, pas profonde) — sans ces deux champs ici, og:site_name et
+      // og:type disparaissaient de toutes les pages hors accueil.
+      siteName: "WS ATLAS",
+      type: "website",
       // URL ABSOLUE (SEO 10/12) : un chemin relatif sans metadataBase était
       // résolu par vinext sur http://localhost:3000 (défaut Next) — og:image
       // et twitter:image pointaient localhost en prod.
