@@ -4,7 +4,7 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Tk } from "@/components/i18n-catalog";
 import { Reveal } from "@/components/motion";
 import { PageHero } from "@/components/pages-ds/page-hero";
-import { Map as MapIcon, Puzzle } from "lucide-react";
+import { BadgeCheck, Map as MapIcon, Puzzle } from "lucide-react";
 import { CollectedMaps } from "@/components/collected-maps";
 import { ShowcaseCard } from "@/components/showcase-card";
 import { VoteButton } from "@/components/vote-button";
@@ -150,6 +150,24 @@ export default async function Maps({
                         }
                         title={title}
                         summary={summary || null}
+                        meta={
+                          /* Créateur : même rendu que la liste
+                             (.map-card-author + verified-chip,
+                             components/community-maps.tsx). */
+                          item.author ? (
+                            <span className="map-card-author">
+                              {item.author}
+                              {item.authorVerified ? (
+                                <em
+                                  className="verified-chip"
+                                  title={translate("创作者已验证：署名与账号一致。", loc)}
+                                >
+                                  <BadgeCheck size={13} /> {translate("创作者已验证", loc)}
+                                </em>
+                              ) : null}
+                            </span>
+                          ) : null
+                        }
                         cta={<Tk k="pages.archives.showcaseCta" />}
                         footer={
                           /* Like HORS du lien (jamais de bouton imbriqué) ;

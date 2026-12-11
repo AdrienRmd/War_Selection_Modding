@@ -52,6 +52,7 @@ import { CollectedMapDetail } from "@/components/collected-map-detail";
 import { ModDetail } from "@/components/mod-detail";
 import CreatorProfilePage from "@/app/createurs/[id]/page";
 import MapsPage from "@/app/maps/page";
+import { requestLocale } from "@/lib/page-metadata";
 import { emptyMod, type ModEntry } from "@/lib/mod-types";
 import type { CollectedMap } from "@/lib/collection";
 import type { Locale } from "@/lib/i18n";
@@ -538,6 +539,52 @@ describe("F — /maps vitrine « À la une » : like sur chaque carte (SSR)", ()
     expect(occurrences(showcase, 'class="vote-btn')).toBe(1);
     expect(showcase).toContain(">0</span>");
     expect(showcase).not.toContain('aria-pressed="true"');
+  });
+});
+
+describe("F — /maps vitrine « À la une » : créateur visible (même rendu que la liste)", () => {
+  const showcaseOf = (html: string) => {
+    const start = html.indexOf('class="pg-showcase"');
+    expect(start).toBeGreaterThan(-1);
+    return html.slice(start, html.indexOf("</section>", start));
+  };
+
+  it("carte : auteur + badge vérifié dans la ligne meta ; mod : auteur seul", async () => {
+    sqlite.prepare("UPDATE maps SET author_verified = 1 WHERE id = 'map-alice'").run();
+    sqlite
+      .prepare("UPDATE community_mods SET body = ? WHERE id = 'mod-alice'")
+      .run(JSON.stringify({ title: "Mod Alice", author: "Alice Modder" }));
+    feature("map", "map-alice", 1);
+    feature("mod", "mod-alice", 1);
+    const showcase = showcaseOf(await renderMaps());
+    expect(occurrences(showcase, 'class="pg-showcase-meta"')).toBe(2);
+    expect(occurrences(showcase, 'class="map-card-author"')).toBe(2);
+    expect(showcase).toMatch(/class="map-card-author">Alice<em class="verified-chip"/);
+    expect(showcase).toContain('class="map-card-author">Alice Modder</span>');
+    expect(occurrences(showcase, 'class="verified-chip"')).toBe(1);
+    expect(showcase).toContain("创作者已验证");
+    expect(nestedInteractiveInLinks(showcase)).toEqual([]);
+  });
+
+  it("badge vérifié localisé (en / fr)", async () => {
+    sqlite.prepare("UPDATE maps SET author_verified = 1 WHERE id = 'map-alice'").run();
+    feature("map", "map-alice", 1);
+    for (const [locale, label] of [
+      ["en", "Verified creator"],
+      ["fr", "Créateur vérifié"],
+    ] as const) {
+      vi.mocked(requestLocale).mockResolvedValueOnce(locale);
+      const showcase = showcaseOf(await renderMaps());
+      expect(showcase).toContain(label);
+      expect(showcase).toContain('class="map-card-author">Alice<');
+    }
+  });
+
+  it("créateur absent : aucune ligne meta (pas de span vide)", async () => {
+    feature("mod", "mod-alice", 1); // corps sans author
+    const showcase = showcaseOf(await renderMaps());
+    expect(showcase).not.toContain("pg-showcase-meta");
+    expect(showcase).not.toContain("map-card-author");
   });
 });
 

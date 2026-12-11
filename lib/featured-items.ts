@@ -163,6 +163,12 @@ export interface FeaturedShowcaseEntry {
   summaryEn: string | null;
   /** Couverture servie par /api/atlas/files/<id>?type=cover (cartes). */
   hasCover: boolean;
+  /** Créateur affiché (cartes : maps.author ; mods : body.author) — texte
+   *  d'auteur brut, jamais traduit ; "" si absent (ligne masquée au rendu). */
+  author: string;
+  /** Badge « créateur vérifié » (cartes : maps.author_verified ; les mods
+   *  n'ont pas de vérification → toujours false). */
+  authorVerified: boolean;
 }
 
 /** Vitrine « À la une — Sélection de l'équipe du site » (bloc /maps) :
@@ -184,14 +190,22 @@ export async function featuredShowcase(): Promise<FeaturedShowcaseEntry[]> {
     // jamais une requête par item.
     if (mapRanks.length) {
       const ids = mapRanks.map((r) => r.id);
-      const rows = new Map<string, { title: string; summary: string; cover_key: string | null }>();
+      type MapRow = {
+        id: string;
+        title: string;
+        summary: string;
+        cover_key: string | null;
+        author: string | null;
+        author_verified: number | null;
+      };
+      const rows = new Map<string, MapRow>();
       for (let i = 0; i < ids.length; i += 90) {
         const chunk = ids.slice(i, i + 90);
         const r = await DB.prepare(
-          `SELECT id, title, summary, cover_key FROM maps WHERE ${PUBLIC_SQL} AND id IN (${chunk.map(() => "?").join(",")})`,
+          `SELECT id, title, summary, cover_key, author, author_verified FROM maps WHERE ${PUBLIC_SQL} AND id IN (${chunk.map(() => "?").join(",")})`,
         )
           .bind(...chunk)
-          .all<{ id: string; title: string; summary: string; cover_key: string | null }>();
+          .all<MapRow>();
         for (const row of r.results ?? []) rows.set(row.id, row);
       }
       for (const { id, rank } of mapRanks) {
@@ -206,6 +220,8 @@ export async function featuredShowcase(): Promise<FeaturedShowcaseEntry[]> {
           summary: row.summary,
           summaryEn: null,
           hasCover: !!row.cover_key,
+          author: typeof row.author === "string" ? row.author.trim() : "",
+          authorVerified: !!row.author_verified,
         });
       }
     }
@@ -214,7 +230,13 @@ export async function featuredShowcase(): Promise<FeaturedShowcaseEntry[]> {
     for (const { id, rank } of modRanks) {
       const mod = await rawMod(id);
       if (!mod || !isPublicCreation(mod)) continue; // ligne orpheline : ignorée
-      const body = JSON.parse(mod.body) as { title?: string; title_en?: string; summary?: string; summary_en?: string };
+      const body = JSON.parse(mod.body) as {
+        title?: string;
+        title_en?: string;
+        summary?: string;
+        summary_en?: string;
+        author?: string;
+      };
       out.push({
         kind: "mod",
         id,
@@ -224,6 +246,9 @@ export async function featuredShowcase(): Promise<FeaturedShowcaseEntry[]> {
         summary: typeof body.summary === "string" ? body.summary : "",
         summaryEn: typeof body.summary_en === "string" ? body.summary_en : null,
         hasCover: false,
+        // Auteur des mods : champ du corps JSON (pas de colonne dédiée).
+        author: typeof body.author === "string" ? body.author.trim() : "",
+        authorVerified: false,
       });
     }
     return out;
