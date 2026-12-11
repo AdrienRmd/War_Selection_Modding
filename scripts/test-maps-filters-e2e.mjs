@@ -131,7 +131,7 @@ for (const inc of discord) {
 }
 const listed = [...byCode.values()].filter((m) => m.visibility !== "hidden");
 const newest = listed.reduce((a, b) => (b.source_order > a.source_order ? b : a));
-const firstHref = await page.locator(".collection-card h3 a").first().getAttribute("href");
+const firstHref = await page.locator(".collection-item .pg-showcase-link").first().getAttribute("href");
 check(
   "tri défaut : 1ʳᵉ carte = import le plus récent (source_order max)",
   firstHref === `/maps/${newest.id}`,
@@ -139,17 +139,17 @@ check(
 );
 
 // A→Z : les 5 premiers titres triés ascendants (locale fr), ordre changé.
-const hrefsBefore = await page.locator(".collection-card h3 a").evaluateAll((els) =>
+const hrefsBefore = await page.locator(".collection-item .pg-showcase-link").evaluateAll((els) =>
   els.slice(0, 5).map((el) => el.getAttribute("href")),
 );
 await sortSelect.selectOption("az");
 await page.waitForTimeout(300);
-const titles = await page.locator(".collection-card h3 a").allTextContents();
+const titles = await page.locator(".collection-item .pg-showcase-title").allTextContents();
 const first5 = titles.slice(0, 5).map((s) => s.trim());
 const sorted5 = [...first5].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
 check("tri A→Z : 5 premiers titres ascendants", JSON.stringify(first5) === JSON.stringify(sorted5),
   `(${first5.join(" | ")})`);
-const hrefsAfter = await page.locator(".collection-card h3 a").evaluateAll((els) =>
+const hrefsAfter = await page.locator(".collection-item .pg-showcase-link").evaluateAll((els) =>
   els.slice(0, 5).map((el) => el.getAttribute("href")),
 );
 check("tri A→Z : l'ordre a réellement changé", JSON.stringify(hrefsBefore) !== JSON.stringify(hrefsAfter));
@@ -183,8 +183,8 @@ const playersSelect3 = page.locator("select[aria-label='Filtrer par nombre de jo
 await playersSelect3.selectOption({ index: 0 }); // Joueurs : tous
 await page.locator("select[aria-label='Ordre de tri']").selectOption("az");
 await page.waitForTimeout(300);
-await page.locator(".collection-card h3 a").first().waitFor();
-const sampleTitles = await page.locator(".collection-card h3 a").allTextContents();
+await page.locator(".collection-item .pg-showcase-title").first().waitFor();
+const sampleTitles = await page.locator(".collection-item .pg-showcase-title").allTextContents();
 check(
   "FR : aucun titre de carte avec caractères chinois résiduels (échantillon affiché)",
   sampleTitles.every((t) => !/[\u4e00-\u9fff]/.test(t)),
@@ -199,7 +199,7 @@ await page
   .locator("select[aria-label='Filtrer les cartes sauvegardées']")
   .selectOption("unknown");
 await page.waitForTimeout(300);
-const untitledTitles = await page.locator(".collection-card h3 a").allTextContents();
+const untitledTitles = await page.locator(".collection-item .pg-showcase-title").allTextContents();
 check(
   "FR : défaut propre « Carte <code> » présent sur les fiches sans nom",
   untitledTitles.some((t) => /^Carte map-[0-9a-f]+$/.test(t.trim())) &&
@@ -214,13 +214,13 @@ const searchBox = page.locator("input[aria-label='Rechercher des cartes sauvegar
 await searchBox.fill("bataille de stalingrad");
 await page.waitForTimeout(300);
 let results = Number((await counter.innerText()).match(/\d+/)?.[0] ?? 0);
-let first = (await page.locator(".collection-card h3 a").first().innerText()).trim();
+let first = (await page.locator(".collection-item .pg-showcase-title").first().innerText()).trim();
 check("recherche FR « bataille de stalingrad » → au moins 1 résultat", results >= 1, `(${results})`);
 check("recherche FR : 1ʳᵉ carte = Bataille de Stalingrad (dictionnaire)", /Bataille de Stalingrad/.test(first), `(${first})`);
 await searchBox.fill("westerplatte");
 await page.waitForTimeout(300);
 results = Number((await counter.innerText()).match(/\d+/)?.[0] ?? 0);
-first = (await page.locator(".collection-card h3 a").first().innerText()).trim();
+first = (await page.locator(".collection-item .pg-showcase-title").first().innerText()).trim();
 check("recherche EN « westerplatte » → 1 résultat, titre nettoyé", results === 1 && first === "Westerplatte", `(${first})`);
 await searchBox.fill("");
 await page.waitForTimeout(200);

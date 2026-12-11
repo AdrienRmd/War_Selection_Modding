@@ -36,7 +36,7 @@ const AUDITS = [
   ["economy-metrics", ".economy-metrics"],
   ["unit-list", ".unit-list"],
   ["hero-grid", ".hero-grid"],
-  ["collection-grid", ".collection-grid"],
+  ["collection-grid", ".collection-list"],
 ];
 
 const fakeMaps = [1, 2, 3].map((i) => ({

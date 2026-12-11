@@ -1337,35 +1337,54 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: var(--ds-space-3);
 }
+.pg-showcase-grid > li {
+  display: flex;
+  min-width: 0;
+}
+/* Carte = <article> ; la zone cliquable est le lien (.pg-showcase-link), les
+   actions (vote, code, admin) vivent dans .pg-showcase-foot, HORS du lien
+   (mission m-cartes 11/12/2026 — jamais de bouton imbriqué dans un lien). */
 .pg-showcase-card {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
   border: 1px solid var(--ds-amber-line);
   border-radius: var(--ds-radius-xl);
   background: var(--ds-surface-1);
-  text-decoration: none;
   overflow: hidden;
   transition:
     border-color var(--ds-dur) var(--ds-ease),
     background var(--ds-dur) var(--ds-ease);
 }
-.pg-showcase-card:hover {
+.pg-showcase-card:hover,
+.pg-showcase-card:focus-within {
   border-color: var(--ds-amber-400);
   background: var(--ds-surface-2);
 }
-.pg-showcase-card:focus-visible {
+.pg-showcase-link {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0;
+}
+.pg-showcase-link:focus-visible {
   outline: 2px solid var(--ds-amber-400);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 .pg-showcase-art {
+  position: relative;
   display: block;
   aspect-ratio: 16 / 9;
   background: var(--ds-surface-3);
   border-bottom: 1px solid var(--ds-line);
+  overflow: hidden;
 }
 .pg-showcase-art img {
   display: block;
@@ -1373,10 +1392,79 @@
   height: 100%;
   object-fit: cover;
 }
+/* Minimaps d'origine : image entière (jamais recadrée), fond sombre. */
+.pg-showcase-art--contain {
+  background: var(--ds-bg);
+}
+.pg-showcase-art--contain img {
+  object-fit: contain;
+  padding: var(--ds-space-2);
+}
 .pg-showcase-art--empty {
   display: grid;
   place-items: center;
   color: var(--ds-ink-muted);
+}
+.pg-showcase-noimg {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3);
+  font-size: var(--ds-text-sm);
+  text-align: center;
+}
+/* Pastilles discrètes sur la couverture : texte en encre (AA), la teinte
+   de statut ne porte que la puce et le filet (jamais seule : libellé). */
+.pg-showcase-state,
+.pg-showcase-tag {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 2 * var(--ds-space-2));
+  padding: 2px 8px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: color-mix(in srgb, var(--ds-bg) 82%, transparent);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pg-showcase-state {
+  left: var(--ds-space-2);
+  bottom: var(--ds-space-2);
+}
+.pg-showcase-tag {
+  right: var(--ds-space-2);
+  top: var(--ds-space-2);
+  color: var(--ds-ink);
+}
+.pg-showcase-state::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ds-ink-muted);
+}
+.pg-showcase-state.is-untested {
+  border-color: var(--ds-amber-line);
+}
+.pg-showcase-state.is-untested::before {
+  background: var(--ds-amber-400);
+}
+.pg-showcase-state.is-working {
+  border-color: color-mix(in srgb, var(--ds-good) 45%, transparent);
+}
+.pg-showcase-state.is-working::before {
+  background: var(--ds-good);
+}
+.pg-showcase-state:is(.is-issues, .is-unavailable) {
+  border-color: color-mix(in srgb, var(--ds-bad) 45%, transparent);
+}
+.pg-showcase-state:is(.is-issues, .is-unavailable)::before {
+  background: var(--ds-bad);
 }
 .pg-showcase-body {
   display: flex;
@@ -1386,16 +1474,26 @@
   min-width: 0;
   flex: 1 1 auto;
 }
-.pg-showcase-body strong {
+.pg-showcase-title {
+  margin: 0;
   font-size: var(--ds-text-xl);
   font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: normal;
   color: var(--ds-ink-strong);
   overflow-wrap: break-word;
 }
-.pg-showcase-body > span {
+.pg-showcase-summary {
   color: var(--ds-ink);
   font-size: var(--ds-text-sm);
   overflow-wrap: break-word;
+}
+.pg-showcase-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--ds-space-3);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
 }
 .pg-showcase-cta {
   display: inline-flex;
@@ -1407,8 +1505,84 @@
   font-weight: 600;
   color: var(--ds-amber-300);
 }
-.pg-showcase-card:hover .pg-showcase-cta {
+.pg-showcase-link:hover .pg-showcase-cta {
   color: var(--ds-amber-400);
+}
+.pg-showcase-link:hover .pg-showcase-cta svg {
+  transform: translateX(2px);
+}
+.pg-showcase-cta svg {
+  transition: transform var(--ds-dur) var(--ds-ease);
+}
+/* Pied d'actions (hors lien) : filet discret, vote + code + admin. */
+.pg-showcase-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-top: 1px solid var(--ds-line);
+}
+.pg-showcase-foot .collection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  /* le filet du pied suffit (votes.css pose le sien sur .collection-actions) */
+  border-top: 0;
+  padding-top: 0;
+}
+.pg-showcase-foot .collection-code {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 4px var(--ds-space-2);
+  padding-top: 0;
+  border-top: 0;
+}
+.pg-showcase-foot .collection-code code {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-amber-300);
+}
+.pg-showcase-foot .collection-code button {
+  min-height: 44px;
+  color: var(--ds-ink-muted);
+}
+.pg-showcase-foot .collection-code button:hover {
+  color: var(--ds-ink-strong);
+}
+.pg-showcase-foot .collection-code small {
+  color: var(--ds-ink);
+}
+.pg-showcase-foot .collection-edit {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.pg-showcase-foot .collection-edit:hover {
+  color: var(--ds-amber-300);
+}
+.pg-showcase-foot .collection-edit:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+/* Variante liste (collection /maps) : grille 1 → 3 colonnes (390 px = une
+   colonne, aucun débordement). */
+.pg-showcase-grid--list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--ds-space-4);
+}
+.pg-showcase-grid--list .pg-showcase-title {
+  font-size: var(--ds-text-lg);
+}
+.pg-showcase-grid--list .pg-showcase-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ═══ 8. Préférences ═══ */
@@ -1419,11 +1593,13 @@
   .pg-btn,
   .pg-card,
   .pg-showcase-card,
+  .pg-showcase-cta svg,
   .pg-page :is(.collection-card, .map-card, .mod-card),
   .pg-page .button {
     transition: none;
   }
   .pg-page :is(.collection-card, .map-card, .mod-card):hover,
+  .pg-showcase-link:hover .pg-showcase-cta svg,
   .pg-btn:active,
   .pg-page .button:active {
     transform: none;
