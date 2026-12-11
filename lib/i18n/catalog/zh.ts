@@ -464,9 +464,10 @@ export const zh: CatalogShape = {
         },
         units: {
           title: "各时代最爱单位",
-          hint: "该单位（或建筑）位列该时代产量前三的对局数。",
+          hint: "该单位（或建筑）位列该时代产量前三时的平均每场生产数量；对局数为辅助信息。",
           none: "暂无单位数据（旧回放摘要）。",
           games: "{n} 场",
+          avg: "平均每场约 {n}",
         },
         medalNames: {
           champion: "战争冠军",

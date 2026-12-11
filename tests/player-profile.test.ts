@@ -186,6 +186,24 @@ describe("vue annuelle « year » (depuis le 1ᵉʳ janvier UTC)", () => {
     expect(p.views.map((v) => v.key)).toContain("2025-11");
   });
 
+  it("unités favorites : quantité moyenne produite par partie (mission C 11/12)", async () => {
+    // Ouvrier : top-3 de l'âge de pierre dans 3 parties, quantités 10, 13, 15
+    // → moyenne 12,666… ; entrée invalide (quantité NaN) écartée, pas comptée.
+    ledger = [
+      row({ code: "U1", units_by_age: '[["stone","WarSelection/1/worker",10]]' }),
+      row({ code: "U2", units_by_age: '[["stone","WarSelection/1/worker",13]]' }),
+      row({ code: "U3", units_by_age: '[["stone","WarSelection/1/worker",15]]' }),
+      row({ code: "U4", units_by_age: '[["stone","WarSelection/1/worker","beaucoup"]]' }),
+    ];
+    const p = await playerProfile("dbat", "fr");
+    const stone = p.views.find((v) => v.key === "all")!.favouriteUnits.find((f) => f.bucket === "stone");
+    const worker = stone?.units.find((u) => u.gameId === "WarSelection/1/worker");
+    expect(worker?.games).toBe(3);
+    expect(worker?.avg).toBeCloseTo(38 / 3);
+    // Ordre = fréquence (top-3 du digest), la moyenne est la métrique affichée.
+    expect(stone?.units[0]?.gameId).toBe("WarSelection/1/worker");
+  });
+
   it("0 partie dans l'année : aucune vue year (la page retombe sur all)", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-09T23:40:00Z"));

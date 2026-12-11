@@ -4,10 +4,12 @@
  *  - pays favoris (ère industrielle, last_nation ≥ 9) et nations de l'âge du
  *    bronze : top N, part des parties de la période + largeur de barre
  *    relative au premier (lisibilité : le favori remplit la piste) ;
- *  - unités favorites par âge (définition wsva : nombre de PARTIES où
- *    l'unité figure dans le top-3 de son âge — bâtiments inclus, comme le
- *    jeu les compte en production), icônes et noms du jeu ; homonymes de
- *    variantes de nation suffixés de la nation officielle ;
+ *  - unités favorites par âge : quantité moyenne produite par partie
+ *    (mission C 11/12 — métrique principale, digest [bucket, gameId,
+ *    total] ; nombre de parties où l'unité figure dans le top-3 de son âge
+ *    en sous-info — bâtiments inclus, comme le jeu les compte), icônes et
+ *    noms du jeu ; homonymes de variantes de nation suffixés de la nation
+ *    officielle ;
  *  - médailles les plus obtenues (icône + rang).
  *  Base (09/12/2026) : la page passe la vue « year » (parties depuis le
  *  1ᵉʳ janvier UTC) si elle existe, sinon « all » — `basis` le reflète
@@ -47,6 +49,9 @@ export interface PrefUnit {
   name: string;
   icon: string;
   games: number;
+  /** Quantité moyenne produite par partie (mission C 11/12 — métrique
+   *  principale, le nombre de parties devient la sous-info). */
+  avg: number;
 }
 
 export interface PrefAge {
@@ -135,6 +140,7 @@ export function profilePreferences(view: PeriodView, locale: Locale): ProfilePre
             name: unitDisplayName(u.gameId, locale),
             icon: unitIconUrl(u.gameId),
             games: u.games,
+            avg: u.avg,
           })),
         locale,
       ),

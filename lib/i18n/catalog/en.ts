@@ -468,9 +468,10 @@ export const en = {
         },
         units: {
           title: "Favourite units by age",
-          hint: "Games in which the unit (or building) was among the three most produced of its age.",
+          hint: "Average quantity produced per game when the unit (or building) ranks among the age's three most produced; game count as a side figure.",
           none: "No unit data yet (older replay digests).",
           games: "{n} games",
+          avg: "≈ {n} per game",
         },
         medalNames: {
           champion: "Champion of the War",
