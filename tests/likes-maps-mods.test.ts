@@ -438,6 +438,10 @@ beforeEach(() => {
   as(null);
 });
 
+/** Nombre de compteurs de vote (.vote-count) affichant exactement `n`. */
+const voteCounts = (html: string, n: number) =>
+  (html.match(new RegExp(`class="vote-count"[^>]*>${n}</span>`, "g")) ?? []).length;
+
 const renderProfile = async () =>
   renderIn(await CreatorProfilePage({ params: Promise.resolve({ id: C_ALICE }) }));
 
@@ -450,7 +454,9 @@ describe("E — /createurs/<id> : chaque fiche map/mod porte son vote", () => {
     expect(occurrences(html, 'class="vote-btn')).toBe(2);
     expect(occurrences(html, 'aria-pressed="true"')).toBe(2);
     // Compteurs agrégés par la page (une fiche map + une fiche mod = 1 chacun).
-    expect(occurrences(html, ">1</span>")).toBe(2);
+    // Ciblé sur .vote-count : le profil affiche aussi des pastilles de total
+    // (« Cartes 1 », « Mods 1 ») depuis la mission createurs-ui.
+    expect(voteCounts(html, 1)).toBe(2);
     expect(html).toContain("Carte Alice");
     expect(html).toContain("Mod Alice");
   });
@@ -468,7 +474,7 @@ describe("E — /createurs/<id> : chaque fiche map/mod porte son vote", () => {
     const html = await renderProfile();
     expect(occurrences(html, "is-static")).toBe(2);
     expect(html).not.toContain("aria-pressed");
-    expect(occurrences(html, ">1</span>")).toBe(2);
+    expect(voteCounts(html, 1)).toBe(2);
   });
 });
 
