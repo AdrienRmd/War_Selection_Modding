@@ -97,6 +97,117 @@
   }
 }
 
+/* Variante animée (opt-in, /maps) — décor « relevé cartographique » :
+   quadrillage qui dérive, courbes de niveau qui tournent lentement, halo
+   ambre qui respire. CSS pur, transform/opacity uniquement (compositeur),
+   couches absolues derrière le contenu (zéro CLS), jetons DS seuls
+   (variations par opacité via color-mix). Le masque garde la zone du texte
+   (gauche) quasi vierge → contraste du chapô inchangé (AA). Statique sous
+   prefers-reduced-motion / html[data-motion="off"]. */
+.pg-hero--animated {
+  position: relative;
+  isolation: isolate;
+}
+.pg-hero--animated > :not(.pg-hero-bg) {
+  position: relative;
+  z-index: 1;
+}
+.pg-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  -webkit-mask-image: radial-gradient(75% 120% at 82% 45%, var(--ds-bg) 0%, transparent 72%);
+  mask-image: radial-gradient(75% 120% at 82% 45%, var(--ds-bg) 0%, transparent 72%);
+}
+.pg-hero-bg > span {
+  position: absolute;
+  display: block;
+  will-change: transform;
+}
+.pg-hero-bg-grid {
+  inset: -48px;
+  background-image:
+    linear-gradient(var(--ds-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ds-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.7;
+  animation: pg-hero-grid 36s linear infinite;
+}
+.pg-hero-bg-contours {
+  top: 50%;
+  right: 4%;
+  width: 640px;
+  height: 640px;
+  margin-top: -320px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    ellipse 62% 48% at 50% 50%,
+    transparent 0 26px,
+    var(--ds-amber-line) 26px 27px
+  );
+  opacity: 0.32;
+  animation: pg-hero-contours 90s linear infinite;
+}
+.pg-hero-bg-glow {
+  top: 50%;
+  right: 12%;
+  width: 420px;
+  height: 420px;
+  margin-top: -210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ds-amber-soft) 0%, transparent 65%);
+  opacity: 0.6;
+  animation: pg-hero-glow 14s var(--ds-ease) infinite alternate;
+}
+@keyframes pg-hero-grid {
+  to {
+    transform: translate3d(48px, 48px, 0);
+  }
+}
+@keyframes pg-hero-contours {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.06);
+  }
+  to {
+    transform: rotate(360deg) scale(1);
+  }
+}
+@keyframes pg-hero-glow {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0) scale(0.92);
+  }
+  to {
+    opacity: 0.7;
+    transform: translate3d(-60px, 18px, 0) scale(1.08);
+  }
+}
+@media (max-width: 860px) {
+  .pg-hero-bg {
+    -webkit-mask-image: radial-gradient(110% 90% at 85% 30%, var(--ds-bg) 0%, transparent 70%);
+    mask-image: radial-gradient(110% 90% at 85% 30%, var(--ds-bg) 0%, transparent 70%);
+  }
+  .pg-hero-bg-contours {
+    right: -30%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-hero-bg > span {
+    animation: none;
+    will-change: auto;
+  }
+}
+html[data-motion="off"] .pg-hero-bg > span {
+  animation: none;
+  will-change: auto;
+}
+
 /* ═══ 2. Boutons, liens, focus (cibles ≥ 44 px) ═══ */
 .pg-btn {
   display: inline-flex;
