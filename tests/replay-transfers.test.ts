@@ -392,7 +392,9 @@ function loadReal(): Loaded[] {
   return out;
 }
 
-describe("transferts — fixtures réelles wsva (réétalonnage v2 du 02/11)", () => {
+// Datasets VPS (hors git) absents → suite skippée (loadReal() renvoie [] sans
+// lever, la factory peut donc s'exécuter sans risque même skippée).
+describe.skipIf(!existsSync(CONTEXT_PATH))("transferts — fixtures réelles wsva (réétalonnage v2 du 02/11)", () => {
   const loaded = loadReal();
   const byCode = (code: string) => loaded.find((l) => l.code === code);
 
