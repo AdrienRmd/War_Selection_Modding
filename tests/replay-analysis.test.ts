@@ -13,6 +13,9 @@ const REPLAYS_DIR = "/home/ubuntu/War-Selection/datasets/replays";
 const CONTEXT_PATH = "/home/ubuntu/War-Selection/datasets/served/content/context.json";
 
 const FIXTURES = ["Jd894wx6so9", "HkvVncU3mq9", "vjaltkPV6C6"] as const;
+// Datasets VPS (hors git) absents → suites fixtures skippées. Sur le VPS, une
+// fixture manquante reste un échec (le test « charge au moins… » le signale).
+const onVps = existsSync(CONTEXT_PATH);
 
 interface Loaded {
   code: string;
@@ -21,7 +24,7 @@ interface Loaded {
 }
 
 const loaded: Loaded[] = [];
-if (existsSync(CONTEXT_PATH)) {
+if (onVps) {
   const context = buildGameContext(JSON.parse(readFileSync(CONTEXT_PATH, "utf8")));
   for (const code of FIXTURES) {
     const path = join(REPLAYS_DIR, `wsva-${code}.json`);
@@ -36,7 +39,7 @@ if (existsSync(CONTEXT_PATH)) {
 const byCode = (code: string): Loaded | undefined => loaded.find((l) => l.code === code);
 const fmt = (ms: number) => Math.round(ms / 1000);
 
-describe("analyse replay wsva — fixtures réelles (8v8/7v7/6v6)", () => {
+describe.skipIf(!onVps)("analyse replay wsva — fixtures réelles (8v8/7v7/6v6)", () => {
   it("charge au moins les trois fixtures fraîches", () => {
     expect(loaded.length).toBeGreaterThanOrEqual(3);
   });
@@ -211,9 +214,8 @@ describe("normalisation du code (rep- → nu) cohérente avec l'API", () => {
   });
 });
 
-describe("régression : duel à 2 équipes SANS gagnant (winners=0)", () => {
+describe.skipIf(!onVps)("régression : duel à 2 équipes SANS gagnant (winners=0)", () => {
   it("parse OK, verdict undecided, aucune exception", () => {
-    if (!existsSync(CONTEXT_PATH)) return;
     // Fixture 8v8 dérivée : bitset winners forcé à 0 (abandon général →
     // winnerTeams vide). Avant le correctif : findIndex −1 → playerTeams[2]
     // → TypeError rattrapé en amont par un message « API injoignable ».
