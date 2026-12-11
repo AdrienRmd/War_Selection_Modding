@@ -96,8 +96,8 @@ export const french: Record<string, string> = {
   银: "argent",
 
   // Mission 08/11 — page méthodologie (/methodologie).
-  "War Selection 统计方法：MVP 怎么算 | WS ATLAS": "Méthode des stats War Selection — Comment est calculé le MVP | WS ATLAS",
-  "MVP 分数怎么算、人口曲线为什么是估算、奖章条件、排行榜积分——本页逐项公开每个数字背后的公式。": "Formule du score MVP, pourquoi la courbe de population est une estimation, conditions des médailles, points du classement — cette page publie la formule derrière chaque chiffre.",
+  "War Selection 统计方法：S+ 到 E 评级与 MVP 怎么算 | WS ATLAS": "Méthode des stats War Selection — Comment sont calculés les notes S+ à E et le MVP | WS ATLAS",
+  "比赛评分与 S+ 到 E 评级、游戏 DNA 五个维度、亮点、MVP 分数、军队、奖章、排行榜积分与生涯 XP——本页逐项公开每个数字背后的公式。": "Note de match et lettres S+ à E, les cinq axes de l’ADN de jeu, exploits, score MVP, armée, médailles, points du classement et XP de carrière — cette page publie la formule derrière chaque chiffre.",
   统计方法: "Méthodologie",
   统计方法与公式: "Méthode et formules",
   "How stats are computed": "Méthode",

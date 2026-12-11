@@ -7,6 +7,7 @@ import { adminDeskEn } from "./sections/admin-desk.en";
 import { replayUiEn } from "./sections/replay-ui.en";
 import { creationsEn } from "./sections/creations.en";
 import { feedbackEn } from "./sections/feedback.en";
+import { methodologyEn } from "./sections/methodology.en";
 
 export const en = {
   common: {
@@ -265,7 +266,7 @@ export const en = {
       inputLabel: "Replay code",
       placeholder: "e.g. ZoGZhtFPewj",
       submit: "Analyse",
-      rating: "Match rating 0.0–10.0 with an S–D grade",
+      rating: "Match rating 0.0–10.0 with a grade from S+ to E",
       dna: "Five-axis play DNA, in percentiles",
       feats: "Factual feats: value, context, rank",
     },
@@ -795,6 +796,7 @@ export const en = {
   },
   creations: creationsEn,
   feedback: feedbackEn,
+  methodology: methodologyEn,
   admin: {
     desk: adminDeskEn,
     ingest: {

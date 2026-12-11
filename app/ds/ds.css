@@ -561,6 +561,19 @@ nav.atlas-nav {
   margin-top: var(--ds-space-2);
   max-width: 34ch;
 }
+.atlas-footer-how {
+  margin-top: var(--ds-space-3);
+  max-width: 38ch;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-muted);
+  line-height: 1.5;
+}
+.atlas-footer-how a {
+  font-weight: 600;
+  color: var(--ds-amber-300);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .atlas-footer-title {
   margin-bottom: var(--ds-space-3);
   font-family: var(--ds-font-mono);
@@ -750,6 +763,25 @@ html.ds-js .ds-reveal:not([data-revealed]) {
 .ds-grade[data-grade="C"] { color: var(--ds-grade-c); }
 .ds-grade[data-grade="D"] { color: var(--ds-grade-d); }
 .ds-grade[data-grade="E"] { color: var(--ds-grade-e); }
+
+/* Lien discret « Comment c'est calculé ? » → /methodologie (components/method-link.tsx) */
+.ds-method-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  color: var(--ds-ink-muted);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.ds-method-link:hover {
+  color: var(--ds-amber-300);
+  text-decoration-color: currentColor;
+}
+.ds-method-link svg { flex: none; }
 
 /* ═══ 4. Préférences ═══ */
 @media (prefers-reduced-motion: reduce) {

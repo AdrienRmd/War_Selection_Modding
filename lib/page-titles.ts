@@ -112,9 +112,9 @@ export const pageRoutes: Record<string, PageRoute> = {
     canonical: "/methodologie",
     path: /^\/methodologie$/,
     meta: {
-      title: "War Selection 统计方法：MVP 怎么算 | WS ATLAS",
+      title: "War Selection 统计方法：S+ 到 E 评级与 MVP 怎么算 | WS ATLAS",
       description:
-        "MVP 分数怎么算、人口曲线为什么是估算、奖章条件、排行榜积分——本页逐项公开每个数字背后的公式。",
+        "比赛评分与 S+ 到 E 评级、游戏 DNA 五个维度、亮点、MVP 分数、军队、奖章、排行榜积分与生涯 XP——本页逐项公开每个数字背后的公式。",
     },
   },
   creators: {
