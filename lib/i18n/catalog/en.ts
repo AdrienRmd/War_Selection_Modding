@@ -7,6 +7,7 @@ import { adminDeskEn } from "./sections/admin-desk.en";
 import { replayUiEn } from "./sections/replay-ui.en";
 import { creationsEn } from "./sections/creations.en";
 import { feedbackEn } from "./sections/feedback.en";
+import { announcementsEn } from "./sections/announcements.en";
 
 export const en = {
   common: {
@@ -795,6 +796,7 @@ export const en = {
   },
   creations: creationsEn,
   feedback: feedbackEn,
+  announcements: announcementsEn,
   admin: {
     desk: adminDeskEn,
     ingest: {

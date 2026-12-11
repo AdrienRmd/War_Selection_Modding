@@ -4,11 +4,12 @@
  *  serveur (lib/home-live.ts) en props sérialisables ; null = indisponible.
  *  Mouvement exclusivement via components/motion (Reveal, Tilt, Spotlight,
  *  Counter) : reduced-motion géré à la source. */
-import { ArrowRight, ArrowUpRight, Boxes, Clock3, Crown, Layers3, SlidersHorizontal, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Boxes, Clock3, Crown, Layers3, Megaphone, SlidersHorizontal, Users } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import type { HomeLeaders, HomeMatch, HomeStats } from "@/lib/home-live";
+import type { AnnouncementView } from "@/lib/announcements";
 import { formatDuration, LOCALE_TAG, regionKey, relativeTime } from "./format";
 
 function SectionHead({ id, eyebrow, title, action }: { id: string; eyebrow: string; title: string; action?: React.ReactNode }) {
@@ -228,6 +229,60 @@ export function HomeReplayEntry() {
             </button>
           </div>
         </form>
+      </Spotlight>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Annonces (0029) — remplacent HomeReplayEntry quand au moins une      */
+/* annonce est publiée (sélection : lib/announcements). Texte rendu     */
+/* comme TEXTE (React échappe) ; le lien renvoie vers /replay où vit    */
+/* l'analyseur complet.                                                 */
+/* ------------------------------------------------------------------ */
+
+export function HomeAnnouncements({ items }: { items: AnnouncementView[] }) {
+  const t = useT();
+  const { locale } = useI18n();
+  // Fuseau UTC figé : rendu serveur et hydratation identiques.
+  const dateFmt = new Intl.DateTimeFormat(LOCALE_TAG[locale], { dateStyle: "long", timeZone: "UTC" });
+  return (
+    <section className="home-section" aria-labelledby="home-ann-title">
+      <Spotlight className="home-replay home-ann ds-card ds-card--raised">
+        <div className="home-ann-copy">
+          <p className="home-pill">
+            <Megaphone size={12} aria-hidden="true" /> {t("announcements.home.eyebrow")}
+          </p>
+          <h2 id="home-ann-title" className="ds-sr-only">
+            {t("announcements.home.regionLabel")}
+          </h2>
+          <ul className="home-ann-list" role="list">
+            {items.map((a) => (
+              <li key={a.id} className="home-ann-item" data-level={a.level}>
+                <article aria-labelledby={`home-ann-${a.id}`}>
+                  <div className="home-ann-meta">
+                    <span className="ann-level" data-level={a.level}>
+                      {t(`announcements.levels.${a.level}`)}
+                    </span>
+                    <time dateTime={a.createdAt}>
+                      {t("announcements.home.postedOn", { date: dateFmt.format(new Date(a.createdAt)) })}
+                    </time>
+                  </div>
+                  <h3 id={`home-ann-${a.id}`} className="home-h2 home-ann-title">
+                    {a.title}
+                  </h3>
+                  <p className="home-ann-body">{a.body}</p>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="home-ann-cta">
+          <p className="home-ann-hint">{t("announcements.home.analyzeHint")}</p>
+          <a className="home-btn home-btn--primary" href="/replay">
+            {t("announcements.home.analyzeCta")} <ArrowRight size={18} aria-hidden="true" />
+          </a>
+        </div>
       </Spotlight>
     </section>
   );

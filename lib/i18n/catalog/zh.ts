@@ -3,6 +3,7 @@ import { adminDeskZh } from "./sections/admin-desk.zh";
 import { replayUiZh } from "./sections/replay-ui.zh";
 import { creationsZh } from "./sections/creations.zh";
 import { feedbackZh } from "./sections/feedback.zh";
+import { announcementsZh } from "./sections/announcements.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
 export const zh: CatalogShape = {
@@ -790,6 +791,7 @@ export const zh: CatalogShape = {
   },
   creations: creationsZh,
   feedback: feedbackZh,
+  announcements: announcementsZh,
   admin: {
     desk: adminDeskZh,
     ingest: {

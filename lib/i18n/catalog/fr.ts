@@ -3,6 +3,7 @@ import { adminDeskFr } from "./sections/admin-desk.fr";
 import { replayUiFr } from "./sections/replay-ui.fr";
 import { creationsFr } from "./sections/creations.fr";
 import { feedbackFr } from "./sections/feedback.fr";
+import { announcementsFr } from "./sections/announcements.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
 export const fr: CatalogShape = {
@@ -792,6 +793,7 @@ export const fr: CatalogShape = {
   },
   creations: creationsFr,
   feedback: feedbackFr,
+  announcements: announcementsFr,
   admin: {
     desk: adminDeskFr,
     ingest: {
