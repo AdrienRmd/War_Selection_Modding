@@ -1653,3 +1653,287 @@ html.ds-js .pg-page-plain .pg-steps li:nth-child(2) {
     animation: none;
   }
 }
+
+/* ═══ Créateurs — vitrine & recherche (mission createurs-ui, 11/12/2026) ═══
+   Annuaire enrichi (compteurs iconés, état, tri), profil : chiffres clés,
+   grille vitrine des cartes (famille .pg-showcase-*), recherche/tri,
+   états vides utiles. Jetons --ds-* uniquement — aucune teinte nouvelle. */
+.pg-creator-stats {
+  list-style: none;
+  margin: auto 0 0;
+  padding: var(--ds-space-3) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--ds-space-3);
+  border-top: 1px solid var(--ds-line);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink);
+}
+.pg-creator-stats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg-creator-stats svg {
+  color: var(--ds-amber-400);
+}
+.pg-creator-stats .pg-creator-status {
+  margin-left: auto;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+}
+.pg-creator-stats .pg-creator-status svg {
+  color: var(--ds-good);
+}
+/* Le filet passe aux compteurs : le pied reste aéré, sans double trait. */
+.pg-creator-card .pg-creator-stats + .pg-creator-foot {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.pg-creator-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--ds-amber-300);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pg-creator-more:hover {
+  color: var(--ds-amber-400);
+}
+.pg-creator-more:focus-visible,
+.pg-sortbar-item:focus-visible,
+.pg-cmaps-clear:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+/* En-tête de section communauté + barre de tri (liens, sans JS). */
+.pg-creators-head {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.pg-creators-head > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.pg-sortbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-1);
+}
+.pg-sortbar-item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  text-decoration: none;
+  transition:
+    background var(--ds-dur) var(--ds-ease),
+    color var(--ds-dur) var(--ds-ease);
+}
+.pg-sortbar-item:hover {
+  color: var(--ds-ink-strong);
+}
+.pg-sortbar-item[aria-current="true"] {
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-400);
+  font-weight: 600;
+}
+
+/* Profil — chiffres clés */
+.pg-cstats {
+  list-style: none;
+  margin: 0 0 var(--ds-space-5);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-3);
+}
+.pg-cstats li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  min-width: 0;
+}
+.pg-cstats svg {
+  grid-row: span 2;
+  color: var(--ds-amber-400);
+}
+.pg-cstats strong {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+  line-height: 1.2;
+}
+.pg-cstats span {
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+  overflow-wrap: anywhere;
+}
+.pg-count-pill {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-400);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-weight: 600;
+}
+.pg-panel-titles .pg-section-title {
+  margin-bottom: 0;
+}
+
+/* Profil — barre recherche/tri des cartes */
+.pg-cmaps-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
+  margin: 0 0 var(--ds-space-4);
+}
+.pg-cmaps-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-1);
+  color: var(--ds-ink-muted);
+}
+.pg-cmaps-search:focus-within {
+  border-color: var(--ds-amber-400);
+}
+.pg-cmaps-search > svg {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+}
+.pg-cmaps-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 44px 0 38px;
+  border: 0;
+  background: transparent;
+  color: var(--ds-ink-strong);
+  font: inherit;
+  font-size: 16px; /* pas de zoom iOS */
+  outline: none;
+}
+.pg-cmaps-search input::placeholder {
+  color: var(--ds-ink-muted);
+}
+.pg-cmaps-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.pg-cmaps-clear {
+  position: absolute;
+  right: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 42px;
+  border: 0;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--ds-ink-muted);
+  cursor: pointer;
+}
+.pg-cmaps-clear:hover {
+  color: var(--ds-ink-strong);
+}
+.pg-cmaps-sort {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-1);
+  color: var(--ds-ink-strong);
+  font: inherit;
+  font-size: var(--ds-text-sm);
+}
+.pg-cmaps-count {
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-muted);
+  white-space: nowrap;
+}
+.pg-cmaps-nomatch {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-6) var(--ds-space-4);
+  border: 1px dashed var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  text-align: center;
+  color: var(--ds-ink-muted);
+}
+.pg-cmaps-nomatch p {
+  margin: 0;
+}
+/* États vides dans un panneau : plus compacts, actions groupées. */
+.pg-empty--inline {
+  padding: var(--ds-space-6) var(--ds-space-4);
+  background: var(--ds-surface-2);
+}
+.pg-empty--inline p:not(.pg-empty-title) {
+  max-width: 52ch;
+}
+.pg-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-2);
+}
+
+@media (max-width: 560px) {
+  .pg-cstats {
+    grid-template-columns: 1fr;
+  }
+  .pg-cmaps-toolbar {
+    align-items: stretch;
+  }
+  .pg-cmaps-search,
+  .pg-cmaps-sort {
+    flex: 1 1 100%;
+  }
+  .pg-sortbar {
+    width: 100%;
+    border-radius: var(--ds-radius-lg);
+  }
+  .pg-sortbar-item {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-sortbar-item {
+    transition: none;
+  }
+}

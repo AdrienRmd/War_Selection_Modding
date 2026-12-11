@@ -15,7 +15,17 @@ import {
   type CreatorCard,
 } from "@/lib/creators-server";
 import { VoteButton } from "@/components/vote-button";
-import { ArrowUpRight, LogIn, Star, Users } from "lucide-react";
+import { CREATOR_LIST_SORTS, parseCreatorListSort, sortCreatorList } from "@/lib/creator-maps";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  LogIn,
+  Map as MapIcon,
+  Puzzle,
+  Star,
+  Users,
+} from "lucide-react";
 import "../pages-ds.css";
 
 export const dynamic = "force-dynamic";
@@ -58,13 +68,17 @@ function CreatorCardView({
   c,
   i,
   viewerId,
-  socialsLabel,
+  t,
+  returnTo,
 }: {
   c: CreatorCard;
   i: number;
   viewerId: string | null;
-  socialsLabel: string;
+  t: ReturnType<typeof makeT>;
+  returnTo: string;
 }) {
+  const socialsLabel = t("pages.creators.socials");
+  const statsLabel = t("pages.creators.statsLabel");
   return (
     <Reveal as="li" index={i % 6}>
       <Tilt max={4} className={"pg-card pg-creator-card" + (c.featuredRank !== null ? " is-featured" : "")}>
@@ -90,10 +104,25 @@ function CreatorCardView({
         </Link>
         {c.bio ? <p className="pg-creator-bio">{c.bio}</p> : null}
         <CreatorLinks links={c.links} label={socialsLabel} />
+        <ul className="pg-creator-stats" aria-label={statsLabel}>
+          <li>
+            <MapIcon size={15} aria-hidden="true" />
+            {t(c.mapsCount === 1 ? "pages.creators.mapsOne" : "pages.creators.mapsMany", { n: c.mapsCount })}
+          </li>
+          <li>
+            <Puzzle size={15} aria-hidden="true" />
+            {t(c.modsCount === 1 ? "pages.creators.modsOne" : "pages.creators.modsMany", { n: c.modsCount })}
+          </li>
+          <li className="pg-creator-status">
+            <BadgeCheck size={15} aria-hidden="true" />
+            {t("pages.creators.published")}
+          </li>
+        </ul>
         <div className="pg-creator-foot">
-          <p className="pg-meta">
-            <Tk k="pages.creators.counts" vars={{ maps: c.mapsCount, mods: c.modsCount }} />
-          </p>
+          <Link className="pg-creator-more" href={`/createurs/${c.id}`} aria-label={`${t("pages.creators.viewProfile")} · ${c.name}`}>
+            {t("pages.creators.viewProfile")}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
           <VoteButton
             type="creator"
             id={c.id}
@@ -102,7 +131,7 @@ function CreatorCardView({
             signedIn={!!viewerId}
             own={c.mine}
             name={c.name}
-            returnTo="/createurs"
+            returnTo={returnTo}
           />
         </div>
       </Tilt>
@@ -116,7 +145,15 @@ function CreatorCardView({
  *  le reste par votes décroissants (égalité → ordre historique). La
  *  bannière d'accueil reste servie par components/creators-banner.tsx
  *  (inchangée, pilotée par position). */
-export default async function CreatorsPage() {
+export default async function CreatorsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  // Tri partageable (?sort=votes|maps|name), validé côté serveur et rendu
+  // directement dans le HTML (même motif que parseCollectionSort sur /maps).
+  const sp = (await searchParams) ?? {};
+  const sort = parseCreatorListSort(Array.isArray(sp.sort) ? sp.sort[0] : sp.sort);
   const locale = await requestLocale();
   const { user } = await identity();
   const viewerId = user?.userId ?? null;
@@ -126,9 +163,17 @@ export default async function CreatorsPage() {
   } catch {
     creators = [];
   }
-  const { featured, others } = orderCreatorCards(creators);
+  const ordered = orderCreatorCards(creators);
+  const featured = ordered.featured;
+  const others = sortCreatorList(ordered.others, sort, locale);
   const t = makeT(locale);
-  const socialsLabel = t("pages.creators.socials");
+  const returnTo = sort === "votes" ? "/createurs" : `/createurs?sort=${sort}`;
+  const communityLead =
+    sort === "maps"
+      ? t("pages.creators.communityLeadMaps")
+      : sort === "name"
+        ? t("pages.creators.communityLeadName")
+        : t("pages.creators.communityLead");
   return (
     <>
       <AtlasHeader />
@@ -169,26 +214,38 @@ export default async function CreatorsPage() {
                 </div>
                 <ul className="pg-grid">
                   {featured.map((c, i) => (
-                    <CreatorCardView key={c.id} c={c} i={i} viewerId={viewerId} socialsLabel={socialsLabel} />
+                    <CreatorCardView key={c.id} c={c} i={i} viewerId={viewerId} t={t} returnTo={returnTo} />
                   ))}
                 </ul>
               </section>
             ) : null}
             {others.length ? (
-              <section aria-labelledby={featured.length ? "creators-community" : undefined}>
-                {featured.length ? (
-                  <div className="pg-featured-head">
+              <section aria-labelledby="creators-community">
+                <div className="pg-featured-head pg-creators-head">
+                  <div>
                     <h2 id="creators-community">
                       <Tk k="pages.creators.community" />
                     </h2>
-                    <p>
-                      <Tk k="pages.creators.communityLead" />
-                    </p>
+                    <p>{communityLead}</p>
                   </div>
-                ) : null}
+                  {others.length > 1 ? (
+                    <nav className="pg-sortbar" aria-label={t("pages.creators.sortLabel")}>
+                      {CREATOR_LIST_SORTS.map((s) => (
+                        <Link
+                          key={s}
+                          className="pg-sortbar-item"
+                          href={s === "votes" ? "/createurs#creators-community" : `/createurs?sort=${s}#creators-community`}
+                          aria-current={s === sort ? "true" : undefined}
+                        >
+                          {t(`pages.creators.sort.${s}`)}
+                        </Link>
+                      ))}
+                    </nav>
+                  ) : null}
+                </div>
                 <ul className="pg-grid">
                   {others.map((c, i) => (
-                    <CreatorCardView key={c.id} c={c} i={i} viewerId={viewerId} socialsLabel={socialsLabel} />
+                    <CreatorCardView key={c.id} c={c} i={i} viewerId={viewerId} t={t} returnTo={returnTo} />
                   ))}
                 </ul>
               </section>
