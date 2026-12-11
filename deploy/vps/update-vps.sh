@@ -58,7 +58,17 @@ check_mem_available || exit 1
 
 echo '[update-vps] build...'
 export WS_ATLAS_DEPLOY=1
+# Le build régénère le sitemap statique (scripts/generate-sitemap.ts, lastmod
+# réels depuis git + D1 locale) dans deux fichiers SUIVIS par git. dist/ en
+# embarque la version fraîche ; on restaure ensuite l'instantané committé —
+# même si le build échoue — pour garder le clone propre : sinon le prochain
+# `git pull --ff-only` (et site-refresh-on-data.sh, qui exige un arbre propre)
+# échouerait dès qu'un commit amont touche ces fichiers.
+SITEMAP_ARTIFACTS=(public/sitemap-static.xml lib/sitemap-static.json)
+restore_sitemap() { git checkout -q -- "${SITEMAP_ARTIFACTS[@]}" 2>/dev/null || true; }
+trap restore_sitemap EXIT
 npm run build
+restore_sitemap
 
 # 4. HOTFIX 31/10 : refusionner les chunks des builds précédents dans le
 #    nouveau dist (rotation : 5 derniers buildIds). Idempotent + journalisé.
