@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 // disponible »).
 //
 // Bonus observabilité : /version.json rend aussi les diagnostics « quelle
-// version est servie ? » triviaux (curl https://ws.aremond.ovh/version.json).
+// version est servie ? » triviaux (curl https://stats.warselection.fr/version.json).
 //
 // En-têtes : /version.json ne doit PAS être mis en cache (contrairement aux
 // chunks /_next/static/* immuables) — la règle est ajoutée à
