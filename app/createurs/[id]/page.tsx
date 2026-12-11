@@ -1,5 +1,4 @@
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
-import { T } from "@/components/i18n";
 import { Tk } from "@/components/i18n-catalog";
 import { Reveal } from "@/components/motion";
 import Link from "@/components/site-link";
@@ -7,14 +6,14 @@ import { LocalizedImage } from "@/components/localized-media";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
-import { translate } from "@/lib/i18n";
 import { makeT } from "@/lib/i18n/catalog";
-import type { Locale } from "@/lib/i18n";
 import { identity } from "@/lib/atlas-server";
 import { creatorProfile, CREATOR_PLATFORMS } from "@/lib/creators-server";
 import { voteSummary } from "@/lib/votes";
 import { VoteButton } from "@/components/vote-button";
-import { Map as MapIcon, Puzzle, ArrowUpRight, Clock } from "lucide-react";
+import { CreatorMapsGallery } from "@/components/creator-maps-gallery";
+import { parseCreatorMapSort, type CreatorMapItem } from "@/lib/creator-maps";
+import { Map as MapIcon, Puzzle, ArrowUpRight, ArrowRight, Clock, Heart, Upload } from "lucide-react";
 import "../../pages-ds.css";
 
 export const dynamic = "force-dynamic";
@@ -40,14 +39,19 @@ function initials(name: string) {
  *  section Cartes (rapprochement automatique par compte propriétaire +
  *  associations manuelles validées en modération). Une candidature non
  *  publiée n'est visible que de son auteur et des admins (bandeau d'état). */
-export default async function CreatorProfilePage({ params }: { params: Params }) {
+export default async function CreatorProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
   const locale = await requestLocale();
   const { user, admin } = await identity();
   const profile = await creatorProfile(id, { id: user?.userId ?? null, admin }).catch(() => null);
   if (!profile) notFound();
-  const loc = locale as Locale;
-  const maps = [
+  const mapRefs = [
     ...profile.autoMaps.map((m) => ({ ...m, manual: false })),
     ...profile.manualMaps.map((m) => ({ ...m, manual: true })),
   ];
@@ -62,16 +66,30 @@ export default async function CreatorProfilePage({ params }: { params: Params })
   // créateur) ; les manuels sont des contenus d'autrui associés en modération.
   const viewerId = user?.userId ?? null;
   const [mapVotes, modVotes] = await Promise.all([
-    voteSummary("map", viewerId, maps.map((m) => m.id)),
+    voteSummary("map", viewerId, mapRefs.map((m) => m.id)),
     voteSummary("mod", viewerId, mods.map((m) => m.id)),
   ]);
+  // Grille vitrine (mission createurs-ui) : compteurs servis dans le HTML
+  // (SSR), tri initial ?sort=… validé côté serveur (même motif que
+  // parseCollectionSort sur /maps).
+  const maps: CreatorMapItem[] = mapRefs.map((m) => ({
+    ...m,
+    votes: mapVotes.counts.get(m.id) ?? 0,
+    voted: mapVotes.voted.has(m.id),
+  }));
+  const sp = (await searchParams) ?? {};
+  const initialSort = parseCreatorMapSort(Array.isArray(sp.sort) ? sp.sort[0] : sp.sort);
+  const stats =
+    profile.mapsCount + profile.modsCount > 0
+      ? { likes: maps.reduce((sum, m) => sum + m.votes, 0) }
+      : null;
   return (
     <>
       <AtlasHeader />
       <main className="shell pg-page">
         {profile.status !== "published" ? (
           <p role="status" className="pg-notice">
-            <T text="此档案尚未公开（等待审核或已撤回），仅作者与管理员可见。" />
+            {t("pages.creators.pendingNotice")}
           </p>
         ) : null}
         <header className="pg-profile">
@@ -117,48 +135,70 @@ export default async function CreatorProfilePage({ params }: { params: Params })
           </Reveal>
         </header>
 
-        <Reveal index={2}>
+        {stats ? (
+          <Reveal index={2}>
+            <ul className="pg-cstats" aria-label={t("pages.creators.statsLabel")}>
+              <li>
+                <MapIcon size={18} aria-hidden="true" />
+                <strong>{profile.mapsCount}</strong>
+                <span>{t("pages.creators.mapsTitle")}</span>
+              </li>
+              <li>
+                <Puzzle size={18} aria-hidden="true" />
+                <strong>{profile.modsCount}</strong>
+                <span>{t("pages.creators.modsTitle")}</span>
+              </li>
+              <li>
+                <Heart size={18} aria-hidden="true" />
+                <strong>{stats.likes}</strong>
+                <span>{t("pages.creators.statLikes")}</span>
+              </li>
+            </ul>
+          </Reveal>
+        ) : null}
+
+        <Reveal index={3}>
           <section className="pg-panel" aria-labelledby="creator-maps-title">
-            <h2 id="creator-maps-title" className="pg-section-title">
-              <MapIcon size={18} aria-hidden="true" />
-              {translate(`${profile.mapsCount} 张地图`, loc)}
-            </h2>
+            <div className="pg-panel-head">
+              <div className="pg-panel-titles">
+                <h2 id="creator-maps-title" className="pg-section-title">
+                  <MapIcon size={18} aria-hidden="true" />
+                  {t("pages.creators.mapsTitle")}
+                  <span className="pg-count-pill">{profile.mapsCount}</span>
+                </h2>
+                {maps.length ? <p>{t("pages.creators.mapsLead")}</p> : null}
+              </div>
+            </div>
             {maps.length ? (
-              <ul className="pg-items">
-                {maps.map((m) => (
-                  <li key={`map-${m.id}-${m.manual ? "m" : "a"}`}>
-                    <Link className="pg-item" href={`/maps/${m.id}`}>
-                      <strong>{m.title}</strong>
-                      <span>
-                        {m.players} <T text="人" /> · {m.category}
-                      </span>
-                    </Link>
-                    <VoteButton
-                      type="map"
-                      id={m.id}
-                      count={mapVotes.counts.get(m.id) ?? 0}
-                      voted={mapVotes.voted.has(m.id)}
-                      signedIn={!!user}
-                      own={profile.mine && !m.manual}
-                      name={m.title}
-                      returnTo={`/createurs/${profile.id}`}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <CreatorMapsGallery
+                items={maps}
+                creatorId={profile.id}
+                signedIn={!!user}
+                mine={profile.mine}
+                initialSort={initialSort}
+              />
             ) : (
-              <p className="pg-muted">
-                <T text="暂无公开地图。" />
-              </p>
+              <div className="pg-empty pg-empty--inline">
+                <MapIcon size={28} aria-hidden="true" />
+                <p className="pg-empty-title">{t("pages.creators.mapsEmptyTitle")}</p>
+                <p>{t("pages.creators.mapsEmptyHint", { name: profile.name })}</p>
+                {profile.mine ? (
+                  <Link className="pg-btn pg-btn--primary" href="/submit">
+                    <Upload size={16} aria-hidden="true" />
+                    {t("pages.creators.mapsEmptyOwn")}
+                  </Link>
+                ) : null}
+              </div>
             )}
           </section>
         </Reveal>
 
-        <Reveal index={3}>
+        <Reveal index={4}>
           <section className="pg-panel" aria-labelledby="creator-mods-title">
             <h2 id="creator-mods-title" className="pg-section-title">
               <Puzzle size={18} aria-hidden="true" />
-              {translate(`${profile.modsCount} 个 Mod`, loc)}
+              {t("pages.creators.modsTitle")}
+              <span className="pg-count-pill">{profile.modsCount}</span>
             </h2>
             {mods.length ? (
               <ul className="pg-items">
@@ -166,6 +206,7 @@ export default async function CreatorProfilePage({ params }: { params: Params })
                   <li key={`mod-${m.id}-${m.manual ? "m" : "a"}`}>
                     <Link className="pg-item" href={`/mods/${m.id}`}>
                       <strong>{m.title}</strong>
+                      {m.manual ? <span>{t("pages.creators.credited")}</span> : null}
                     </Link>
                     <VoteButton
                       type="mod"
@@ -181,16 +222,30 @@ export default async function CreatorProfilePage({ params }: { params: Params })
                 ))}
               </ul>
             ) : (
-              <p className="pg-muted">
-                <T text="暂无公开 Mod。" />
-              </p>
+              <div className="pg-empty pg-empty--inline">
+                <Puzzle size={28} aria-hidden="true" />
+                <p className="pg-empty-title">{t("pages.creators.modsEmptyTitle")}</p>
+                <p>{t("pages.creators.modsEmptyHint", { name: profile.name })}</p>
+                <div className="pg-empty-actions">
+                  {profile.mine ? (
+                    <Link className="pg-btn pg-btn--primary" href="/submit/mod">
+                      <Upload size={16} aria-hidden="true" />
+                      {t("pages.creators.modsEmptyOwn")}
+                    </Link>
+                  ) : null}
+                  <Link className="pg-btn" href="/mods">
+                    <ArrowRight size={16} aria-hidden="true" />
+                    {t("pages.creators.modsBrowse")}
+                  </Link>
+                </div>
+              </div>
             )}
           </section>
         </Reveal>
 
         {profile.mine ? (
           <p className="pg-own">
-            <Clock size={14} aria-hidden="true" /> <T text="这是你的创作者档案。" />
+            <Clock size={14} aria-hidden="true" /> {t("pages.creators.ownNotice")}
           </p>
         ) : null}
       </main>
