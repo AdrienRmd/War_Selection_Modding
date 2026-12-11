@@ -389,6 +389,39 @@ describe("featuredShowcase — vitrine /maps", () => {
     expect(items[3]!.title).toBeTruthy(); // seed : titre réel du code
   });
 
+  it("créateur remonté par item (cartes : author + author_verified ; mods : body.author), requêtes bornées", async () => {
+    as(admin);
+    await ranksOf({ type: "map", id: "map-mid", action: "feature" });
+    await ranksOf({ type: "map", id: "map-new", action: "feature" });
+    await ranksOf({ type: "mod", id: "mod-alice", action: "feature" });
+    await ranksOf({ type: "mod", id: SEED, action: "feature" });
+    sqlite
+      .prepare("UPDATE maps SET author = 'Alice', author_verified = 1 WHERE id = 'map-mid'")
+      .run();
+    sqlite
+      .prepare("UPDATE community_mods SET body = ? WHERE id = 'mod-alice'")
+      .run(JSON.stringify({ title: "Mod mod-alice", author: "  Alice Modder " }));
+    queries.length = 0;
+    const items = await featuredShowcase();
+    expect(items.map((i) => [i.id, i.author, i.authorVerified])).toEqual([
+      ["map-mid", "Alice", true],
+      ["map-new", "A", false],
+      ["mod-alice", "Alice Modder", false],
+      [SEED, seedMods[0].author.trim(), false],
+    ]);
+    // Une seule requête cartes (IN borné) pour 2 cartes, jamais une par item.
+    expect(queries.filter((q) => /FROM maps WHERE/.test(q))).toHaveLength(1);
+    // Structure sérialisable (props serveur → rendu).
+    expect(JSON.parse(JSON.stringify(items))).toEqual(items);
+  });
+
+  it("créateur absent (mod sans auteur) → chaîne vide, pas de crash", async () => {
+    as(admin);
+    await ranksOf({ type: "mod", id: "mod-alice", action: "feature" });
+    const [item] = await featuredShowcase();
+    expect(item).toMatchObject({ id: "mod-alice", author: "", authorVerified: false });
+  });
+
   it("ligne orpheline (contenu devenu non public) ignorée, jamais affichée", async () => {
     as(admin);
     await ranksOf({ type: "map", id: "map-mid", action: "feature" });
