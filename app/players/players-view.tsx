@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { Search, X } from "lucide-react";
 import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import { useT } from "@/components/i18n-catalog";
+import { MethodLink } from "@/components/method-link";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import type { ReplayCategory } from "@/lib/replay-stats";
 import {
@@ -71,6 +72,7 @@ export function PlayersView(props: Props) {
         <p className="ds-eyebrow">{t("players.eyebrow")}</p>
         <h1 className="pl-title">{t("players.title")}</h1>
         <p className="pl-lead">{t("players.lead")}</p>
+        <MethodLink anchor="ladder" labelKey="methodology.link.ladder" className="pl-method" />
       </header>
 
       <dl className="pl-stats">
@@ -286,7 +288,15 @@ export function PlayersView(props: Props) {
                     {t("players.col.points")}
                   </th>
                   <th scope="col" className="pl-c-form">
-                    {t("players.col.rating")}
+                    {t("players.col.rating")}{" "}
+                    <a
+                      className="pl-th-help"
+                      href="/methodologie#grades"
+                      title={t("methodology.link.grades")}
+                      aria-label={t("methodology.link.grades")}
+                    >
+                      ?
+                    </a>
                   </th>
                   <th
                     scope="col"

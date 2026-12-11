@@ -8,6 +8,7 @@ import { Counter, Reveal, Tilt } from "@/components/motion";
 import { RATING_AXES, type RatingAxis } from "@/lib/replay/rating";
 import { researchDisplayName, researchIconUrl } from "@/lib/replay/wsva-view";
 import type { CatalogKey } from "@/lib/i18n/catalog";
+import { MethodLink } from "@/components/method-link";
 import { Radar } from "./charts";
 import type { MatchSheet, PlayerSheet } from "./model";
 import type { RatedPlayer } from "./rate";
@@ -154,6 +155,7 @@ export function SheetHeader({
           <Tilt max={4} className="rv-grade-card">
             <GradeBlock rated={rated} />
           </Tilt>
+          <MethodLink anchor="rating" labelKey="methodology.link.rating" className="rv-method" />
         </div>
 
         <div className="rv-dna">
@@ -182,6 +184,7 @@ export function SheetHeader({
               },
             ]}
           />
+          <MethodLink anchor="dna" labelKey="methodology.link.dna" className="rv-method" />
         </div>
 
         <div className="rv-exploits">
@@ -215,6 +218,7 @@ export function SheetHeader({
             {rated.rating.scope === "match" ? (
               <span className="rv-faint">{t("replay.ui.sheet.coldStart", { n: benchN })}</span>
             ) : null}
+            <MethodLink anchor="exploits" labelKey="methodology.link.exploits" />
           </p>
         </div>
       </div>

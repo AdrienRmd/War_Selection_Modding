@@ -3,6 +3,21 @@ import { T } from "@/components/i18n";
 import Link from "@/components/site-link";
 import type { Metadata } from "next";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
+import {
+  ArmyNote,
+  CountersSection,
+  DnaSection,
+  ExploitsSection,
+  GradesSection,
+  LadderNotes,
+  LimitsSection,
+  MethodToc,
+  MetricGradesSection,
+  PercentilesSection,
+  RatingSection,
+  SummarySection,
+  XpSection,
+} from "./rating-sections";
 import "../methodology.css";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +30,11 @@ export async function generateMetadata(): Promise<Metadata> {
  *  replay ». Chaque affirmation décrit CE QUE LE CODE FAIT (sources :
  *  lib/replay/score.ts, parser.ts, analysis.ts, medals.ts, population.ts,
  *  kill-death.ts, replay-stats.ts — constantes et conditions reprises
- *  telles qu'implémentées, aucune approximation de marketing). */
+ *  telles qu'implémentées, aucune approximation de marketing).
+ *  Sections note S+ → E / ADN / exploits / XP / compteurs (lane-methodologie,
+ *  11/12/2026) : ./rating-sections.tsx, sources lib/replay/rating.ts,
+ *  components/replay-v2/rate.ts, app/players/_ranking/ratings.ts,
+ *  lib/replay/xp.ts, lib/home-live.ts. */
 export default async function MethodologyPage() {
   return (
     <>
@@ -27,6 +46,15 @@ export default async function MethodologyPage() {
         <p className="methodology-lead label-text">
           <T text="本页逐项说明回放页与排行榜上每个数字的来源：哪些是精确值，哪些是估算，公式与权重原样来自代码。统计基于游戏官方回放接口的数据；我们的模型（胜负概率、人口估算等）凡有近似处都明确标注。" />
         </p>
+
+        <MethodToc />
+        <SummarySection />
+        <RatingSection />
+        <GradesSection />
+        <DnaSection />
+        <PercentilesSection />
+        <MetricGradesSection />
+        <ExploitsSection />
 
         {/* ---------------- Score MVP ---------------- */}
         <section aria-labelledby="mvp-title">
@@ -89,13 +117,14 @@ export default async function MethodologyPage() {
         </section>
 
         {/* ---------------- Armée max ---------------- */}
-        <section aria-labelledby="army-title">
+        <section id="army" aria-labelledby="army-title">
           <h2 id="army-title">
             <T text="「最大军队（点）」" />
           </h2>
           <p>
             <T text="这是游戏自己的军队价值（点数）曲线的峰值——该曲线是一个随时间升降的存量（单位死亡时下降），不是存活单位个数：回放时间线里根本没有这个字段，所以我们用游戏原生点数并如实标注单位。" />
           </p>
+          <ArmyNote />
         </section>
 
         {/* ---------------- K/D ---------------- */}
@@ -196,14 +225,19 @@ export default async function MethodologyPage() {
         </section>
 
         {/* ---------------- Classement ---------------- */}
-        <section aria-labelledby="ladder-title">
+        <section id="ladder" aria-labelledby="ladder-title">
           <h2 id="ladder-title">
             <T text="玩家排行榜" />
           </h2>
           <p>
             <T text="积分 = 参赛场次 + 胜场 × 2 + MVP × 2 + ⌊总击杀 ÷ 100⌋。赛季按比赛开始时间（游戏数据）取年-月；按队伍规模分两组：大部队（3v3 及以上）与单/双人。数据来自所有已公开回放：玩家手动提交（人工审核）与夜间自动采集（发现自 ws-stats.pl 的公开索引）——该索引只覆盖 ws-stats 已知的对局，未必是全部，榜单反映的是被收录的范围。" />
           </p>
+          <LadderNotes />
         </section>
+
+        <XpSection />
+        <CountersSection />
+        <LimitsSection />
 
         <p className="methodology-more label-text">
           <T text="想看一局的实际数字？" />{" "}

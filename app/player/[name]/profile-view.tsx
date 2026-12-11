@@ -4,6 +4,7 @@
  *  langue sans rechargement). */
 import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import { useT } from "@/components/i18n-catalog";
+import { MethodLink } from "@/components/method-link";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import type { SeasonStanding } from "../../players/_ranking/data";
 import type {
@@ -166,6 +167,7 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
         <div className="pl-section-head">
           <h2 id="pl-career-title">{t("players.profile.career")}</h2>
           <p>{t("players.profile.careerNote")}</p>
+          <MethodLink anchor="ladder" labelKey="methodology.link.profile" />
         </div>
         <dl className="pl-tiles">
           <Tile index={0} label={t("players.profile.stats.games")}>
@@ -232,6 +234,7 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
         <section className="pl-section" aria-labelledby="pl-recent-title">
           <div className="pl-section-head">
             <h2 id="pl-recent-title">{t("players.profile.recent.title")}</h2>
+            <MethodLink anchor="rating" labelKey="methodology.link.rating" />
           </div>
           {data.recent.length === 0 ? (
             <p className="pl-notice">{t("players.profile.recent.empty")}</p>

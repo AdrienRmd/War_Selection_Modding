@@ -5,6 +5,7 @@ import { ArrowRight, Crown, ScrollText } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { Reveal } from "@/components/motion";
+import { MethodLink } from "@/components/method-link";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import type { MatchSheet, PlayerSheet } from "./model";
 import type { RatedPlayer } from "./rate";
@@ -155,6 +156,9 @@ export function MatchRoster({
           );
         })}
       </div>
+      <p className="rv-roster-method">
+        <MethodLink anchor="grades" labelKey="methodology.link.grades" />
+      </p>
     </section>
   );
 }

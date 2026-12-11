@@ -94,8 +94,8 @@ export const english: Record<string, string> = {
   银: "silver",
 
   // Mission 08/11 — page méthodologie (/methodologie).
-  "War Selection 统计方法：MVP 怎么算 | WS ATLAS": "War Selection Stats Method — How the MVP Score Is Computed | WS ATLAS",
-  "MVP 分数怎么算、人口曲线为什么是估算、奖章条件、排行榜积分——本页逐项公开每个数字背后的公式。": "How the MVP score is computed, why the population curve is an estimate, medal conditions, ladder points — this page documents the formula behind every number.",
+  "War Selection 统计方法：S+ 到 E 评级与 MVP 怎么算 | WS ATLAS": "War Selection Stats Method — How S+ to E Ratings and the MVP Score Are Computed | WS ATLAS",
+  "比赛评分与 S+ 到 E 评级、游戏 DNA 五个维度、亮点、MVP 分数、军队、奖章、排行榜积分与生涯 XP——本页逐项公开每个数字背后的公式。": "Match rating and S+ to E letters, the five play-DNA axes, highlights, MVP score, army, medals, leaderboard points and career XP — this page documents the formula behind every number.",
   统计方法: "Methodology",
   统计方法与公式: "Method & formulas",
   "How stats are computed": "How stats are computed",
