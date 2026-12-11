@@ -675,7 +675,12 @@ export const zh: CatalogShape = {
       editLead: "维护分享码、使用说明与文件，让玩家看到可靠的当前版本。",
     },
     creators: {
-    heroCounts: "{creators} 位创作者 · {mods} 个 Mod · {maps} 张地图",
+    countCreators: "{n} 位创作者",
+    countOneCreator: "1 位创作者",
+    countMods: "{n} 个 Mod",
+    countOneMod: "1 个 Mod",
+    countMaps: "{n} 张地图",
+    countOneMap: "1 张地图",
       eyebrow: "创作者",
       title: "内容创作者",
       lead: "他们制作地图与 Mod，在这里被看见：作品、频道与社区。",

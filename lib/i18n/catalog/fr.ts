@@ -677,7 +677,12 @@ export const fr: CatalogShape = {
       editLead: "Maintenez codes de partage, instructions et fichiers pour que les joueurs aient une version actuelle fiable.",
     },
     creators: {
-    heroCounts: "{creators} créateurs · {mods} mods · {maps} cartes",
+    countCreators: "{n} créateurs",
+    countOneCreator: "1 créateur",
+    countMods: "{n} mods",
+    countOneMod: "1 mod",
+    countMaps: "{n} cartes",
+    countOneMap: "1 carte",
       eyebrow: "Créateurs",
       title: "Créateurs de contenu",
       lead: "Ils font les cartes et les mods. Ici, on les voit : leurs œuvres, leurs chaînes et leurs communautés.",

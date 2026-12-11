@@ -35,6 +35,33 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("creators");
 }
 
+/** Micro-compteurs du hero (consult Claude 11/12) : segments non nuls
+ *  uniquement, singulier/plur­iel — « 1 créateur · 1 carte », jamais
+ *  « 1 créateurs · 0 mods ». */
+function heroCountsLine(
+  t: ReturnType<typeof makeT>,
+  creators: number,
+  mods: number,
+  maps: number,
+): string {
+  const parts: string[] = [];
+  if (creators > 0)
+    parts.push(
+      creators === 1
+        ? t("pages.creators.countOneCreator")
+        : t("pages.creators.countCreators", { n: String(creators) }),
+    );
+  if (mods > 0)
+    parts.push(
+      mods === 1 ? t("pages.creators.countOneMod") : t("pages.creators.countMods", { n: String(mods) }),
+    );
+  if (maps > 0)
+    parts.push(
+      maps === 1 ? t("pages.creators.countOneMap") : t("pages.creators.countMaps", { n: String(maps) }),
+    );
+  return parts.join(" · ");
+}
+
 function initials(name: string) {
   const clean = name.trim();
   return clean ? clean.slice(0, 2).toUpperCase() : "?";
@@ -198,11 +225,12 @@ export default async function CreatorsPage({
           lead={<Tk k="pages.creators.lead" />}
           aside={
             <p className="pg-hero-counts">
-              {t("pages.creators.heroCounts", {
-                creators: String(creators.length),
-                mods: String(creators.reduce((sum, c) => sum + c.modsCount, 0)),
-                maps: String(creators.reduce((sum, c) => sum + c.mapsCount, 0)),
-              })}
+              {heroCountsLine(
+                t,
+                creators.length,
+                creators.reduce((sum, c) => sum + c.modsCount, 0),
+                creators.reduce((sum, c) => sum + c.mapsCount, 0),
+              )}
             </p>
           }
           actions={
