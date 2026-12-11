@@ -1,0 +1,47 @@
+/** Section `announcements.*` — site announcements (migration 0029,
+ *  11/12/2026): written by the admin from /admin, shown on the home page
+ *  in place of the Replay block (fallback to that block when none is
+ *  published). English = reference. */
+export const announcementsEn = {
+  home: {
+    eyebrow: "WS ATLAS · ANNOUNCEMENTS",
+    regionLabel: "Site announcements",
+    postedOn: "Posted {date}",
+    analyzeCta: "Analyse a replay",
+    analyzeHint: "Got a replay code? The full analyzer lives on the Replay page.",
+  },
+  levels: {
+    info: "Info",
+    important: "Important",
+  },
+  admin: {
+    listLabel: "Announcements",
+    intro: "Published announcements replace the Replay block on the home page (important first, then newest, 3 max). With none published, the Replay block is shown as before.",
+    newTitle: "New announcement",
+    editTitle: "Edit announcement",
+    titleLabel: "Title",
+    titlePlaceholder: "e.g. Season 4 is live",
+    bodyLabel: "Text",
+    bodyPlaceholder: "Plain text — line breaks are kept, HTML is shown as typed.",
+    levelLabel: "Level",
+    publishNow: "Publish on the home page",
+    create: "Create",
+    save: "Save",
+    cancel: "Cancel",
+    edit: "Edit",
+    publish: "Publish",
+    unpublish: "Unpublish",
+    delete: "Delete",
+    confirmDelete: "Confirm deletion",
+    statusDraft: "Draft",
+    statusPublished: "Published",
+    created: "Announcement created.",
+    saved: "Announcement saved.",
+    deleted: "Announcement deleted.",
+    loading: "Loading announcements…",
+    error: "Action failed, try again.",
+    refresh: "Refresh",
+    updatedOn: "Updated {date}",
+    publishedCount: "{n} published",
+  },
+};

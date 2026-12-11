@@ -14,6 +14,7 @@ export const adminDeskZh: Shape<typeof adminDeskEn> = {
   tabs: {
     creators: "创作者",
     feedback: "访客反馈",
+    announcements: "公告",
   },
   sections: {
     maps: { title: "地图投稿", hint: "玩家提交地图的检查清单、审核意见与发布。" },
@@ -23,6 +24,7 @@ export const adminDeskZh: Shape<typeof adminDeskEn> = {
     replays: { title: "回放投稿", hint: "从回放分析页提交的代码。" },
     creators: { title: "创作者申请", hint: "人工核对身份、社交链接与所关联的作品。" },
     feedback: { title: "访客反馈", hint: "来自全站的改进建议与提问（含截图）；回复会发布到跟踪页面。" },
+    announcements: { title: "站点公告", hint: "在此撰写，在首页替换回放区块显示（无已发布公告时显示回放区块）。" },
   },
   thumb: {
     noCover: "无封面",
@@ -34,6 +36,7 @@ export const adminDeskZh: Shape<typeof adminDeskEn> = {
     creators: "队列已清空——没有待审的创作者申请。",
     replays: "队列已清空——暂无回放投稿。",
     feedback: "队列已清空——暂无访客反馈。",
+    announcements: "暂无公告——首页显示回放区块。",
   },
   pending: "{n} 待审核",
 };
