@@ -25,6 +25,7 @@ const ARCHIVES: NavItem[] = [
   { href: "/units", k: "nav.units" },
   { href: "/researches", k: "nav.researches" },
   { href: "/modding", k: "nav.modding" },
+  { href: "/stats", k: "nav.stats" },
 ];
 const MODS: NavItem[] = [
   { href: "/mods", k: "nav.modLibrary" },
