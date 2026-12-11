@@ -427,6 +427,9 @@
   color: var(--ds-ink);
   max-width: 46ch;
 }
+.home-replay-method {
+  margin-top: var(--ds-space-4);
+}
 .home-replay-points {
   list-style: none;
   margin: var(--ds-space-5) 0 0;

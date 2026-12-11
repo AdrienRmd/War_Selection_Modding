@@ -4,6 +4,7 @@ import { replayUiFr } from "./sections/replay-ui.fr";
 import { creationsFr } from "./sections/creations.fr";
 import { feedbackFr } from "./sections/feedback.fr";
 import { announcementsFr } from "./sections/announcements.fr";
+import { methodologyFr } from "./sections/methodology.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
 export const fr: CatalogShape = {
@@ -264,7 +265,7 @@ export const fr: CatalogShape = {
       inputLabel: "Code de replay",
       placeholder: "ex. ZoGZhtFPewj",
       submit: "Analyser",
-      rating: "Note de match 0,0–10,0 avec une lettre S–D",
+      rating: "Note de match 0,0–10,0 avec une lettre de S+ à E",
       dna: "ADN de jeu sur cinq axes, en percentiles",
       feats: "Exploits factuels : valeur, contexte, rang",
     },
@@ -795,6 +796,7 @@ export const fr: CatalogShape = {
   creations: creationsFr,
   feedback: feedbackFr,
   announcements: announcementsFr,
+  methodology: methodologyFr,
   admin: {
     desk: adminDeskFr,
     ingest: {

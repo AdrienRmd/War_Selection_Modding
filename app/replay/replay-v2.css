@@ -785,6 +785,19 @@
   font-size: var(--ds-text-xs);
   color: var(--ds-ink-muted);
 }
+.rv-scope .ds-method-link,
+.rv-method {
+  width: fit-content;
+}
+.rv-roster-method {
+  margin-top: var(--ds-space-3);
+  text-align: right;
+}
+/* Lien méthodologie sous la note / le radar : sur sa propre ligne. */
+.rv-method {
+  display: flex;
+  margin-top: var(--ds-space-3);
+}
 
 /* --- Onglets ------------------------------------------------------------------ */
 .rv-tablist {

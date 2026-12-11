@@ -9,6 +9,7 @@
  *  survit au reload et se partage (cf. compare-selection.ts). */
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useT } from "@/components/i18n-catalog";
+import { MethodLink } from "@/components/method-link";
 import { RATING_AXES } from "@/lib/replay/rating";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import { Radar } from "./charts";
@@ -158,6 +159,7 @@ export function Comparator({
             {t("replay.ui.compare.title")}
           </h2>
           <p className="rv-muted">{t("replay.ui.compare.lead")}</p>
+          <MethodLink anchor="percentiles" />
         </div>
       </header>
       <ComparePicker

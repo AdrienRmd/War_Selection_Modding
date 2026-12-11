@@ -112,10 +112,10 @@ describe("registre des titres lib/page-titles", () => {
   it("methodology porte « War Selection » dans son title (micro-fix SEO 08/11)", () => {
     const meta = pageRoutes.methodology.meta;
     expect(localizePageMeta(meta, "fr").title).toBe(
-      "Méthode des stats War Selection — Comment est calculé le MVP | WS ATLAS",
+      "Méthode des stats War Selection — Comment sont calculés les notes S+ à E et le MVP | WS ATLAS",
     );
     expect(localizePageMeta(meta, "en").title).toBe(
-      "War Selection Stats Method — How the MVP Score Is Computed | WS ATLAS",
+      "War Selection Stats Method — How S+ to E Ratings and the MVP Score Are Computed | WS ATLAS",
     );
     expect(localizePageMeta(meta, "zh").title).toContain("War Selection");
   });

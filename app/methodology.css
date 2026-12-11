@@ -17,7 +17,18 @@
 .methodology-table td:first-child{white-space:nowrap;display:flex;align-items:center;gap:8px;font-weight:600}
 .methodology-table td.cell-mono{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted-foreground)}
 .methodology-more{margin-top:8px}
+/* Sommaire + exemple chiffré (lane-methodologie, 11/12/2026) */
+.methodology-page section{scroll-margin-top:88px}
+.methodology-toc{margin:0 0 30px;padding:14px 18px;border:1px solid var(--ds-line-strong);border-radius:var(--ds-radius-lg);background:var(--ds-surface-2)}
+.methodology-toc-title{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ds-ink-muted)}
+.methodology-toc ol{margin:0;padding-left:20px;columns:2;column-gap:28px}
+.methodology-toc li{margin:4px 0;break-inside:avoid}
+.methodology-example{margin:14px 0;padding:12px 16px;border-left:3px solid var(--ds-amber-400);background:var(--ds-surface-2);border-radius:0 var(--ds-radius-lg) var(--ds-radius-lg) 0}
+.methodology-example-title{margin:0 0 4px;font-weight:600}
+.methodology-example li{font-variant-numeric:tabular-nums}
+.methodology-grades .ds-grade{font-size:18px}
 @media (max-width:640px){
+  .methodology-toc ol{columns:1}
   .methodology-table{font-size:13px}
   .methodology-table th,.methodology-table td{padding:7px 8px}
   .methodology-table td:first-child{white-space:normal}
