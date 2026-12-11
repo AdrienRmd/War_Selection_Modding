@@ -24,6 +24,10 @@ const rowsFor = (sql: string, args: unknown[]): Record<string, unknown>[] => {
     const names = new Set(rpg.filter((r) => /started_at >= \?/.test(sql) && r.started_at >= from).map((r) => r.player_name));
     return [{ players: names.size }];
   }
+  if (sql.includes("COUNT(DISTINCT player_name) AS recent")) {
+    const from = String(args[0] ?? "");
+    return [{ recent: new Set(rpg.filter((r) => r.started_at >= from).map((r) => r.player_name)).size }];
+  }
   if (sql.includes("COUNT(*) AS games")) return [{ games: 96630 }];
   if (sql.includes("SUM(duration_s)")) return [{ secs: 7443 * 3600 + 1200 }];
   if (sql.includes("MAX(season)")) return [{ s: "2026-12" }];
@@ -103,14 +107,14 @@ describe("home-live — lecteurs D1 (stub, lecture seule)", () => {
     state.fail = false;
     const now = Date.parse("2026-12-09T22:55:00Z");
     // 2026 : kaktus + zwierzak40 (old2025 et la partie 2025 de kaktus exclues).
-    expect(await homeStats(now)).toEqual({ replays: 7189, last24h: 41, players: 2, playerGames: 96630, hours: 7443 });
+    expect(await homeStats(now)).toEqual({ replays: 7189, last24h: 41, players: 2, playersLast24h: 0, playerGames: 96630, hours: 7443 });
   });
 
   it("homeStats : joueurs filtrés depuis le 1er janvier UTC de l'année de now, participations tout-venant", async () => {
     state.fail = false;
     state.binds = [];
     await homeStats(Date.parse("2026-12-09T22:55:00Z"));
-    const players = state.binds.find((b) => b.sql.includes("COUNT(DISTINCT player_name)"));
+    const players = state.binds.find((b) => b.sql.includes("COUNT(DISTINCT player_name) AS players"));
     expect(players?.sql).toMatch(/FROM replay_player_games WHERE started_at >= \?/);
     expect(players?.args).toEqual(["2026-01-01T00:00:00.000Z"]);
     const games = state.binds.find((b) => b.sql.includes("COUNT(*) AS games"));
@@ -122,6 +126,27 @@ describe("home-live — lecteurs D1 (stub, lecture seule)", () => {
     // Fin 2025 : borne 2025-01-01 → old2025, kaktus, zwierzak40 (3) ; 2027 : aucun.
     expect((await homeStats(Date.parse("2025-12-31T23:59:59.999Z")))?.players).toBe(3);
     expect((await homeStats(Date.parse("2027-02-01T00:00:00Z")))?.players).toBe(0);
+  });
+
+  it("homeStats : joueurs distincts des dernières 24 h (borne ISO liée, bornée au 1er janvier)", async () => {
+    state.fail = false;
+    state.binds = [];
+    // 2026-12-05T19:00Z (zwierzak40) est dans la fenêtre [12-05T08:00Z, now].
+    const s = await homeStats(Date.parse("2026-12-06T08:00:00Z"));
+    expect(s?.playersLast24h).toBe(1);
+    const recent = state.binds.find((b) => b.sql.includes("AS recent"));
+    expect(recent?.sql).toMatch(/COUNT\(DISTINCT player_name\) AS recent FROM replay_player_games WHERE started_at >= \?/);
+    expect(recent?.args).toEqual(["2026-12-05T08:00:00.000Z"]);
+    // Fenêtre exclusive : 24 h + 1 s après la partie → 0.
+    expect((await homeStats(Date.parse("2026-12-06T19:00:01Z")))?.playersLast24h).toBe(0);
+    // Bascule d'année : la partie 2025-12-31 23:59:59 n'entre pas dans le compteur
+    // 2026 → borne ramenée au 1er janvier (old2025 exclu ; le stub n'a pas de
+    // borne haute, d'où kaktus + zwierzak40).
+    state.binds = [];
+    const jan = await homeStats(Date.parse("2026-01-01T00:30:00Z"));
+    expect(jan?.playersLast24h).toBe(2);
+    expect(state.binds.find((b) => b.sql.includes("AS recent"))?.args).toEqual(["2026-01-01T00:00:00.000Z"]);
+    expect(jan!.playersLast24h).toBeLessThanOrEqual(jan!.players);
   });
 
   it("homeRecentMatches résume chaque replay, digest manquant toléré", async () => {
@@ -176,5 +201,19 @@ describe("home format", () => {
     expect(translateKey("en", "home.meta.title")).toMatch(/War Selection/);
     expect(translateKey("fr", "home.hero.title2")).toBe("mesurée.");
     expect(translateKey("zh", "home.hero.ctaReplay")).toBe("分析回放");
+  });
+
+  it("catalogue home : légendes des compteurs et badge joueurs 24 h dans les 3 langues", () => {
+    const keys = [
+      "home.stats.hintReplays",
+      "home.stats.hintPlayers",
+      "home.stats.hintPlayerGames",
+      "home.stats.hintHours",
+      "home.stats.playersLast24h",
+    ] as const;
+    for (const l of ["en", "fr", "zh"] as const) for (const k of keys) expect(translateKey(l, k)).not.toBe(k);
+    expect(translateKey("fr", "home.stats.hintPlayers")).toBe("joueurs distincts vus depuis le 1er janvier");
+    expect(translateKey("en", "home.stats.playersLast24h", { n: "12" })).toBe("12 active in the last 24 h");
+    expect(translateKey("fr", "home.stats.playersLast24h", { n: "12" })).toBe("12 actifs ces dernières 24 h");
   });
 });

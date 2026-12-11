@@ -224,6 +224,7 @@ export const zh: CatalogShape = {
       playerGames: "已分析玩家对局",
       hours: "战斗小时数",
       last24h: "最近 24 小时 +{n}",
+      playersLast24h: "最近 24 小时活跃 {n} 人",
       hintReplays: "自建档以来的总数",
       hintPlayers: "自 1 月 1 日以来出现的独立玩家",
       hintPlayerGames: "出场数，每位玩家每场对局计一次",
