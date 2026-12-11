@@ -95,6 +95,7 @@ export default async function Maps({
           eyebrow={<Tk k="pages.archives.eyebrow" />}
           title={<Tk k="pages.archives.title" />}
           lead={<Tk k="pages.archives.lead" />}
+          animated
         />
         <InstallGuide page="maps" />
         {showcase.length ? (
