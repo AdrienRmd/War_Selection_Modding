@@ -71,6 +71,7 @@ export const english: Record<string, string> = {
   "联系我们 — 开发者 | WS ATLAS": "Contact us — Developers | WS ATLAS",
   // 0027 (10/12) — feedback visiteurs : repli zh du registre page-titles.
   "XP 如何计算 | WS ATLAS": "War Selection XP & military ranks explained | WS ATLAS",
+  "War Selection 数据统计 — 每局平均 | WS ATLAS": "War Selection statistics — averages per game | WS ATLAS",
   "提出改进建议 | WS ATLAS": "Suggest an improvement | WS ATLAS",
   "向 WS ATLAS 提出改进建议或提问，可附截图；凭参考号查看回复。": "Spot something to improve or ask a question about WS ATLAS — attach screenshots and follow the answer with your reference ID.",
   "WS ATLAS 的开发者与联系方式：GitHub 与电子邮件。": "WS ATLAS developers and how to reach them: GitHub and e-mail.",

@@ -3,6 +3,7 @@ import { adminDeskFr } from "./sections/admin-desk.fr";
 import { replayUiFr } from "./sections/replay-ui.fr";
 import { creationsFr } from "./sections/creations.fr";
 import { feedbackFr } from "./sections/feedback.fr";
+import { statsFr } from "./sections/stats.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
 export const fr: CatalogShape = {
@@ -23,6 +24,7 @@ export const fr: CatalogShape = {
     units: "Unités",
     researches: "Recherches",
     modding: "Paramètres",
+    stats: "Statistique",
     leaderboard: "Classement",
     creators: "Créateurs",
     mods: "Mods",
@@ -285,6 +287,8 @@ export const fr: CatalogShape = {
       workbenchBody: "Choisissez une unité de base, réglez ses valeurs, exportez en Lua.",
       archivesTitle: "Archives du jeu",
       archivesBody: "Unités, recherches, cartes et paramètres, tirés des données du jeu.",
+      statsTitle: "Statistique",
+      statsBody: "Ce que font les joueurs en moyenne dans une partie : troupes, bâtiments, recherches, par mois.",
     },
   },
   players: {
@@ -792,6 +796,7 @@ export const fr: CatalogShape = {
   },
   creations: creationsFr,
   feedback: feedbackFr,
+  stats: statsFr,
   admin: {
     desk: adminDeskFr,
     ingest: {

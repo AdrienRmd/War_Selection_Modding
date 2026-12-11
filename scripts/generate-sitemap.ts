@@ -163,6 +163,7 @@ const PAGES: Entry[] = [
     priority: "0.6",
   },
   { path: "/season-statistics", lastmod: replays, changefreq: "daily", priority: "0.7" },
+  { path: "/stats", lastmod: replays, changefreq: "daily", priority: "0.7" },
   { path: "/steam", lastmod: steam, changefreq: "daily", priority: "0.7" },
   { path: "/mods", lastmod: modsDay, changefreq: "weekly", priority: "0.8" },
   {

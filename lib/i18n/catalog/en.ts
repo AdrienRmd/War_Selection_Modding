@@ -7,6 +7,7 @@ import { adminDeskEn } from "./sections/admin-desk.en";
 import { replayUiEn } from "./sections/replay-ui.en";
 import { creationsEn } from "./sections/creations.en";
 import { feedbackEn } from "./sections/feedback.en";
+import { statsEn } from "./sections/stats.en";
 
 export const en = {
   common: {
@@ -26,6 +27,7 @@ export const en = {
     units: "Units",
     researches: "Researches",
     modding: "Parameters",
+    stats: "Statistics",
     leaderboard: "Leaderboard",
     creators: "Creators",
     mods: "Mods",
@@ -288,6 +290,8 @@ export const en = {
       workbenchBody: "Pick a base unit, tune its numbers, export Lua.",
       archivesTitle: "Game archives",
       archivesBody: "Units, researches, maps and parameters, straight from the game data.",
+      statsTitle: "Statistics",
+      statsBody: "What players do on average in a game: troops, buildings, researches, month by month.",
     },
   },
   players: {
@@ -795,6 +799,7 @@ export const en = {
   },
   creations: creationsEn,
   feedback: feedbackEn,
+  stats: statsEn,
   admin: {
     desk: adminDeskEn,
     ingest: {
