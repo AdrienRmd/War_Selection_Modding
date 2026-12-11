@@ -100,6 +100,16 @@ export const pageRoutes: Record<string, PageRoute> = {
       description: "已公开回放汇总：流行模式、平均时长、服务器地区与产量最高的单位。",
     },
   },
+  // /stats (11/12/2026) : moyennes par joueur et par partie, par mois —
+  // catalogue typé (section stats.*).
+  stats: {
+    canonical: "/stats",
+    path: /^\/stats$/,
+    meta: {
+      catalog: { title: "stats.meta.title", description: "stats.meta.description" },
+      title: "War Selection 数据统计 — 每局平均 | WS ATLAS",
+    },
+  },
   modding: {
     canonical: "/modding",
     path: /^\/modding$/,

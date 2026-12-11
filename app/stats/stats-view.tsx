@@ -1,0 +1,206 @@
+"use client";
+/** Vue de /stats (11/12/2026) : en-tête, filtres mois + mode (liens GET,
+ *  utilisables sans JS), échantillon du mois, cartes de moyennes groupées
+ *  (armée, économie, partie) avec couverture par métrique, note de méthode.
+ *  Rendu pur depuis le modèle lib/season-averages (aucune requête ici). */
+import { BarChart3, DatabaseZap } from "lucide-react";
+import { PageHero } from "@/components/pages-ds/page-hero";
+import { useI18n } from "@/components/i18n";
+import { useT } from "@/components/i18n-catalog";
+import type { CatalogKey } from "@/lib/i18n/catalog";
+import { formattersFor, type Formatters, type LocaleKey } from "@/lib/intl-cache";
+import {
+  AVERAGE_MIN_SAMPLE,
+  METRIC_GROUPS,
+  STATS_CATEGORIES,
+  type AverageMetricKey,
+  type MetricAverage,
+  type SeasonAverages,
+  type StatsCategory,
+} from "@/lib/season-averages";
+
+interface Props {
+  seasons: string[];
+  season: string;
+  category: StatsCategory;
+  /** null = lecture impossible (panne D1) → repli « indisponible ». */
+  averages: SeasonAverages | null;
+}
+
+export function statsHref(season: string, category: StatsCategory): string {
+  const qs = new URLSearchParams({ season });
+  if (category !== "all") qs.set("cat", category);
+  return `/stats?${qs.toString()}`;
+}
+
+type T = ReturnType<typeof useT>;
+
+/** Valeur moyenne lisible : 1 décimale sous 100 (« 12,4 »), entier au-delà ;
+ *  durée en minutes / heures. */
+export function averageLabel(
+  metric: Pick<MetricAverage, "key" | "value">,
+  f: Formatters,
+  t: T,
+): string {
+  const v = metric.value;
+  if (v === null) return "—";
+  if (metric.key === "duration") {
+    const minutes = Math.round(v / 60);
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return h > 0
+      ? t("stats.duration.hours", { h, m: String(m).padStart(2, "0") })
+      : t("stats.duration.minutes", { m });
+  }
+  return Math.abs(v) < 100 ? f.one(v) : f.int(Math.round(v));
+}
+
+function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t: T }) {
+  const perMatch = metric.key === "duration";
+  const pct = f.pct(metric.coverage);
+  const coverage = t(perMatch ? "stats.coverage.matches" : "stats.coverage.participations", {
+    n: f.int(metric.measured),
+    total: f.int(metric.total),
+    pct,
+  });
+  return (
+    <li className="st-card" data-metric={metric.key} data-state={metric.state}>
+      <p className="st-card-label">{t(`stats.metrics.${metric.key}` as CatalogKey)}</p>
+      {metric.state === "ok" ? (
+        <>
+          <p className="st-card-value ds-num">{averageLabel(metric, f, t)}</p>
+          <p className="st-card-unit">{t(perMatch ? "stats.perGame" : "stats.perPlayerGame")}</p>
+        </>
+      ) : (
+        <>
+          <p className="st-card-value st-card-value--empty ds-num" aria-hidden="true">
+            —
+          </p>
+          <p className="st-card-unit">
+            {metric.state === "few"
+              ? t("stats.state.few", { n: f.int(metric.measured) })
+              : t("stats.state.none")}
+          </p>
+        </>
+      )}
+      <div
+        className="st-meter"
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(metric.coverage * 100)}
+        aria-label={t("stats.coverage.meter", { pct })}
+      >
+        <span style={{ width: `${Math.round(metric.coverage * 1000) / 10}%` }} />
+      </div>
+      <p className="st-card-coverage">{coverage}</p>
+    </li>
+  );
+}
+
+export function StatsView({ seasons, season, category, averages }: Props) {
+  const t = useT();
+  const { locale } = useI18n();
+  const f = formattersFor(locale as LocaleKey);
+  const byKey = new Map<AverageMetricKey, MetricAverage>(
+    (averages?.metrics ?? []).map((m) => [m.key, m]),
+  );
+
+  return (
+    <div className="st-stats">
+      <PageHero eyebrow={t("stats.eyebrow")} title={t("stats.title")} lead={t("stats.lead")} />
+
+      <section className="pl-toolbar st-toolbar" aria-label={t("stats.filters")}>
+        <div className="pl-filter-row">
+          <nav className="pl-segment" aria-label={t("stats.mode")}>
+            {STATS_CATEGORIES.map((cat) => (
+              <a
+                key={cat}
+                className="pl-segment-item"
+                href={statsHref(season, cat)}
+                aria-current={cat === category ? "page" : undefined}
+              >
+                {t(`stats.modes.${cat}` as CatalogKey)}
+              </a>
+            ))}
+          </nav>
+        </div>
+        <div className="pl-filter-row pl-filter-row--secondary">
+          <nav className="pl-seasons" aria-label={t("stats.season")}>
+            <span className="pl-filter-label" aria-hidden="true">
+              {t("stats.season")}
+            </span>
+            <ul>
+              {seasons.map((s) => (
+                <li key={s}>
+                  <a
+                    className="pl-chip"
+                    href={statsHref(s, category)}
+                    aria-current={s === season ? "page" : undefined}
+                    data-season={s}
+                  >
+                    {f.season(s)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </section>
+
+      {averages === null ? (
+        <div className="pg-empty st-fallback" data-state="unavailable" role="status">
+          <DatabaseZap size={28} aria-hidden="true" />
+          <h2>{t("stats.unavailable.title")}</h2>
+          <p>{t("stats.unavailable.body")}</p>
+        </div>
+      ) : averages.participations === 0 ? (
+        <div className="pg-empty st-fallback" data-state="empty">
+          <BarChart3 size={28} aria-hidden="true" />
+          <h2>{t("stats.empty.title")}</h2>
+          <p>{t("stats.empty.body")}</p>
+        </div>
+      ) : (
+        <>
+          <dl className="st-summary" aria-label={t("stats.summary.label")}>
+            <div className="st-summary-item">
+              <dt>{t("stats.summary.participations")}</dt>
+              <dd className="ds-num">{f.int(averages.participations)}</dd>
+            </div>
+            <div className="st-summary-item">
+              <dt>{t("stats.summary.matches")}</dt>
+              <dd className="ds-num">{f.int(averages.matches)}</dd>
+            </div>
+            <div className="st-summary-item">
+              <dt>{t("stats.summary.players")}</dt>
+              <dd className="ds-num">{f.int(averages.players)}</dd>
+            </div>
+          </dl>
+
+          {METRIC_GROUPS.map((group) => (
+            <section key={group.key} className="st-group" aria-labelledby={`st-group-${group.key}`}>
+              <header className="st-group-head">
+                <h2 id={`st-group-${group.key}`}>{t(`stats.groups.${group.key}` as CatalogKey)}</h2>
+                <p>{t(`stats.groups.${group.key}Hint` as CatalogKey)}</p>
+              </header>
+              <ul className="st-grid" role="list">
+                {group.metrics.map((key) => {
+                  const metric = byKey.get(key);
+                  return metric ? <MetricCard key={key} metric={metric} f={f} t={t} /> : null;
+                })}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
+
+      <aside className="st-method">
+        <h2>{t("stats.method.title")}</h2>
+        <p>{t("stats.method.body", { min: AVERAGE_MIN_SAMPLE })}</p>
+        <a className="pg-link" href={`/players?season=${encodeURIComponent(season)}`}>
+          {t("stats.method.ladder")}
+        </a>
+      </aside>
+    </div>
+  );
+}

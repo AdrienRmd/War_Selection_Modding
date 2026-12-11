@@ -3,6 +3,7 @@ import { adminDeskZh } from "./sections/admin-desk.zh";
 import { replayUiZh } from "./sections/replay-ui.zh";
 import { creationsZh } from "./sections/creations.zh";
 import { feedbackZh } from "./sections/feedback.zh";
+import { statsZh } from "./sections/stats.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
 export const zh: CatalogShape = {
@@ -23,6 +24,7 @@ export const zh: CatalogShape = {
     units: "单位档案",
     researches: "科技档案",
     modding: "参数档案",
+    stats: "数据统计",
     leaderboard: "排行榜",
     creators: "内容创作者",
     mods: "Mod",
@@ -284,6 +286,8 @@ export const zh: CatalogShape = {
       workbenchBody: "选择基础单位，调整数值，导出 Lua。",
       archivesTitle: "游戏档案",
       archivesBody: "单位、科技、地图与参数，直接来自游戏数据。",
+      statsTitle: "数据统计",
+      statsBody: "玩家每局平均做了什么：部队、建筑、科技，按月统计。",
     },
   },
   players: {
@@ -790,6 +794,7 @@ export const zh: CatalogShape = {
   },
   creations: creationsZh,
   feedback: feedbackZh,
+  stats: statsZh,
   admin: {
     desk: adminDeskZh,
     ingest: {
