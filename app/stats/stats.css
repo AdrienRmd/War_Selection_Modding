@@ -102,11 +102,8 @@
   background: var(--ds-surface-1);
   box-shadow: var(--ds-shadow-1);
 }
-/* Cartes sans jauge de couverture (audit 11/12 : périmètre complet ⇒ la
-   barre pleine n'informe plus) : le texte de couverture prend la place. */
-.st-card[data-coverage="full"] .st-card-coverage {
-  margin-top: auto;
-}
+/* Dictée 11/12 — picto encré dans le libellé : lecture d'un premier coup
+   d'œil, pas une couleur de texte (règle DS : le texte reste en --ds-ink). */
 .st-card-label {
   margin: 0;
   font-family: var(--ds-font-mono);
@@ -115,6 +112,64 @@
   letter-spacing: var(--ds-tracking-caps);
   text-transform: uppercase;
   color: var(--ds-ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.st-card-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  opacity: 0.72;
+  filter: saturate(0.2);
+}
+/* Mise en avant des départs avant la fin (dictée « beaucoup d'abandons ?
+   mets-le en avant ») : filet ambre + picto plein — sobre, pas de couleur
+   de texte, la valeur reste dans l'encre. */
+.st-card[data-highlight="true"] {
+  border-color: var(--ds-amber-line);
+  background: color-mix(in srgb, var(--ds-amber-500) 4%, var(--ds-surface-1));
+}
+.st-card[data-highlight="true"] .st-card-icon {
+  opacity: 1;
+  filter: none;
+}
+.st-card-note {
+  margin: 0;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+  border-top: 1px dashed var(--ds-line);
+  padding-top: 6px;
+}
+/* Animations d'entrée (dictée 11/12 « images… animations ») : sobres,
+   courtes, désactivées sous prefers-reduced-motion — et jamais de boucle. */
+@media (prefers-reduced-motion: no-preference) {
+  .st-grid .st-card {
+    animation: st-card-in 0.36s var(--ds-ease) both;
+  }
+  .st-grid .st-card:nth-child(2) { animation-delay: 0.04s; }
+  .st-grid .st-card:nth-child(3) { animation-delay: 0.08s; }
+  .st-grid .st-card:nth-child(4) { animation-delay: 0.12s; }
+  .st-grid .st-card:nth-child(5) { animation-delay: 0.16s; }
+  .st-grid .st-card:nth-child(n + 6) { animation-delay: 0.2s; }
+}
+@keyframes st-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Cartes sans jauge de couverture (audit 11/12 : périmètre complet ⇒ la
+   barre pleine n'informe plus) : la note / couverture prend la place. */
+.st-card[data-coverage="full"] .st-card-coverage,
+.st-card[data-coverage="full"] .st-card-note {
+  margin-top: auto;
 }
 .st-card-value {
   margin: 0;

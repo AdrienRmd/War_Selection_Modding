@@ -39,6 +39,7 @@ export const AVERAGE_METRICS = [
   "buildingsDestroyed",
   "kills",
   "eliminations",
+  "leftGame",
   "resFood",
   "resWood",
   "resIron",
@@ -51,7 +52,7 @@ export const METRIC_GROUPS: ReadonlyArray<{
   key: "army" | "economy" | "match";
   metrics: readonly AverageMetricKey[];
 }> = [
-  { key: "army", metrics: ["unitsBuilt", "enemyUnitsKilled", "kills", "eliminations", "buildingsDestroyed"] },
+  { key: "army", metrics: ["unitsBuilt", "enemyUnitsKilled", "kills", "eliminations", "leftGame", "buildingsDestroyed"] },
   { key: "economy", metrics: ["buildingsBuilt", "researches", "resFood", "resWood", "resIron"] },
   { key: "match", metrics: ["duration"] },
 ];
@@ -64,10 +65,11 @@ const NULLABLE: ReadonlyArray<[AverageMetricKey, string]> = [
   ["enemyUnitsKilled", "enemy_units_killed"],
   ["buildingsDestroyed", "buildings_destroyed"],
   ["eliminations", "eliminations_x100"],
+  ["leftGame", "left_game"],
   ["resFood", "res_food"],
   ["resWood", "res_wood"],
   ["resIron", "res_iron"],
-];
+];;
 
 const where = (category: StatsCategory) =>
   category === "all" ? "WHERE season = ?" : "WHERE season = ? AND category = ?";

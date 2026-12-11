@@ -74,6 +74,13 @@ export interface DigestPlayer {
    *  100, répartis entre ses bourreaux au prorata de la valeur détruite —
    *  même règle que la fiche replay, lib/replay/contributions.ts). */
   el?: number;
+  /** Départ volontaire AVANT la fin (mission B 11/12, « abandons ») :
+   *  1 = le joueur a quitté la partie en cours (événement
+   *  elimination.leftGame, même détection que les médailles Deserter /
+   *  The Ghost) ; 0 = mesuré, pas de départ. Absent = éliminations non
+   *  mesurées par ce replay (timeline de survie absente) — jamais de 0
+   *  inventé. */
+  lg?: number;
 }
 
 /** Version courante du digest produit par buildReplayDigest.
@@ -107,6 +114,7 @@ export const DIGEST_CAREER_BOUNDS = {
   ke: [0, 1_000_000],
   kb: [0, 1_000_000],
   el: [0, 3_200],
+  lg: [0, 1],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type DigestCareerField = keyof typeof DIGEST_CAREER_BOUNDS;
@@ -160,6 +168,9 @@ export function buildReplayDigest(
   // Médailles du match (V3) — calque documenté lib/replay/medals.ts.
   const awards = computeMedals(result, analysis);
   const career = careerFieldsOf(result);
+  // Départs volontaires (mission B 11/12) : même timeline de survie que les
+  // éliminations — mesuré ssi survival présent, valeur 0/1 par joueur.
+  const leftFlags = leftGameFlagsOf(result, analysis);
   for (const team of analysis.teams) {
     for (const p of team.players) {
       const nation = nationTrack(p.player.researches ?? []);
@@ -177,6 +188,9 @@ export function buildReplayDigest(
         md: medalsOfPlayer(awards, p.player.nickname).map((a) => a.key),
         ...v4Fields(result, p.player),
         ...career.get(p.player.id),
+        ...(leftFlags?.get(p.player.nickname) !== undefined
+          ? { lg: leftFlags.get(p.player.nickname) }
+          : {}),
       });
       unitsByAge.push([p.player.nickname.slice(0, 40), topUnitsByAge(p.player)]);
       ageReach.push([p.player.nickname.slice(0, 40), ageReachTimes(p.player)]);
@@ -348,6 +362,31 @@ export function careerFieldsOf(
     out.set(p.id, fields);
   }
   return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Départs volontaires (mission B, 11/12/2026)                        */
+/* ------------------------------------------------------------------ */
+
+/** Départs volontaires par joueur (nickname → 1 si départ, 0 sinon) ;
+ *  null = non mesuré (le replay n'a pas de timeline de survie : aucun
+ *  événement d'élimination calculable). Même détection que les médailles
+ *  Deserter / The Ghost (lib/replay/medals.ts) : événements
+ *  elimination.leftGame, victime identifiée par pseudo. */
+export function leftGameFlagsOf(
+  result: ReplayParseSuccess,
+  analysis: ReplayAnalysis,
+): Map<string, 0 | 1> | null {
+  if (!result.players.some((p) => p.survivalOn)) return null;
+  const flags = new Map<string, 0 | 1>();
+  for (const team of analysis.teams) {
+    for (const p of team.players) flags.set(p.player.nickname, 0);
+  }
+  for (const event of analysis.events) {
+    if (event.kind !== "elimination" || !event.elimination?.leftGame) continue;
+    flags.set(event.elimination.victim, 1);
+  }
+  return flags;
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,0 +1,12 @@
+-- 0030 (11/12/2026) : départs volontaires avant la fin (mission B, dictée
+-- « Éliminations 0,5 — ça veut dire beaucoup d'abandons ? »).
+-- ADDITIF : replay_player_games.left_game INTEGER NULL — NULL = non mesuré
+-- (timeline de survie absente du replay), 1 = départ volontaire
+-- (elimination.leftGame, mêmes événements que les médailles Deserter /
+-- The Ghost), 0 = mesuré sans départ. Alimenté par le digest (champ lg)
+-- à l'ingestion ; rattrapage des lignes existantes par
+-- deploy/vps/apply-0030.sh depuis les médailles stockées (deserter/ghost)
+-- pour les parties où les éliminations ont été mesurées (eliminations_x100
+-- non NULL sur au moins un joueur de la partie ⇒ timeline présente).
+-- Idempotence : apply-0030.sh saute l'ALTER si la colonne existe déjà.
+ALTER TABLE `replay_player_games` ADD `left_game` integer;

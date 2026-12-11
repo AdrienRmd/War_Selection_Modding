@@ -37,7 +37,7 @@ export function statsHref(season: string, category: StatsCategory): string {
 type T = ReturnType<typeof useT>;
 
 /** Valeur moyenne lisible : 1 décimale sous 100 (« 12,4 »), entier au-delà ;
- *  durée en minutes / heures. */
+ *  durée en minutes / heures ; part de départs en pourcentage. */
 export function averageLabel(
   metric: Pick<MetricAverage, "key" | "value">,
   f: Formatters,
@@ -53,29 +53,82 @@ export function averageLabel(
       ? t("stats.duration.hours", { h, m: String(m).padStart(2, "0") })
       : t("stats.duration.minutes", { m });
   }
+  // Part (0–1) : toujours en pourcentage, jamais « 0,1 » brut.
+  if (metric.key === "leftGame") return f.pct(v);
   return Math.abs(v) < 100 ? f.one(v) : f.int(Math.round(v));
 }
 
+/** Icône par métrique (dictée 11/12 « on doit voir les infos d'un
+ *  premier coup d'œil ») — pictos du dossier public/icons, teinte encrée,
+ *  jamais une couleur de texte. Unités/bâtiments/bâtiments/bataille… */
+const METRIC_ICONS: Record<AverageMetricKey, string> = {
+  unitsBuilt: "/icons/worker.png",
+  buildingsBuilt: "/icons/industrial.png",
+  researches: "/icons/sparkles.png",
+  enemyUnitsKilled: "/icons/swords.png",
+  buildingsDestroyed: "/icons/fire.png",
+  kills: "/icons/battle.png",
+  eliminations: "/icons/skull.png",
+  leftGame: "/icons/flag.png",
+  resFood: "/icons/food.png",
+  resWood: "/icons/wood.png",
+  resIron: "/icons/iron.png",
+  duration: "/icons/stopwatch.png",
+};
+
+/** Part de départs au-delà de laquelle la carte est mise en avant
+ *  (dictée 11/12 : « si ça veut dire beaucoup d'abandons, mets-le en
+ *  avant ») — mesuré : ≈ 15 % des participations. */
+const LEFT_GAME_HIGHLIGHT = 0.1;
+
 function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t: T }) {
   const perMatch = metric.key === "duration";
+  const isLeftGame = metric.key === "leftGame";
   const pct = f.pct(metric.coverage);
   const coverage = t(perMatch ? "stats.coverage.matches" : "stats.coverage.participations", {
     n: f.int(metric.measured),
     total: f.int(metric.total),
     pct,
   });
+  // Dictée 11/12 : « Mesuré sur X/Y » devient une note discrète — phrase
+  // complète au survol (title), compacte à l'écran uniquement quand la
+  // couverture est partielle (à 100 %, rien : pas de bruit par carte).
+  const showCompactCoverage = metric.coverage < 0.999 && metric.state === "ok";
+  // Mise en avant des départs (≈ 1 joueur sur N) : uniquement si la part
+  // mesurée dépasse le seuil — sinon la carte reste standard.
+  const oneIn =
+    isLeftGame && metric.state === "ok" && metric.value !== null && metric.value >= LEFT_GAME_HIGHLIGHT
+      ? t("stats.leftGameOneIn", { n: String(Math.max(2, Math.round(1 / metric.value))) })
+      : null;
   return (
     <li
       className="st-card"
       data-metric={metric.key}
       data-state={metric.state}
       data-coverage={metric.coverage < 0.95 ? "partial" : "full"}
+      data-highlight={metric.state === "ok" && oneIn !== null ? "true" : undefined}
+      title={coverage}
     >
-      <p className="st-card-label">{t(`stats.metrics.${metric.key}` as CatalogKey)}</p>
+      <p className="st-card-label">
+        <img
+          className="st-card-icon"
+          src={METRIC_ICONS[metric.key]}
+          alt=""
+          aria-hidden="true"
+          width={20}
+          height={20}
+          loading="lazy"
+          decoding="async"
+        />
+        {t(`stats.metrics.${metric.key}` as CatalogKey)}
+      </p>
       {metric.state === "ok" ? (
         <>
           <p className="st-card-value ds-num">{averageLabel(metric, f, t)}</p>
-          <p className="st-card-unit">{t(perMatch ? "stats.perGame" : "stats.perPlayerGame")}</p>
+          <p className="st-card-unit">
+            {t(isLeftGame ? "stats.leftGameUnit" : perMatch ? "stats.perGame" : "stats.perPlayerGame")}
+          </p>
+          {oneIn ? <p className="st-card-note">{oneIn}</p> : null}
         </>
       ) : (
         <>
@@ -104,7 +157,11 @@ function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t:
           <span style={{ width: `${Math.round(metric.coverage * 1000) / 10}%` }} />
         </div>
       ) : null}
-      <p className="st-card-coverage">{coverage}</p>
+      {showCompactCoverage ? (
+        <p className="st-card-coverage">{t("stats.coverage.compact", { pct })}</p>
+      ) : (
+        <span className="ds-sr-only">{coverage}</span>
+      )}
     </li>
   );
 }
