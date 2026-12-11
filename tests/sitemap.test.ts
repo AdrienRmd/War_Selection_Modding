@@ -65,11 +65,25 @@ describe("sitemap.xml — vitrine des sections de données (V3-P1)", () => {
     }
   });
 
-  it("chaque entrée porte un lastmod ISO (aaaa-mm-jj)", () => {
+  // Le sitemap est régénéré à CHAQUE build (scripts/generate-sitemap.ts dans
+  // `npm run build`) : ses lastmod sont réels, jamais inventés. Seules les
+  // pages dont la date vient exclusivement de la D1 (replays / steam) peuvent
+  // en être dépourvues quand le build tourne sans base locale (poste de dev).
+  it("chaque lastmod est une date ISO réelle (aaaa-mm-jj), jamais dans le futur", () => {
+    const D1_ONLY = new Set(["/replay", "/players", "/season-statistics", "/steam"]);
+    const today = new Date().toISOString().slice(0, 10);
     const entries = sitemap.split("<url>").slice(1);
     expect(entries.length).toBe(locs.length);
     for (const entry of entries) {
-      expect(entry).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+      const path = new URL(/<loc>(.*?)<\/loc>/.exec(entry)![1]!).pathname;
+      const lastmod = /<lastmod>(.*?)<\/lastmod>/.exec(entry)?.[1];
+      if (lastmod === undefined) {
+        expect(D1_ONLY.has(path), `${path} sans lastmod`).toBe(true);
+        continue;
+      }
+      expect(lastmod, path).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(new Date(`${lastmod}T00:00:00Z`).toISOString().slice(0, 10), path).toBe(lastmod);
+      expect(lastmod <= today, `${path} lastmod futur ${lastmod}`).toBe(true);
     }
   });
 });
