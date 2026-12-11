@@ -18,7 +18,7 @@ import {
   Search,
 } from "lucide-react";
 import { useBilingual, useI18n } from "@/components/i18n";
-import { UpdatedDatasetBadge, useDatasetMeta } from "@/components/dataset-badge";
+import { UpdatedDatasetBadge, useDatasetMeta, useDatasetStatus } from "@/components/dataset-badge";
 import {
   PATH_INDEX_URL,
   breadcrumbOf,
@@ -171,7 +171,10 @@ export function ModdingTreeBrowser({
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Badge SB4/SB6 : version du dataset publiée (publishedAt + compte), jamais en dur.
+  // Fraîcheur A (11/12) : dernière vérification nocturne en plus du dernier
+  // changement — honnête, la date n'apparaît que si le run a réussi.
   const { meta: datasetMeta, failed: datasetFailed } = useDatasetMeta();
+  const { verifiedAt } = useDatasetStatus();
 
   // Recherche : état local + index chargé à la demande.
   const [query, setQuery] = useState("");
@@ -323,6 +326,7 @@ export function ModdingTreeBrowser({
       failed={datasetFailed}
       count={datasetMeta?.counts?.treeFiles ?? meta.pathCount}
       noun="个参数节点"
+      verifiedAt={verifiedAt}
     />
   );
 

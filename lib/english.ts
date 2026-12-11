@@ -2453,6 +2453,7 @@ export const english: Record<string, string> = {
   参数树: "Parameter tree",
   "共 ${count} 条可搜索路径": "${count} searchable paths",
   "数据更新于 ${date}，共 ${count} 个参数节点": "Data updated ${date} · ${count} parameter nodes",
+  "每日核验，最近一次 ${verified}": "verified nightly · last check ${verified}",
   "搜索路径…": "Search paths…",
   搜索节点路径: "Search node paths",
   "输入片段如 unitType.5 或 defaultFormation，点击结果直达节点。":

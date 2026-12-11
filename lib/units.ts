@@ -275,6 +275,11 @@ export function searchUnits(
 
 // URLs publiques du dataset (Apache sert /wus-data en statique).
 export const UPDATED_AT_URL = "/wus-data/updated-at.json";
+// Status du run nocturne wus-nightly (02:00 UTC) : lastRunAt = dernière
+// vérification quotidienne de la source, status ok seulement si le crawl a
+// réussi. Sert à afficher « vérifié chaque nuit » à côté de la date de
+// dernier changement (publishedAt du manifeste).
+export const STATUS_URL = "/wus-data/status.json";
 export const unitFicheUrl = (id: string): string =>
   `/wus-data/content/units/WarSelection/${id}.json`;
 export const unitImageUrl = (image: string): string => `/wus-data/content/images/${image}`;
