@@ -229,13 +229,43 @@ export function orderCreatorCards<T extends { featuredRank: number | null; votes
   return { featured, others };
 }
 
+/** Carte référencée par un profil (mission createurs-ui : date de dépôt et
+ *  présence d'une couverture pour la grille vitrine du profil). */
+export interface CreatorMapRef {
+  id: string;
+  title: string;
+  players: number;
+  category: string;
+  createdAt: string;
+  hasCover: boolean;
+}
+type MapRefRow = {
+  id: string;
+  title: string;
+  players: number;
+  category: string;
+  created_at: string | null;
+  cover_key: string | null;
+};
+const MAP_REF_COLUMNS = "id, title, players, category, created_at, cover_key";
+function mapRef(row: MapRefRow): CreatorMapRef {
+  return {
+    id: row.id,
+    title: row.title,
+    players: row.players,
+    category: row.category,
+    createdAt: row.created_at ?? "",
+    hasCover: !!row.cover_key,
+  };
+}
+
 export interface CreatorProfile extends CreatorCard {
   /** Cartes/mods rapprochés AUTOMATIQUEMENT par compte propriétaire. */
-  autoMaps: Array<{ id: string; title: string; players: number; category: string }>;
+  autoMaps: Array<CreatorMapRef>;
   autoMods: Array<{ id: string; title: string }>;
   /** Cartes/mods associés MANUELLEMENT (creator_items, revendications
    *  validées à la modération). */
-  manualMaps: Array<{ id: string; title: string; players: number; category: string }>;
+  manualMaps: Array<CreatorMapRef>;
   manualMods: Array<{ id: string; title: string }>;
   status: string;
   mine: boolean;
@@ -256,14 +286,14 @@ async function linksOf(creatorId: string): Promise<CreatorLinkRow[]> {
  *  doit jamais référencer du contenu invisible). Vocabulaire réel des
  *  cartes : 'approved' (cf. approvedMaps) — JAMAIS 'published', réservé aux
  *  créateurs/replays (bug « 0 cartes · 0 mods » corrigé le 09/12). */
-async function publishedMapsByIds(ids: string[]): Promise<Map<string, { id: string; title: string; players: number; category: string }>> {
-  const out = new Map<string, { id: string; title: string; players: number; category: string }>();
+async function publishedMapsByIds(ids: string[]): Promise<Map<string, CreatorMapRef>> {
+  const out = new Map<string, CreatorMapRef>();
   for (const id of ids) {
     const row = await bindings()
-      .DB.prepare(`SELECT id, title, players, category FROM maps WHERE id = ? AND ${PUBLIC_SQL}`)
+      .DB.prepare(`SELECT ${MAP_REF_COLUMNS} FROM maps WHERE id = ? AND ${PUBLIC_SQL}`)
       .bind(id)
-      .first<{ id: string; title: string; players: number; category: string }>();
-    if (row) out.set(row.id, row);
+      .first<MapRefRow>();
+    if (row) out.set(row.id, mapRef(row));
   }
   return out;
 }
@@ -294,14 +324,14 @@ async function publicModsByIds(ids: string[]): Promise<Map<string, { id: string;
 }
 
 /** Rapprochement AUTOMATIQUE : cartes publiées du compte propriétaire. */
-async function autoMapsOf(userId: string): Promise<Array<{ id: string; title: string; players: number; category: string }>> {
+async function autoMapsOf(userId: string): Promise<Array<CreatorMapRef>> {
   const r = await bindings()
     .DB.prepare(
-      `SELECT id, title, players, category FROM maps WHERE owner_id = ? AND ${PUBLIC_SQL} ORDER BY created_at DESC, id LIMIT 24`,
+      `SELECT ${MAP_REF_COLUMNS} FROM maps WHERE owner_id = ? AND ${PUBLIC_SQL} ORDER BY created_at DESC, id LIMIT 24`,
     )
     .bind(userId)
-    .all<{ id: string; title: string; players: number; category: string }>();
-  return r.results ?? [];
+    .all<MapRefRow>();
+  return (r.results ?? []).map(mapRef);
 }
 
 /** Rapprochement AUTOMATIQUE : mods publiés du compte propriétaire. */
