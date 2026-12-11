@@ -16,6 +16,9 @@ export interface HomeStats {
   playerGames: number;
   hours: number;
   last24h: number;
+  /** Joueurs distincts vus ces dernières 24 h (fenêtre bornée au
+   *  1er janvier : sous-ensemble de `players`). */
+  playersLast24h: number;
 }
 
 export type HomeMode = "ranked1" | "ranked2" | "team" | "custom";
@@ -101,13 +104,19 @@ export function yearStartIso(now: number): string {
 
 /** Compteurs de l'accueil. `players` = joueurs distincts depuis le
  *  1er janvier UTC de l'année de `now` ; les autres compteurs sont
- *  tout-venant (sauf `last24h`). */
+ *  tout-venant (sauf `last24h` et `playersLast24h`). `playersLast24h` =
+ *  joueurs distincts dont une partie a démarré dans les 24 h précédant
+ *  `now` — borne ISO liée (comparaison lexicale avec `started_at`, PAS
+ *  `datetime('now', …)` dont le format « AAAA-MM-JJ HH:MM:SS » fausserait
+ *  la comparaison), ramenée au 1er janvier pour rester un sous-ensemble
+ *  du compteur annuel. */
 export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
   try {
     const db = bindings().DB;
     const since = new Date(now - 24 * 3600 * 1000).toISOString();
     const yearStart = yearStartIso(now);
-    const [a, b, c, d] = await db.batch<Row>([
+    const recentFrom = since > yearStart ? since : yearStart;
+    const [a, b, c, d, e] = await db.batch<Row>([
       db
         .prepare(
           "SELECT COUNT(*) AS replays, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS last24h FROM replays WHERE status = 'published'",
@@ -118,15 +127,20 @@ export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
         .bind(yearStart),
       db.prepare("SELECT COUNT(*) AS games FROM replay_player_games"),
       db.prepare("SELECT COALESCE(SUM(duration_s), 0) AS secs FROM replay_results"),
+      db
+        .prepare("SELECT COUNT(DISTINCT player_name) AS recent FROM replay_player_games WHERE started_at >= ?")
+        .bind(recentFrom),
     ]);
     const ra = a?.results?.[0] ?? {};
     const rb = b?.results?.[0] ?? {};
     const rc = c?.results?.[0] ?? {};
     const rd = d?.results?.[0] ?? {};
+    const re = e?.results?.[0] ?? {};
     return {
       replays: n(ra.replays),
       last24h: n(ra.last24h),
       players: n(rb.players),
+      playersLast24h: n(re.recent),
       playerGames: n(rc.games),
       hours: Math.round(n(rd.secs) / 3600),
     };

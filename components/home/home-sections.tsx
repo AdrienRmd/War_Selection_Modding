@@ -63,6 +63,13 @@ export function HomeStatsSection({ stats }: { stats: HomeStats | null }) {
                   {t("home.stats.last24h", { n: new Intl.NumberFormat(LOCALE_TAG[locale]).format(stats.last24h) })}
                 </dd>
               )}
+              {key === "players" && stats.playersLast24h > 0 && (
+                <dd className="home-stat-delta ds-num">
+                  {t("home.stats.playersLast24h", {
+                    n: new Intl.NumberFormat(LOCALE_TAG[locale]).format(stats.playersLast24h),
+                  })}
+                </dd>
+              )}
             </Reveal>
           ))}
         </dl>
