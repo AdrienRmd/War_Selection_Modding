@@ -367,9 +367,9 @@ function ledgerStatements(
             points, region, bronze_nation, last_nation, last_age_research, medals, units_by_age,
             age_reach, started_at, duration_s, team_size, mode_key,
             res_food, res_wood, res_iron, researches, units_built, buildings_built,
-            enemy_units_killed, buildings_destroyed, eliminations_x100, xp, xp_v)
+            enemy_units_killed, buildings_destroyed, eliminations_x100, left_game, xp, xp_v)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(code, player_name) DO UPDATE SET
            won = excluded.won, mvp = excluded.mvp, impact_pct = excluded.impact_pct,
            mmr = excluded.mmr, kills = excluded.kills, units_lost = excluded.units_lost,
@@ -385,6 +385,7 @@ function ledgerStatements(
            enemy_units_killed = excluded.enemy_units_killed,
            buildings_destroyed = excluded.buildings_destroyed,
            eliminations_x100 = excluded.eliminations_x100,
+           left_game = excluded.left_game,
            xp = excluded.xp, xp_v = excluded.xp_v`,
       )
       .bind(
@@ -453,6 +454,9 @@ export function careerLedgerValues(p: DigestPlayer): Array<number | null> {
     v(p.ke),
     v(p.kb),
     v(p.el),
+    // Départ volontaire (mission B 11/12) : NULL = non mesuré (timeline de
+    // survie absente du replay) — même discipline que les autres champs.
+    v(p.lg),
   ];
 }
 

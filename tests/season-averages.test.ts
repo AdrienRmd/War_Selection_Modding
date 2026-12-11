@@ -82,15 +82,17 @@ interface G {
   food?: number | null;
   wood?: number | null;
   iron?: number | null;
+  /** Départ volontaire (0/1) — null = non mesuré (mission B 11/12). */
+  lg?: number | null;
 }
 
 function insert(g: G) {
   sqlite
     .prepare(
       `INSERT INTO replay_player_games (code, season, category, player_name, started_at, duration_s, kills, units_lost,
-         units_built, buildings_built, researches, enemy_units_killed, buildings_destroyed, eliminations_x100,
+         units_built, buildings_built, researches, enemy_units_killed, buildings_destroyed, eliminations_x100, left_game,
          res_food, res_wood, res_iron)
-       VALUES (?, ?, ?, ?, '2026-12-01T10:00:00.000Z', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, '2026-12-01T10:00:00.000Z', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       g.code,
@@ -106,6 +108,7 @@ function insert(g: G) {
       g.ke ?? null,
       g.kb ?? null,
       g.el ?? null,
+      g.lg ?? null,
       g.food ?? null,
       g.wood ?? null,
       g.iron ?? null,
@@ -138,6 +141,9 @@ function seedDecember() {
         ke: 8,
         kb: 2,
         el: 50 + j * 100, // 0,5 / 1,5 → 1
+        // Départs volontaires : Bob quitte 2 parties sur 6 → 2/12 ≈ 16,7 %
+        // (proche des ≈ 15 % mesurés en production).
+        lg: j === 1 && i < 2 ? 1 : 0,
         food: 10_000,
         wood: 6_000,
         iron: 4_000,
@@ -177,6 +183,9 @@ describe("seasonAverages — agrégat SQL (D1 réel)", () => {
     expect(metricOf(a, "eliminations").value).toBe(1);
     // kills : v3 (kills = lost = 0) exclues du dénominateur.
     expect(metricOf(a, "kills")).toMatchObject({ value: 15, measured: 12, total: 16 });
+    // Départs volontaires : part mesurée sur les seules lignes non NULL
+    // (v3 exclues), jamais tirées vers 0 par les non-mesurées.
+    expect(metricOf(a, "leftGame")).toMatchObject({ value: 2 / 12, measured: 12, total: 16, state: "ok" });
   });
 
   it("durée moyenne PAR PARTIE (une valeur par code, 0 exclue)", async () => {
@@ -313,18 +322,27 @@ describe("StatsView — rendu", () => {
       "Troops trained",
       "Buildings built",
       "Researches",
-      "Enemy troops killed",
+      "Enemy units destroyed in combat",
       "Enemy buildings destroyed",
-      "Kills (game count)",
-      "Eliminations",
+      "Kills — the game&#x27;s own counter",
+      "Players eliminated (combat)",
+      "Early departures",
       "Food gathered",
       "Wood gathered",
       "Iron gathered",
       "Game length",
     ])
       expect(html, label).toContain(label);
+    // Dictée 11/12 : couverture discrète — phrase complète au survol
+    // (title), compacte à l'écran.
     expect(html).toContain("Measured in 12 of 16 player-games (75%)");
+    expect(html).toContain("coverage 75%");
     expect(html).toContain("per player, per game");
+    // Départs avant la fin (16,7 % ≥ seuil) : mise en avant + part.
+    expect(html).toMatch(/data-metric="leftGame" data-state="ok"[^>]*data-highlight="true"/);
+    expect(html).toContain("of players leave before the end");
+    expect(html).toContain(">17%<");
+    expect(html).toContain("≈ 1 player in 6 leaves early");
     expect(html).toMatch(/data-metric="unitsBuilt" data-state="ok"/);
     expect(html).toContain(">150<");
     expect(html).toContain(">21.0<");
@@ -337,6 +355,9 @@ describe("StatsView — rendu", () => {
     expect(fr).toContain("Statistique");
     expect(fr).toContain("décembre 2026");
     expect(fr).toContain("Troupes créées");
+    expect(fr).toContain("Unités ennemies détruites au combat");
+    expect(fr).toContain("Départs avant la fin");
+    expect(fr).toContain("≈ 1 joueur sur 6 part avant la fin");
     expect(fr).toContain("Mesuré sur 12 participations sur 16 (75 %)");
     expect(fr).toContain("par joueur et par partie");
     const zh = render("zh", { seasons, season: "2026-12", category: "big", averages });

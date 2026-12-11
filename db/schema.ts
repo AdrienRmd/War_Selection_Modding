@@ -492,6 +492,10 @@ export const replayPlayerGames = sqliteTable(
     buildingsDestroyed: integer("buildings_destroyed"),
     /** Crédits d'élimination ×100 (digest el). */
     eliminationsX100: integer("eliminations_x100"),
+    /** Départ volontaire avant la fin (digest lg, mission B 11/12) :
+     *  1 = départ (médailles Deserter/The Ghost), 0 = mesuré sans départ ;
+     *  NULL = non mesuré (timeline de survie absente) — jamais 0 par défaut. */
+    leftGame: integer("left_game"),
     /* XP de carrière (migration 0025, 10/12/2026) — lib/replay/xp.ts.
      *  NULL = pas encore calculée (backfill scripts/backfill-xp.mjs). */
     /** XP gagnées dans cette partie (0–100, formule xp_v). */

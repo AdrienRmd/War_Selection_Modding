@@ -36,6 +36,7 @@ import {
   buildReplayDigest,
   careerFieldsOf,
   enemyKillTally,
+  leftGameFlagsOf,
   type DigestPlayer,
   type ReplayDigest,
 } from "@/lib/replay/digest";
@@ -184,10 +185,15 @@ describe("formats k/M", () => {
 });
 
 describe("careerLedgerValues", () => {
-  it("ordre SQL de la migration 0023, NULL = non mesuré", () => {
-    const p: DigestPlayer = { n: "a", w: 1, m: 0, k: 5, l: 2, rf: 1, rw: 2, ri: 3, rs: 4, c: 5, b: 6, ke: 7, kb: 8, el: 950 };
-    expect(careerLedgerValues(p)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 950]);
-    expect(careerLedgerValues({ n: "v3", w: 0, m: 0, k: 9, l: 1 })).toEqual(Array(9).fill(null));
+  it("ordre SQL de la migration 0023 + 0030, NULL = non mesuré", () => {
+    const p: DigestPlayer = { n: "a", w: 1, m: 0, k: 5, l: 2, rf: 1, rw: 2, ri: 3, rs: 4, c: 5, b: 6, ke: 7, kb: 8, el: 950, lg: 1 };
+    expect(careerLedgerValues(p)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 950, 1]);
+    expect(careerLedgerValues({ n: "v3", w: 0, m: 0, k: 9, l: 1 })).toEqual(Array(10).fill(null));
+    // Départ volontaire (mission B 11/12) : 0 = mesuré sans départ, absent
+    // = NULL (timeline de survie absente). Hors bornes (ex. 7) : écarté en
+    // AMONT par cleanDigest (miroir DIGEST_CAREER_BOUNDS.lg = [0, 1], testé
+    // plus bas) — careerLedgerValues ne fait que mapper.
+    expect(careerLedgerValues({ ...p, lg: 0 }).at(-1)).toBe(0);
     // Ancien digest v4 : c = b = 0 (table de création vide) = non mesuré.
     expect(careerLedgerValues({ ...p, c: 0, b: 0 }).slice(4, 6)).toEqual([null, null]);
     expect(careerLedgerValues({ ...p, c: 0, b: 3 }).slice(4, 6)).toEqual([0, 3]);
@@ -199,16 +205,18 @@ describe("careerLedgerValues", () => {
 
 describe("cleanDigest — champs de carrière", () => {
   const base = { startedAt: 1_765_000_000, durationS: 900 };
-  it("conserve ke/kb/el dans les bornes, ignore le reste sans 400", () => {
+  it("conserve ke/kb/el/lg dans les bornes, ignore le reste sans 400", () => {
     const out = cleanDigest({
       ...base,
       players: [
-        { n: "ok", w: 1, m: 0, k: 10, l: 2, ke: 8, kb: 3, el: 150 },
-        { n: "bad", w: 0, m: 0, k: 1, l: 9, ke: -1, kb: 1.5, el: 99_999 },
+        { n: "ok", w: 1, m: 0, k: 10, l: 2, ke: 8, kb: 3, el: 150, lg: 1 },
+        { n: "zero", w: 0, m: 0, k: 1, l: 9, lg: 0 },
+        { n: "bad", w: 0, m: 0, k: 1, l: 9, ke: -1, kb: 1.5, el: 99_999, lg: 7 },
       ],
     })!;
-    expect(out.players[0]).toMatchObject({ ke: 8, kb: 3, el: 150 });
-    for (const f of DIGEST_CAREER_FIELDS) expect(out.players[1][f]).toBeUndefined();
+    expect(out.players[0]).toMatchObject({ ke: 8, kb: 3, el: 150, lg: 1 });
+    expect(out.players[1]).toMatchObject({ lg: 0 });
+    for (const f of DIGEST_CAREER_FIELDS) expect(out.players[2][f]).toBeUndefined();
   });
   it("ensemble séparé : les champs v4 (benchmarks/note) sont inchangés", () => {
     for (const f of DIGEST_CAREER_FIELDS) expect(DIGEST_V4_FIELDS as readonly string[]).not.toContain(f);
@@ -227,6 +235,54 @@ const mk = (id: number, team: number, killed?: Player["unitsKilledByFaction"]): 
     unitsKilledByFaction: killed,
     unitsKilledOn: !!killed,
   }) as unknown as Player;
+
+describe("leftGameFlagsOf (synthétique — mission B 11/12)", () => {
+  const player = (id: number, nickname: string) =>
+    ({ id, nickname, survivalOn: true, isDead: true, survivalTime: 60_000 }) as unknown as Player;
+  const analysis = (events: Array<Record<string, unknown>>) =>
+    ({
+      teams: [
+        {
+          side: 0,
+          players: [
+            { player: player(1, "Leaver") },
+            { player: player(2, "Stayer") },
+          ],
+        },
+      ],
+      events,
+    }) as unknown as ReturnType<typeof buildReplayAnalysis>;
+  const result = (survival: boolean) =>
+    ({
+      players: [
+        { id: 1, nickname: "Leaver", survivalOn: survival },
+        { id: 2, nickname: "Stayer", survivalOn: survival },
+      ],
+    }) as unknown as ReplayParseSuccess;
+
+  it("départ détecté : événement elimination.leftGame → 1, les autres → 0", () => {
+    const flags = leftGameFlagsOf(
+      result(true),
+      analysis([
+        { kind: "elimination", elimination: { victim: "Leaver", leftGame: true } },
+        { kind: "elimination", elimination: { victim: "Stayer", leftGame: false } },
+        { kind: "swing" },
+      ]),
+    )!;
+    expect(flags.get("Leaver")).toBe(1);
+    expect(flags.get("Stayer")).toBe(0);
+  });
+
+  it("aucun événement mais survie mesurée → tous à 0 (mesuré, pas de départ)", () => {
+    const flags = leftGameFlagsOf(result(true), analysis([]))!;
+    expect(flags.get("Leaver")).toBe(0);
+    expect(flags.get("Stayer")).toBe(0);
+  });
+
+  it("timeline de survie absente → null (non mesuré, jamais de 0 inventé)", () => {
+    expect(leftGameFlagsOf(result(false), analysis([]))).toBeNull();
+  });
+});
 
 describe("enemyKillTally (synthétique)", () => {
   it("ennemis seulement : alliés, soi-même, faction inconnue et faune exclus ; bâtiments à part", async () => {
@@ -308,6 +364,19 @@ real("digest réel — champs de carrière", () => {
       out.players.forEach((p, i) => {
         for (const f of DIGEST_CAREER_FIELDS) expect(p[f]).toBe(digest.players[i][f]);
       });
+    }
+  });
+  it("départs volontaires : lg défini (0/1) sur les replays mesurés et cohérent avec deserter/ghost", () => {
+    for (const { code, result, digest } of loaded) {
+      const survival = result.players.some((p) => p.survivalOn);
+      for (const p of digest.players) {
+        if (!survival) continue;
+        expect(p.lg, `${code}/${p.n}`).toBeDefined();
+        expect([0, 1], `${code}/${p.n}`).toContain(p.lg);
+        const md = p.md ?? [];
+        const medalLeft = md.includes("deserter") || md.includes("ghost");
+        expect(Boolean(p.lg), `${code}/${p.n}`).toBe(medalLeft);
+      }
     }
   });
   it("replay sans matrice tués/perdus → champs omis (jamais de 0 inventé)", () => {
