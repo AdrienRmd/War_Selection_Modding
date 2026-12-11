@@ -101,13 +101,31 @@ export default async function Maps({
         {showcase.length ? (
           <Reveal index={1}>
             <section className="pg-showcase" aria-labelledby="pg-showcase-title">
+              {/* Dictées 20:16-20:17 (11/12) : emblème « phare » en tête de
+                  vitrine + décor animé discret derrière le texte mis en
+                  avant — même vocabulaire « relevé cartographique » que le
+                  hero animé (grille/ha, halo ambre), statique sans motion. */}
               <div className="pg-showcase-head">
-                <p className="ds-eyebrow">
-                  <Tk k="pages.archives.showcaseEyebrow" />
-                </p>
-                <h2 id="pg-showcase-title">
-                  <Tk k="pages.archives.showcaseTitle" />
-                </h2>
+                <span className="pg-showcase-bg" aria-hidden="true">
+                  <span className="pg-showcase-bg-grid" />
+                  <span className="pg-showcase-bg-glow" />
+                </span>
+                <img
+                  className="pg-showcase-emblem"
+                  src="/atlas-emblem-96.png"
+                  alt=""
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                />
+                <div className="pg-showcase-head-text">
+                  <p className="ds-eyebrow">
+                    <Tk k="pages.archives.showcaseEyebrow" />
+                  </p>
+                  <h2 id="pg-showcase-title">
+                    <Tk k="pages.archives.showcaseTitle" />
+                  </h2>
+                </div>
               </div>
               <ul className="pg-showcase-grid">
                 {showcase.map((item) => {

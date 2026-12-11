@@ -82,18 +82,26 @@ export function PlayersView(props: Props) {
             <Counter value={total} />
           </dd>
         </div>
-        <div className="pl-stat">
-          <dt>{t("players.stats.big")}</dt>
-          <dd>
-            <Counter value={counts.big} />
-          </dd>
-        </div>
-        <div className="pl-stat">
-          <dt>{t("players.stats.solo")}</dt>
-          <dd>
-            <Counter value={counts.solo} />
-          </dd>
-        </div>
+        {/* Audit pro 11/12 : la répartition big/solo n'est affichée que si
+            les DEUX catégories ont des joueurs — sinon l'une des cartes
+            duplique le total (« Grandes équipes = Joueurs classés » quand
+            solo est vide, le mode par défaut l'indique déjà). */}
+        {counts.big > 0 && counts.solo > 0 ? (
+          <>
+            <div className="pl-stat">
+              <dt>{t("players.stats.big")}</dt>
+              <dd>
+                <Counter value={counts.big} />
+              </dd>
+            </div>
+            <div className="pl-stat">
+              <dt>{t("players.stats.solo")}</dt>
+              <dd>
+                <Counter value={counts.solo} />
+              </dd>
+            </div>
+          </>
+        ) : null}
         <div className="pl-stat">
           <dt>{t("players.stats.lastGame")}</dt>
           <dd className="pl-stat-date">{props.lastGame ? f.day(props.lastGame) : "—"}</dd>

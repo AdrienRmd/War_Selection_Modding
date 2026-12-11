@@ -39,16 +39,17 @@
   outline: 2px solid var(--ds-amber-400);
   outline-offset: 2px;
 }
-/* Sur mobile : pilule icône + libellé court, sans chevaucher le menu. */
+/* Sur mobile (audit pro 11/12/2026) : pastille ronde icône seule — la
+   pilule libellée se tronquait (« Proposer une amél… ») et passait sur les
+   filtres ; 44 px = cible tactile, nom accessible via aria-label. */
 @media (max-width: 720px) {
   .feedback-fab {
-    padding: 10px 14px;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
   }
   .feedback-fab-label {
-    max-width: 14ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

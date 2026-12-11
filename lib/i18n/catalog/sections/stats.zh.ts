@@ -28,6 +28,7 @@ export const statsZh: Shape<typeof statsEn> = {
   },
   perPlayerGame: "每名玩家每局",
   perGame: "每局",
+  related: "赛期统计 —— 流行模式与高产单位",
   groups: {
     army: "军队",
     armyHint: "训练的部队及其摧毁的目标。",
