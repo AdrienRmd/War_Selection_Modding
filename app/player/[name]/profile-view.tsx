@@ -538,6 +538,10 @@ function MedalCard({ index, prefs }: { index: number; prefs: ProfilePreferences 
 
 function UnitsCard({ prefs }: { prefs: ProfilePreferences }) {
   const t = useT();
+  const f = useFormatters();
+  /** Quantité moyenne produite : 1 décimale sous 100 (12,4), entier
+   *  au-delà — cohérent avec averageLabel de /stats. */
+  const formatAvg = (n: number) => (Math.abs(n) < 100 ? f.one(n) : f.int(Math.round(n)));
   return (
     <Reveal index={3} className="pl-pref-card pl-pref-units ds-card">
       <h3 id="pl-pref-units" className="pl-pref-card-title">
@@ -569,8 +573,18 @@ function UnitsCard({ prefs }: { prefs: ProfilePreferences }) {
                         decoding="async"
                       />
                       <span className="pl-pref-unit-name">{u.name}</span>
-                      <span className="pl-pref-unit-games ds-num">
-                        {t("players.profile.pref.units.games", { n: u.games })}
+                      {/* Mission C (11/12) : quantité moyenne produite par
+                          partie = métrique PRINCIPALE ; nombre de parties
+                          où l'unité est top-3 de son ère = sous-info. */}
+                      <span className="pl-pref-unit-metric">
+                        <span className="pl-pref-unit-avg ds-num">
+                          {t("players.profile.pref.units.avg", {
+                            n: formatAvg(u.avg),
+                          })}
+                        </span>
+                        <span className="pl-pref-unit-games">
+                          {t("players.profile.pref.units.games", { n: u.games })}
+                        </span>
                       </span>
                     </li>
                   ))}

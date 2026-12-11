@@ -247,6 +247,23 @@
   font-size: var(--ds-text-xs);
   color: var(--ds-ink-muted);
 }
+/* Mission C (11/12) : quantité moyenne produite par partie = métrique
+   PRINCIPALE (sous le nom, encrée), nombre de parties = sous-info discrète. */
+.pl-pref-unit-metric {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.pl-pref-unit-avg {
+  font-size: var(--ds-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-strong);
+}
+.pl-pref-unit-metric .pl-pref-unit-games {
+  color: var(--ds-ink-faint);
+}
 
 @media (max-width: 520px) {
   .pl-pref-card {

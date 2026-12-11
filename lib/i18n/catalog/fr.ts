@@ -465,9 +465,10 @@ export const fr: CatalogShape = {
         },
         units: {
           title: "Unités favorites par âge",
-          hint: "Parties où l'unité (ou le bâtiment) figure parmi les trois plus produits de son âge.",
+          hint: "Quantité moyenne produite par partie quand l'unité (ou le bâtiment) figure parmi les trois plus produits de son âge ; nombre de parties en information secondaire.",
           none: "Pas encore de données d'unités (anciens résumés de replay).",
           games: "{n} parties",
+          avg: "≈ {n} par partie",
         },
         medalNames: {
           champion: "Champion de la guerre",

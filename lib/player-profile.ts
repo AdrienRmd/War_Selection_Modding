@@ -120,6 +120,11 @@ export interface FastestTime {
 export interface FavouriteUnit {
   gameId: string;
   games: number;
+  /** Quantité moyenne produite par partie (mission C 11/12 : métrique
+   *  PRINCIPALE — dictée « je vois Ouvrier 499 parties, je préfèrerais le
+   *  nombre moyen produit ») : somme des quantités du digest (troisième
+   * élément de [bucket, gameId, total]) / nombre de parties. */
+  avg: number;
 }
 
 export interface PeriodView {
@@ -209,20 +214,26 @@ function buildView(key: string, rows: LedgerRow[], locale: Locale): PeriodView {
       if (!prev || t < prev.ms) fastestMap.set(id, { researchId: id, ms: t, code: r.code });
     }
   }
-  // Unités favorites : nombre de PARTIES où l'unité figure dans le top-3 de
-  // son âge (définition wsva : « N games »).
-  const favTally = new Map<UnitAgeBucket, Map<string, number>>();
+  // Unités favorites (mission C 11/12) : quantités TOTALES du digest
+  // ([bucket, gameId, total], même discipline de validation — entrée
+  // écartée si la quantité n'est pas un nombre fini ≥ 0) cumulées avec le
+  // nombre de PARTIES où l'unité figure dans le top-3 de son âge.
+  const favTally = new Map<UnitAgeBucket, Map<string, { games: number; total: number }>>();
   for (const r of ordered) {
     const seen = new Set<string>();
     for (const entry of parseJsonArray<[string, string, number]>(r.units_by_age)) {
       if (!Array.isArray(entry) || entry.length !== 3) continue;
-      const [bucket, gameId] = entry;
+      const [bucket, gameId, total] = entry;
       if (typeof bucket !== "string" || typeof gameId !== "string") continue;
+      if (typeof total !== "number" || !Number.isFinite(total) || total < 0) continue;
       const normalized = unitAgeBucket(gameId);
       if (!normalized || seen.has(gameId)) continue;
       seen.add(gameId);
-      const byUnit = favTally.get(normalized) ?? new Map<string, number>();
-      byUnit.set(gameId, (byUnit.get(gameId) ?? 0) + 1);
+      const byUnit = favTally.get(normalized) ?? new Map<string, { games: number; total: number }>();
+      const agg = byUnit.get(gameId) ?? { games: 0, total: 0 };
+      agg.games += 1;
+      agg.total += total;
+      byUnit.set(gameId, agg);
       favTally.set(normalized, byUnit);
     }
   }
@@ -277,8 +288,12 @@ function buildView(key: string, rows: LedgerRow[], locale: Locale): PeriodView {
     favouriteUnits: (["stone", "bronze", "iron", "industrial1", "industrial2"] as UnitAgeBucket[]).map(
       (bucket) => ({
         bucket,
-        units: [...(favTally.get(bucket) ?? new Map<string, number>()).entries()]
-          .map(([gameId, games]) => ({ gameId, games }))
+        units: [...(favTally.get(bucket) ?? new Map<string, { games: number; total: number }>()).entries()]
+          .map(([gameId, agg]) => ({
+            gameId,
+            games: agg.games,
+            avg: agg.games > 0 ? agg.total / agg.games : 0,
+          }))
           .sort((a, b) => b.games - a.games || (a.gameId < b.gameId ? -1 : 1))
           .slice(0, 3),
       }),

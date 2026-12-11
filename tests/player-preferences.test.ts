@@ -85,8 +85,8 @@ describe("profilePreferences", () => {
       view({
         favouriteUnits: [
           { bucket: "stone", units: [] },
-          { bucket: "bronze", units: [{ gameId: "WarSelection/2/spearman", games: 4 }] },
-          { bucket: "iron", units: [{ gameId: "WarSelection/3/ew/knight", games: 2 }] },
+          { bucket: "bronze", units: [{ gameId: "WarSelection/2/spearman", games: 4, avg: 12.5 }] },
+          { bucket: "iron", units: [{ gameId: "WarSelection/3/ew/knight", games: 2, avg: 1 }] },
         ],
       }),
       "en",
@@ -94,6 +94,8 @@ describe("profilePreferences", () => {
     expect(p.ages.map((a) => a.bucket)).toEqual(["bronze", "iron"]);
     const u = p.ages[0].units[0];
     expect(u.games).toBe(4);
+    // Mission C (11/12) : la quantité moyenne produite est transportée.
+    expect(u.avg).toBe(12.5);
     expect(u.icon).toBe("/wus-data/content/images/unit/WarSelection/2/spearman.png");
     expect(u.name.length).toBeGreaterThan(0);
     expect(p.ages[0].icon.length).toBeGreaterThan(0);
@@ -129,14 +131,14 @@ describe("profilePreferences", () => {
 describe("disambiguateUnitNames", () => {
   it("suffixe la nation officielle des homonymes d'un même âge, laisse les autres", () => {
     const units = [
-      { gameId: "WarSelection/3/aw/worker", name: "Ouvrier", icon: "", games: 18 },
-      { gameId: "WarSelection/3/ae/worker", name: "Ouvrier", icon: "", games: 12 },
-      { gameId: "WarSelection/3/aw/sarbaz", name: "Sarbaz", icon: "", games: 12 },
+      { gameId: "WarSelection/3/aw/worker", name: "Ouvrier", icon: "", games: 18, avg: 20 },
+      { gameId: "WarSelection/3/ae/worker", name: "Ouvrier", icon: "", games: 12, avg: 9.5 },
+      { gameId: "WarSelection/3/aw/sarbaz", name: "Sarbaz", icon: "", games: 12, avg: 4 },
     ];
     const out = profilePreferences(
       view({
         favouriteUnits: [
-          { bucket: "iron", units: units.map((u) => ({ gameId: u.gameId, games: u.games })) },
+          { bucket: "iron", units: units.map((u) => ({ gameId: u.gameId, games: u.games, avg: u.avg })) },
         ],
       }),
       "fr",
