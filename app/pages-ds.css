@@ -189,7 +189,6 @@
     transform: scaleX(1);
   }
 }
-}
 .pg-hero-lead {
   margin: var(--ds-space-3) 0 0;
   max-width: 64ch;
