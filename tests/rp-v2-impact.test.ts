@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { buildGameContext } from "@/lib/replay/context";
 import { ReplayInfoParser } from "@/lib/replay/parser";
 import { isReplaySuccess, type Player, type PlayerUnitStat, type ReplayParseSuccess } from "@/lib/replay/structure";
@@ -192,7 +192,10 @@ function splitTeams(r: ReplayParseSuccess): ReplayParseSuccess {
   return { ...r, teams };
 }
 
-const real = available ? describe : describe.skip;
+// Fixtures présentes uniquement sur le VPS (datasets hors git) : skip ailleurs.
+// Attention : vitest exécute la factory d'un describe même s'il est skippé —
+// tout chargement doit donc vivre dans beforeAll, jamais au niveau du bloc.
+const real = describe.skipIf(!available);
 
 describe("affichage des événements", () => {
   it("visibleName : pseudo fait de caractères invisibles → repli", () => {
@@ -212,9 +215,13 @@ describe("affichage des événements", () => {
 });
 
 real("fixture réelle 8v8 — duel", () => {
-  const r = load()!;
-  const analysis = buildReplayAnalysis(r);
-  const sheet = buildMatchSheet(r, analysis);
+  let analysis!: ReturnType<typeof buildReplayAnalysis>;
+  let sheet!: ReturnType<typeof buildMatchSheet>;
+  beforeAll(() => {
+    const r = load()!;
+    analysis = buildReplayAnalysis(r);
+    sheet = buildMatchSheet(r, analysis);
+  });
 
   it("analysis.ts : bénéficiaire d'une bascule = sens de la power rouge (régression delta ≥ 0)", () => {
     const swings = analysis.events.filter((e) => e.kind === "swing");
@@ -249,9 +256,13 @@ real("fixture réelle 8v8 — duel", () => {
 });
 
 real("fixture réelle forcée en 4 équipes — non-duel", () => {
-  const r = splitTeams(load()!);
-  const analysis = buildReplayAnalysis(r);
-  const events = buildSheetEvents(r, analysis);
+  let analysis!: ReturnType<typeof buildReplayAnalysis>;
+  let events!: ReturnType<typeof buildSheetEvents>;
+  beforeAll(() => {
+    const r = splitTeams(load()!);
+    analysis = buildReplayAnalysis(r);
+    events = buildSheetEvents(r, analysis);
+  });
 
   it("analysis.ts reste muet hors duel (gating inchangé)", () => {
     expect(analysis.events).toEqual([]);
