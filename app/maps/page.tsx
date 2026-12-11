@@ -1,18 +1,19 @@
-import Link from "@/components/site-link";
 import type { Metadata } from "next";
 import { pageMetadata, requestLocale } from "@/lib/page-metadata";
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Tk } from "@/components/i18n-catalog";
 import { Reveal } from "@/components/motion";
 import { PageHero } from "@/components/pages-ds/page-hero";
-import { ArrowRight, Map as MapIcon, Puzzle } from "lucide-react";
+import { Map as MapIcon, Puzzle } from "lucide-react";
 import { CollectedMaps } from "@/components/collected-maps";
+import { ShowcaseCard } from "@/components/showcase-card";
+import { VoteButton } from "@/components/vote-button";
 import { InstallGuide } from "@/components/install-guide";
 import { CommunityMaps } from "@/components/community-maps";
 import { collectedMaps } from "@/lib/collection-server";
 import { parseCollectionSort } from "@/lib/collection";
 import { featuredShowcase } from "@/lib/featured-items";
-import { voteSummary, withVotes } from "@/lib/votes";
+import { voteSummary, withVotes, type VoteSummary } from "@/lib/votes";
 import { identity } from "@/lib/atlas-server";
 import { translate } from "@/lib/i18n";
 import { pickContent } from "@/lib/bilingual";
@@ -64,6 +65,27 @@ export default async function Maps({
   // ordre des rangs, repli propre (section absente si aucun item). La vitrine
   // ne dépend plus de lib/featured-server (page /maps/stalingrad archivée).
   const showcase = await featuredShowcase();
+  // Likes de la vitrine (mission m-cartes 11/12/2026) : compteurs + état du
+  // lecteur servis dans le HTML (SSR), un agrégat PAR TYPE (cartes / mods,
+  // au plus 2 requêtes chacun). voteSummary est déjà tolérant aux pannes ;
+  // le try/catch garde la vitrine rendue quoi qu'il arrive (repli 0 / non
+  // voté).
+  const emptySummary = (): VoteSummary => ({ counts: new Map(), voted: new Set() });
+  let showcaseVotes = { map: emptySummary(), mod: emptySummary() };
+  if (showcase.length) {
+    try {
+      const viewerId = viewer.user?.userId ?? null;
+      const idsOf = (kind: "map" | "mod") =>
+        showcase.filter((s) => s.kind === kind).map((s) => s.id);
+      const [map, mod] = await Promise.all([
+        voteSummary("map", viewerId, idsOf("map")),
+        voteSummary("mod", viewerId, idsOf("mod")),
+      ]);
+      showcaseVotes = { map, mod };
+    } catch {
+      /* repli : compteurs à 0, non voté — la vitrine reste servie */
+    }
+  }
   const loc = (await requestLocale()) as Locale;
   return (
     <>
@@ -96,14 +118,14 @@ export default async function Maps({
                     translate(item.summary, loc);
                   return (
                     <li key={`${item.kind}-${item.id}`}>
-                      <Link
-                        className="pg-showcase-card"
+                      <ShowcaseCard
+                        idBase={`showcase-${item.kind}-${item.id}`}
                         href={item.kind === "map" ? `/maps/${item.id}` : `/mods/${item.id}`}
-                      >
-                        {item.kind === "map" && item.hasCover ? (
-                          <span className="pg-showcase-art">
-                            {/* Couverture décorative : le titre vit dans le
-                                corps de la carte (anti-CLS : ratio fixe). */}
+                        artEmpty={!(item.kind === "map" && item.hasCover)}
+                        art={
+                          item.kind === "map" && item.hasCover ? (
+                            /* Couverture décorative : le titre vit dans le
+                               corps de la carte (anti-CLS : ratio fixe). */
                             <img
                               src={`/api/atlas/files/${item.id}?type=cover`}
                               alt=""
@@ -111,30 +133,39 @@ export default async function Maps({
                               width={640}
                               height={360}
                             />
-                          </span>
-                        ) : (
-                          <span className="pg-showcase-art pg-showcase-art--empty" aria-hidden="true">
-                            {item.kind === "map" ? <MapIcon size={30} /> : <Puzzle size={30} />}
-                          </span>
-                        )}
-                        <span className="pg-showcase-body">
-                          <small className="ds-eyebrow">
-                            <Tk
-                              k={
-                                item.kind === "map"
-                                  ? "pages.archives.showcaseMapKind"
-                                  : "pages.archives.showcaseModKind"
-                              }
-                            />
-                          </small>
-                          <strong>{title}</strong>
-                          {summary ? <span>{summary}</span> : null}
-                          <em className="pg-showcase-cta">
-                            <Tk k="pages.archives.showcaseCta" />
-                            <ArrowRight size={15} aria-hidden="true" />
-                          </em>
-                        </span>
-                      </Link>
+                          ) : item.kind === "map" ? (
+                            <MapIcon size={30} aria-hidden="true" />
+                          ) : (
+                            <Puzzle size={30} aria-hidden="true" />
+                          )
+                        }
+                        eyebrow={
+                          <Tk
+                            k={
+                              item.kind === "map"
+                                ? "pages.archives.showcaseMapKind"
+                                : "pages.archives.showcaseModKind"
+                            }
+                          />
+                        }
+                        title={title}
+                        summary={summary || null}
+                        cta={<Tk k="pages.archives.showcaseCta" />}
+                        footer={
+                          /* Like HORS du lien (jamais de bouton imbriqué) ;
+                             anonyme → lien /signin, propre contenu → 403
+                             géré par le bouton. */
+                          <VoteButton
+                            type={item.kind}
+                            id={item.id}
+                            count={showcaseVotes[item.kind].counts.get(item.id) ?? 0}
+                            voted={showcaseVotes[item.kind].voted.has(item.id)}
+                            signedIn={!!viewer.user}
+                            name={title}
+                            returnTo="/maps"
+                          />
+                        }
+                      />
                     </li>
                   );
                 })}
