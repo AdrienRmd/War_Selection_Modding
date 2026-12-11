@@ -8,8 +8,9 @@
   "scripts": {
     "install:ci": "node scripts/install-ci.mjs",
     "dev": "vinext dev --port 5173",
-    "build": "node scripts/guard-build.mjs && vinext build && node scripts/copy-local-vars.mjs && node scripts/write-version.mjs",
+    "build": "node scripts/guard-build.mjs && npm run sitemap && vinext build && node scripts/copy-local-vars.mjs && node scripts/write-version.mjs",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
+    "sitemap": "tsx scripts/generate-sitemap.ts",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "format": "prettier --write .",
