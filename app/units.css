@@ -18,6 +18,13 @@
 .units-badge-loading {
   opacity: 0.7;
 }
+/* Fraîcheur quotidienne (mission A 11/12) : segment « vérifié chaque nuit »
+   séparé du texte principal par un filet discret dans la même pastille. */
+.units-badge-verified {
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
 .units-toolbar {
   display: flex;
   flex-wrap: wrap;

@@ -2492,6 +2492,7 @@ export const french: Record<string, string> = {
   "共 ${count} 条可搜索路径": "${count} chemins interrogeables",
   "数据更新于 ${date}，共 ${count} 个参数节点":
     "Données mises à jour le ${date} · ${count} nœuds de paramètres",
+  "每日核验，最近一次 ${verified}": "vérifié chaque nuit · dernière le ${verified}",
   "搜索路径…": "Rechercher un chemin…",
   搜索节点路径: "Rechercher des chemins de nœuds",
   "输入片段如 unitType.5 或 defaultFormation，点击结果直达节点。":

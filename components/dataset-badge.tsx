@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useBilingual, useI18n } from "@/components/i18n";
-import { UPDATED_AT_URL, formatPublishedDate, type DatasetMeta } from "@/lib/units";
+import { UPDATED_AT_URL, STATUS_URL, formatPublishedDate, type DatasetMeta } from "@/lib/units";
 
 // Badge « données mises à jour le … » — factorisation V3-P2 #5 des quatre
 // implémentations dupliquées (/units, /researches, /modding et l'en-tête de
@@ -41,6 +41,42 @@ export function useDatasetMeta(url = UPDATED_AT_URL): {
     };
   }, [url]);
   return { meta, failed };
+}
+
+/**
+ * Extraction honnête de la date de vérification depuis /wus-data/status.json.
+ * On ne renvoie lastRunAt QUE si le dernier run nocturne a réussi
+ * (status « ok ») : un run en échec ne vérifie rien, on n'affiche alors
+ * rien plutôt qu'une fraîcheur maquillée. Pure et testable.
+ */
+export function datasetVerifiedAt(status: unknown): string | null {
+  if (typeof status !== "object" || status === null) return null;
+  const record = status as { status?: unknown; lastRunAt?: unknown };
+  if (record.status !== "ok") return null;
+  if (typeof record.lastRunAt !== "string" || record.lastRunAt.length === 0) return null;
+  return record.lastRunAt;
+}
+
+/** Charge la date de dernière vérification nocturne (repli silencieux : null). */
+export function useDatasetStatus(url = STATUS_URL): {
+  verifiedAt: string | null;
+} {
+  const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(url)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data: unknown) => {
+        if (!alive) return;
+        const verified = datasetVerifiedAt(data);
+        if (verified) setVerifiedAt(verified);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  return { verifiedAt };
 }
 
 /** Coquille visuelle partagée : <span class="units-badge" data-badge=…>. */
@@ -89,6 +125,7 @@ export function UpdatedDatasetBadge({
   failed,
   count,
   noun,
+  verifiedAt,
 }: {
   testId: string;
   /** Manifeste déjà chargé (structurel : publishedAt suffit au badge). */
@@ -96,6 +133,10 @@ export function UpdatedDatasetBadge({
   failed: boolean;
   count: number;
   noun: string;
+  /** Date ISO du dernier run nocturne OK (mission fraîcheur /modding) :
+   *  affichée comme « vérifié chaque nuit · dernière le … ». Absent/null →
+   *  rendu inchangé (les autres pages de dataset n'optent pas dedans). */
+  verifiedAt?: string | null;
 }) {
   const { locale, t } = useI18n();
   const l = useBilingual();
@@ -110,6 +151,11 @@ export function UpdatedDatasetBadge({
   return (
     <DatasetBadge testId={testId}>
       {t(`数据更新于 ${formatPublishedDate(meta?.publishedAt ?? "", locale)}，共 ${count} ${noun}`)}
+      {verifiedAt ? (
+        <span className="units-badge-verified" data-verified={testId}>
+          {t(`每日核验，最近一次 ${formatPublishedDate(verifiedAt, locale)}`)}
+        </span>
+      ) : null}
     </DatasetBadge>
   );
 }
