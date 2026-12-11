@@ -370,6 +370,7 @@ describe("couverture i18n des libellés /modding", () => {
     "参数树",
     "共 ${count} 条可搜索路径",
     "数据更新于 ${date}，共 ${count} 个参数节点",
+    "每日核验，最近一次 ${verified}",
     "搜索路径…",
     "搜索节点路径",
     "输入片段如 unitType.5 或 defaultFormation，点击结果直达节点。",
@@ -414,6 +415,13 @@ describe("couverture i18n des libellés /modding", () => {
     );
     expect(translate("数据更新于 2026年10月30日，共 9041 个参数节点", "fr")).toBe(
       "Données mises à jour le 2026年10月30日 · 9041 nœuds de paramètres",
+    );
+    // Fraîcheur A (11/12) : segment « dernière vérification » dans les 3 langues.
+    expect(translate("每日核验，最近一次 2026年12月11日", "en")).toBe(
+      "verified nightly · last check 2026年12月11日",
+    );
+    expect(translate("每日核验，最近一次 2026年12月11日", "fr")).toBe(
+      "vérifié chaque nuit · dernière le 2026年12月11日",
     );
     expect(translate("共 120 条匹配，显示前 60 条", "fr")).toBe(
       "120 correspondances, 60 premières affichées",
