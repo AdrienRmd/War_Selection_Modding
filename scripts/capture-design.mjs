@@ -2,7 +2,7 @@
 /** Captures d'écran de validation design (vagues « Field Archive »).
  *
  *  Usage : node scripts/capture-design.mjs <origin> <outdir> <tag> [pages]
- *    origin : http://localhost:5173 (dev) ou https://ws.aremond.ovh (prod,
+ *    origin : http://localhost:5173 (dev) ou https://stats.warselection.fr (prod,
  *             captures « avant »)
  *    tag    : avant | apres-v1 | apres-v2 | apres-v3
  *    pages  : liste facultative (défaut : toutes), ex. home,units,replay-result

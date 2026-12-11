@@ -26,9 +26,16 @@ import "./feedback.css"; // feedback visiteurs : widget + formulaire + suivi (00
 // SEO 08/11 : la racine passe par pageMetadata("home") → title ciblé
 // « War Selection — … » + canonical/og:url/og:locale.
 export async function generateMetadata(): Promise<Metadata> {
+  // SEO 11/12 : ni canonical ni og:url au niveau layout — sinon toute page
+  // sans metadata propre (404, redirections /signup…) héritait de ceux de
+  // l'accueil et se déclarait « canonique = / ». L'accueil pose les siens
+  // dans app/page.tsx (pageMetadata("home")).
   const meta = await pageMetadata("home");
+  const homeOpenGraph: NonNullable<Metadata["openGraph"]> = { ...meta.openGraph };
+  delete homeOpenGraph.url;
   return {
     ...meta,
+    alternates: undefined,
     // SEO 10/12 : base absolue de TOUTES les URL relatives de metadata
     // (og/twitter images, canonical…) — héritée par chaque page (fusion
     // clé à clé). Sans elle, vinext retombe sur http://localhost:3000.
@@ -44,7 +51,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       // SEO 08/11 : pageMetadata fournit title/description/url/locale/images
       // localisés — le layout ne garde que les champs de site.
-      ...meta.openGraph,
+      ...homeOpenGraph,
       siteName: "WS ATLAS",
       type: "website",
     },
