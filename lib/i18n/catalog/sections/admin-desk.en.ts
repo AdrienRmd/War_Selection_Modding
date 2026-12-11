@@ -12,6 +12,7 @@ export const adminDeskEn = {
   tabs: {
     creators: "Creators",
     feedback: "Feedback",
+    announcements: "Announcements",
   },
   sections: {
     maps: { title: "Map submissions", hint: "Checklist, feedback and publication of player-submitted maps." },
@@ -21,6 +22,7 @@ export const adminDeskEn = {
     replays: { title: "Replay submissions", hint: "Codes submitted from the replay analyzer." },
     creators: { title: "Creator applications", hint: "Identity, social links and claimed works, checked by hand." },
     feedback: { title: "Visitor feedback", hint: "Improvement suggestions and questions from any page, with screenshots; replies go to the tracking page." },
+    announcements: { title: "Site announcements", hint: "Written here, shown on the home page in place of the Replay block (fallback to it when none is published)." },
   },
   thumb: {
     noCover: "No cover",
@@ -32,6 +34,7 @@ export const adminDeskEn = {
     creators: "Queue clear — no pending creator application.",
     replays: "Queue clear — no replay submission yet.",
     feedback: "Queue clear — no visitor feedback yet.",
+    announcements: "No announcement yet — the home page shows the Replay block.",
   },
   pending: "{n} pending",
 };

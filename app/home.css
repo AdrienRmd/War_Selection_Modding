@@ -616,6 +616,59 @@
 }
 
 /* ═══ Responsive ═══ */
+/* Annonces (0029) — même carte que .home-replay (bordure ambre, halo),
+   colonne annonces + colonne « Analyser un replay ». */
+.home-ann {
+  align-items: start;
+}
+.home-ann .home-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.home-ann-list {
+  list-style: none;
+  margin: var(--ds-space-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ds-space-5);
+}
+.home-ann-item + .home-ann-item {
+  padding-top: var(--ds-space-5);
+  border-top: 1px solid var(--ds-line);
+}
+.home-ann-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.home-ann-title {
+  margin-top: var(--ds-space-3);
+  font-size: var(--ds-text-2xl);
+  overflow-wrap: anywhere;
+}
+.home-ann-body {
+  margin: var(--ds-space-3) 0 0;
+  color: var(--ds-ink);
+  max-width: 62ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.home-ann-cta {
+  display: grid;
+  gap: var(--ds-space-3);
+  justify-items: start;
+  align-self: center;
+}
+.home-ann-hint {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  max-width: 40ch;
+}
+
 @media (max-width: 1100px) {
   .home-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));

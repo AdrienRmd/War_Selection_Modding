@@ -671,6 +671,28 @@ export const feedbackImages = sqliteTable(
   (t) => [primaryKey({ columns: [t.feedbackId, t.n] })],
 );
 
+/* Annonces du site (migration 0029, 11/12/2026) — rédigées par l'admin
+ * depuis /admin, affichées sur l'accueil à la place du bloc REPLAY quand au
+ * moins une est publiée. Texte brut (rendu comme TEXTE, jamais en HTML). */
+export const announcements = sqliteTable(
+  "announcements",
+  {
+    /** ID court (12 hex). */
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** 'info' | 'important'. */
+    level: text("level").notNull().default("info"),
+    /** 0 = brouillon, 1 = publiée sur l'accueil. */
+    published: integer("published", { mode: "boolean" }).notNull().default(false),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    /** users.id de l'admin auteur (pas de FK : l'annonce survit au compte). */
+    authorId: text("author_id").notNull(),
+  },
+  (t) => [index("idx_announcements_published").on(t.published, t.createdAt)],
+);
+
 /* Vues de lecture Steam Charts (migration 0018, mission ws-data 02/12/2026) :
  * contrat « lisible » au-dessus des tables ci-dessus — horodatage ISO 8601 UTC,
  * unités réelles (pas de ×10/×100). AUCUN stockage dupliqué : le collecteur
