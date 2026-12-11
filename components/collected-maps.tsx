@@ -4,7 +4,7 @@ import Link from "@/components/site-link";
 import { T, useBilingual, useI18n } from "@/components/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Map, Search, Copy, ArrowUpRight, Pencil, ClipboardList } from "lucide-react";
+import { Map, Search, Copy, Pencil, ClipboardList } from "lucide-react";
 import {
   collectionLabels,
   type CollectedMap,
@@ -12,6 +12,8 @@ import {
 } from "@/lib/collection";
 import { mapName, mapNote, mapSearchExtra } from "@/lib/collection-i18n";
 import { VoteButton } from "@/components/vote-button";
+import { ShowcaseCard } from "@/components/showcase-card";
+import { useT } from "@/components/i18n-catalog";
 
 export function CopyMapCode({ code }: { code: string }) {
   const { locale, t } = useI18n();
@@ -58,6 +60,7 @@ export function CollectedMaps({
   initialSort?: CollectionSort;
 }) {
   const { locale, t } = useI18n();
+  const tk = useT();
   const l = useBilingual();
   const label = (pair: readonly [string, string] | undefined) =>
     pair ? (locale === "zh" ? pair[0] : t(pair[1])) : "";
@@ -287,99 +290,112 @@ export function CollectedMaps({
           {l("按点赞数排序，同票按收录顺序展示。", "Sorted by likes; ties keep the collection order.")}
         </p>
       )}
-      <div className="collection-grid">
+      {/* Cartes de la collection = famille visuelle de la vitrine « À la une »
+          (mission m-cartes 11/12/2026) : couverture à ratio fixe, eyebrow,
+          titre, résumé, CTA ; actions (code, vote, admin) HORS du lien. */}
+      <ul className="pg-showcase-grid pg-showcase-grid--list collection-list">
         {sortedMatches.slice(0, limit).map((m) => {
           // Nom public trilingue (dictionnaire → données → défaut « Carte <code> »
           // localisé) — plus jamais « Nom à compléter » en front public.
           const title = mapName(m, locale);
+          const cover = m.images[0];
           return (
-            <article className="collection-card" key={m.id}>
-              <Link
+            <li key={m.id}>
+              <ShowcaseCard
+                className="collection-item"
+                idBase={`collection-${m.id}`}
                 href={`/maps/${m.id}`}
-                className="collection-preview"
-                aria-label={`${title} ${m.map_code}`}
-              >
-                {m.images[0] ? (
-                  <img
-                    src={m.images[0]}
-                    alt={locale === "zh" ? `${m.map_code} 的原收藏预览` : `${m.map_code} ${t("saved preview")}`}
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="collection-no-image">
-                    <Map size={36} />
-                    <span>{l("预览请见原帖", "Preview in source post")}</span>
-                  </div>
-                )}
-                {m.images.length > 0 && m.preview_kind && m.preview_kind !== "map" && (
-                  <span className="collection-image-kind">
-                    {m.preview_kind === "shared"
-                      ? l("同作品参考图", "Shared reference")
-                      : l("原帖宣传图", "Source artwork")}
-                  </span>
-                )}
-                <span className={`collection-state state-${m.test_status}`}>
-                  {label(collectionLabels[m.test_status])}
-                </span>
-              </Link>
-              <div className="collection-card-body">
-                <small>
-                  {label(collectionLabels[m.category])}
-                  {m.edition
-                    ? ` · ${m.edition === "remix" ? l("改编版", "Remix") : m.edition === "original" ? l("原版", "Original") : l("玩法版本", "Variant")}`
-                    : ""}
-                  {m.visibility === "hidden" ? ` ${l(" · 已隐藏", " · Hidden")}` : ""}
-                </small>
-                <h3>
-                  <Link href={`/maps/${m.id}`}>
-                    {title}
-                    <ArrowUpRight size={17} />
-                  </Link>
-                </h3>
-                <p>
-                  {mapNote(m, locale) ||
-                    l(
-                      "已收录地图码及现有预览，名称、作者与玩法等待补充。",
-                      "Saved code and available preview only. Name, author and rules need confirmation.",
+                artContain={!!cover}
+                artEmpty={!cover}
+                art={
+                  cover ? (
+                    /* Aperçu d'origine (minimap) affiché entier ; décoratif :
+                       le titre vit dans le corps de la carte. Dimensions
+                       déclarées + ratio fixe CSS : aucun décalage (CLS). */
+                    <img src={cover} alt="" loading="lazy" width={640} height={360} />
+                  ) : (
+                    <span className="pg-showcase-noimg">
+                      <Map size={30} aria-hidden="true" />
+                      <span>{l("预览请见原帖", "Preview in source post")}</span>
+                    </span>
+                  )
+                }
+                badges={
+                  <>
+                    {m.images.length > 0 && m.preview_kind && m.preview_kind !== "map" && (
+                      <span className="pg-showcase-tag">
+                        {m.preview_kind === "shared"
+                          ? l("同作品参考图", "Shared reference")
+                          : l("原帖宣传图", "Source artwork")}
+                      </span>
                     )}
-                </p>
-                <div className="collection-meta">
-                  <span>{m.author || l("作者待确认", "Author unknown")}</span>
-                  <span>
-                    {m.players
-                      ? locale === "zh"
-                        ? `${m.players} 人`
-                        : `${m.players} ${t("players")}`
-                      : l("人数待确认", "Player count unknown")}
-                  </span>
-                </div>
-                <div className="collection-actions">
-                  <CopyMapCode code={m.map_code} />
-                  {/* Mission likes (12/12/2026) : vote à côté du code de
-                      partage ; caché sur la surface de gestion admin. */}
-                  {!manage && (
-                    <VoteButton
-                      type="map"
-                      id={m.id}
-                      count={m.votes ?? 0}
-                      voted={!!m.voted}
-                      signedIn={signedIn}
-                      name={title}
-                      returnTo="/maps"
-                    />
-                  )}
-                </div>
-                {admin && (
-                  <Link className="collection-edit" href={`/maps/${m.id}/edit`}>
-                    <Pencil size={14} />
-                    {l("编辑档案", "Edit archive")}
-                  </Link>
-                )}
-              </div>
-            </article>
+                    <span className={`pg-showcase-state is-${m.test_status}`}>
+                      {label(collectionLabels[m.test_status])}
+                    </span>
+                  </>
+                }
+                eyebrow={
+                  <>
+                    {label(collectionLabels[m.category])}
+                    {m.edition
+                      ? ` · ${m.edition === "remix" ? l("改编版", "Remix") : m.edition === "original" ? l("原版", "Original") : l("玩法版本", "Variant")}`
+                      : ""}
+                    {m.visibility === "hidden" ? ` ${l(" · 已隐藏", " · Hidden")}` : ""}
+                  </>
+                }
+                titleAs="h3"
+                title={title}
+                summary={
+                  mapNote(m, locale) ||
+                  l(
+                    "已收录地图码及现有预览，名称、作者与玩法等待补充。",
+                    "Saved code and available preview only. Name, author and rules need confirmation.",
+                  )
+                }
+                meta={
+                  <>
+                    <span>{m.author || l("作者待确认", "Author unknown")}</span>
+                    <span>
+                      {m.players
+                        ? locale === "zh"
+                          ? `${m.players} 人`
+                          : `${m.players} ${t("players")}`
+                        : l("人数待确认", "Player count unknown")}
+                    </span>
+                  </>
+                }
+                cta={tk("pages.archives.showcaseCta")}
+                footer={
+                  <>
+                    <div className="collection-actions">
+                      <CopyMapCode code={m.map_code} />
+                      {/* Mission likes (12/12/2026) : vote à côté du code de
+                          partage ; caché sur la surface de gestion admin. */}
+                      {!manage && (
+                        <VoteButton
+                          type="map"
+                          id={m.id}
+                          count={m.votes ?? 0}
+                          voted={!!m.voted}
+                          signedIn={signedIn}
+                          name={title}
+                          returnTo="/maps"
+                        />
+                      )}
+                    </div>
+                    {admin && (
+                      <Link className="collection-edit" href={`/maps/${m.id}/edit`}>
+                        <Pencil size={14} aria-hidden="true" />
+                        {l("编辑档案", "Edit archive")}
+                      </Link>
+                    )}
+                  </>
+                }
+              />
+            </li>
           );
         })}
-      </div>
+      </ul>
       {!matches.length && (
         <p className="notice">{l("没有匹配的收藏地图。", "No matching saved maps.")}</p>
       )}

@@ -51,6 +51,7 @@ import { parseCollectionSort } from "@/lib/collection";
 import { CollectedMapDetail } from "@/components/collected-map-detail";
 import { ModDetail } from "@/components/mod-detail";
 import CreatorProfilePage from "@/app/createurs/[id]/page";
+import MapsPage from "@/app/maps/page";
 import { emptyMod, type ModEntry } from "@/lib/mod-types";
 import type { CollectedMap } from "@/lib/collection";
 import type { Locale } from "@/lib/i18n";
@@ -468,5 +469,113 @@ describe("E — /createurs/<id> : chaque fiche map/mod porte son vote", () => {
     expect(occurrences(html, "is-static")).toBe(2);
     expect(html).not.toContain("aria-pressed");
     expect(occurrences(html, ">1</span>")).toBe(2);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* F — Mission m-cartes : like sur la vitrine + cartes unifiées        */
+
+/** Aucun contrôle interactif (button/a/input/select) dans un <a>. */
+function nestedInteractiveInLinks(html: string): string[] {
+  const out: string[] = [];
+  const re = /<a\b[^>]*>([\s\S]*?)<\/a>/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)))
+    if (/<(button|a|input|select|textarea)\b/.test(m[1])) out.push(m[0].slice(0, 120));
+  return out;
+}
+
+function feature(type: "map" | "mod", id: string, rank: number) {
+  sqlite
+    .prepare(
+      "INSERT INTO featured_items (target_type, target_id, rank, featured_at, featured_by) VALUES (?, ?, ?, '2026-12-10T00:00:00Z', NULL)",
+    )
+    .run(type, id, rank);
+}
+
+const renderMaps = async () => renderIn(await MapsPage({ searchParams: Promise.resolve({}) }));
+
+describe("F — /maps vitrine « À la une » : like sur chaque carte (SSR)", () => {
+  it("lecteur connecté : vote carte ET mod, compteurs + état servis, hors du lien", async () => {
+    feature("map", "map-alice", 1);
+    feature("mod", "mod-alice", 1);
+    vote(BOB, "map", "map-alice");
+    vote(ALICE, "map", "map-alice");
+    vote(BOB, "mod", "mod-alice");
+    as(bob);
+    const html = await renderMaps();
+    const start = html.indexOf('class="pg-showcase"');
+    expect(start).toBeGreaterThan(-1);
+    const showcase = html.slice(start, html.indexOf("</section>", start));
+    expect(occurrences(showcase, 'class="vote-btn')).toBe(2);
+    expect(occurrences(showcase, 'aria-pressed="true"')).toBe(2);
+    expect(showcase).toContain(">2</span>");
+    expect(showcase).toContain(">1</span>");
+    // Jamais de bouton imbriqué dans le lien de la carte.
+    expect(nestedInteractiveInLinks(showcase)).toEqual([]);
+    expect(occurrences(showcase, 'class="pg-showcase-foot"')).toBe(2);
+    expect(showcase).toContain('href="/maps/map-alice"');
+    expect(showcase).toContain('href="/mods/mod-alice"');
+  });
+
+  it("anonyme : invitation /signin, vitrine rendue", async () => {
+    feature("map", "map-alice", 1);
+    const html = await renderMaps();
+    const start = html.indexOf('class="pg-showcase"');
+    const showcase = html.slice(start, html.indexOf("</section>", start));
+    expect(occurrences(showcase, 'href="/signin?return_to=%2Fmaps"')).toBe(1);
+    expect(showcase).toContain("Carte Alice");
+  });
+
+  it("panne des votes : vitrine toujours rendue, compteurs à 0", async () => {
+    feature("map", "map-alice", 1);
+    sqlite.exec("DROP TABLE votes");
+    as(bob);
+    const html = await renderMaps();
+    const start = html.indexOf('class="pg-showcase"');
+    expect(start).toBeGreaterThan(-1);
+    const showcase = html.slice(start, html.indexOf("</section>", start));
+    expect(occurrences(showcase, 'class="vote-btn')).toBe(1);
+    expect(showcase).toContain(">0</span>");
+    expect(showcase).not.toContain('aria-pressed="true"');
+  });
+});
+
+describe("F — collection /maps : cartes dans la famille vitrine", () => {
+  const items = [
+    mapItem("map-a", { title: "Carte A", votes: 3, images: ["/img/a.png"], test_status: "working" }),
+    mapItem("map-b", { title: "Carte B" }),
+  ];
+
+  it("structure vitrine : couverture dimensionnée, CTA, actions hors du lien", () => {
+    const html = renderIn(h(CollectedMaps, { items, signedIn: true, admin: true }), "fr");
+    expect(occurrences(html, 'class="pg-showcase-card collection-item"')).toBe(2);
+    expect(html).toContain('width="640" height="360"');
+    expect(html).toContain("pg-showcase-art--contain");
+    // Repli sans image : icône + libellé existant.
+    expect(html).toContain("pg-showcase-art--empty");
+    expect(occurrences(html, "Voir la fiche")).toBe(2);
+    expect(html).toContain("pg-showcase-state is-working");
+    expect(occurrences(html, 'href="/maps/map-a/edit"')).toBe(1);
+    expect(nestedInteractiveInLinks(html)).toEqual([]);
+    // Nom accessible du lien = titre + CTA (ids présents).
+    expect(html).toContain('aria-labelledby="collection-map-a-title collection-map-a-cta"');
+    expect(html).toContain('id="collection-map-a-title"');
+  });
+
+  it("CTA localisé dans les 3 locales (clé pages.archives.showcaseCta)", () => {
+    for (const [locale, cta] of [
+      ["zh", "查看档案"],
+      ["en", "View the record"],
+      ["fr", "Voir la fiche"],
+    ] as const)
+      expect(renderIn(h(CollectedMaps, { items }), locale)).toContain(cta);
+  });
+
+  it("gestion admin : surface fonctionnelle (code + modifier), toujours sans vote", () => {
+    const html = renderIn(h(CollectedMaps, { items, admin: true, manage: true }));
+    expect(occurrences(html, 'class="vote-btn')).toBe(0);
+    expect(occurrences(html, "collection-code")).toBe(2);
+    expect(occurrences(html, "/edit\"")).toBe(2);
   });
 });
