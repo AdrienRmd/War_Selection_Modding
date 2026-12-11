@@ -14,6 +14,7 @@ export const adminDeskFr: Shape<typeof adminDeskEn> = {
   tabs: {
     creators: "Créateurs",
     feedback: "Feedback",
+    announcements: "Annonces",
   },
   sections: {
     maps: { title: "Cartes soumises", hint: "Checklist, avis et publication des cartes envoyées par les joueurs." },
@@ -23,6 +24,7 @@ export const adminDeskFr: Shape<typeof adminDeskEn> = {
     replays: { title: "Replays soumis", hint: "Codes envoyés depuis l'analyseur de replays." },
     creators: { title: "Candidatures créateur", hint: "Identité, réseaux et œuvres revendiquées, vérifiés à la main." },
     feedback: { title: "Feedback des visiteurs", hint: "Suggestions d’amélioration et questions depuis toutes les pages, avec captures ; les réponses partent sur la page de suivi." },
+    announcements: { title: "Annonces du site", hint: "Rédigées ici, affichées sur l'accueil à la place du bloc Replay (repli sur celui-ci sans annonce publiée)." },
   },
   thumb: {
     noCover: "Sans couverture",
@@ -34,6 +36,7 @@ export const adminDeskFr: Shape<typeof adminDeskEn> = {
     creators: "File vide — aucune candidature créateur en attente.",
     replays: "File vide — aucun replay soumis pour l’instant.",
     feedback: "File vide — aucun feedback visiteur pour l’instant.",
+    announcements: "Aucune annonce — l'accueil affiche le bloc Replay.",
   },
   pending: "{n} en attente",
 };

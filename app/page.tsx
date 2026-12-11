@@ -1,6 +1,7 @@
 /** Accueil WS ATLAS (refonte M4, 05/12/2026).
  *  Hero 3D « atlas » (components/hero3d, three.js en chunk différé) puis :
- *  compteurs vivants → derniers replays → entrée REPLAY → classement + mods.
+ *  compteurs vivants → derniers replays → annonces (0029) ou, à défaut,
+ *  entrée REPLAY → classement + mods.
  *  Données : lib/home-live.ts (D1, lecture seule). Le hero n'attend que les
  *  12 derniers replays (requête indexée) ; compteurs et classement sont
  *  streamés derrière des squelettes à la forme exacte (Suspense).
@@ -10,6 +11,7 @@ import { Suspense } from "react";
 import { AtlasFooter, AtlasHeader } from "@/components/atlas-shell";
 import { HomeHero } from "@/components/home/home-hero";
 import {
+  HomeAnnouncements,
   HomeLeadersSection,
   HomeLeadersSkeleton,
   HomeModsSection,
@@ -19,6 +21,7 @@ import {
   HomeStatsSkeleton,
 } from "@/components/home/home-sections";
 import { homeLeaders, homeRecentMatches, homeStats, requestNow } from "@/lib/home-live";
+import { homeAnnouncements } from "@/lib/announcements-server";
 import { makeT } from "@/lib/i18n/catalog";
 import { ogLocaleOf, pageMetadata, requestLocale, SITE_ORIGIN } from "@/lib/page-metadata";
 import "./home.css";
@@ -49,7 +52,11 @@ async function LeadersBlock() {
 }
 
 export default async function Home() {
-  const [locale, matches] = await Promise.all([requestLocale(), homeRecentMatches(12)]);
+  const [locale, matches, announcements] = await Promise.all([
+    requestLocale(),
+    homeRecentMatches(12),
+    homeAnnouncements(),
+  ]);
   const now = requestNow();
   const arcs = (matches ?? []).map((m) => ({ code: m.code, region: m.region, teamSize: m.teamSize }));
   const last = matches?.[0] ? { code: matches[0].code, createdAt: matches[0].createdAt } : null;
@@ -65,7 +72,9 @@ export default async function Home() {
             <StatsBlock />
           </Suspense>
           <HomeRecentSection matches={matches} now={now} />
-          <HomeReplayEntry />
+          {/* Annonces publiées (0029) à la place du bloc REPLAY ; aucune
+              annonce (ou table absente / D1 en panne) → repli exact. */}
+          {announcements.length > 0 ? <HomeAnnouncements items={announcements} /> : <HomeReplayEntry />}
           <div className="home-split">
             <Suspense fallback={<HomeLeadersSkeleton />}>
               <LeadersBlock />

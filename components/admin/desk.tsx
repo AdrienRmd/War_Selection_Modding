@@ -47,7 +47,7 @@ export function DeskHeader({ variant = "desk" }: { variant?: "desk" | "ingest" }
   );
 }
 
-type SectionId = "maps" | "captures" | "curation" | "mods" | "replays" | "creators" | "feedback";
+type SectionId = "maps" | "captures" | "curation" | "mods" | "replays" | "creators" | "feedback" | "announcements";
 
 export function DeskSection({
   id,

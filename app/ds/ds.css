@@ -1699,3 +1699,23 @@ html.ds-js .ds-reveal:not([data-revealed]) {
 .auth-privacy a:hover {
   color: var(--ds-amber-400);
 }
+
+/* Badge de niveau d'annonce (0029) — partagé accueil + desk /admin.
+   « important » = jeton statut --ds-warn (toujours avec libellé). */
+.ann-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--ds-line-strong);
+  color: var(--ds-ink);
+  font: 600 var(--ds-text-xs) / 1.2 var(--ds-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ann-level[data-level="important"] {
+  border-color: color-mix(in srgb, var(--ds-warn) 55%, transparent);
+  background: color-mix(in srgb, var(--ds-warn) 14%, transparent);
+  color: var(--ds-warn);
+}

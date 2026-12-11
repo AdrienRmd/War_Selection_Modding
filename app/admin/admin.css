@@ -1289,3 +1289,117 @@ a.adm-thumb:focus-visible {
     opacity: 0.8;
   }
 }
+
+/* ═════════════ Annonces du site (0029) ═════════════ */
+.ann-admin {
+  display: grid;
+  gap: var(--ds-space-4);
+}
+.ann-admin-intro {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  max-width: 80ch;
+}
+.ann-form,
+.ann-item {
+  display: grid;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface-1);
+}
+.ann-form-title {
+  margin: 0;
+  font-size: var(--ds-text-md);
+  color: var(--ds-ink-strong);
+}
+.ann-field {
+  display: grid;
+  gap: 6px;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.ann-field input,
+.ann-field textarea,
+.ann-field select {
+  width: 100%;
+  font-size: 16px; /* L11 */
+  font-family: inherit;
+  color: var(--ds-ink-strong);
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  padding: 10px 12px;
+}
+.ann-field textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+.ann-field input:focus-visible,
+.ann-field textarea:focus-visible,
+.ann-field select:focus-visible,
+.ann-check input:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 1px;
+  border-color: var(--ds-amber-line);
+}
+.ann-form-row,
+.ann-actions,
+.ann-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
+}
+.ann-field--inline {
+  min-width: 180px;
+}
+.ann-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  cursor: pointer;
+}
+.ann-list {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ann-item[data-published="true"] {
+  border-color: var(--ds-amber-line);
+}
+.ann-item[data-editing] {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.ann-item-head {
+  color: var(--ds-ink-faint);
+  font-size: var(--ds-text-sm);
+}
+.ann-item-title {
+  color: var(--ds-ink-strong);
+}
+.ann-item-body {
+  margin: 0;
+  color: var(--ds-ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ann-status {
+  padding: 3px 10px;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--ds-line-strong);
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-muted);
+}
+.ann-status[data-published="true"] {
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+  color: var(--ds-ink);
+}

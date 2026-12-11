@@ -8,6 +8,7 @@ import { MapCapturesModeration } from "@/components/map-captures-moderation";
 import { CreatorFeatured } from "@/components/creator-featured";
 import { CreatorsModeration } from "@/components/creators-moderation";
 import { FeedbackModeration } from "@/components/feedback-moderation";
+import { AnnouncementsAdmin } from "@/components/announcements-admin";
 import { ModDashboard } from "@/components/mod-dashboard";
 import { ReplayModeration } from "@/components/replay/replay-moderation";
 import { CreationTabs } from "@/components/creation-tabs";
@@ -61,6 +62,11 @@ export default async function Admin() {
             feedback={
               <DeskSection id="feedback" kind="feedback">
                 <FeedbackModeration />
+              </DeskSection>
+            }
+            announcements={
+              <DeskSection id="announcements" kind="feedback">
+                <AnnouncementsAdmin />
               </DeskSection>
             }
           />
