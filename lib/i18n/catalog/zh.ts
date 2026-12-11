@@ -3,6 +3,7 @@ import { adminDeskZh } from "./sections/admin-desk.zh";
 import { replayUiZh } from "./sections/replay-ui.zh";
 import { creationsZh } from "./sections/creations.zh";
 import { feedbackZh } from "./sections/feedback.zh";
+import { methodologyZh } from "./sections/methodology.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
 export const zh: CatalogShape = {
@@ -261,7 +262,7 @@ export const zh: CatalogShape = {
       inputLabel: "回放代码",
       placeholder: "例如 ZoGZhtFPewj",
       submit: "分析",
-      rating: "0.0–10.0 比赛评分，附 S–D 等级",
+      rating: "0.0–10.0 比赛评分，附 S+ 到 E 评级",
       dna: "五维玩法 DNA，以百分位表示",
       feats: "事实战绩：数值、背景、排名",
     },
@@ -790,6 +791,7 @@ export const zh: CatalogShape = {
   },
   creations: creationsZh,
   feedback: feedbackZh,
+  methodology: methodologyZh,
   admin: {
     desk: adminDeskZh,
     ingest: {

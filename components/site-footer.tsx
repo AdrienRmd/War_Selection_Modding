@@ -23,6 +23,10 @@ export function SiteFooter() {
             WS <b>ATLAS</b>
           </p>
           <p className="atlas-footer-tagline">{t("footer.tagline")}</p>
+          <p className="atlas-footer-how">
+            <Link href="/methodologie">{t("methodology.footer.title")}</Link>{" "}
+            <span>{t("methodology.footer.hint")}</span>
+          </p>
           <Link href="/replay" className="atlas-replay-pill atlas-replay-pill--small">
             <span className="atlas-replay-pill-full">{t("nav.replayPill")}</span>
           </Link>

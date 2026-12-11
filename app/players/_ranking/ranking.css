@@ -36,6 +36,26 @@
   font-size: var(--ds-text-md);
   line-height: 1.55;
 }
+.pl-method {
+  margin-top: var(--ds-space-2);
+}
+/* « ? » de l'en-tête « Note moyenne » → /methodologie#grades */
+.pl-th-help {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 999px;
+  border: 1px solid var(--ds-line-strong);
+  font-size: 0.85em;
+  line-height: 1;
+  color: var(--ds-ink-muted);
+  text-decoration: none;
+}
+.pl-th-help:hover {
+  color: var(--ds-amber-300);
+  border-color: currentColor;
+}
 
 /* ─── Compteurs ─── */
 .pl-stats {

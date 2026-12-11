@@ -7,6 +7,7 @@
 import { ArrowRight, ArrowUpRight, Boxes, Clock3, Crown, Layers3, SlidersHorizontal, Users } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
+import { MethodLink } from "@/components/method-link";
 import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import type { HomeLeaders, HomeMatch, HomeStats } from "@/lib/home-live";
 import { formatDuration, LOCALE_TAG, regionKey, relativeTime } from "./format";
@@ -206,6 +207,7 @@ export function HomeReplayEntry() {
               {t("home.replay.feats")}
             </li>
           </ul>
+          <MethodLink anchor="rating" labelKey="methodology.link.rating" className="home-replay-method" />
         </div>
         <form className="home-replay-form" action="/replay" method="get" role="search">
           <label htmlFor="home-replay-code" className="home-replay-label">

@@ -4,6 +4,7 @@
  *  aérées (valeur + note S+→E + rang n/N + repères meilleur/médiane, mini
  *  barre de percentile) puis détails et mini-graphes (kit charts/).
  *  Rien d'inventé : un détail absent du replay n'est pas affiché. */
+import { MethodLink } from "@/components/method-link";
 import { memo, type ReactNode } from "react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
@@ -94,6 +95,7 @@ export function GradeLegend() {
         ))}
       </ul>
       <p className="rv-faint">{t("replay.ui.compare.grade.note")}</p>
+      <MethodLink anchor="metric-grades" labelKey="methodology.link.grades" />
     </details>
   );
 }
