@@ -17,7 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("seasonStats");
 }
 
-/** Libellé d'un mode de match localisé (clés zh du dictionnaire). */
+/** Libellé d'un mode de match localisé (clés zh du dictionnaire).
+ *  Clé inconnue (ex. replayMatchTypeUndef, 21 parties 12/2026) → libellé
+ *  « mode inconnu » traduit, JAMAIS la clé brute servie à l'écran (audit
+ *  pro 11/12/2026). */
 const MODE_LABELS: Record<string, string> = {
   replayMatchTypeTeamMatch: "团队赛",
   replayMatchTypeFFA: "混战",
@@ -29,7 +32,15 @@ const MODE_LABELS: Record<string, string> = {
   replayMatchTypeSandbox: "沙盒",
   replayMatchTypeTOW: "TOW",
   replayMatchTypeMafia: "Mafia",
+  replayMatchTypeUndef: "未知模式",
 };
+const UNKNOWN_MODE_LABEL = "未知模式";
+
+/** Format de nombres locale-pilote (audit pro 11/12/2026) : « 2 847 » en
+ *  FR, « 2,847 » en EN, séparateur ZH — remplace les toLocaleString("en-US")
+ *  en dur et les nombres bruts (2847) selon la langue servie. */
+const numberFmt = (locale: string): ((n: number) => string) =>
+  n => n.toLocaleString(locale === "zh" ? "zh-CN" : locale || "en");
 
 const durationLabel = (seconds: number, locale: string): string => {
   const minutes = Math.round(seconds / 60);
@@ -65,6 +76,19 @@ export default async function SeasonStatistics({
   const rows = await replayResultsForSeason(validSeason);
   const stats = aggregateSeasonStats(validSeason, rows);
   const maxMode = Math.max(1, ...stats.modes.map((m) => m.count));
+  const fmt = numberFmt(locale);
+  // Top unités REGROUPÉES par libellé localisé (audit pro 11/12/2026) :
+  // les « workers » de plusieurs nations/âges portent le même nom traduit
+  // (« Ouvrier » ×3 rangs) — on somme par libellé, ordre = total décroissant.
+  const topUnitsByLabel = Array.from(
+    stats.topUnits.reduce((acc, unit) => {
+      const label = unitLabel(unit.unitId, locale);
+      acc.set(label, (acc.get(label) ?? 0) + unit.count);
+      return acc;
+    }, new Map<string, number>()),
+  )
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10);
 
   return (
     <>
@@ -100,6 +124,14 @@ export default async function SeasonStatistics({
                 <T text="玩家排行榜" />
               </Link>
             </p>
+            {/* Audit pro 11/12 — lien croisé vers la page « Statistique »
+                (moyennes par partie, même nav Archives) : les deux pages se
+                répondent sans fusion prématurée. */}
+            <p className="caption">
+              <Link className="ladder-link" href="/stats">
+                <T text="平均数据" />
+              </Link>
+            </p>
           </aside>
           <section className="ladder-main" aria-label={translate("赛期统计", locale)}>
             {stats.replays === 0 ? (
@@ -115,15 +147,19 @@ export default async function SeasonStatistics({
               <>
                 <div className="stat-cards">
                   <div className="stat-card">
-                    <span className="stat-value">{stats.replays}</span>
+                    <span className="stat-value">{fmt(stats.replays)}</span>
                     <span className="stat-label">
                       <T text="已公开回放" />
                     </span>
                   </div>
                   <div className="stat-card">
-                    <span className="stat-value">{stats.players}</span>
+                    <span className="stat-value">{fmt(stats.players)}</span>
                     <span className="stat-label">
-                      <T text="上榜玩家" />
+                      {/* Audit pro 11/12 : périmètre ≠ « joueurs classés » du
+                          ladder (dénombré différemment) — libellé explicite
+                          « vus dans les replays publiés » pour lever la
+                          contradiction apparente 2847 vs 2835. */}
+                      <T text="对局玩家" />
                     </span>
                   </div>
                   <div className="stat-card">
@@ -145,7 +181,10 @@ export default async function SeasonStatistics({
                       {stats.modes.map((mode) => (
                         <li key={mode.modeKey}>
                           <span className="bar-label">
-                            {translate(MODE_LABELS[mode.modeKey] ?? mode.modeKey, locale)}
+                            {translate(
+                              MODE_LABELS[mode.modeKey] ?? UNKNOWN_MODE_LABEL,
+                              locale,
+                            )}
                           </span>
                           <span
                             className="bar-track"
@@ -156,7 +195,7 @@ export default async function SeasonStatistics({
                               style={{ width: `${Math.round((mode.count / maxMode) * 100)}%` }}
                             />
                           </span>
-                          <span className="bar-value">{mode.count}</span>
+                          <span className="bar-value">{fmt(mode.count)}</span>
                         </li>
                       ))}
                     </ul>
@@ -171,7 +210,7 @@ export default async function SeasonStatistics({
                         {stats.regions.map((region) => (
                           <li key={region.region}>
                             <span className="bar-label">{region.region}</span>
-                            <span className="bar-value">{region.count}</span>
+                            <span className="bar-value">{fmt(region.count)}</span>
                           </li>
                         ))}
                       </ul>
@@ -189,7 +228,7 @@ export default async function SeasonStatistics({
                           {stats.maps.map((map) => (
                             <li key={map.mapCode}>
                               <span className="bar-label">{map.mapCode}</span>
-                              <span className="bar-value">{map.count}</span>
+                              <span className="bar-value">{fmt(map.count)}</span>
                             </li>
                           ))}
                         </ul>
@@ -203,11 +242,11 @@ export default async function SeasonStatistics({
                     <T text="产量最高的单位" />
                   </h2>
                   <ol className="unit-ranks">
-                    {stats.topUnits.map((unit, index) => (
-                      <li key={unit.unitId}>
+                    {topUnitsByLabel.map(([label, count], index) => (
+                      <li key={label}>
                         <span className="unit-rank">{index + 1}</span>
-                        <span className="unit-name">{unitLabel(unit.unitId, locale)}</span>
-                        <span className="unit-count">{unit.count.toLocaleString("en-US")}</span>
+                        <span className="unit-name">{label}</span>
+                        <span className="unit-count">{fmt(count)}</span>
                       </li>
                     ))}
                   </ol>

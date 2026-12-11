@@ -4,6 +4,7 @@
  *  (armée, économie, partie) avec couverture par métrique, note de méthode.
  *  Rendu pur depuis le modèle lib/season-averages (aucune requête ici). */
 import { BarChart3, DatabaseZap } from "lucide-react";
+import Link from "@/components/site-link";
 import { PageHero } from "@/components/pages-ds/page-hero";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
@@ -64,7 +65,12 @@ function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t:
     pct,
   });
   return (
-    <li className="st-card" data-metric={metric.key} data-state={metric.state}>
+    <li
+      className="st-card"
+      data-metric={metric.key}
+      data-state={metric.state}
+      data-coverage={metric.coverage < 0.95 ? "partial" : "full"}
+    >
       <p className="st-card-label">{t(`stats.metrics.${metric.key}` as CatalogKey)}</p>
       {metric.state === "ok" ? (
         <>
@@ -83,16 +89,21 @@ function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t:
           </p>
         </>
       )}
-      <div
-        className="st-meter"
-        role="meter"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(metric.coverage * 100)}
-        aria-label={t("stats.coverage.meter", { pct })}
-      >
-        <span style={{ width: `${Math.round(metric.coverage * 1000) / 10}%` }} />
-      </div>
+      {/* Audit 11/12 : jauge de couverture affichée SEULEMENT sous 95 % —
+          périmètre complet = barre pleine systématique, bruit visuel ; le
+          texte de couverture reste toujours affiché. */}
+      {metric.coverage < 0.95 ? (
+        <div
+          className="st-meter"
+          role="meter"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(metric.coverage * 100)}
+          aria-label={t("stats.coverage.meter", { pct })}
+        >
+          <span style={{ width: `${Math.round(metric.coverage * 1000) / 10}%` }} />
+        </div>
+      ) : null}
       <p className="st-card-coverage">{coverage}</p>
     </li>
   );
@@ -109,6 +120,11 @@ export function StatsView({ seasons, season, category, averages }: Props) {
   return (
     <div className="st-stats">
       <PageHero eyebrow={t("stats.eyebrow")} title={t("stats.title")} lead={t("stats.lead")} />
+      {/* Audit pro 11/12 — lien croisé vers /season-statistics (modes,
+          top unités) : les deux pages se répondent. */}
+      <p className="st-related">
+        <Link href="/season-statistics">{t("stats.related")}</Link>
+      </p>
 
       <section className="pl-toolbar st-toolbar" aria-label={t("stats.filters")}>
         <div className="pl-filter-row">

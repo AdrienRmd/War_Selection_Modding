@@ -163,6 +163,12 @@ export default async function CreatorsPage({
   } catch {
     creators = [];
   }
+  // Audit pro (11/12/2026) : l'annuaire public ne liste que les créateurs
+  // AVEC du contenu publié (≥ 1 carte ou mod) — un compte sans aucune
+  // création publique (comptes de test « test A »…) n'a rien à faire en
+  // vitrine pour un visiteur extérieur ; son profil direct reste
+  // accessible. Règle d'affichage purement front : aucune donnée touchée.
+  creators = creators.filter((c) => c.mapsCount + c.modsCount > 0);
   const ordered = orderCreatorCards(creators);
   const featured = ordered.featured;
   const others = sortCreatorList(ordered.others, sort, locale);

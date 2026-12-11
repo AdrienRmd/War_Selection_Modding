@@ -26,6 +26,7 @@ export const statsEn = {
   },
   perPlayerGame: "per player, per game",
   perGame: "per game",
+  related: "Season statistics — popular modes, top units",
   groups: {
     army: "Army",
     armyHint: "Troops trained and what they destroy.",

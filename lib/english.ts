@@ -2708,6 +2708,8 @@ export const english: Record<string, string> = {
   混战: "Free for all",
   末日审判: "Armageddon",
   生存: "Survival",
+  对局玩家: "Players seen in matches",
+  平均数据: "Per-game averages",
   "排位 1v1": "Ranked 1v1",
   "排位 2v2": "Ranked 2v2",
   对局信息: "Match information",

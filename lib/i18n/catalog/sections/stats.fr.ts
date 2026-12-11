@@ -28,6 +28,7 @@ export const statsFr: Shape<typeof statsEn> = {
   },
   perPlayerGame: "par joueur et par partie",
   perGame: "par partie",
+  related: "Statistiques de la saison — modes populaires, top unités",
   groups: {
     army: "Armée",
     armyHint: "Troupes créées et ce qu'elles détruisent.",

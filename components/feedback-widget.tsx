@@ -37,6 +37,7 @@ export function FeedbackWidget() {
         className="feedback-fab"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        aria-label={t("feedback.widget.triggerLong")}
         title={t("feedback.widget.triggerLong")}
       >
         <MessageSquarePlus size={18} aria-hidden="true" />

@@ -1436,12 +1436,105 @@ html[data-motion="off"] .pg-hero-bg > span {
   margin: var(--ds-space-5) 0 var(--ds-space-6);
   min-width: 0;
 }
+/* En-tête de vitrine (dictées 20:16-20:17, 11/12/2026) : emblème « phare »
+   encadré ambre + bloc titre, sur un décor animé discret — grille qui
+   dérive et halo ambre qui respire, même vocabulaire que le hero animé
+   (§ ci-dessus). CSS pur, transform/opacity seuls, jetons DS uniquement,
+   statique sous prefers-reduced-motion / html[data-motion="off"], zéro
+   impact contraste (décor SOUS le texte, masqué côté gauche). */
+.pg-showcase-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-2) 0 var(--ds-space-3);
+  isolation: isolate;
+}
+.pg-showcase-head-text {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
 .pg-showcase-head h2 {
-  margin: var(--ds-space-2) 0 var(--ds-space-3);
+  margin: var(--ds-space-1) 0 0;
   font-size: var(--ds-text-2xl);
   font-weight: 600;
   letter-spacing: var(--ds-tracking-tight);
   color: var(--ds-ink-strong);
+}
+.pg-showcase-emblem {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-2);
+  object-fit: contain;
+}
+.pg-showcase-bg {
+  position: absolute;
+  inset: -8px -24px -10px -4px;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  -webkit-mask-image: radial-gradient(90% 160% at 78% 50%, var(--ds-bg) 0%, transparent 74%);
+  mask-image: radial-gradient(90% 160% at 78% 50%, var(--ds-bg) 0%, transparent 74%);
+}
+.pg-showcase-bg > span {
+  position: absolute;
+  display: block;
+  will-change: transform;
+}
+.pg-showcase-bg-grid {
+  inset: -48px;
+  background-image:
+    linear-gradient(var(--ds-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ds-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.45;
+  animation: pg-hero-grid 44s linear infinite;
+}
+.pg-showcase-bg-glow {
+  top: 50%;
+  right: 0;
+  width: 260px;
+  height: 260px;
+  margin-top: -130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ds-amber-soft) 0%, transparent 65%);
+  opacity: 0.5;
+  animation: pg-showcase-breathe 12s var(--ds-ease) infinite alternate;
+}
+@keyframes pg-showcase-breathe {
+  from {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(0.94);
+  }
+  to {
+    opacity: 0.55;
+    transform: translate3d(-34px, 8px, 0) scale(1.06);
+  }
+}
+@media (max-width: 720px) {
+  .pg-showcase-emblem {
+    width: 36px;
+    height: 36px;
+    padding: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-showcase-bg > span {
+    animation: none;
+    will-change: auto;
+  }
+}
+html[data-motion="off"] .pg-showcase-bg > span {
+  animation: none;
+  will-change: auto;
 }
 .pg-showcase-grid {
   list-style: none;

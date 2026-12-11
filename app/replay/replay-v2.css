@@ -1681,6 +1681,14 @@
   .rv-code-row {
     flex-wrap: wrap;
   }
+  /* Audit pro 11/12/2026 : le bouton passe sous l'input (wrap 100 %) mais
+     la loupe restait centrée sur TOUTE la rangée → à cheval sur le bouton
+     « Analyser ». On l'ancre sur la ligne de l'input (52 px / 2) ; la
+     variante compacte reste sur une ligne (nowrap) et garde le 50 %.
+     */
+  .rv-code:not(.rv-code--compact) .rv-code-icon {
+    top: 26px;
+  }
   .rv-code-row .rv-btn {
     flex: 1 1 100%;
   }

@@ -2473,6 +2473,21 @@ tr.top-3 .rank-badge {
   .ladder-side {
     position: static;
   }
+  /* Audit pro 11/12 : 24 chips empilées = ~1 400 px de défilement avant le
+     premier chiffre sur mobile — la liste devient une rangée horizontale
+     défilable (chips compactes, scroll fin). */
+  .season-list {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 0 2px 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .season-chip {
+    flex: none;
+  }
   .stat-columns,
   .unit-ranks {
     grid-template-columns: 1fr;

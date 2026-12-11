@@ -2658,7 +2658,7 @@ export const french: Record<string, string> = {
   保存测试状态: "Enregistrer le statut de test",
   按测试状态筛选: "Filtrer par statut de test",
   全部状态: "Tous les statuts",
-  "已加载 ${count} 张：": "${count} cartes chargées : ",
+  "已加载 ${count} 张：": "Cartes chargées : ${count}",
   创作者已验证: "Créateur vérifié",
   "创作者已验证：署名与账号一致。": "Créateur vérifié : la signature correspond au compte.",
   "已按账号昵称预填，可修改；与昵称一致时展示“创作者已验证”。":
@@ -2751,6 +2751,8 @@ export const french: Record<string, string> = {
   混战: "Chacun pour soi",
   末日审判: "Armageddon",
   生存: "Survie",
+  对局玩家: "Joueurs vus en partie",
+  平均数据: "Moyennes par partie",
   "排位 1v1": "Classé 1v1",
   "排位 2v2": "Classé 2v2",
   // Refonte /replay « façon wsva » (31/10/2026) — accueil éditorial + résultat.
