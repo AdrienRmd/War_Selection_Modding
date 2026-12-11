@@ -6,7 +6,12 @@
 // ({ lastmod, urls } : lastmod de ce fichier dans l'index /sitemap.xml).
 // /sitemap.xml lui-même est un <sitemapindex> servi par route (statique +
 // /sitemap-players-<n>.xml depuis D1, cf. lib/player-sitemap.ts).
-// Appelé par scripts/site-refresh-on-data.sh avant commit/build.
+// Appelé à CHAQUE build (`npm run build` → `npm run sitemap`, juste après
+// scripts/guard-build.mjs et avant vinext build) : le sitemap servi est donc
+// toujours celui de la branche buildée, avec les données D1 du moment. Aussi
+// appelé par scripts/site-refresh-on-data.sh (instantané committé). Sur le VPS,
+// deploy/vps/update-vps.sh restaure ensuite l'instantané git (clone propre pour
+// le prochain `git pull --ff-only`) — dist/ garde la version fraîche.
 //
 // USAGE : npx tsx scripts/generate-sitemap.ts [--check]
 //   --check : n'écrit rien, sort en 1 si l'une des deux sorties diffère.
