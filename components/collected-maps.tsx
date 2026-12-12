@@ -14,6 +14,7 @@ import { mapName, mapNote, mapSearchExtra } from "@/lib/collection-i18n";
 import { VoteButton } from "@/components/vote-button";
 import { ShowcaseCard } from "@/components/showcase-card";
 import { useT } from "@/components/i18n-catalog";
+import { mapCategoryToneClass } from "@/lib/map-category-tone";
 
 export function CopyMapCode({ code }: { code: string }) {
   const { locale, t } = useI18n();
@@ -226,6 +227,7 @@ export function CollectedMaps({
         </div>
         <select
           aria-label={l("筛选收藏地图", "Filter saved maps")}
+          data-active={filter !== "all" || undefined}
           value={filter}
           onChange={(e) => {
             setFilter(e.target.value);
@@ -243,6 +245,7 @@ export function CollectedMaps({
         </select>
         <select
           aria-label={l("按人数筛选", "Filter by player count")}
+          data-active={playerFilter !== "all" || undefined}
           value={playerFilter}
           onChange={(e) => {
             setPlayerFilter(e.target.value);
@@ -302,7 +305,7 @@ export function CollectedMaps({
           return (
             <li key={m.id}>
               <ShowcaseCard
-                className="collection-item"
+                className={`collection-item pg-cat ${mapCategoryToneClass(m.category)}`}
                 idBase={`collection-${m.id}`}
                 href={`/maps/${m.id}`}
                 artContain={!!cover}
@@ -336,6 +339,9 @@ export function CollectedMaps({
                 }
                 eyebrow={
                   <>
+                    {/* Pastille de catégorie (couleur non textuelle, verdict C
+                        12/12) : décorative, le libellé porte l'information. */}
+                    <span className="pg-cat-dot" aria-hidden="true" />
                     {label(collectionLabels[m.category])}
                     {m.edition
                       ? ` · ${m.edition === "remix" ? l("改编版", "Remix") : m.edition === "original" ? l("原版", "Original") : l("玩法版本", "Variant")}`
