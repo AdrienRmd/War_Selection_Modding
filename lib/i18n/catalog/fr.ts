@@ -211,7 +211,7 @@ export const fr: CatalogShape = {
         "Collez un code de replay War Selection et obtenez une fiche de combat : note de match, ADN de jeu, exploits vérifiés. Archive vivante des replays récoltés, classement de saison, unités, cartes et mods.",
     },
     hero: {
-      eyebrow: "War Selection · archive de terrain en direct",
+      eyebrow: "Stats War Selection · archive de terrain en direct",
       title1: "Chaque bataille,",
       title2: "mesurée.",
       sub: "Collez un code de replay et lisez votre partie comme un pro : une note sur 10, votre ADN de jeu, des exploits classés face à toute la saison.",
@@ -290,8 +290,50 @@ export const fr: CatalogShape = {
       workbenchBody: "Choisissez une unité de base, réglez ses valeurs, exportez en Lua.",
       archivesTitle: "Archives du jeu",
       archivesBody: "Unités, recherches, cartes et paramètres, tirés des données du jeu.",
-      statsTitle: "Statistique",
+      statsTitle: "Moyennes par partie",
       statsBody: "Ce que font les joueurs en moyenne dans une partie : troupes, bâtiments, recherches, par mois.",
+    },
+    about: {
+      eyebrow: "À propos des données",
+      title: "Les stats War Selection, expliquées",
+      intro:
+        "WS ATLAS est un site indépendant de statistiques War Selection. Il lit les replays publiés par les joueurs et en tire des notes de match, des profils joueurs, un classement mensuel et des moyennes par partie.",
+      coverage:
+        "L'archive compte {replays} replays publiés : {playerGames} participations de {players} joueurs distincts, enregistrées depuis le {since}.",
+      updated: "Dernière mise à jour :",
+      unavailable: "Chiffres en direct momentanément indisponibles ; les explications ci-dessous restent valables.",
+      linksLabel: "Pages clés",
+      links: {
+        replay: "Analyse de replay",
+        leaderboard: "Classement de la saison",
+        averages: "Moyennes par partie",
+        units: "Unités",
+        maps: "Cartes",
+        methodology: "Méthodologie",
+      },
+      faqTitle: "Questions fréquentes",
+      faq: {
+        playersQ: "Combien de joueurs WS ATLAS suit-il ?",
+        playersA:
+          "{players} joueurs distincts apparaissent dans les replays archivés. {active} d'entre eux ont joué au moins une partie archivée ces 30 derniers jours, et {regulars} comptent cinq parties ou plus.",
+        unitQ: "Quelle est l'unité la plus jouée en ce moment ?",
+        unitA3:
+          "Sur les 30 derniers jours, l'unité de combat la plus produite est : {unit1} ({n1} exemplaires), devant {unit2} ({n2}) et {unit3} ({n3}). Ouvriers et bâtiments ne sont pas comptés.",
+        unitA1:
+          "Sur les 30 derniers jours, l'unité de combat la plus produite est : {unit1} ({n1} exemplaires). Ouvriers et bâtiments ne sont pas comptés.",
+        rankQ: "Comment est calculé le classement War Selection ?",
+        rankA:
+          "Chaque mois calendaire est une saison, classée séparément pour les parties solo/duo et grandes équipes. Points = 1 par partie jouée + 2 par victoire + 2 par MVP + 1 par tranche de 100 unités ennemies tuées.",
+        replayQ: "Comment obtenir les stats de ma propre partie ?",
+        replayA:
+          "Collez votre code de replay sur la page Replay : vous obtenez une note de 0 à 10 avec un grade de S+ à E, un ADN de jeu sur cinq axes et des exploits classés face à toute la saison.",
+        sourceQ: "D'où viennent les données ?",
+        sourceA:
+          "Des replays publiés par les joueurs et des fichiers de données du jeu lui-même (unités, recherches, cartes). Rien n'est saisi à la main, et chaque formule est documentée sur la page Méthodologie.",
+      },
+      datasetName: "Statistiques de parties War Selection — archive de replays WS ATLAS",
+      datasetDescription:
+        "Statistiques calculées à partir des replays War Selection publiés : résultats, participations, unités produites, éliminations, ressources et durée des parties, agrégés en profils joueurs, classements mensuels et moyennes par partie.",
     },
   },
   players: {

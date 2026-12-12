@@ -57,6 +57,10 @@ function gitDay(paths: string[]): string | undefined {
 }
 
 function d1Path(): string | undefined {
+  // Worktree de lane (pas de .wrangler/state) : SITEMAP_D1_PATH désigne une
+  // base existante, ouverte en lecture seule (mode=ro) comme la locale.
+  const override = process.env.SITEMAP_D1_PATH;
+  if (override) return existsSync(override) ? override : undefined;
   const dir = join(ROOT, ".wrangler/state/v3/d1/miniflare-D1DatabaseObject");
   if (!existsSync(dir)) return undefined;
   const f = readdirSync(dir).find((n) => n.endsWith(".sqlite") && n !== "metadata.sqlite");

@@ -32,6 +32,11 @@
 .st-related a:focus-visible {
   color: var(--ds-amber-400);
 }
+/* Lien vers l'accueil (SEO 12/12) : collé au lien précédent. */
+.st-related--home {
+  margin-top: calc(-1 * var(--ds-space-3));
+  color: var(--ds-ink-muted);
+}
 
 /* Échantillon du mois */
 .st-summary {

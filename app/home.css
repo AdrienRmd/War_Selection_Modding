@@ -66,6 +66,13 @@
 .home-hero-eyebrow {
   margin: 0 0 var(--ds-space-4);
 }
+/* Eyebrow DANS le <h1> (SEO 12/12) : bloc à part, métrique d'eyebrow
+   (ds-eyebrow fixe police/corps/casse), indépendante du titre hero. */
+.home-hero-title .home-hero-eyebrow {
+  display: block;
+  line-height: 1.4;
+  text-shadow: none;
+}
 .home-hero-title {
   margin: 0;
   max-width: 13ch;
@@ -672,7 +679,79 @@
   max-width: 40ch;
 }
 
+/* ═══ À propos des données + FAQ (SEO 12/12) ═══
+   Texte factuel crawlable : typographie de lecture, filets DS, aucune
+   couleur hors jetons. Deux colonnes ≥ 1101 px, une seule en dessous. */
+.home-about-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--ds-space-6);
+  align-items: start;
+}
+.home-about-text p {
+  margin: 0 0 var(--ds-space-4);
+  max-width: 62ch;
+  line-height: 1.6;
+  color: var(--ds-ink);
+}
+.home-about-text .home-about-updated {
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-muted);
+}
+.home-about-updated time {
+  color: var(--ds-ink-strong);
+}
+.home-about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--ds-text-sm);
+}
+.home-about-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ds-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ds-line-strong);
+  text-underline-offset: 4px;
+  transition: color var(--ds-dur) var(--ds-ease);
+}
+.home-about-links a:hover,
+.home-about-links a:focus-visible {
+  color: var(--ds-amber-400);
+}
+.home-about-h3 {
+  margin: 0 0 var(--ds-space-3);
+  font-size: var(--ds-text-lg);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+}
+.home-about-faq dl {
+  margin: 0;
+}
+.home-faq-item {
+  padding: var(--ds-space-4) 0;
+  border-top: 1px solid var(--ds-line);
+}
+.home-faq-item dt {
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+}
+.home-faq-item dd {
+  margin: var(--ds-space-2) 0 0;
+  max-width: 72ch;
+  line-height: 1.6;
+  color: var(--ds-ink-muted);
+}
+
 @media (max-width: 1100px) {
+  .home-about-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .home-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -25,8 +25,11 @@ export function HomeHero({
       <HeroCanvas matches={matches} label={t("home.hero.canvasLabel")} />
       <div className="home-hero-scrim" aria-hidden="true" />
       <div className="home-hero-inner">
-        <p className="ds-eyebrow home-hero-eyebrow">{t("home.hero.eyebrow")}</p>
+        {/* SEO 12/12 : l'eyebrow (« War Selection stats · … ») fait partie
+            du <h1> — la requête cible est dans le titre de page sans
+            changer le rendu (même ligne mono au-dessus du titre). */}
         <h1 id="home-hero-title" className="home-hero-title">
+          <span className="ds-eyebrow home-hero-eyebrow">{t("home.hero.eyebrow")}</span>{" "}
           <span>{t("home.hero.title1")}</span> <em>{t("home.hero.title2")}</em>
         </h1>
         <p className="home-hero-sub">{t("home.hero.sub")}</p>

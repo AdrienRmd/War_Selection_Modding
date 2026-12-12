@@ -350,6 +350,11 @@ export function StatsView({ seasons, season, category, averages, communities }: 
       <p className="st-related">
         <Link href="/season-statistics">{t("stats.related")}</Link>
       </p>
+      {/* SEO 12/12 (anti-cannibalisation) : /stats = moyennes par partie ;
+          la requête « War Selection stats » pointe vers l'accueil. */}
+      <p className="st-related st-related--home">
+        {t("stats.homeLead")} <Link href="/">{t("stats.homeLink")}</Link>
+      </p>
 
       <section className="pl-toolbar st-toolbar" aria-label={t("stats.filters")}>
         <div className="pl-filter-row">

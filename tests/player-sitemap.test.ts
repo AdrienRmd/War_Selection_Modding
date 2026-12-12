@@ -17,6 +17,7 @@ import {
   renderSitemapIndex,
   resetPlayerSitemapCacheForTests,
   staticSitemapLastmod,
+  PLAYER_SITEMAP_MIN_GAMES,
   PLAYER_SITEMAP_PAGE_SIZE,
 } from "@/lib/player-sitemap";
 import { GET as indexGET } from "@/app/api/sitemap/route";
@@ -25,6 +26,8 @@ import { GET as chunkGET } from "@/app/api/sitemap/players/[n]/route";
 const ORIGIN = "https://stats.warselection.fr";
 let rows: { player_name: string; last_played: string | null }[] = [];
 let queries = 0;
+let lastSql = "";
+let lastBound: unknown[] = [];
 
 beforeEach(() => {
   resetPlayerSitemapCacheForTests();
@@ -33,10 +36,16 @@ beforeEach(() => {
   envStub.DB = {
     prepare(sql: string) {
       expect(sql).toMatch(/^SELECT /); // lecture seule
+      lastSql = sql;
       return {
-        async all<T>() {
-          queries += 1;
-          return { results: rows as unknown as T[] };
+        bind(...values: unknown[]) {
+          lastBound = values;
+          return {
+            async all<T>() {
+              queries += 1;
+              return { results: rows as unknown as T[] };
+            },
+          };
         },
       };
     },
@@ -51,6 +60,16 @@ const chunk = (n: string) =>
     params: Promise.resolve({ n }),
   });
 const locsOf = (xml: string) => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]!);
+
+describe("lib/player-sitemap — pages minces exclues (SEO 12/12)", () => {
+  it("ne déclare que les profils à ≥ 5 parties publiées (filtre SQL lié)", async () => {
+    expect(PLAYER_SITEMAP_MIN_GAMES).toBe(5);
+    rows = [{ player_name: "dbat", last_played: "2026-12-01T10:00:00.000Z" }];
+    await playerSitemapEntries(new Date("2026-12-12T00:00:00Z"));
+    expect(lastSql).toMatch(/GROUP BY player_name HAVING COUNT\(\*\) >= \? ORDER BY/);
+    expect(lastBound).toEqual([PLAYER_SITEMAP_MIN_GAMES]);
+  });
+});
 
 describe("lib/player-sitemap — règles pures", () => {
   it("ne retient que les noms résolus tels quels par /player/<nom>", () => {
