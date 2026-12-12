@@ -90,7 +90,7 @@ export default async function Maps({
   return (
     <>
       <AtlasHeader />
-      <main className="shell pg-page">
+      <main className="shell pg-page pg-maps">
         <PageHero
           eyebrow={<Tk k="pages.archives.eyebrow" />}
           title={<Tk k="pages.archives.title" />}

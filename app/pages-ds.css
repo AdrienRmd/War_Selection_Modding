@@ -1904,6 +1904,156 @@ html[data-motion="off"] .pg-showcase-bg > span {
   overflow: hidden;
 }
 
+/* ═══ 7b. /maps moins sombre (verdict C, débat couleur 12/12/2026) ═══
+   « Le noir fait sombre » = problème de LUMINANCE, pas de teinte : la page
+   monte d'un cran (fond --ds-surface-1, cartes --ds-surface-2), la couleur
+   reste petite et porteuse de sens (catégorie), l'ambre est réservé à
+   l'interaction. Portée : main.pg-maps uniquement. Jetons --ds-* seuls.
+   Contrastes mesurés (WCAG, rapport ~/rapports/…_ws-maps_couleur-moins-
+   sombre.md) : --ds-line composé sur surface-2 contre la page surface-1 =
+   1,35:1 (trop faible) → filet monté à --ds-line-strong (1,65:1) ; focus
+   ambre-400 = 11,3:1 sur surface-1 (> 3:1, WCAG 1.4.11). */
+
+/* Fond de page : le voile fixe d'archive (body::after) et le fond du body
+   passent de --ds-bg à --ds-surface-1 ; halo ambre en tête (10 %). */
+body:has(main.pg-maps) {
+  --atlas-archive-veil: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ds-surface-1) 88%, transparent) 0%,
+    color-mix(in srgb, var(--ds-surface-1) 94%, transparent) 40%,
+    color-mix(in srgb, var(--ds-surface-1) 97%, transparent) 100%
+  );
+  background:
+    radial-gradient(
+        ellipse 80% 320px at 50% 0,
+        color-mix(in srgb, var(--ds-amber-500) 10%, transparent),
+        transparent
+      )
+      no-repeat,
+    var(--ds-surface-1);
+}
+html:has(main.pg-maps) {
+  background: var(--ds-surface-1);
+}
+/* Composants historiques posés sur --card (= surface-1) : un cran au-dessus
+   de la nouvelle page, sinon ils s'y fondraient. */
+.pg-page.pg-maps {
+  --card: var(--ds-surface-2);
+  --panel: var(--ds-surface-2);
+  --panel-raised: var(--ds-surface-3);
+  --ws-neutral-900: var(--ds-surface-2);
+}
+
+/* Cartes (vitrine, collection, soumissions) : surface-2 + filet neutre ;
+   l'ambre n'apparaît qu'au survol / focus. */
+.pg-maps .pg-showcase-card,
+.pg-maps .map-card-shell > .map-card {
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface-2);
+  box-shadow: none;
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    box-shadow var(--ds-dur) var(--ds-ease);
+}
+.pg-maps .map-card-shell.is-featured > .map-card {
+  border-color: var(--ds-line-strong);
+}
+.pg-maps .pg-showcase-card:hover,
+.pg-maps .pg-showcase-card:focus-within,
+.pg-maps .map-card-shell > .map-card:hover {
+  border-color: color-mix(in srgb, var(--ds-amber-400) 40%, transparent);
+  background: var(--ds-surface-2);
+  box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--ds-amber-500) 45%, transparent);
+}
+.pg-maps .map-card-shell > .map-card:focus-visible,
+.pg-maps .pg-showcase-link:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: -3px;
+}
+
+/* Code couleur de catégorie (non textuel) : liseré 3 px haut (ombre
+   portée inset, dégagée par un padding-top de 3 px pour ne pas passer sous
+   la vignette) + pastille 8 px ; libellé en encre, jamais en couleur de
+   série. 4 catégories → viz-1/3/5/6 (orange/jaune écartés : proches de
+   l'ambre) ; inconnue/autre → neutre. Cf. lib/map-category-tone.ts. */
+.pg-maps .pg-cat--pvp {
+  --pg-cat-tone: var(--ds-viz-1);
+}
+.pg-maps .pg-cat--pve {
+  --pg-cat-tone: var(--ds-viz-3);
+}
+.pg-maps .pg-cat--survival {
+  --pg-cat-tone: var(--ds-viz-5);
+}
+.pg-maps .pg-cat--historical {
+  --pg-cat-tone: var(--ds-viz-6);
+}
+.pg-maps .pg-showcase-card.pg-cat,
+.pg-maps .map-card-shell.pg-cat > .map-card {
+  padding-top: 3px;
+  box-shadow: inset 0 3px 0 0 var(--pg-cat-tone, var(--ds-ink-muted));
+}
+.pg-maps .pg-showcase-card.pg-cat:hover,
+.pg-maps .pg-showcase-card.pg-cat:focus-within,
+.pg-maps .map-card-shell.pg-cat > .map-card:hover {
+  box-shadow:
+    inset 0 3px 0 0 var(--pg-cat-tone, var(--ds-ink-muted)),
+    0 10px 28px -14px color-mix(in srgb, var(--ds-amber-500) 45%, transparent);
+}
+.pg-maps .pg-cat-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--pg-cat-tone, var(--ds-ink-muted));
+  vertical-align: 0.05em;
+}
+/* Libellé de catégorie (eyebrow) en encre : l'ambre est réservé à
+   l'interaction (CTA, survol, focus). */
+.pg-maps .pg-showcase-card .ds-eyebrow,
+.pg-maps .map-card-body > small:first-child {
+  color: var(--ds-ink);
+}
+
+/* Vignettes : ratio fixe 16:10 (anti-CLS), aucun voile assombrissant ;
+   le fond des minimaps entières suit la page (plus de bandes noires). */
+.pg-maps .pg-showcase-art {
+  aspect-ratio: 16 / 10;
+}
+.pg-maps .pg-showcase-art--contain {
+  background: var(--ds-surface-1);
+}
+.pg-maps .map-card-cover {
+  height: auto;
+  aspect-ratio: 16 / 10;
+  background: var(--ds-surface-3);
+}
+
+/* Champs de la barre d'outils au même cran que les cartes (command.css les
+   pose sur --background = fond le plus profond). Filtres actifs (selects ≠
+   « tous ») : seule « puce » de filtre de /maps. */
+.pg-maps .search-input input {
+  background: var(--ds-surface-2);
+}
+.pg-maps .collection-toolbar select,
+.pg-maps .test-filter select {
+  background-color: var(--ds-surface-2);
+  border-color: var(--ds-line-strong);
+}
+.pg-maps .collection-toolbar select[data-active],
+.pg-maps .test-filter select[data-active] {
+  background-color: var(--ds-amber-soft);
+  border-color: var(--ds-amber-line);
+  color: var(--ds-amber-300);
+}
+.pg-maps .collection-toolbar select:focus-visible,
+.pg-maps .test-filter select:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+
 /* ═══ 8. Préférences ═══ */
 @media (prefers-reduced-motion: reduce) {
   .pg-live-status-dot {

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { mapTestStates, mapTestLabels, type MapTestState } from "@/lib/map-code";
 import { VoteButton } from "@/components/vote-button";
+import { mapCategoryToneClass } from "@/lib/map-category-tone";
 export type PublicMap = {
   id: string;
   author: string;
@@ -134,6 +135,7 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
             </span>
             <select
               value={testFilter}
+              data-active={testFilter !== "all" || undefined}
               onChange={(e) => setTestFilter(e.target.value)}
               aria-label={t("按测试状态筛选")}
             >
@@ -160,7 +162,10 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
             {visible.map((m) => (
               // 0022 — le vote vit HORS du <Link> (pas d'interactif imbriqué).
               <div
-                className={"map-card-shell" + (m.featured_rank != null ? " is-featured" : "")}
+                className={
+                  `map-card-shell pg-cat ${mapCategoryToneClass(m.category)}` +
+                  (m.featured_rank != null ? " is-featured" : "")
+                }
                 key={m.id}
                 data-featured={m.featured_rank ?? undefined}
               >
@@ -181,6 +186,7 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
                   </div>
                   <div className="map-card-body">
                     <small>
+                      <span className="pg-cat-dot" aria-hidden="true" />
                       <T text={m.category} />
                       {m.game_version.trim() && (
                         <>

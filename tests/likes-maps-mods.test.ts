@@ -602,7 +602,7 @@ describe("F — collection /maps : cartes dans la famille vitrine", () => {
 
   it("structure vitrine : couverture dimensionnée, CTA, actions hors du lien", () => {
     const html = renderIn(h(CollectedMaps, { items, signedIn: true, admin: true }), "fr");
-    expect(occurrences(html, 'class="pg-showcase-card collection-item"')).toBe(2);
+    expect(occurrences(html, 'class="pg-showcase-card collection-item pg-cat pg-cat--')).toBe(2);
     expect(html).toContain('width="640" height="360"');
     expect(html).toContain("pg-showcase-art--contain");
     // Repli sans image : icône + libellé existant.
