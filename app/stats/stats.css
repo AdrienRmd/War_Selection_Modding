@@ -222,6 +222,161 @@
   background: var(--ds-res-iron);
 }
 
+/* Unités par âge & communautés (12/12/2026) — une carte par âge, classement
+   des communautés (barre de magnitude : ambre pour la tête, encre discrète
+   pour les suivantes ; le texte reste dans les encres --ds-ink-*). */
+.st-ages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.st-age {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  min-width: 0;
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-1);
+  box-shadow: var(--ds-shadow-1);
+}
+.st-age-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+.st-age-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.st-age-title {
+  min-width: 0;
+}
+.st-age-title h3 {
+  margin: 0;
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+  overflow-wrap: anywhere;
+}
+.st-age-title p {
+  margin: 2px 0 0;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+  overflow-wrap: anywhere;
+}
+.st-age-lead {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  line-height: 1.5;
+  color: var(--ds-ink);
+  overflow-wrap: anywhere;
+}
+.st-age-empty {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-faint);
+}
+.st-rank {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.st-rank-row {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pos name value"
+    "pos bar bar"
+    "pos games games";
+  column-gap: var(--ds-space-2);
+  row-gap: 3px;
+  align-items: baseline;
+  min-width: 0;
+}
+.st-rank-pos {
+  grid-area: pos;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.st-rank-name {
+  grid-area: name;
+  min-width: 0;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink);
+  overflow-wrap: anywhere;
+}
+.st-rank-value {
+  grid-area: value;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-strong);
+  white-space: nowrap;
+}
+.st-rank-bar {
+  grid-area: bar;
+  display: block;
+  height: 4px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-3);
+  overflow: hidden;
+}
+.st-rank-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ds-ink-muted) 60%, transparent);
+}
+.st-rank-row[data-leader="true"] .st-rank-bar span {
+  background: var(--ds-amber-400);
+}
+.st-rank-row[data-leader="true"] .st-rank-pos {
+  color: var(--ds-amber-400);
+}
+.st-rank-games {
+  grid-area: games;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-faint);
+}
+.st-rank-row[data-state="few"] .st-rank-value,
+.st-rank-row[data-state="few"] .st-rank-name {
+  color: var(--ds-ink-faint);
+}
+.st-rank-more {
+  min-width: 0;
+}
+.st-rank-more summary {
+  cursor: pointer;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-muted);
+  padding: var(--ds-space-1) 0;
+}
+.st-rank-more summary:hover,
+.st-rank-more summary:focus-visible {
+  color: var(--ds-amber-400);
+}
+.st-rank-more[open] summary {
+  margin-bottom: var(--ds-space-2);
+}
+
 /* Méthode */
 .st-method {
   padding: var(--ds-space-4) var(--ds-space-5);
