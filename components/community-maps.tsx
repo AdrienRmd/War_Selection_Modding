@@ -1,9 +1,19 @@
 "use client";
 import { T, useI18n } from "@/components/i18n";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "@/components/site-link";
-import { Map, ArrowUpRight, Users, Search, BadgeCheck, Star } from "lucide-react";
+import {
+  Map,
+  ArrowUpRight,
+  Users,
+  Search,
+  BadgeCheck,
+  Star,
+  Link2,
+  RotateCcw,
+  Plus,
+} from "lucide-react";
 import { useT } from "@/components/i18n-catalog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,6 +21,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { mapTestStates, mapTestLabels, type MapTestState } from "@/lib/map-code";
 import { VoteButton } from "@/components/vote-button";
 import { mapCategoryToneClass } from "@/lib/map-category-tone";
+import {
+  applyCommunityView,
+  communityOrders,
+  communityStats,
+  defaultCommunityFilters,
+  isDefaultView,
+  writeCommunityFilters,
+  type CommunityFilters,
+  type CommunityOrder,
+  type PlayerBucket,
+} from "@/lib/community-maps-view";
 export type PublicMap = {
   id: string;
   author: string;
@@ -49,24 +70,56 @@ export type PublicMap = {
   // 0026 — rang « À la une » (null = pas à la une).
   featured_rank?: number | null;
 };
-export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
+export type CommunityMapsPage = { items: PublicMap[]; hasMore: boolean };
+const orderKeys: Record<CommunityOrder, string> = {
+  featured: "sortFeatured",
+  votes: "sortVotes",
+  recent: "sortRecent",
+  name: "sortName",
+  players: "sortPlayers",
+};
+const bucketKeys: Record<PlayerBucket, string> = {
+  all: "playersAll",
+  small: "playersSmall",
+  medium: "playersMedium",
+  large: "playersLarge",
+};
+/**
+ * Soumissions des joueurs — section de TÊTE de /maps (mission 12/12/2026).
+ * Première page servie dans le HTML (SSR via `initial`, crawlable, aucun
+ * décalage) ; les pages suivantes restent chargées à la demande. Filtres
+ * instantanés (recherche sans accents, catégorie, statut de test, taille),
+ * tri, et URL partageable (q/cat/test/players/order, replaceState) : le
+ * serveur lit les mêmes paramètres, le premier rendu EST la vue partagée.
+ */
+export function CommunityMaps({
+  signedIn = false,
+  initial = null,
+  initialFilters = defaultCommunityFilters,
+}: {
+  signedIn?: boolean;
+  /** Première page lue côté serveur ; null = repli chargement client. */
+  initial?: CommunityMapsPage | null;
+  initialFilters?: CommunityFilters;
+}) {
   const { t } = useI18n();
   const tk = useT();
-  const [items, setItems] = useState<PublicMap[]>([]),
-    [loading, setLoading] = useState(true),
+  const ck = (k: string, vars?: Record<string, string | number>) =>
+    tk(`pages.archives.community.${k}` as Parameters<typeof tk>[0], vars);
+  const [items, setItems] = useState<PublicMap[]>(initial?.items ?? []),
+    [loading, setLoading] = useState(!initial),
     [error, setError] = useState(""),
-    [more, setMore] = useState(false),
-    [query, setQuery] = useState(""),
-    [testFilter, setTestFilter] = useState("all");
-  const loadMaps = useCallback(
-    async (offset = 0): Promise<{ items: PublicMap[]; hasMore: boolean }> => {
-      const r = await fetch(`/api/atlas/maps?offset=${offset}`);
-      const d = (await r.json()) as { error?: string; items: PublicMap[]; hasMore: boolean };
-      if (!r.ok) throw new Error(d.error);
-      return { items: d.items, hasMore: d.hasMore };
-    },
-    [],
-  );
+    [more, setMore] = useState(initial?.hasMore ?? false),
+    [filters, setFilters] = useState<CommunityFilters>(initialFilters),
+    [shared, setShared] = useState(false);
+  const set = <K extends keyof CommunityFilters>(k: K, v: CommunityFilters[K]) =>
+    setFilters((f) => ({ ...f, [k]: v }));
+  const loadMaps = useCallback(async (offset = 0): Promise<CommunityMapsPage> => {
+    const r = await fetch(`/api/atlas/maps?offset=${offset}`);
+    const d = (await r.json()) as { error?: string; items: PublicMap[]; hasMore: boolean };
+    if (!r.ok) throw new Error(d.error);
+    return { items: d.items, hasMore: d.hasMore };
+  }, []);
   async function fetchMaps(offset = 0) {
     setLoading(true);
     setError("");
@@ -82,7 +135,10 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
       setLoading(false);
     }
   }
+  // Repli : la page serveur n'a pas pu lire la liste → chargement client.
+  const needsFetch = !initial;
   useEffect(() => {
+    if (!needsFetch) return;
     loadMaps()
       .then((d) => {
         setItems(d.items);
@@ -94,59 +150,207 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
       .finally(() => {
         setLoading(false);
       });
-  }, [loadMaps]);
-  const visible = items.filter(
-    (m) =>
-      (testFilter === "all" || m.test_status === testFilter) &&
-      [m.title, m.author, m.summary, m.category, t(m.title), t(m.summary), t(m.category)]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+  }, [loadMaps, needsFetch]);
+  // URL partageable : replaceState différé (frappe rapide = une écriture),
+  // les autres paramètres (dont `sort` de la collection) sont conservés.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const next = writeCommunityFilters(new URL(window.location.href), filters);
+      if (next.href !== window.location.href) window.history.replaceState(null, "", next);
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [filters]);
+  const visible = useMemo(
+    () =>
+      applyCommunityView(
+        items,
+        filters,
+        (m) =>
+          [m.title, m.author, m.summary, m.category, t(m.title), t(m.summary), t(m.category)].join(
+            " ",
+          ),
+        (m) => t(m.title),
+      ),
+    [items, filters, t],
   );
+  const stats = useMemo(() => communityStats(items), [items]);
   // SB6-d : compteur par statut sur les données réellement chargées — même
   // source que la liste affichée (aucun compteur parallèle qui dériverait).
   const perStatus = Object.fromEntries(
     mapTestStates.map((s) => [s, items.filter((m) => m.test_status === s).length]),
   );
+  const categories =
+    filters.cat !== "all" && !stats.categories.some((c) => c.category === filters.cat)
+      ? [...stats.categories, { category: filters.cat, count: 0 }]
+      : stats.categories;
+  async function copyView() {
+    const url = writeCommunityFilters(new URL(window.location.href), filters);
+    url.hash = "soumissions";
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setShared(true);
+      window.setTimeout(() => setShared(false), 2200);
+    } catch {
+      window.history.replaceState(null, "", url);
+    }
+  }
   return (
-    <section className="community-section">
-      <div className="section-head">
-        <div>
-          <p className="eyebrow">
-            <T text="PLAYER SUBMISSIONS" />
-          </p>
-          <h2>
-            <T text={"社区战场"} />
-          </h2>
+    <section
+      id="soumissions"
+      className="community-section pg-community"
+      aria-labelledby="pg-community-title"
+    >
+      <div className="pg-community-head">
+        <div className="pg-community-intro">
+          <p className="eyebrow">{ck("eyebrow")}</p>
+          <h2 id="pg-community-title">{ck("title")}</h2>
+          <p className="pg-community-lead">{ck("lead")}</p>
         </div>
-        <div className="community-filters">
-          <div className="search-input">
-            <Search size={18} />
-            <Input
-              aria-label={t("搜索已加载的玩家地图")}
-              placeholder={t("搜索已加载地图、作者…")}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+        <Link className="button pg-community-submit" href="/submit">
+          <Plus size={16} aria-hidden="true" /> {ck("submitCta")}
+        </Link>
+      </div>
+      {stats.total > 0 && (
+        <div className="pg-community-panel">
+          <div>
+            <dl className="pg-community-stats">
+              <div>
+                <dt>{ck("statMaps")}</dt>
+                <dd>
+                  {stats.total}
+                  {more ? "+" : ""}
+                </dd>
+              </div>
+              <div>
+                <dt>{ck("statAuthors")}</dt>
+                <dd>{stats.authors}</dd>
+              </div>
+              <div>
+                <dt>{ck("statWorking")}</dt>
+                <dd>{stats.working}</dd>
+              </div>
+              <div>
+                <dt>{ck("statFeatured")}</dt>
+                <dd>{stats.featured}</dd>
+              </div>
+            </dl>
+            {more && <p className="pg-community-scope">{ck("statsScope", { n: stats.total })}</p>}
           </div>
-          <label className="test-filter">
-            <span className="sr-only">
-              <T text={"按测试状态筛选"} />
-            </span>
-            <select
-              value={testFilter}
-              data-active={testFilter !== "all" || undefined}
-              onChange={(e) => setTestFilter(e.target.value)}
-              aria-label={t("按测试状态筛选")}
-            >
-              <option value="all">{t("全部状态")}</option>
-              {mapTestStates.map((s) => (
-                <option key={s} value={s}>
-                  {`${t(mapTestLabels[s][0])} · ${perStatus[s]}`}
-                </option>
+          <div className="pg-community-mix">
+            <p className="pg-community-mix-label">{ck("mixLabel")}</p>
+            {/* Barre empilée : décorative (les effectifs sont dans les
+                facettes ci-dessous, en texte). Tonalités = lib/map-category-tone. */}
+            <div className="pg-community-bar" aria-hidden="true">
+              {stats.categories.map((c) => (
+                <span
+                  key={c.category}
+                  className={`pg-cat ${mapCategoryToneClass(c.category)}`}
+                  style={{ flexGrow: c.count }}
+                />
               ))}
-            </select>
-          </label>
+            </div>
+            <div className="pg-community-facets" role="group" aria-label={ck("facetCategory")}>
+              <button
+                type="button"
+                className="pg-facet"
+                aria-pressed={filters.cat === "all"}
+                onClick={() => set("cat", "all")}
+              >
+                {ck("allCategories")} <span className="pg-facet-n">{stats.total}</span>
+              </button>
+              {categories.map((c) => (
+                <button
+                  type="button"
+                  key={c.category}
+                  className={`pg-facet pg-cat ${mapCategoryToneClass(c.category)}`}
+                  aria-pressed={filters.cat === c.category}
+                  onClick={() => set("cat", filters.cat === c.category ? "all" : c.category)}
+                >
+                  <span className="pg-cat-dot" aria-hidden="true" />
+                  {t(c.category)} <span className="pg-facet-n">{c.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="community-filters pg-community-toolbar">
+        <div className="search-input">
+          <Search size={18} aria-hidden="true" />
+          <Input
+            type="search"
+            aria-label={t("搜索已加载的玩家地图")}
+            placeholder={t("搜索已加载地图、作者…")}
+            value={filters.q}
+            maxLength={80}
+            onChange={(e) => set("q", e.target.value)}
+          />
+        </div>
+        <label className="test-filter">
+          <span className="sr-only">
+            <T text={"按测试状态筛选"} />
+          </span>
+          <select
+            value={filters.test}
+            data-active={filters.test !== "all" || undefined}
+            onChange={(e) => set("test", e.target.value as CommunityFilters["test"])}
+            aria-label={t("按测试状态筛选")}
+          >
+            <option value="all">{t("全部状态")}</option>
+            {mapTestStates.map((s) => (
+              <option key={s} value={s}>
+                {`${t(mapTestLabels[s][0])} · ${perStatus[s]}`}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="test-filter">
+          <span className="sr-only">{ck("facetPlayers")}</span>
+          <select
+            value={filters.players}
+            data-active={filters.players !== "all" || undefined}
+            onChange={(e) => set("players", e.target.value as PlayerBucket)}
+            aria-label={ck("facetPlayers")}
+          >
+            {(Object.keys(bucketKeys) as PlayerBucket[]).map((b) => (
+              <option key={b} value={b}>
+                {ck(bucketKeys[b])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="test-filter">
+          <span className="sr-only">{ck("sortLabel")}</span>
+          <select
+            value={filters.order}
+            onChange={(e) => set("order", e.target.value as CommunityOrder)}
+            aria-label={ck("sortLabel")}
+          >
+            {communityOrders.map((o) => (
+              <option key={o} value={o}>
+                {ck(orderKeys[o])}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="pg-community-resultbar">
+        <p aria-live="polite" className="pg-community-results">
+          {ck("results", { shown: visible.length, total: items.length })}
+        </p>
+        <div className="pg-community-actions">
+          {!isDefaultView(filters) && (
+            <button
+              type="button"
+              className="pg-linkbtn"
+              onClick={() => setFilters(defaultCommunityFilters)}
+            >
+              <RotateCcw size={14} aria-hidden="true" /> {ck("reset")}
+            </button>
+          )}
+          <button type="button" className="pg-linkbtn" onClick={copyView}>
+            <Link2 size={14} aria-hidden="true" /> {shared ? ck("shareDone") : ck("share")}
+          </button>
         </div>
       </div>
       {error ? (
@@ -158,7 +362,7 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
         </div>
       ) : (
         <>
-          <div className="community-grid">
+          <div className="community-grid" aria-busy={loading || undefined}>
             {visible.map((m) => (
               // 0022 — le vote vit HORS du <Link> (pas d'interactif imbriqué).
               <div
@@ -176,9 +380,11 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
                         src={`/api/atlas/files/${m.id}?type=cover`}
                         alt={t(`${m.title} 的投稿封面`)}
                         loading="lazy"
+                        width={640}
+                        height={400}
                       />
                     ) : (
-                      <Map size={45} />
+                      <Map size={45} aria-hidden="true" />
                     )}
                     <span className="tag">
                       <T text={"已审核"} />
@@ -197,14 +403,14 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
                     </small>
                     <h3>
                       <T text={m.title} />
-                      <ArrowUpRight size={20} />
+                      <ArrowUpRight size={20} aria-hidden="true" />
                     </h3>
                     <p>
                       <T text={m.summary} />
                     </p>
                     <div>
                       <span>
-                        <Users size={15} /> <T text={m.players} /> <T text={"人"} />
+                        <Users size={15} aria-hidden="true" /> {ck("playersMax", { n: m.players })}
                       </span>
                       <span className="map-card-author">
                         <T text={m.author} />
@@ -215,7 +421,7 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
                         )}
                       </span>
                     </div>
-                    <small className="map-test-chip">
+                    <small className="map-test-chip" data-test={m.test_status || "untested"}>
                       <T
                         text={
                           mapTestLabels[(m.test_status || "untested") as MapTestState]?.[0] ||
@@ -247,7 +453,20 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
                 </div>
               </div>
             ))}
+            {loading &&
+              [0, 1, 2].map((i) => (
+                <div className="pg-card-skeleton" key={`sk-${i}`} aria-hidden="true">
+                  <Skeleton className="pg-card-skeleton-cover rounded-none" />
+                  <Skeleton className="pg-card-skeleton-line" />
+                  <Skeleton className="pg-card-skeleton-line is-short" />
+                </div>
+              ))}
           </div>
+          {loading && (
+            <p className="sr-only" role="status">
+              {ck("loading")}
+            </p>
+          )}
           {!loading && items.length > 0 && (
             <p className="community-count" data-testid="community-count">
               <T text={`已加载 ${items.length} 张：`} />{" "}
@@ -259,7 +478,6 @@ export function CommunityMaps({ signedIn = false }: { signedIn?: boolean }) {
               ))}
             </p>
           )}
-          {loading && <Skeleton className="h-40 w-full rounded-none mt-4" />}
           {!loading && !items.length && (
             <div className="community-empty">
               <Map size={30} />

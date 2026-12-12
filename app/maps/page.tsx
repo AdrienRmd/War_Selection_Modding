@@ -9,12 +9,13 @@ import { CollectedMaps } from "@/components/collected-maps";
 import { ShowcaseCard } from "@/components/showcase-card";
 import { VoteButton } from "@/components/vote-button";
 import { InstallGuide } from "@/components/install-guide";
-import { CommunityMaps } from "@/components/community-maps";
+import { CommunityMaps, type CommunityMapsPage } from "@/components/community-maps";
+import { parseCommunityFilters } from "@/lib/community-maps-view";
 import { collectedMaps } from "@/lib/collection-server";
 import { parseCollectionSort } from "@/lib/collection";
 import { featuredShowcase } from "@/lib/featured-items";
 import { voteSummary, withVotes, type VoteSummary } from "@/lib/votes";
-import { identity } from "@/lib/atlas-server";
+import { approvedMaps, identity } from "@/lib/atlas-server";
 import { translate } from "@/lib/i18n";
 import { pickContent } from "@/lib/bilingual";
 import type { Locale } from "@/lib/i18n";
@@ -35,19 +36,47 @@ export default async function Maps({
   const sp = (await searchParams) ?? {};
   const initialSort = parseCollectionSort(Array.isArray(sp.sort) ? sp.sort[0] : sp.sort);
   const viewer = await identity();
-  let items: Array<CollectedMap & { votes?: number; voted?: boolean }> | null = null;
-  try {
-    const seeds = await collectedMaps();
-    // Mission likes (12/12/2026) : compteurs + état du lecteur en UN agrégat
-    // (2 requêtes, tolérant aux pannes) — servis dans le HTML (SSR, aucun
-    // décalage au chargement du compteur).
-    items = withVotes(
-      seeds,
-      await voteSummary("map", viewer.user?.userId ?? null, seeds.map((m) => m.id)),
-    );
-  } catch {
-    items = null;
-  }
+  // Soumissions des joueurs EN TÊTE de page (demande utilisateur 12/12/2026) :
+  // première page lue ici et servie dans le HTML (crawlable, aucun saut au
+  // chargement) ; filtres de l'URL (?q/cat/test/players/order) appliqués dès
+  // le premier rendu. Panne → null : le composant retombe sur le fetch client.
+  const communityFilters = parseCommunityFilters(sp);
+  // Lectures indépendantes lancées EN PARALLÈLE (revue R1, 12/12/2026) :
+  // soumissions, archive (+ likes) et vitrine. Chaque branche garde son repli
+  // propre (soumissions/archive → null) ; la vitrine propage son erreur comme
+  // avant. Ordre d'affichage inchangé (fixé par le JSX plus bas).
+  const loadCommunity = async (): Promise<CommunityMapsPage | null> => {
+    try {
+      return (await approvedMaps(0, viewer.user?.userId ?? null)) as CommunityMapsPage;
+    } catch {
+      return null;
+    }
+  };
+  const loadCollected = async (): Promise<Array<
+    CollectedMap & { votes?: number; voted?: boolean }
+  > | null> => {
+    try {
+      const seeds = await collectedMaps();
+      // Mission likes (12/12/2026) : compteurs + état du lecteur en UN agrégat
+      // (2 requêtes, tolérant aux pannes) — servis dans le HTML (SSR, aucun
+      // décalage au chargement du compteur).
+      return withVotes(
+        seeds,
+        await voteSummary("map", viewer.user?.userId ?? null, seeds.map((m) => m.id)),
+      );
+    } catch {
+      return null;
+    }
+  };
+  const [community, items, showcase] = await Promise.all([
+    loadCommunity(),
+    loadCollected(),
+    // Vitrine « À la une » (0026, mission 12/12/2026) : remplace l'ancien bloc
+    // éditorial Stalingrad — items mis en avant par l'admin (cartes ET mods),
+    // ordre des rangs, repli propre (section absente si aucun item). La vitrine
+    // ne dépend plus de lib/featured-server (page /maps/stalingrad archivée).
+    featuredShowcase(),
+  ]);
   const content =
     items === null ? (
       <p className="notice error">
@@ -61,11 +90,6 @@ export default async function Maps({
         initialSort={initialSort}
       />
     );
-  // Vitrine « À la une » (0026, mission 12/12/2026) : remplace l'ancien bloc
-  // éditorial Stalingrad — items mis en avant par l'admin (cartes ET mods),
-  // ordre des rangs, repli propre (section absente si aucun item). La vitrine
-  // ne dépend plus de lib/featured-server (page /maps/stalingrad archivée).
-  const showcase = await featuredShowcase();
   // Likes de la vitrine (mission m-cartes 11/12/2026) : compteurs + état du
   // lecteur servis dans le HTML (SSR), un agrégat PAR TYPE (cartes / mods,
   // au plus 2 requêtes chacun). voteSummary est déjà tolérant aux pannes ;
@@ -97,6 +121,13 @@ export default async function Maps({
           title={<Tk k="pages.archives.title" />}
           lead={<Tk k="pages.archives.lead" />}
           animated
+        />
+        {/* Ordre (12/12/2026) : soumissions des joueurs d'abord, puis le
+            guide d'installation, la sélection de l'équipe et l'archive. */}
+        <CommunityMaps
+          signedIn={!!viewer.user}
+          initial={community}
+          initialFilters={communityFilters}
         />
         <InstallGuide page="maps" />
         {showcase.length ? (
@@ -212,7 +243,6 @@ export default async function Maps({
           </Reveal>
         ) : null}
         {content}
-        <CommunityMaps signedIn={!!viewer.user} />
       </main>
       <AtlasFooter />
     </>
