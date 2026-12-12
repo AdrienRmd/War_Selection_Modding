@@ -1267,6 +1267,195 @@ a.adm-thumb:focus-visible {
   }
 }
 
+/* ═════════════ Joueurs — rôles des comptes (0031) ═════════════ */
+.adm-players-panel {
+  display: grid;
+  gap: var(--ds-space-4);
+}
+.adm-players-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
+  align-items: end;
+  gap: var(--ds-space-3);
+}
+.adm-players-actions {
+  display: flex;
+  gap: var(--ds-space-2);
+}
+.adm-players-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
+  margin: 0;
+}
+.adm-players-note {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.adm-players-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ds-text-sm);
+}
+.adm-players-table th {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-line-strong);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  letter-spacing: var(--ds-tracking-caps);
+  text-align: left;
+  text-transform: uppercase;
+}
+.adm-players-table td {
+  padding: var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-line);
+  color: var(--ds-ink);
+  vertical-align: middle;
+}
+.adm-players-table tbody tr:hover {
+  background: color-mix(in srgb, var(--ds-surface-2) 60%, transparent);
+}
+.adm-players-sort {
+  color: inherit;
+  text-decoration: none;
+}
+.adm-players-sort:hover,
+.adm-players-sort:focus-visible {
+  color: var(--ds-ink-strong);
+}
+.adm-players-name {
+  color: var(--ds-ink-strong);
+  font-weight: 500;
+}
+.adm-players-name > span + span {
+  margin-left: var(--ds-space-2);
+}
+.adm-players-you {
+  padding: 1px var(--ds-space-2);
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-amber-soft);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-xs);
+}
+.adm-players-email {
+  overflow-wrap: anywhere;
+  color: var(--ds-ink-muted);
+}
+.adm-players-date {
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm-role-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+.adm-role-control select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink-strong);
+  font-family: inherit;
+  font-size: 16px; /* L11 */
+}
+.adm-role-control select:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 1px;
+}
+.adm-role-msg {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--ds-text-xs);
+}
+.adm-role-control[data-state="saved"] .adm-role-msg {
+  color: var(--ds-good);
+}
+.adm-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding: 3px var(--ds-space-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-xs);
+  white-space: nowrap;
+}
+.adm-role-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ds-ink-faint);
+}
+.adm-role-badge[data-role="moderator"]::before {
+  background: var(--ds-viz-6);
+}
+.adm-role-badge[data-role="admin"]::before {
+  background: var(--ds-viz-3);
+}
+.adm-role-badge[data-role="founder"] {
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+  color: var(--ds-ink-strong);
+}
+.adm-role-badge[data-role="founder"]::before {
+  background: var(--ds-amber-400);
+}
+@media (max-width: 720px) {
+  .adm-players-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-players-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .adm-players-table,
+  .adm-players-table tbody,
+  .adm-players-table tr,
+  .adm-players-table td {
+    display: block;
+  }
+  .adm-players-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--ds-space-1) var(--ds-space-3);
+    padding: var(--ds-space-3) 0;
+    border-bottom: 1px solid var(--ds-line);
+  }
+  .adm-players-table td {
+    padding: 0;
+    border: 0;
+  }
+  .adm-players-name,
+  .adm-players-email,
+  .adm-players-role {
+    grid-column: 1 / -1;
+  }
+  .adm-players-date {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .adm-players-name {
+    grid-column: 1;
+  }
+  .adm-role-control .button {
+    min-height: 44px;
+  }
+}
+
 /* ═════════════ Préférences ═════════════ */
 @media (prefers-reduced-motion: reduce) {
   .adm-desk *,

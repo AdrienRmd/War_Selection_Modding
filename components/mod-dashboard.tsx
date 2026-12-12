@@ -7,7 +7,7 @@ import { publicationLabels } from "@/lib/mod-types";
 import { UsageBadge } from "@/components/mod-library";
 import { DeleteCreation } from "@/components/delete-creation";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
-import { Tk } from "@/components/i18n-catalog";
+import { Tk, useT } from "@/components/i18n-catalog";
 import {
   FeaturedControl,
   useFeaturedItemRanks,
@@ -39,7 +39,15 @@ async function getMods(admin: boolean, signal?: AbortSignal) {
   if (!r.ok) throw Error(d.error);
   return d.items;
 }
-export function ModDashboard({ admin = false }: { admin?: boolean }) {
+/** `reviewOnly` (0031, rôle modérateur) : file de revue + publier/refuser
+ *  UNIQUEMENT — ni édition, ni « À la une », ni retrait/suppression. */
+export function ModDashboard({
+  admin = false,
+  reviewOnly = false,
+}: {
+  admin?: boolean;
+  reviewOnly?: boolean;
+}) {
   const { locale, t } = useI18n(),
     l = useBilingual();
   const [items, setItems] = useState<ModEntry[]>([]),
@@ -47,7 +55,7 @@ export function ModDashboard({ admin = false }: { admin?: boolean }) {
     [error, setError] = useState(""),
     [filter, setFilter] = useState(admin ? "pending" : "all");
   // 0026 — rangs « À la une » des mods (desk admin seulement).
-  const [featured, setFeatured] = useFeaturedItemRanks("mod", admin);
+  const [featured, setFeatured] = useFeaturedItemRanks("mod", admin && !reviewOnly);
   async function refresh() {
     setBusy(true);
     setError("");
@@ -98,7 +106,7 @@ export function ModDashboard({ admin = false }: { admin?: boolean }) {
           {l("提交 Mod", "Submit a mod")}
         </Link>
       </div>
-      {admin && (
+      {admin && !reviewOnly && (
         <p className="bilingual-note mb-6">
           {l(
             "“已公开”包含斯大林格勒和 GitHub 收录资料，可进入编辑。玩家新投稿在“待审核”。",
@@ -120,9 +128,10 @@ export function ModDashboard({ admin = false }: { admin?: boolean }) {
               key={m.id + "-" + m.revision}
               entry={m}
               admin={admin}
+              reviewOnly={reviewOnly}
               refresh={refresh}
               featuredRank={featured.get(m.id) ?? null}
-              onFeatured={setFeatured}
+              onFeatured={reviewOnly ? undefined : setFeatured}
             />
           ))}
           {!shown.length && admin && (
@@ -154,18 +163,21 @@ export function ModDashboard({ admin = false }: { admin?: boolean }) {
 function ModReview({
   entry: m,
   admin,
+  reviewOnly = false,
   refresh,
   featuredRank = null,
   onFeatured,
 }: {
   entry: ModEntry;
   admin: boolean;
+  reviewOnly?: boolean;
   refresh: () => Promise<void>;
   featuredRank?: number | null;
   onFeatured?: (ranks: FeaturedRanks) => void;
 }) {
   const { locale, t } = useI18n(),
-    l = useBilingual();
+    l = useBilingual(),
+    tk = useT();
   const [checks, setChecks] = useState<string[]>([]),
     [feedback, setFeedback] = useState(m.feedback || ""),
     [busy, setBusy] = useState(false),
@@ -180,8 +192,9 @@ function ModReview({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status, feedback, checks, revision: m.revision }),
         }),
-        d = (await r.json()) as { error?: string };
-      if (!r.ok) throw Error(d.error);
+        d = (await r.json()) as { error?: string; code?: string };
+      // R1 (0031) : auto-validation refusée au modérateur ⇒ message du catalogue.
+      if (!r.ok) throw Error(d.code === "own_submission" ? tk("moderation.ownSubmission") : d.error);
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : l("保存失败", "Unable to save"));
@@ -217,12 +230,16 @@ function ModReview({
           )}
           {admin && (
             <div className="adm-card-quick">
-              <Link className="button primary" href={"/mods/" + m.id + "/edit"}>
-                {l("编辑资料与 Mod 码", "Edit details & Mod codes")}
-              </Link>
-              <Link className="button" href={"/mods/" + m.id}>
-                {l("查看完整资料", "View full details")}
-              </Link>
+              {!reviewOnly && (
+                <Link className="button primary" href={"/mods/" + m.id + "/edit"}>
+                  {l("编辑资料与 Mod 码", "Edit details & Mod codes")}
+                </Link>
+              )}
+              {(!reviewOnly || m.status === "approved") && (
+                <Link className="button" href={"/mods/" + m.id}>
+                  {l("查看完整资料", "View full details")}
+                </Link>
+              )}
               {m.has_file && (
                 <a className="button" href={"/api/mods/files/" + m.id}>
                   {l("下载检查", "Download for review")}
@@ -333,7 +350,7 @@ function ModReview({
           </div>
         </div>
       )}
-      {m.origin === "community" && m.status !== "withdrawn" && (
+      {!reviewOnly && m.origin === "community" && m.status !== "withdrawn" && (
         <div className="mod-manage-actions">
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -364,7 +381,7 @@ function ModReview({
         nettoyer ses brouillons retirés comme ses soumissions en cours).
         Entrées éditoriales exclues : contenu du site, jamais supprimables ici.
       */}
-      {m.origin === "community" && (
+      {!reviewOnly && m.origin === "community" && (
         <div className="mod-manage-actions adm-danger">
           <DeleteCreation
             kind="mod"

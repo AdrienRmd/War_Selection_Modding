@@ -15,7 +15,8 @@ import { chatGPTSignInPath, chatGPTSignOutPath } from "@/app/chatgpt-auth";
  *  (.atlas-shell-*). Les exports AtlasHeader / AtlasFooter / PageTitle sont
  *  conservés (37 pages consommatrices). */
 export async function AtlasHeader() {
-  const { user, admin } = await identity();
+  // 0031 — l'entrée /admin apparaît aussi pour les modérateurs (poste filtré).
+  const { user, moderator } = await identity();
   return (
     <>
       <a className="ds-skip" href="#ds-content">
@@ -40,7 +41,7 @@ export async function AtlasHeader() {
               <AccountMenu
                 displayName={user.displayName}
                 avatarKey={user.avatarKey ?? null}
-                admin={admin}
+                admin={moderator}
                 signOutHref={chatGPTSignOutPath()}
               />
             ) : (

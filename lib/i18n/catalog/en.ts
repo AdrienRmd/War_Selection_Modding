@@ -862,6 +862,10 @@ export const en = {
   announcements: announcementsEn,
   methodology: methodologyEn,
   stats: statsEn,
+  /** 0031 — garde R1 : auto-validation interdite au modérateur. */
+  moderation: {
+    ownSubmission: "Moderators cannot approve or reject their own submission — another moderator or an administrator must review it.",
+  },
   admin: {
     desk: adminDeskEn,
     ingest: {
