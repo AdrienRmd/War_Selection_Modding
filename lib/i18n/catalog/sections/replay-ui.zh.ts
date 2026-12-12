@@ -183,6 +183,8 @@ export const replayUiZh: ReplayUiShape = {
       stone: "石器时代",
       bronze: "青铜时代",
       iron: "铁器时代",
+      medieval: "中世纪",
+      lateMedieval: "中世纪末",
       industrial1: "工业 I",
       industrial2: "工业 II",
     },
