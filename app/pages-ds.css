@@ -541,8 +541,7 @@ html[data-motion="off"] .pg-hero-bg > span {
 .pg-kpi--live {
   border-color: var(--ds-amber-line);
   background:
-    radial-gradient(120% 90% at 0% 0%, var(--ds-amber-soft), transparent 60%),
-    var(--ds-surface-1);
+    radial-gradient(120% 90% at 0% 0%, var(--ds-amber-soft), transparent 60%), var(--ds-surface-1);
 }
 .pg-kpi--live .pg-kpi-value {
   color: var(--ds-amber-400);
@@ -885,8 +884,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   border-radius: 50%;
   border: 1px solid var(--ds-amber-line);
   background:
-    radial-gradient(circle at 30% 25%, var(--ds-amber-soft), transparent 70%),
-    var(--ds-surface-2);
+    radial-gradient(circle at 30% 25%, var(--ds-amber-soft), transparent 70%), var(--ds-surface-2);
   color: var(--ds-amber-400);
   font-family: var(--ds-font-mono);
   font-size: 20px;
@@ -1499,8 +1497,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-lg);
   background:
-    radial-gradient(90% 140% at 0% 0%, var(--ds-amber-soft), transparent 55%),
-    var(--ds-surface-1);
+    radial-gradient(90% 140% at 0% 0%, var(--ds-amber-soft), transparent 55%), var(--ds-surface-1);
 }
 .pg-page .install-guide-title {
   font-family: var(--ds-font-mono);
@@ -2031,7 +2028,12 @@ html:has(main.pg-maps) {
   background: var(--ds-surface-3);
 }
 
-/* Filtres actifs (selects ≠ « tous ») : seule « puce » de filtre de /maps. */
+/* Champs de la barre d'outils au même cran que les cartes (command.css les
+   pose sur --background = fond le plus profond). Filtres actifs (selects ≠
+   « tous ») : seule « puce » de filtre de /maps. */
+.pg-maps .search-input input {
+  background: var(--ds-surface-2);
+}
 .pg-maps .collection-toolbar select,
 .pg-maps .test-filter select {
   background-color: var(--ds-surface-2);
