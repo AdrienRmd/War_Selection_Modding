@@ -9,12 +9,13 @@ import { CollectedMaps } from "@/components/collected-maps";
 import { ShowcaseCard } from "@/components/showcase-card";
 import { VoteButton } from "@/components/vote-button";
 import { InstallGuide } from "@/components/install-guide";
-import { CommunityMaps } from "@/components/community-maps";
+import { CommunityMaps, type CommunityMapsPage } from "@/components/community-maps";
+import { parseCommunityFilters } from "@/lib/community-maps-view";
 import { collectedMaps } from "@/lib/collection-server";
 import { parseCollectionSort } from "@/lib/collection";
 import { featuredShowcase } from "@/lib/featured-items";
 import { voteSummary, withVotes, type VoteSummary } from "@/lib/votes";
-import { identity } from "@/lib/atlas-server";
+import { approvedMaps, identity } from "@/lib/atlas-server";
 import { translate } from "@/lib/i18n";
 import { pickContent } from "@/lib/bilingual";
 import type { Locale } from "@/lib/i18n";
@@ -35,6 +36,17 @@ export default async function Maps({
   const sp = (await searchParams) ?? {};
   const initialSort = parseCollectionSort(Array.isArray(sp.sort) ? sp.sort[0] : sp.sort);
   const viewer = await identity();
+  // Soumissions des joueurs EN TÊTE de page (demande utilisateur 12/12/2026) :
+  // première page lue ici et servie dans le HTML (crawlable, aucun saut au
+  // chargement) ; filtres de l'URL (?q/cat/test/players/order) appliqués dès
+  // le premier rendu. Panne → null : le composant retombe sur le fetch client.
+  const communityFilters = parseCommunityFilters(sp);
+  let community: CommunityMapsPage | null = null;
+  try {
+    community = (await approvedMaps(0, viewer.user?.userId ?? null)) as CommunityMapsPage;
+  } catch {
+    community = null;
+  }
   let items: Array<CollectedMap & { votes?: number; voted?: boolean }> | null = null;
   try {
     const seeds = await collectedMaps();
@@ -97,6 +109,13 @@ export default async function Maps({
           title={<Tk k="pages.archives.title" />}
           lead={<Tk k="pages.archives.lead" />}
           animated
+        />
+        {/* Ordre (12/12/2026) : soumissions des joueurs d'abord, puis le
+            guide d'installation, la sélection de l'équipe et l'archive. */}
+        <CommunityMaps
+          signedIn={!!viewer.user}
+          initial={community}
+          initialFilters={communityFilters}
         />
         <InstallGuide page="maps" />
         {showcase.length ? (
@@ -212,7 +231,6 @@ export default async function Maps({
           </Reveal>
         ) : null}
         {content}
-        <CommunityMaps signedIn={!!viewer.user} />
       </main>
       <AtlasFooter />
     </>
