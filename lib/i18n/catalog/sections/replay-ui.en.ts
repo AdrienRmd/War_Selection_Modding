@@ -183,6 +183,8 @@ export const replayUiEn = {
       stone: "Stone Age",
       bronze: "Bronze Age",
       iron: "Iron Age",
+      medieval: "Middle Ages",
+      lateMedieval: "Late Middle Ages",
       industrial1: "Industrial I",
       industrial2: "Industrial II",
     },

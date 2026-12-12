@@ -174,12 +174,12 @@ real(`digest v4 sur replays réels (dataset ${latestDataset ?? "absent"})`, () =
     }
   });
 
-  it("taille : 16 joueurs ≤ 16 Ko ⇒ 32 joueurs sous la limite /submit (32 768 o)", () => {
+  it("taille : 16 joueurs ≤ 24 Ko ⇒ 32 joueurs sous la limite /submit (49 152 o, digest v6 à 7 âges)", () => {
     for (const { digest } of loaded) {
       const bytes = new TextEncoder().encode(JSON.stringify(digest)).length;
       const perPlayer = bytes / digest.players.length;
-      expect(bytes).toBeLessThan(16_384);
-      expect(perPlayer * DIGEST_MAX_PLAYERS).toBeLessThan(32_768);
+      expect(bytes).toBeLessThan(24_576);
+      expect(perPlayer * DIGEST_MAX_PLAYERS).toBeLessThan(49_152);
     }
   });
 
@@ -207,10 +207,11 @@ real(`digest v4 sur replays réels (dataset ${latestDataset ?? "absent"})`, () =
 });
 
 describe("digest v4 — garde-fous sans données réelles", () => {
-  it("DIGEST_VERSION = 5 (parseur corrigé, 10/12/2026) et bornes v4 inchangées (signatures M0)", () => {
+  it("DIGEST_VERSION = 6 (7 âges, 12/12/2026) et bornes v4 inchangées (signatures M0)", () => {
     // v5 = même schéma que v4 ; marque les digests dont le parseur résout
-    // les ids d'unités (legacy + asset-…) — cible de la reprise historique.
-    expect(DIGEST_VERSION).toBe(5);
+    // les ids d'unités (legacy + asset-…). v6 = unitsByAge à 7 âges — cible
+    // de la reprise historique (v < 6).
+    expect(DIGEST_VERSION).toBe(6);
     expect(DIGEST_V4_FIELDS).toEqual(["rf", "rw", "ri", "c", "b", "rs", "am", "rt"]);
     expect(DIGEST_V4_BOUNDS.rt).toEqual([0, 100]);
   });

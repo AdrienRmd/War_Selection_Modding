@@ -2821,6 +2821,7 @@ export const french: Record<string, string> = {
   青铜时代: "Âge du bronze",
   铁器时代: "Âge du fer",
   中世纪: "Moyen Âge",
+  中世纪末: "Moyen Âge tardif",
   文艺复兴: "Renaissance",
   工业时代: "Âge industriel",
   现代: "Âge moderne",

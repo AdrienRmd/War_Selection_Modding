@@ -1,0 +1,11 @@
+-- 0032 (12/12/2026) : les 7 âges du jeu dans « Unités par âge » (/stats,
+-- profils). Le digest v6 tient un top-3 PAR âge (bronze / fer et Moyen Âge
+-- / Moyen Âge tardif séparés, lib/replay/unit-age.json).
+-- ADDITIF : replay_player_games.units_by_age_v INTEGER NULL — version du
+-- digest (≥ 6) quand units_by_age est au format 7 âges ; NULL = format
+-- historique (top-3 commun des dossiers 2 et 3). Aucune réécriture des
+-- lignes existantes : elles restent NULL (format historique), reclassées
+-- unité par unité à la LECTURE (lib/units-by-age-communities.ts) ; le
+-- recalcul exact passe par la reprise des digests (backfill v < 6).
+-- Idempotence : apply-0032.sh saute l'ALTER si la colonne existe déjà.
+ALTER TABLE `replay_player_games` ADD `units_by_age_v` integer;
