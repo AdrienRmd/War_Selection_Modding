@@ -15,6 +15,9 @@ export type ChatGPTUser = {
   avatarType?: string | null;
   // SB2 : préférence de langue mémorisée sur le compte (zh/en/fr ou null).
   locale?: string | null;
+  // 0031 : users.role brut (normalisé par lib/roles.ts ; ADMIN_EMAILS prime).
+  // Absent (identités hors session, colonne pas encore migrée) ⇒ member.
+  role?: string | null;
 };
 
 const LOCAL_AUTH_COOKIE = "__sites_local_auth";
