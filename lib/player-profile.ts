@@ -21,7 +21,7 @@
 import { localizedNationLabel, unitsIndex } from "@/lib/units";
 
 import type { Locale } from "@/lib/i18n";
-import { unitAgeBucket, type UnitAgeBucket } from "@/lib/replay/wsva-view";
+import { UNIT_AGE_BUCKETS, unitAgeBucket, type UnitAgeBucket } from "@/lib/replay/wsva-view";
 import type { MedalKey } from "@/lib/replay/medals";
 
 interface D1Statement {
@@ -285,7 +285,7 @@ function buildView(key: string, rows: LedgerRow[], locale: Locale): PeriodView {
       .map(([id, count]) => ({ id, label: nationLabel(id, locale), count }))
       .sort((a, b) => b.count - a.count),
     fastest: [...fastestMap.values()].sort((a, b) => a.ms - b.ms),
-    favouriteUnits: (["stone", "bronze", "iron", "industrial1", "industrial2"] as UnitAgeBucket[]).map(
+    favouriteUnits: UNIT_AGE_BUCKETS.map(({ key }) => key).map(
       (bucket) => ({
         bucket,
         units: [...(favTally.get(bucket) ?? new Map<string, { games: number; total: number }>()).entries()]

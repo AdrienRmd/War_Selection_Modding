@@ -185,6 +185,8 @@ export const replayUiFr: ReplayUiShape = {
       stone: "Âge de pierre",
       bronze: "Âge du bronze",
       iron: "Âge du fer",
+      medieval: "Moyen Âge",
+      lateMedieval: "Moyen Âge tardif",
       industrial1: "Industriel I",
       industrial2: "Industriel II",
     },
