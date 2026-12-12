@@ -20,6 +20,7 @@ import { pickContent } from "@/lib/bilingual";
 import type { Locale } from "@/lib/i18n";
 import type { CollectedMap } from "@/lib/collection";
 import "../pages-ds.css";
+import "../maps.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("maps");
