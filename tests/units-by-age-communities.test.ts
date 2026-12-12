@@ -22,6 +22,7 @@ import {
   communityLabel,
   unitsByAgeCommunitiesBindings,
   unitsByAgeCommunitiesSql,
+  UNIT_AGE_IDS,
   type CommunityRaw,
 } from "@/lib/units-by-age-communities";
 import {
@@ -159,22 +160,35 @@ describe("agrégat SQL (D1 réel)", () => {
     expect(age("stone").rows).toHaveLength(1);
     expect(age("stone").rows[0]).toMatchObject({ nation: 0, games: 22, state: "ok", labels: null });
     expect(age("stone").rows[0].value).toBeCloseTo(500 / 22, 6);
-    // Bronze : Europe 60, Asie (10×30 + 2×10) / 12.
+    // Bronze : Europe 40 (le légionnaire est une unité du FER, reclassée
+    // depuis le top-3 historique du dossier 2), Asie (10×30 + 2×10) / 12.
     const bronze = age("bronze");
     expect(bronze.basis).toBe("bronze");
     expect(bronze.rows.map((r) => [r.nation, r.games])).toEqual([
       [2, 10],
       [3, 12],
     ]);
-    expect(bronze.rows[0].value).toBe(60);
+    expect(bronze.rows[0].value).toBe(40);
     expect(bronze.rows[1].value).toBeCloseTo(320 / 12, 6);
     expect(bronze.games).toBe(22);
-    // Fer par BRANCHE (R2) : « 3/ew/knight » ⇒ Europe de l'Ouest (4), pas
-    // l'Allemagne ; la Chine (aucune unité de branche, ln 15) est écartée ;
-    // les joueurs restés au bronze n'ont pas atteint le fer (R1).
-    expect(age("iron").basis).toBe("iron");
-    expect(age("iron").rows.map((r) => [r.nation, r.value, r.games])).toEqual([[4, 10, 10]]);
-    expect(age("iron").rows[0].labels?.fr).toBe("Europe de l’Ouest");
+    // Fer (rang 2) par nation du bronze : Europe 20 (légionnaire) ; Asie
+    // a atteint le fer sans unité du fer, liste historique du dossier 2
+    // non pleine (1 entrée) ⇒ vrai zéro ; Low (bronze) n'a pas atteint le
+    // fer (R1).
+    expect(age("iron").basis).toBe("bronze");
+    expect(age("iron").rows.map((r) => [r.nation, r.value, r.games])).toEqual([
+      [2, 20, 10],
+      [3, 0, 10],
+    ]);
+    // Moyen Âge par BRANCHE (R2) : « 3/ew/knight » ⇒ Europe de l'Ouest (4),
+    // pas l'Allemagne ; la Chine (aucune unité de branche, ln 15) est écartée.
+    expect(age("medieval").basis).toBe("branch");
+    expect(age("medieval").rows.map((r) => [r.nation, r.value, r.games])).toEqual([[4, 10, 10]]);
+    expect(age("medieval").rows[0].labels?.fr).toBe("Europe de l’Ouest");
+    // Moyen Âge tardif : atteint sans unité (vrai zéro) mais branche
+    // inconnue (ln industriel) ⇒ écarté.
+    expect(age("lateMedieval").basis).toBe("branch");
+    expect(age("lateMedieval").rows).toEqual([]);
     // Industriel I : Chine 100 devant Allemagne 5.
     expect(age("industrial1").rows.map((r) => [r.nation, r.value])).toEqual([
       [15, 100],
@@ -223,28 +237,95 @@ describe("agrégat SQL (D1 réel)", () => {
     expect(v.ages.find((a) => a.bucket === "bronze")!.rows).toEqual([
       expect.objectContaining({ nation: 2, games: 10, value: 0 }),
     ]);
-    for (const b of ["iron", "industrial1", "industrial2"])
+    for (const b of ["iron", "medieval", "lateMedieval", "industrial1", "industrial2"])
       expect(v.ages.find((a) => a.bucket === b)!.rows).toEqual([]);
   });
 
-  it("R2 : nation du fer dérivée des unités (≠ nation industrielle), repli ln 4-7, conflit écarté", async () => {
+  it("R2 : branche du Moyen Âge dérivée des unités (≠ nation industrielle), repli ln 4-7, conflit écarté", async () => {
     for (let i = 0; i < 10; i++) {
-      // Pologne (17) en industriel, unités du fer « 3/ee » ⇒ Europe de l'Est (5).
+      // Pologne (17) en industriel. Format historique (clé « iron » = tout le
+      // dossier 3) reclassé par unité : grenadier « 3/ee » = Moyen Âge tardif
+      // ⇒ Europe de l'Est (5) ; galère « 3/e » = Moyen Âge, sans branche,
+      // ln industriel ⇒ écartée du Moyen Âge.
       insert({ code: `R${i}`, player: "Pl", bn: 2, ln: 17, lar: 72, ua: [["iron", "WarSelection/3/ee/grenadier", 30], ["iron", "WarSelection/3/e/galera", 10]] });
-      // Resté au Moyen Âge tardif (ln 6, rech. 16), unités communes « 3/a » ⇒ repli ln = 6.
+      // Resté au Moyen Âge tardif (ln 6, rech. 16), unité commune « 3/a »
+      // (hors dataset ⇒ Moyen Âge, repli du dossier) ⇒ repli ln = 6 ; liste
+      // non pleine ⇒ Moyen Âge tardif atteint sans unité = vrai zéro.
       insert({ code: `R${i}`, player: "Aw", bn: 3, ln: 6, lar: 16, ua: [["iron", "WarSelection/3/a/archer", 12]] });
     }
-    // Branches contradictoires dans le top-3 ⇒ inconnue ⇒ écarté du fer.
-    insert({ code: "R99", player: "Mix", bn: 2, ln: 17, lar: 72, ua: [["iron", "WarSelection/3/ee/grenadier", 5], ["iron", "WarSelection/3/ew/knight", 5]] });
+    // Branches contradictoires dans le top-3 d'un âge ⇒ inconnue ⇒ écarté.
+    insert({ code: "R99", player: "Mix", bn: 2, ln: 17, lar: 72, ua: [["iron", "WarSelection/3/ee/grenadier", 5], ["iron", "WarSelection/3/ew/musketeer", 5]] });
+    const v = (await unitsByAgeCommunities("2026-12", "all"))!;
+    const late = v.ages.find((a) => a.bucket === "lateMedieval")!;
+    expect(late.rows.map((r) => [r.nation, r.games, r.value])).toEqual([
+      [5, 10, 30],
+      [6, 10, 0],
+    ]);
+    expect(late.rows.some((r) => r.nation === 17)).toBe(false);
+    const medieval = v.ages.find((a) => a.bucket === "medieval")!;
+    expect(medieval.rows.map((r) => [r.nation, r.games, r.value])).toEqual([[6, 10, 12]]);
+    // La Pologne reste rangée sous sa nation industrielle… en industriel.
+    expect(v.ages.find((a) => a.bucket === "industrial1")!.rows.map((r) => r.nation)).toEqual([17]);
+  });
+
+  it("R3 : top-3 historique plein ⇒ âge absent des dossiers 2-3 non mesuré ; format 7 âges ⇒ vrai zéro", async () => {
+    // Historique (units_by_age_v NULL) : top-3 commun du dossier 2 plein de
+    // bronze ⇒ des unités du fer peuvent exister au-delà ⇒ fer écarté.
+    for (let i = 0; i < 10; i++)
+      insert({
+        code: `H${i}`,
+        player: "Legacy",
+        bn: 2,
+        ln: 2,
+        lar: 1,
+        ua: [
+          ["bronze", "WarSelection/2/e/archer", 30],
+          ["bronze", "WarSelection/2/e/horseman", 20],
+          ["bronze", "WarSelection/2/e/worker", 10],
+        ],
+      });
+    // Même contenu au format 7 âges (digest v6) : top-3 PAR âge ⇒ aucune
+    // entrée de fer = vrai zéro.
+    for (let i = 0; i < 10; i++) {
+      insert({
+        code: `N${i}`,
+        player: "Split",
+        bn: 2,
+        ln: 2,
+        lar: 1,
+        ua: [
+          ["bronze", "WarSelection/2/e/archer", 30],
+          ["bronze", "WarSelection/2/e/horseman", 20],
+          ["bronze", "WarSelection/2/e/worker", 10],
+        ],
+      });
+      sqlite.prepare("UPDATE replay_player_games SET units_by_age_v = 6 WHERE code = ?").run(`N${i}`);
+    }
+    // Historique plein AVEC une unité du fer : mesurée (plancher).
+    for (let i = 0; i < 10; i++)
+      insert({
+        code: `F${i}`,
+        player: "LegacyIron",
+        bn: 3,
+        ln: 3,
+        lar: 2,
+        ua: [
+          ["bronze", "WarSelection/2/a/archer_heavy", 40],
+          ["bronze", "WarSelection/2/a/archer_light", 30],
+          ["bronze", "WarSelection/2/a/worker1", 10],
+        ],
+      });
     const v = (await unitsByAgeCommunities("2026-12", "all"))!;
     const iron = v.ages.find((a) => a.bucket === "iron")!;
     expect(iron.rows.map((r) => [r.nation, r.games, r.value])).toEqual([
-      [5, 10, 40],
-      [6, 10, 12],
+      [3, 10, 40],
+      [2, 10, 0],
     ]);
-    expect(iron.rows.some((r) => r.nation === 17)).toBe(false);
-    // La Pologne reste rangée sous sa nation industrielle… en industriel.
-    expect(v.ages.find((a) => a.bucket === "industrial1")!.rows.map((r) => r.nation)).toEqual([17]);
+    const bronze = v.ages.find((a) => a.bucket === "bronze")!;
+    expect(bronze.rows.map((r) => [r.nation, r.games, r.value])).toEqual([
+      [2, 20, 60],
+      [3, 10, 40],
+    ]);
   });
 
   it("entrée invalide ⇒ participation écartée en entier ; v1 ([]) et JSON cassé écartés", async () => {
@@ -285,7 +366,11 @@ describe("agrégat SQL (D1 réel)", () => {
     expect(big.ages.find((a) => a.bucket === "bronze")!.games).toBe(22);
     expect(unitsByAgeCommunitiesSql("all")).not.toContain("?3");
     expect(unitsByAgeCommunitiesSql("big")).toContain("g.category = ?3");
-    expect(unitsByAgeCommunitiesBindings("2026-12", "big", ["a"])).toEqual(["2026-12", '["a"]', "big"]);
+    const ages = [UNIT_AGE_IDS.iron, UNIT_AGE_IDS.medieval, UNIT_AGE_IDS.lateMedieval].map((l) => JSON.stringify(l));
+    expect(unitsByAgeCommunitiesBindings("2026-12", "big", ["a"])).toEqual(["2026-12", '["a"]', "big", ...ages]);
+    expect(unitsByAgeCommunitiesBindings("2026-12", "all", ["a"])).toEqual(["2026-12", '["a"]', null, ...ages]);
+    expect(UNIT_AGE_IDS.iron).toContain("WarSelection/2/e/legioneer");
+    expect(UNIT_AGE_IDS.lateMedieval).toContain("WarSelection/3/ew/musketeer");
   });
 
   it("panne D1 → null ; mémoïsation par saison × mode", async () => {
@@ -315,19 +400,21 @@ describe("modèle pur", () => {
 
   it("tri : publiées décroissantes, puis échantillons faibles ; lignes sales ignorées", () => {
     const raw: CommunityRaw[] = [
-      { bucket: "iron", nation: 4, games: 20, units: 400 },
-      { bucket: "iron", nation: 5, games: 10, units: 500 },
-      { bucket: "iron", nation: 6, games: 3, units: 900 },
-      { bucket: "iron", nation: 7, games: 5, units: 10 },
-      { bucket: "iron", nation: 2, games: 50, units: 1 }, // hors bornes pour le fer
+      { bucket: "medieval", nation: 4, games: 20, units: 400 },
+      { bucket: "medieval", nation: 5, games: 10, units: 500 },
+      { bucket: "medieval", nation: 6, games: 3, units: 900 },
+      { bucket: "medieval", nation: 7, games: 5, units: 10 },
+      { bucket: "medieval", nation: 2, games: 50, units: 1 }, // hors bornes pour le Moyen Âge
+      { bucket: "iron", nation: 4, games: 50, units: 1 }, // hors bornes pour le fer (nation du bronze)
       { bucket: "bronze", nation: 9, games: 50, units: 1 }, // hors bornes pour le bronze
+      { bucket: "lateMedieval", nation: 3, games: 50, units: 1 }, // hors bornes
       { bucket: "mars", nation: 4, games: 50, units: 1 },
-      { bucket: "iron", nation: 8, games: Number.NaN, units: 1 },
-      { bucket: "iron", nation: 9, games: 12, units: -1 },
-      { bucket: "iron", nation: 10, games: 0, units: 0 },
+      { bucket: "medieval", nation: 8, games: Number.NaN, units: 1 },
+      { bucket: "medieval", nation: 9, games: 12, units: -1 },
+      { bucket: "medieval", nation: 10, games: 0, units: 0 },
     ];
     const v = buildUnitsByAgeCommunities("2026-12", "all", raw, resolve);
-    const iron = v.ages.find((a) => a.bucket === "iron")!;
+    const iron = v.ages.find((a) => a.bucket === "medieval")!;
     expect(iron.rows.map((r) => [r.nation, r.state, r.value])).toEqual([
       [5, "ok", 50],
       [4, "ok", 20],
@@ -335,9 +422,17 @@ describe("modèle pur", () => {
       [6, "few", null],
     ]);
     expect(iron.rows[0].labels).toEqual({ en: "#5", fr: "#5", zh: "#5" });
-    expect(iron.icon).toBe("/i/iron.png");
-    expect(v.ages.find((a) => a.bucket === "bronze")!.rows).toEqual([]);
-    expect(v.ages.map((a) => a.bucket)).toEqual(["stone", "bronze", "iron", "industrial1", "industrial2"]);
+    expect(iron.icon).toBe("/i/medieval.png");
+    for (const b of ["bronze", "iron", "lateMedieval"]) expect(v.ages.find((a) => a.bucket === b)!.rows).toEqual([]);
+    expect(v.ages.map((a) => a.bucket)).toEqual([
+      "stone",
+      "bronze",
+      "iron",
+      "medieval",
+      "lateMedieval",
+      "industrial1",
+      "industrial2",
+    ]);
     expect(buildUnitsByAgeCommunities("2026-12", "all", null, resolve).ages.every((a) => a.rows.length === 0)).toBe(true);
   });
 
@@ -374,7 +469,8 @@ describe("rendu du bloc", () => {
     for (const ln of [9, 10, 11, 13, 14, 16])
       for (let i = 0; i < 10; i++)
         insert({ code: `I${ln}-${i}`, player: `P${ln}`, bn: null, ln, lar: ind1Research[ln], ua: [["industrial1", "WarSelection/4/x/rifle", ln]] });
-    // Vrai zéro au fer : Moyen Âge (ln 5, rech. 9) atteint, aucune unité du fer.
+    // Vrai zéro au Moyen Âge : Moyen Âge tardif (ln 5, rech. 9) atteint,
+    // aucune unité médiévale (liste non pleine).
     for (let i = 0; i < 10; i++)
       insert({ code: `Z${i}`, player: "Zero", bn: null, ln: 5, lar: 9, ua: [["stone", "WarSelection/1/worker", 1]] });
     const communities = await unitsByAgeCommunities("2026-12", "all");
@@ -382,10 +478,11 @@ describe("rendu du bloc", () => {
     expect(html).toContain("Unités par âge &amp; communautés");
     expect(html).toContain("Âge du bronze");
     expect(html).toContain("Par nation de l&#x27;âge du bronze");
-    expect(html).toContain("Par branche de l&#x27;âge du fer");
+    expect(html).toContain("Par branche du Moyen Âge");
+    for (const age of ["Âge du fer", "Moyen Âge tardif", "Industriel II"]) expect(html).toContain(age);
     expect(html).toContain("Par nation industrielle");
     expect(html).toContain("Tous les joueurs");
-    expect(html).toContain("Europe fabrique le plus : ≈ 60,0 unités par partie");
+    expect(html).toContain("Europe fabrique le plus : ≈ 40,0 unités par partie");
     expect(html).toMatch(/data-nation="2" data-state="ok" data-leader="true"/);
     expect(html).toContain("≈ 26,7");
     expect(html).toContain("12 parties");
@@ -403,13 +500,15 @@ describe("rendu du bloc", () => {
     const communities = await unitsByAgeCommunities("2026-12", "all");
     const en = render("en", { ...base, communities });
     expect(en).toContain("Units by age &amp; communities");
-    expect(en).toContain("Europe builds the most: ≈ 60.0 units per game");
-    expect(en).toContain("By Iron Age branch");
+    expect(en).toContain("Europe builds the most: ≈ 40.0 units per game");
+    expect(en).toContain("By Middle Ages branch");
+    expect(en).toContain("Late Middle Ages");
     expect(en).toContain("By industrial nation");
     const zh = render("zh", { ...base, communities });
     expect(zh).toContain("各时代单位与阵营");
     expect(zh).toContain("欧洲");
     expect(zh).toContain("中国");
+    expect(zh).toContain("中世纪末");
     for (const html of [en, zh]) expect(html).not.toMatch(/stats\.communities\./);
     const down = render("fr", { ...base, communities: null });
     expect(down).toContain("Les unités par âge sont momentanément indisponibles.");
