@@ -3,14 +3,19 @@
  *  PUT/DELETE /api/votes/{type}/{id} (idempotents) : mise à jour optimiste,
  *  puis l'état serveur { voted, count } fait foi. Anonyme → lien
  *  /signin?return_to=… (jamais de requête). Messages d'erreur localisés
- *  depuis le catalogue (403 = son propre contenu, 429 = trop rapide). */
-import { useState } from "react";
+ *  depuis le catalogue (403 = son propre contenu, 429 = trop rapide).
+ *  Persistance (12/12/2026, lib/vote-sync.ts) : état partagé entre
+ *  instances (un filtre qui démonte/remonte la carte ne ramène plus les
+ *  props SSR périmées), requête keepalive, filet localStorage rejoué au
+ *  montage si la page a été quittée avant la réponse. */
+import { useEffect, useState } from "react";
 import { ArrowBigUp } from "lucide-react";
 import Link from "@/components/site-link";
 import { useT } from "@/components/i18n-catalog";
 import { useI18n } from "@/components/i18n";
 import { compactCount } from "@/lib/career-totals";
 import type { VoteTarget } from "@/lib/votes";
+import { knownVote, reconcilePending, rememberVote, sendVote, subscribeVote } from "@/lib/vote-sync";
 
 export interface VoteButtonProps {
   type: VoteTarget;
@@ -44,10 +49,36 @@ export function VoteButton({
 }: VoteButtonProps) {
   const t = useT();
   const { locale } = useI18n();
-  const [count, setCount] = useState(initialCount);
-  const [voted, setVoted] = useState(initialVoted);
+  // Remontage (filtre de catégorie, tri…) : le dernier état connu de la
+  // page prime sur les props SSR. À l'hydratation la mémoire est vide
+  // (elle n'est remplie qu'après un clic) : aucun écart.
+  const [count, setCount] = useState(() => knownVote(type, id)?.count ?? initialCount);
+  const [voted, setVoted] = useState(() => knownVote(type, id)?.voted ?? initialVoted);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Autres instances de la même cible (vitrine + liste) : même état.
+  useEffect(
+    () =>
+      subscribeVote(type, id, (st) => {
+        setVoted(st.voted);
+        setCount(st.count);
+      }),
+    [type, id],
+  );
+  // Filet : intention restée en attente (page quittée avant la réponse) →
+  // rejouée silencieusement ; l'état serveur renvoyé fait foi.
+  useEffect(() => {
+    if (!signedIn || own) return;
+    let live = true;
+    void reconcilePending(type, id, initialVoted).then((out) => {
+      if (!live || out?.kind !== "ok" || !out.state) return;
+      setVoted(out.state.voted);
+      setCount(out.state.count);
+    });
+    return () => {
+      live = false;
+    };
+  }, [type, id, initialVoted, signedIn, own]);
   // Compteur lisible (Intl, cohérent avec le reste du site — cf.
   // lib/career-totals.ts) : groupé/compact selon la locale ; la valeur
   // exacte reste dans le libellé lecteur d'écran (countLabel ci-dessous).
@@ -99,40 +130,32 @@ export function VoteButton({
   async function toggle() {
     if (busy) return;
     const next = !voted;
+    const before = { voted, count };
     setBusy(true);
     setMessage("");
-    setVoted(next);
-    setCount((c) => Math.max(0, c + (next ? 1 : -1)));
-    try {
-      const r = await fetch(`/api/votes/${type}/${encodeURIComponent(id)}`, {
-        method: next ? "PUT" : "DELETE",
-      });
-      if (r.status === 401) {
-        window.location.assign(`/signin?return_to=${encodeURIComponent(returnTo)}`);
-        return;
-      }
-      const d = (await r.json().catch(() => ({}))) as { voted?: boolean; count?: number };
-      if (!r.ok) {
-        setVoted(!next);
-        setCount((c) => Math.max(0, c + (next ? -1 : 1)));
-        setMessage(
-          r.status === 403
-            ? t("votes.self")
-            : r.status === 429
-              ? t("votes.rateLimited")
-              : t("votes.error"),
-        );
-        return;
-      }
-      if (typeof d.voted === "boolean") setVoted(d.voted);
-      if (typeof d.count === "number") setCount(d.count);
-    } catch {
-      setVoted(!next);
-      setCount((c) => Math.max(0, c + (next ? -1 : 1)));
-      setMessage(t("votes.error"));
-    } finally {
-      setBusy(false);
+    // Optimiste, et mémorisé tout de suite : un remontage pendant la
+    // requête (changement de catégorie) garde le vote affiché.
+    rememberVote(type, id, { voted: next, count: Math.max(0, count + (next ? 1 : -1)) });
+    const out = await sendVote(type, id, next);
+    if (out.kind === "signin") {
+      window.location.assign(`/signin?return_to=${encodeURIComponent(returnTo)}`);
+      return;
     }
+    if (out.kind === "error") {
+      setVoted(before.voted);
+      setCount(before.count);
+      rememberVote(type, id, before);
+      setMessage(
+        out.status === 403
+          ? t("votes.self")
+          : out.status === 429
+            ? t("votes.rateLimited")
+            : t("votes.error"),
+      );
+    }
+    // "ok" : l'état serveur a été diffusé par rememberVote (sendVote) ;
+    // "interrupted" : page en cours de départ, le filet rejouera.
+    setBusy(false);
   }
 
   return (
