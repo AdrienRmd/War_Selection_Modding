@@ -1,0 +1,31 @@
+# WS ATLAS — War Selection stats
+
+> WS ATLAS (https://stats.warselection.fr) is an independent statistics site for War Selection, a real-time strategy game. It parses the replays that players publish and turns them into match ratings, player profiles, a monthly leaderboard and per-game averages. Unit, research and map data come from the game's own files. Nothing is estimated by hand; formulas are documented on the methodology page.
+
+Snapshot on 2026-12-12 (live figures are on the home page and change daily): about 36,000 published replays, 483,000 player-games and 36,000 distinct players, recorded since 2025-01-03; 453 units and 156 researches in the game dataset.
+
+Language: one URL per page; English by default, French and Chinese chosen by cookie or Accept-Language.
+
+## Key pages
+
+- [War Selection stats (home)](https://stats.warselection.fr/): live counters, latest replays, season leaderboard teaser, data explanations and FAQ
+- [Replay analysis](https://stats.warselection.fr/replay): paste a replay code to get a 0–10 match rating (grade S+ to E), a five-axis play DNA and feats ranked against the season
+- [Player leaderboard](https://stats.warselection.fr/players): monthly seasons, ranked separately for solo/duo and big team games
+- [Average match stats](https://stats.warselection.fr/stats): what players do on average in a game (troops, buildings, researches, kills, resources, game length), month by month
+- [Season statistics](https://stats.warselection.fr/season-statistics): popular modes and top units per season
+- [Units](https://stats.warselection.fr/units): every unit of the game with its official stats
+- [Researches](https://stats.warselection.fr/researches): technology tree data
+- [Maps](https://stats.warselection.fr/maps): official and community maps
+- [Mods](https://stats.warselection.fr/mods): community mod library
+- [Steam player counts](https://stats.warselection.fr/steam): concurrent player history
+
+## How numbers are computed
+
+- [Methodology](https://stats.warselection.fr/methodologie): ratings, play DNA, army value, leaderboard points and XP formulas
+- Leaderboard points = 1 per game played + 2 per win + 2 per MVP + 1 per 100 enemy units killed; each calendar month is a season.
+- Player profiles live at https://stats.warselection.fr/player/<name>.
+
+## Optional
+
+- [Sitemap](https://stats.warselection.fr/sitemap.xml)
+- [Contact](https://stats.warselection.fr/contact)
