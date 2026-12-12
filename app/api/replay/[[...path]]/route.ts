@@ -23,6 +23,7 @@ import {
   submitReplayFeedback,
 } from "@/lib/replay-feedback";
 import { ingestAutoReplay } from "@/lib/replay-submissions";
+import { refreshAllSeasonsBenchmarks } from "@/lib/replay-benchmarks";
 export const dynamic = "force-dynamic";
 
 /** API Replay :
@@ -33,6 +34,10 @@ export const dynamic = "force-dynamic";
  *  digest } validé serveur (cleanReplayBody/cleanDigest) → 201 publié
  *  d'office + stats agrégées ; 409 si le code est déjà connu
  *  (idempotence stricte, tout statut — un replay modéré ne revient pas).
+ *  POST /api/replay/benchmarks-refresh — interne (même secret que
+ *       l'ingest) : tranches benchmarks (mode, "all") sous garde 60 min
+ *       (?force=1 : sans garde). Hors chemin d'ingest (crashfix 12/12/2026),
+ *       appelée par le crawler en fin de run.
  *  POST /api/replay/submit (Chantier B) :
  *  GET  /api/replay/recent?limit=5        — listing public (publiés) ;
  *  GET  /api/replay/submissions[?scope=admin] — mes soumissions / file admin ;
@@ -46,6 +51,28 @@ export const dynamic = "force-dynamic";
  *       (auth, quota 10/24 h, modifiable) ;
  *  GET  /api/replay/feedback?code=        — agrégat public du code ;
  *  GET  /api/replay/feedback-summary      — récap admin (onglet replays). */
+/** Authentification des appels internes du crawler (secret X-Ingest-Secret,
+ *  variable INGEST_SECRET — absent → 503 ; invalide → 403 journalisé).
+ *  null = autorisé. */
+async function checkIngestSecret(req: Request, tag: string): Promise<Response | null> {
+  const secret = ingestSecret();
+  if (!secret) {
+    console.warn(`[${tag}] refus : INGEST_SECRET non configuré (503)`);
+    return json(
+      { error: "回放采集未启用：缺少 INGEST_SECRET。 / Replay ingest disabled: INGEST_SECRET missing." },
+      503,
+    );
+  }
+  const provided = req.headers.get("X-Ingest-Secret");
+  // Temps constant sur digests de longueur fixe (revue 07/11) : aucune
+  // early-return sur la longueur/le préfixe du secret fourni.
+  if (typeof provided !== "string" || !(await timingSafeEqualSecrets(provided, secret))) {
+    console.warn(`[${tag}] refus : secret invalide (403)`);
+    return json({ error: "回放采集密钥无效。 / Invalid ingest secret." }, 403);
+  }
+  return null;
+}
+
 async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
   try {
     const path = (await ctx.params).path ?? [];
@@ -88,21 +115,8 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
     if (req.method === "POST" && action === "ingest") {
       // Le corps est borné avant toute vérification (drain).
       const bytes = await limitedBody(req, 512 * 1024);
-      const secret = ingestSecret();
-      if (!secret) {
-        console.warn("[replay-ingest] refus : INGEST_SECRET non configuré (503)");
-        return json(
-          { error: "回放采集未启用：缺少 INGEST_SECRET。 / Replay ingest disabled: INGEST_SECRET missing." },
-          503,
-        );
-      }
-      const provided = req.headers.get("X-Ingest-Secret");
-      // Temps constant sur digests de longueur fixe (revue 07/11) : aucune
-      // early-return sur la longueur/le préfixe du secret fourni.
-      if (typeof provided !== "string" || !(await timingSafeEqualSecrets(provided, secret))) {
-        console.warn("[replay-ingest] refus : secret invalide (403)");
-        return json({ error: "回放采集密钥无效。 / Invalid ingest secret." }, 403);
-      }
+      const denied = await checkIngestSecret(req, "replay-ingest");
+      if (denied) return denied;
       // Appel réservé localhost en pratique : la vérification d'origine ne
       // s'applique pas (le crawler ne partage pas la session navigateur),
       // le secret longue durée EST l'authentification.
@@ -114,6 +128,16 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       }
       const result = await ingestAutoReplay(body);
       return json(result, 201);
+    }
+
+    if (req.method === "POST" && action === "benchmarks-refresh") {
+      // Corps facultatif (ignoré) mais borné s'il existe.
+      if (req.body) await limitedBody(req, 1024);
+      const denied = await checkIngestSecret(req, "benchmarks-refresh");
+      if (denied) return denied;
+      const t0 = Date.now();
+      const slices = await refreshAllSeasonsBenchmarks({ force: url.searchParams.get("force") === "1" });
+      return json({ ok: true, slices, durationMs: Date.now() - t0 });
     }
 
     if (req.method === "POST" && action === "feedback") {

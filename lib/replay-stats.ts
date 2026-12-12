@@ -505,9 +505,10 @@ export async function applyReplayStats(code: string): Promise<void> {
     ),
     db.prepare("UPDATE replay_results SET aggregated_at = ? WHERE code = ?").bind(now, code),
   ]);
-  // Refonte M1 : benchmarks (mode, saison) et (mode, all) — table dérivée,
-  // recalcul idempotent sous garde de fraîcheur, APRÈS l'agrégation et sans
-  // jamais la faire échouer (refreshBenchmarksForReplay n'échoue pas).
+  // Refonte M1 : benchmarks — table dérivée, recalcul idempotent sous garde
+  // de fraîcheur, APRÈS l'agrégation et sans jamais la faire échouer
+  // (refreshBenchmarksForReplay n'échoue pas). Crashfix 12/12/2026 : tranche
+  // (mode, saison) SEULEMENT ; « all » hors ingest (benchmarks-refresh).
   await refreshBenchmarksForReplay(row);
 }
 
