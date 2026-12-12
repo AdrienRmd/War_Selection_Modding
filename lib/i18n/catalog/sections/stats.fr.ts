@@ -80,11 +80,11 @@ export const statsFr: Shape<typeof statsEn> = {
     body: "Chaque participation (un joueur dans une partie) compte une fois : la moyenne porte sur les parties où le replay a réellement mesuré la valeur (les anciens replays n'enregistrent pas tous les compteurs ; ils sont écartés plutôt que comptés à 0). La couverture indique la part de parties mesurées. La durée est moyennée par partie. Une moyenne exige au moins {min} parties mesurées.",
     ladder: "Classement du mois",
     communities:
-      "Unités par âge & communautés : pour chaque âge, on additionne par partie les unités des 3 types les plus produits de cet âge (bâtiments exclus) — c'est un plancher, pas la production complète, car les replays ne conservent que les 3 types phares par âge. Âge de pierre : pas encore de nation, tous les joueurs ensemble. Âge du bronze : la nation choisie au bronze (Europe ou Asie). Âges du fer et industriels : la nation FINALE du joueur — une approximation (un joueur passé à l'industriel est rangé, pour le fer, sous sa nation industrielle). Une partie mesurée sans unité de l'âge compte 0 ; les replays sans unités par âge sont écartés.",
+      "Unités par âge & communautés : pour chaque âge, on additionne par partie les unités des types les plus produits de cet âge (les replays ne conservent que les 3 types phares par âge, bâtiments compris ; les bâtiments ne sont pas comptés) — c'est un plancher, pas la production complète. Un âge ne compte que pour les joueurs qui l'ont réellement atteint. Si le top 3 d'un âge ne contient que des bâtiments, les unités du joueur sont au-delà du top 3 : cet âge est écarté pour lui (pas compté 0), la couverture baisse d'autant. Un joueur qui a atteint un âge sans rien y produire compte 0. Âge de pierre : pas encore de nation, tous les joueurs ensemble. Âge du bronze : la nation du bronze (Europe ou Asie). Âge du fer : la branche (Europe de l'Ouest/de l'Est, Asie de l'Ouest/de l'Est) lue dans les unités du fer du joueur, ou sa nation finale si c'est une branche ; les joueurs dont la branche est inconnue sont écartés. Âges industriels : la nation industrielle du joueur. Les replays sans unités par âge sont écartés.",
   },
   communities: {
     title: "Unités par âge & communautés",
-    hint: "Qui fabrique le plus à chaque époque : unités produites en moyenne par partie, par communauté (3 types d'unités les plus produits de l'âge, bâtiments exclus).",
+    hint: "Qui fabrique le plus à chaque époque : unités produites en moyenne par partie, par communauté, parmi les joueurs ayant atteint l'âge (types d'unités les plus produits de l'âge, bâtiments exclus).",
     allPlayers: "Tous les joueurs",
     value: "≈ {n}",
     games: "{n} parties",
@@ -95,7 +95,8 @@ export const statsFr: Shape<typeof statsEn> = {
     basis: {
       none: "Pas encore de nation — tous les joueurs",
       bronze: "Par nation de l'âge du bronze",
-      last: "Par nation finale (approximation)",
+      iron: "Par branche de l'âge du fer",
+      last: "Par nation industrielle",
     },
     ages: {
       stone: "Âge de pierre",
