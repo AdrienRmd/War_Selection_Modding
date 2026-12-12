@@ -2,7 +2,7 @@
 
 > WS ATLAS (https://stats.warselection.fr) is an independent statistics site for War Selection, a real-time strategy game. It parses the replays that players publish and turns them into match ratings, player profiles, a monthly leaderboard and per-game averages. Unit, research and map data come from the game's own files. Nothing is estimated by hand; formulas are documented on the methodology page.
 
-Snapshot on 2026-12-12 (live figures are on the home page and change daily): about 36,000 published replays, 483,000 player-games and 36,000 distinct players, recorded since 2025-01-03; 453 units and 156 researches in the game dataset.
+Orders of magnitude as of December 2026 (exact live figures are on the home page: https://stats.warselection.fr/): tens of thousands of published replays, ~500k player-games and tens of thousands of distinct players, recorded since 2025-01-03; 453 units and 156 researches in the game dataset.
 
 Language: one URL per page; English by default, French and Chinese chosen by cookie or Accept-Language.
 

@@ -318,9 +318,9 @@ export const fr: CatalogShape = {
           "{players} joueurs distincts apparaissent dans les replays archivés. {active} d'entre eux ont joué au moins une partie archivée ces 30 derniers jours, et {regulars} comptent cinq parties ou plus.",
         unitQ: "Quelle est l'unité la plus jouée en ce moment ?",
         unitA3:
-          "Sur les 30 derniers jours, l'unité de combat la plus produite est : {unit1} ({n1} exemplaires), devant {unit2} ({n2}) et {unit3} ({n3}). Ouvriers et bâtiments ne sont pas comptés.",
+          "Sur les 30 derniers jours, l'unité de combat la plus produite est : {unit1} (au moins {n1} exemplaires), devant {unit2} (au moins {n2}) et {unit3} (au moins {n3}). Ouvriers et bâtiments ne sont pas comptés.",
         unitA1:
-          "Sur les 30 derniers jours, l'unité de combat la plus produite est : {unit1} ({n1} exemplaires). Ouvriers et bâtiments ne sont pas comptés.",
+          "Sur les 30 derniers jours, l'unité de combat la plus produite est : {unit1} (au moins {n1} exemplaires). Ouvriers et bâtiments ne sont pas comptés.",
         rankQ: "Comment est calculé le classement War Selection ?",
         rankA:
           "Chaque mois calendaire est une saison, classée séparément pour les parties solo/duo et grandes équipes. Points = 1 par partie jouée + 2 par victoire + 2 par MVP + 1 par tranche de 100 unités ennemies tuées.",

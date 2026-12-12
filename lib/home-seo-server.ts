@@ -70,6 +70,10 @@ export async function homeSeoFacts(now = Date.now()): Promise<HomeSeoFacts | nul
           "SELECT json_extract(j.value, '$[1]') AS unit, SUM(json_extract(j.value, '$[2]')) AS total " +
             "FROM replay_player_games, json_each(replay_player_games.units_by_age) AS j " +
             "WHERE started_at >= ? AND json_valid(units_by_age) " +
+            // Même discipline que lib/player-profile.ts:226-228 : quantité
+            // numérique finie ≥ 0 (NaN → NULL et ±Infinity exclus par BETWEEN).
+            "AND json_type(j.value, '$[2]') IN ('integer', 'real') " +
+            "AND json_extract(j.value, '$[2]') BETWEEN 0 AND 1e15 " +
             "GROUP BY unit ORDER BY total DESC LIMIT ?",
         )
         .bind(since, RAW_TOP),

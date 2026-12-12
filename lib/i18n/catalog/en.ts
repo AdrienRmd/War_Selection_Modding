@@ -321,9 +321,9 @@ export const en = {
           "{players} distinct players appear in the archived replays. {active} of them played at least one archived game in the last 30 days, and {regulars} have five games or more.",
         unitQ: "What is the most played unit right now?",
         unitA3:
-          "Over the last 30 days, the most-produced combat unit is the {unit1} ({n1} trained), ahead of the {unit2} ({n2}) and the {unit3} ({n3}). Workers and buildings are not counted.",
+          "Over the last 30 days, the most-produced combat unit is the {unit1} (at least {n1} trained), ahead of the {unit2} (at least {n2}) and the {unit3} (at least {n3}). Workers and buildings are not counted.",
         unitA1:
-          "Over the last 30 days, the most-produced combat unit is the {unit1} ({n1} trained). Workers and buildings are not counted.",
+          "Over the last 30 days, the most-produced combat unit is the {unit1} (at least {n1} trained). Workers and buildings are not counted.",
         rankQ: "How is the War Selection leaderboard calculated?",
         rankA:
           "Each calendar month is a season, ranked separately for solo/duo and big team games. Points = 1 per game played + 2 per win + 2 per MVP + 1 per 100 enemy units killed.",

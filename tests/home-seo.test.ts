@@ -80,8 +80,8 @@ describe("textes de l'accueil (FAQ + couverture)", () => {
     expect(faq[0]!.a).toContain("36,153 distinct players");
     expect(faq[0]!.a).toContain("6,146");
     expect(faq[0]!.a).toContain("16,072");
-    expect(faq[1]!.a).toContain("the Militiaman (152,913 trained)");
-    expect(faq[1]!.a).toContain("Ulan (94,452)");
+    expect(faq[1]!.a).toContain("the Militiaman (at least 152,913 trained)");
+    expect(faq[1]!.a).toContain("Ulan (at least 94,452)");
     expect(faq[2]!.a).toContain("2 per MVP");
     expect(coverageText(t, facts, "en")).toBe(
       "The archive holds 35,988 published replays: 483,105 player-games by 36,153 distinct players, recorded since January 3, 2025.",
@@ -102,7 +102,7 @@ describe("textes de l'accueil (FAQ + couverture)", () => {
   it("une seule unité → variante courte ; aucune → question absente", () => {
     const one = { ...facts, topUnits: facts.topUnits.slice(0, 1) };
     expect(homeFaqEntries(makeT("fr"), one, "fr")[1]!.a).toBe(
-      "Sur les 30 derniers jours, l'unité de combat la plus produite est : Milicien (152\u202f913 exemplaires). Ouvriers et bâtiments ne sont pas comptés.",
+      "Sur les 30 derniers jours, l'unité de combat la plus produite est : Milicien (au moins 152\u202f913 exemplaires). Ouvriers et bâtiments ne sont pas comptés.",
     );
     const none = { ...facts, topUnits: [] };
     expect(homeFaqEntries(makeT("en"), none, "en")).toHaveLength(4);
