@@ -14,20 +14,36 @@
  *  - quantiles p10…p99 par interpolation linéaire (type 7, R/NumPy) ;
  *  - démarrage à froid : n < BENCHMARK_MIN_N ⇒ AUCUNE ligne pour la métrique
  *    (le client retombe sur la comparaison intra-partie) ;
- *  - tranches recalculées : (mode, saison du replay) et (mode, "all").
- *    Recalcul complet de la tranche (DELETE + INSERT dans un batch) ⇒
- *    idempotent ; garde de fraîcheur BENCHMARK_REFRESH_MS pour ne pas relire
- *    toute la tranche « all » à chaque replay d'une rafale de récolte.
+ *  - tranches : (mode, saison) et (mode, "all"). Recalcul complet de la
+ *    tranche (DELETE + INSERT dans un batch) ⇒ idempotent.
+ *  - crashfix 12/12/2026 (rapport dev-debug 20261212-1540) : la publication
+ *    d'un replay (ingest, modération) ne recalcule PLUS que la tranche
+ *    (mode, saison) — ≤ ~3 000 replays —, sous garde BENCHMARK_REFRESH_MS.
+ *    La tranche « all » (≈ 31 000 replays, ≈ 120 Mo de JSON) est sortie du
+ *    chemin d'ingest : refreshAllSeasonsBenchmarks(), garde
+ *    BENCHMARK_ALL_REFRESH_MS (60 min), via la route interne
+ *    POST /api/replay/benchmarks-refresh (secret d'ingest, appelée en fin de
+ *    run par le crawler). Elle relisait tout à chaque 10 min d'ingest et
+ *    gonflait l'isolate de +1,4 Go (crash wrangler dev du 12/12 15:26).
+ *  - lecture source PAGINÉE (BENCHMARK_PAGE_ROWS replays par page, keyset
+ *    rowid) : seules les valeurs numériques sont conservées entre pages ⇒
+ *    pic mémoire borné, chiffres identiques (quantiles sur le même
+ *    échantillon, ordre indifférent).
  *  - lecture SQL allégée : seuls `players` et `ageReach` du digest sont
  *    extraits (json_extract), jamais le digest complet. */
 import { bindings } from "@/lib/atlas-server";
 import type { BenchmarkQuantiles, BenchmarksResponse } from "@/lib/replay/rating";
 import {
   ALL_SEASONS,
+  BENCHMARK_ALL_REFRESH_MS,
+  BENCHMARK_MODES,
+  BENCHMARK_PAGE_ROWS,
   BENCHMARK_REFRESH_MS,
-  BENCHMARK_SOURCE_SELECT,
-  computeAllBenchmarks,
-  computeBenchmarks,
+  BenchmarkAccumulator,
+  benchmarkPageQuery,
+  benchmarksFromValues,
+  collectMetricValues,
+  emptyMetricValues,
   isBenchmarkMode,
   isBenchmarkSeason,
   toBenchmarksResponse,
@@ -66,33 +82,68 @@ const insertStatement = (d: D1Like, q: BenchmarkQuantiles, now: string) =>
     )
     .bind(q.mode, q.season, q.metric, q.n, q.p10, q.p25, q.p50, q.p75, q.p90, q.p95, q.p99, now);
 
+/** Parcourt les replays publiés (filtre optionnel mode / saison) page par
+ *  page (keyset rowid) ; `onPage` ne doit retenir que des valeurs
+ *  dérivées, jamais les lignes (le JSON d'une page est libéré à la suivante). */
+async function forEachSourcePage(
+  d: D1Like,
+  filter: { mode?: BenchmarkMode; season?: string },
+  onPage: (rows: BenchmarkSourceRow[]) => void,
+  pageRows: number = BENCHMARK_PAGE_ROWS,
+): Promise<number> {
+  const sql = benchmarkPageQuery(filter);
+  const limit = Math.max(1, Math.floor(pageRows));
+  const binds: unknown[] = [];
+  if (filter.mode) binds.push(filter.mode);
+  if (filter.season) binds.push(filter.season);
+  let after = 0;
+  let total = 0;
+  for (;;) {
+    const page = await d
+      .prepare(sql)
+      .bind(after, ...binds, limit)
+      .all<BenchmarkSourceRow & { rid: number }>();
+    const rows = page.results ?? [];
+    if (rows.length === 0) break;
+    onPage(rows);
+    total += rows.length;
+    after = rows[rows.length - 1].rid;
+    if (rows.length < limit) break;
+  }
+  return total;
+}
+
 /** Recalcule UNE tranche (mode, saison|"all"). Sans `force`, ne fait rien
- *  si la tranche a été recalculée il y a moins de BENCHMARK_REFRESH_MS. */
+ *  si la tranche a été recalculée il y a moins de `minIntervalMs` (défaut :
+ *  BENCHMARK_REFRESH_MS pour une saison, BENCHMARK_ALL_REFRESH_MS pour
+ *  « all »). Lecture paginée (`pageRows`). */
 export async function refreshBenchmarks(
   mode: BenchmarkMode,
   season: string,
-  options: { force?: boolean; now?: Date } = {},
+  options: { force?: boolean; now?: Date; minIntervalMs?: number; pageRows?: number } = {},
 ): Promise<{ refreshed: boolean; metrics: number }> {
   if (!isBenchmarkMode(mode) || !isBenchmarkSeason(season)) return { refreshed: false, metrics: 0 };
   const d = db();
   const now = options.now ?? new Date();
+  const minIntervalMs =
+    options.minIntervalMs ?? (season === ALL_SEASONS ? BENCHMARK_ALL_REFRESH_MS : BENCHMARK_REFRESH_MS);
   if (!options.force) {
     const last = await d
       .prepare("SELECT MAX(updated_at) AS updated_at FROM replay_benchmarks WHERE mode = ? AND season = ?")
       .bind(mode, season)
       .first<{ updated_at: string | null }>();
     const lastMs = last?.updated_at ? Date.parse(last.updated_at) : Number.NaN;
-    if (Number.isFinite(lastMs) && now.getTime() - lastMs < BENCHMARK_REFRESH_MS && lastMs <= now.getTime())
+    if (Number.isFinite(lastMs) && now.getTime() - lastMs < minIntervalMs && lastMs <= now.getTime())
       return { refreshed: false, metrics: 0 };
   }
-  const rows =
-    season === ALL_SEASONS
-      ? await d.prepare(`${BENCHMARK_SOURCE_SELECT} AND r.category = ?`).bind(mode).all<BenchmarkSourceRow>()
-      : await d
-          .prepare(`${BENCHMARK_SOURCE_SELECT} AND r.category = ? AND r.season = ?`)
-          .bind(mode, season)
-          .all<BenchmarkSourceRow>();
-  const computed = computeBenchmarks(rows.results ?? [], { mode, season });
+  const values = emptyMetricValues();
+  await forEachSourcePage(
+    d,
+    season === ALL_SEASONS ? { mode } : { mode, season },
+    (rows) => void collectMetricValues(rows, values),
+    options.pageRows,
+  );
+  const computed = benchmarksFromValues(values, { mode, season });
   const iso = now.toISOString();
   await d.batch([
     d.prepare("DELETE FROM replay_benchmarks WHERE mode = ? AND season = ?").bind(mode, season),
@@ -101,26 +152,48 @@ export async function refreshBenchmarks(
   return { refreshed: true, metrics: computed.length };
 }
 
-/** Après publication d'un replay : tranches (mode, saison) et (mode, all),
- *  sous garde de fraîcheur. N'échoue JAMAIS (table dérivée : un échec ne
- *  doit pas bloquer l'ingestion ni la modération). */
+/** Après publication / retrait d'un replay (chemin d'ingest et de
+ *  modération) : tranche (mode, saison) SEULEMENT, sous garde de fraîcheur.
+ *  La tranche « all » n'est JAMAIS recalculée ici (crashfix 12/12/2026) :
+ *  voir refreshAllSeasonsBenchmarks. N'échoue JAMAIS (table dérivée : un
+ *  échec ne doit pas bloquer l'ingestion ni la modération). */
 export async function refreshBenchmarksForReplay(row: { category: string; season: string }): Promise<void> {
-  if (!isBenchmarkMode(row.category)) return;
-  for (const season of [row.season, ALL_SEASONS]) {
-    try {
-      await refreshBenchmarks(row.category, season);
-    } catch {
-      // dérivé, recalculé au prochain replay / rebuild
-    }
+  if (!isBenchmarkMode(row.category) || row.season === ALL_SEASONS) return;
+  try {
+    await refreshBenchmarks(row.category, row.season);
+  } catch {
+    // dérivé, recalculé au prochain replay / rebuild
   }
 }
 
+/** Tranches (mode, "all") de tous les modes, sous garde
+ *  BENCHMARK_ALL_REFRESH_MS (60 min) sauf `force`. Hors chemin d'ingest :
+ *  POST /api/replay/benchmarks-refresh (crawler, fin de run). Un mode en
+ *  échec n'empêche pas l'autre. */
+export async function refreshAllSeasonsBenchmarks(
+  options: { force?: boolean; now?: Date; pageRows?: number } = {},
+): Promise<Array<{ mode: BenchmarkMode; refreshed: boolean; metrics: number; error?: true }>> {
+  const out: Array<{ mode: BenchmarkMode; refreshed: boolean; metrics: number; error?: true }> = [];
+  for (const mode of BENCHMARK_MODES) {
+    try {
+      out.push({ mode, ...(await refreshBenchmarks(mode, ALL_SEASONS, options)) });
+    } catch {
+      out.push({ mode, refreshed: false, metrics: 0, error: true });
+    }
+  }
+  return out;
+}
+
 /** Rebuild complet (admin, POST /api/replay/stats-rebuild) : toutes les
- *  tranches recalculées depuis les replays publiés. */
-export async function rebuildAllBenchmarks(now: Date = new Date()): Promise<{ slices: number; metrics: number }> {
+ *  tranches recalculées depuis les replays publiés (lecture paginée). */
+export async function rebuildAllBenchmarks(
+  now: Date = new Date(),
+  options: { pageRows?: number } = {},
+): Promise<{ slices: number; metrics: number }> {
   const d = db();
-  const rows = await d.prepare(BENCHMARK_SOURCE_SELECT).all<BenchmarkSourceRow>();
-  const computed = computeAllBenchmarks(rows.results ?? []);
+  const acc = new BenchmarkAccumulator();
+  await forEachSourcePage(d, {}, (rows) => void acc.add(rows), options.pageRows);
+  const computed = acc.results();
   const iso = now.toISOString();
   await d.batch([
     d.prepare("DELETE FROM replay_benchmarks").bind(),

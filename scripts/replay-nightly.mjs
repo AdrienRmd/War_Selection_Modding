@@ -7,7 +7,7 @@
 //   node --import tsx scripts/replay-nightly.mjs [--dry-run] [--resume]
 //        [--backfill N] [--max-fetch N] [--index-url URL] [--api-base URL]
 //        [--ingest-url URL] [--state PATH] [--context PATH]
-//        [--index-ttl MIN]
+//        [--index-ttl MIN] [--no-benchmarks-refresh]
 //
 // Étapes :
 //   1. GET index ws-stats (saveFile) avec ETag If-None-Match → 304 = rien.
@@ -17,6 +17,10 @@
 //      5→15→30 min, max 3 puis échec propre — patron wus-lib) → parse local
 //      (lib/replay via tsx, context wus local) → digest → POST
 //      $INGEST_URL/api/replay/ingest (header X-Ingest-Secret).
+//
+//   4. Fin de run (best effort, crashfix 12/12/2026) : POST
+//      /api/replay/benchmarks-refresh — tranches benchmarks « all » sous
+//      garde 60 min côté site (sorties du chemin d'ingest).
 //
 // Garde-fous : --dry-run (aucune écriture réseau ni état), plafonds
 // --backfill (défaut 300) et --max-fetch, garde disque (> 90 % sur le FS de
@@ -59,6 +63,14 @@ const INGEST_URL = opt("ingest-url", "http://127.0.0.1:8787/api/replay/ingest");
 // (supervision /admin/ingest) — best effort, --no-site-report coupe.
 const SITE_REPORT_URL = opt("site-report-url", new URL("/admin/ingest/api/report", INGEST_URL).href);
 const SITE_REPORT = !flag("no-site-report");
+// Crashfix 12/12/2026 : recalcul espacé des benchmarks « all » (garde 60 min
+// côté site — l'appel de chaque run est un no-op tant qu'elle n'est pas
+// échue). --no-benchmarks-refresh coupe.
+const BENCHMARKS_REFRESH_URL = opt(
+  "benchmarks-refresh-url",
+  new URL("/api/replay/benchmarks-refresh", INGEST_URL).href,
+);
+const BENCHMARKS_REFRESH = !flag("no-benchmarks-refresh");
 const STATE_PATH = opt(
   "state",
   "/home/ubuntu/War-Selection/datasets/replays/auto-ingest/state.json",
@@ -105,6 +117,7 @@ const report = {
   // Refonte M6 : file restante après le run (codes pending de l'état).
   pendingTotal: null,
   indexnow: { enabled: false, newProfiles: 0, submitted: 0, batches: [] },
+  benchmarks: { status: null, durationMs: null },
   transient: 0,
   skippedInvalid: 0,
   // Parse KO remis en fin de file / clos définitivement (parse-failed).
@@ -340,6 +353,27 @@ async function postSiteReport() {
     log(`supervision: résumé du run → HTTP ${res.status}`);
   } catch (e) {
     log(`supervision: résumé non remis (${e instanceof Error ? e.message : String(e)}) — ignoré`);
+  }
+}
+
+// ---------- benchmarks « all » (crashfix 12/12/2026) ----------
+/** Best effort : un échec (site redémarré, 404 avant déploiement) ne fait
+ *  jamais échouer le run — la garde 60 min est rejouée au run suivant. */
+async function refreshBenchmarksAll() {
+  if (!BENCHMARKS_REFRESH || DRY_RUN || !INGEST_SECRET) return;
+  try {
+    const res = await fetch(BENCHMARKS_REFRESH_URL, {
+      method: "POST",
+      headers: { "X-Ingest-Secret": INGEST_SECRET, "User-Agent": UA },
+      signal: AbortSignal.timeout(120_000),
+    });
+    report.benchmarks.status = res.status;
+    const body = await res.json().catch(() => null);
+    report.benchmarks.durationMs = body?.durationMs ?? null;
+    const done = Array.isArray(body?.slices) ? body.slices.filter((s) => s.refreshed).map((s) => s.mode) : [];
+    log(`benchmarks « all » → HTTP ${res.status}${done.length ? ` recalculés: ${done.join(",")}` : " (garde 60 min)"}`);
+  } catch (e) {
+    log(`benchmarks « all » : non rafraîchis (${e instanceof Error ? e.message : String(e)}) — ignoré`);
   }
 }
 
@@ -612,6 +646,7 @@ try {
 } catch (e) {
   fail(e instanceof Error ? e.message : String(e));
 } finally {
+  await refreshBenchmarksAll();
   report.durationMs = Date.now() - startedAt;
   process.exitCode = report.errors.length > 0 ? 1 : 0;
   await postSiteReport();
