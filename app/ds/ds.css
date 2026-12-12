@@ -127,11 +127,24 @@ time,
   position: sticky;
   top: 0;
   z-index: 50;
+  border-bottom: 1px solid var(--ds-line);
+  box-shadow: inset 0 1px 0 var(--ds-line-highlight);
+}
+/* Verre du header porté par un pseudo-élément (12/12/2026) : un
+   backdrop-filter sur le <header> lui-même en fait la « backdrop root » de ses
+   descendants — le panneau du menu mobile (.atlas-nav-sheet), qui déborde
+   sous la barre, ne floutait plus la page et la laissait transparaître
+   (mesuré Chromium 375/768 px : texte de la page lisible à travers les
+   entrées du menu). Le rendu de la barre est identique. */
+.atlas-shell-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: var(--ds-glass);
   -webkit-backdrop-filter: blur(var(--ds-blur-glass)) saturate(160%);
   backdrop-filter: blur(var(--ds-blur-glass)) saturate(160%);
-  border-bottom: 1px solid var(--ds-line);
-  box-shadow: inset 0 1px 0 var(--ds-line-highlight);
 }
 .atlas-shell-bar {
   display: flex;
@@ -423,21 +436,30 @@ nav.atlas-nav {
 }
 .atlas-nav-sheet-title {
   margin: var(--ds-space-3) 0 var(--ds-space-1);
+  padding-inline: 12px;
+  text-align: end;
   font-family: var(--ds-font-mono);
   font-size: 11px;
   letter-spacing: var(--ds-tracking-caps);
   text-transform: uppercase;
   color: var(--ds-ink-faint);
 }
+/* Libellés alignés à droite (demande 12/12/2026), du côté du bouton ≡ :
+   rangée pleine largeur (zone de tap ≥ 44 px), texte + pastille Live
+   calés à droite, page courante marquée d'un filet ambre côté droit. */
 .atlas-nav .atlas-nav-sheet-link {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
   min-height: 44px;
   padding: 0 12px;
   border-radius: var(--ds-radius-sm);
   color: var(--ds-ink);
   font-size: 15px;
+  text-align: end;
+  overflow-wrap: anywhere;
 }
 .atlas-nav .atlas-nav-sheet-link:hover {
   background: rgba(255, 255, 255, 0.05);
@@ -445,6 +467,23 @@ nav.atlas-nav {
 .atlas-nav .atlas-nav-sheet-link[aria-current="page"] {
   color: var(--ds-amber-400);
   background: var(--ds-amber-soft);
+  box-shadow: inset -2px 0 0 var(--ds-amber-400);
+}
+/* Tablette (641–1099 px) : la feuille pleine largeur éloignait les libellés
+   du pouce et étirait les rangées sur ~740 px ; elle devient une carte
+   ancrée sous le bouton ≡, à droite. */
+@media (min-width: 641px) and (max-width: 1099px) {
+  .atlas-nav-sheet {
+    top: calc(100% + 6px);
+    left: auto;
+    right: clamp(12px, 3.5vw, 32px);
+    width: min(340px, calc(100vw - 24px));
+    max-height: calc(100dvh - var(--ds-nav-h) - 18px);
+    padding: var(--ds-space-2) var(--ds-space-2) var(--ds-space-3);
+    border: 1px solid var(--ds-line-strong);
+    border-top-color: var(--ds-line-highlight);
+    border-radius: var(--ds-radius-md);
+  }
 }
 
 @media (max-width: 1380px) {
@@ -814,7 +853,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .atlas-shell-header,
+  .atlas-shell-header::before,
   .atlas-shell-header .nav-menu-panel,
   .atlas-nav-sheet,
   .ds-glass {
@@ -830,7 +869,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
     --ds-ink-muted: #b6bfcc;
     --ds-ink-faint: #9aa4b2;
   }
-  .atlas-shell-header {
+  .atlas-shell-header::before {
     background: var(--ds-bg);
   }
 }

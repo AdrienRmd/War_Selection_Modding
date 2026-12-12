@@ -36,6 +36,8 @@ import {
   type ResearchesIndex,
 } from "@/lib/researches";
 import type { CostPair, UnitRequirement } from "@/lib/units";
+import { useProgressiveLimit } from "@/lib/progressive-limit";
+import { ProgressiveMore } from "@/components/progressive-more";
 
 export function ResearchesBrowser({
   index,
@@ -84,6 +86,10 @@ export function ResearchesBrowser({
         : scoped.filter((r) => (sub === AGE_ADVANCE_FILTER ? isAgeAdvance(r) : r.type === sub));
     return searchResearches(narrowed, query);
   }, [index, activeFamily, sub, query]);
+  // Pagination progressive 20 + 20 (pattern /maps) ; retour à 20 quand la
+  // recherche, la famille ou le sous-type change.
+  const { limit, more } = useProgressiveLimit(`${family}\u0000${sub}\u0000${query}`);
+  const visible = filtered.slice(0, limit);
 
   const badge = (
     <UpdatedDatasetBadge
@@ -206,44 +212,55 @@ export function ResearchesBrowser({
           </button>
         </div>
       ) : (
-        <ul className="units-grid">
-          {filtered.map((research) => {
-            const label = researchTypeLabel(research.type);
-            return (
-              <li key={research.gameId} className="units-card">
-                <button
-                  type="button"
-                  onClick={() => setSelected(research)}
-                  aria-label={localizedResearchName(research, locale)}
-                >
-                  <span className="units-thumb">
-                    {research.image ? (
-                      <img
-                        src={researchImageUrl(research.image)}
-                        alt={localizedResearchName(research, locale)}
-                        loading="lazy"
-                        width={160}
-                        height={160}
-                      />
-                    ) : null}
-                  </span>
-                  <span className="units-card-name">{localizedResearchName(research, locale)}</span>
-                  <span className="research-card-flags">
-                    {isWonder(research) ? (
-                      <span className="research-flag research-flag-wonder">{t("奇观")}</span>
-                    ) : null}
-                    {isAgeAdvance(research) ? (
-                      <span className="research-flag research-flag-age">{t("时代进阶")}</span>
-                    ) : null}
-                  </span>
-                  <code className="units-card-id">
-                    #{research.gameId} · {l(label.zh, label.en)}
-                  </code>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <ul className="units-grid">
+            {visible.map((research) => {
+              const label = researchTypeLabel(research.type);
+              return (
+                <li key={research.gameId} className="units-card">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(research)}
+                    aria-label={localizedResearchName(research, locale)}
+                  >
+                    <span className="units-thumb">
+                      {research.image ? (
+                        <img
+                          src={researchImageUrl(research.image)}
+                          alt={localizedResearchName(research, locale)}
+                          loading="lazy"
+                          width={160}
+                          height={160}
+                        />
+                      ) : null}
+                    </span>
+                    <span className="units-card-name">
+                      {localizedResearchName(research, locale)}
+                    </span>
+                    <span className="research-card-flags">
+                      {isWonder(research) ? (
+                        <span className="research-flag research-flag-wonder">{t("奇观")}</span>
+                      ) : null}
+                      {isAgeAdvance(research) ? (
+                        <span className="research-flag research-flag-age">{t("时代进阶")}</span>
+                      ) : null}
+                    </span>
+                    <code className="units-card-id">
+                      #{research.gameId} · {l(label.zh, label.en)}
+                    </code>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <ProgressiveMore
+            shown={visible.length}
+            total={filtered.length}
+            limit={limit}
+            onMore={() => more(filtered.length)}
+            label={(count) => t(`再显示 ${count} 项研究`)}
+          />
+        </>
       )}
 
       {selected ? (
