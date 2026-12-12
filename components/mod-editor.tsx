@@ -302,16 +302,6 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
                 </SelectContent>
               </Select>
             </label>
-            <label>
-              {l("实际测试游戏版本（选填）", "Tested game version (optional)")}
-              <Input
-                name="game_version"
-                maxLength={100}
-                value={data.game_version}
-                onChange={(e) => change("game_version", e.target.value)}
-                placeholder={l("未测试时请明确说明", "State clearly if untested")}
-              />
-            </label>
           </div>
           <label>
             {l("简短介绍（必填，10–300 字）", "Summary (required, 10–300 characters)")}

@@ -131,7 +131,10 @@ describe("codes de mod obligatoires dans la section 01", () => {
       "instructions_en",
       "compatibility",
       "compatibility_en",
+      "game_version",
     ]);
+    // Le champ « version du jeu » n'est plus rendu par l'éditeur.
+    expect(editor).not.toMatch(/name="game_version"/);
   });
 });
 
@@ -153,13 +156,17 @@ describe("serveur : champs installation / compatibilité absents de la payload",
       instructions_en: "",
       compatibility: "",
       compatibility_en: "Tested",
+      game_version: "",
     });
     expect(keepOmittedModFields({}, null)).toEqual({
       instructions: "",
       instructions_en: "",
       compatibility: "",
       compatibility_en: "",
+      game_version: "",
     });
+    // Version du jeu historique conservée à l'édition (aucune perte de données).
+    expect(keepOmittedModFields({}, JSON.stringify({ game_version: "297.4" })).game_version).toBe("297.4");
     expect(keepOmittedModFields({}, "{corrompu")).toMatchObject({ instructions: "" });
     // Un ancien client qui envoie encore les champs garde la main.
     expect(keepOmittedModFields({ instructions: "neuf" }, prev).instructions).toBe("neuf");

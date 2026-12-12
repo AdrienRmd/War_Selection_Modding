@@ -170,6 +170,8 @@ export const MOD_FORM_OMITTED = [
   "instructions_en",
   "compatibility",
   "compatibility_en",
+  // 12/12/2026 — version du jeu retirée du formulaire (même mécanique).
+  "game_version",
 ] as const;
 
 /** Complète un corps validé avec les champs omis, repris du corps enregistré
