@@ -7,15 +7,18 @@ const runtimeRoot = process.env.SITES_RUNTIME_ROOT || path.join(projectRoot, ".s
 
 process.env.CLOUDFLARE_CF_FETCH_ENABLED ||= "false";
 process.env.WRANGLER_SEND_METRICS ||= "false";
-// Crashfix 12/12/2026 (rapport dev-debug 20261212-1540) : journal disque
-// wrangler ACTIF. Sous `wrangler dev`, un échec ProxyWorker→worker tue le
-// service avec un « ✘ [ERROR] » vide sur la console : le vrai message
-// (error.cause, niveau debug) n'existe que dans ce fichier
+// Journal disque wrangler DÉSACTIVÉ par défaut (12/12/2026) : il écrit tous
+// les niveaux, debug compris, et atteignait ~1 Go/jour en prod. La prod
+// n'écrit donc plus de journal wrangler par défaut.
+// À activer uniquement pour un diagnostic (crash / fuite mémoire) :
+//   WRANGLER_WRITE_LOGS=true <commande de démarrage>
+// Sous `wrangler dev`, un échec ProxyWorker→worker tue le service avec un
+// « ✘ [ERROR] » vide sur la console : le vrai message (error.cause, niveau
+// debug) n'existe que dans ce fichier
 // (.sites-runtime/wrangler/logs/wrangler-<date>.log, un fichier par
-// démarrage, tous niveaux). Rotation : purge > LOG_RETENTION_DAYS au
-// démarrage (ci-dessous) ; wrangler purge lui-même au-delà de 30 j.
-// WRANGLER_WRITE_LOGS=false dans l'environnement le coupe toujours.
-process.env.WRANGLER_WRITE_LOGS ||= "true";
+// démarrage). Rotation : purge > LOG_RETENTION_DAYS au démarrage
+// (ci-dessous) ; wrangler purge lui-même au-delà de 30 j.
+process.env.WRANGLER_WRITE_LOGS ||= "false";
 process.env.WRANGLER_LOG_PATH ||= path.join(runtimeRoot, "wrangler/logs");
 process.env.WRANGLER_REGISTRY_PATH ||= path.join(runtimeRoot, "wrangler/dev-registry");
 process.env.MINIFLARE_REGISTRY_PATH ||= path.join(runtimeRoot, "wrangler/registry");
