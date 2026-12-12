@@ -25,6 +25,12 @@ import { GET as annGet } from "@/app/api/announcements/[[...path]]/route";
 import { GET as feedbackGet } from "@/app/api/feedback/[[...path]]/route";
 import { GET as creatorsAppsGet } from "@/app/api/creators/applications/route";
 import { GET as capturesGet } from "@/app/api/map-captures/[[...path]]/route";
+import { GET as replayGet, PATCH as replayPatch } from "@/app/api/replay/[[...path]]/route";
+import { DELETE as atlasDelete } from "@/app/api/atlas/[[...path]]/route";
+import { DELETE as modsDelete, POST as modsPost } from "@/app/api/mods/[[...path]]/route";
+import { GET as editorGet } from "@/app/api/editor/[id]/route";
+import { translate } from "@/lib/i18n";
+import { makeT } from "@/lib/i18n/catalog";
 import { isAdmin, isFounder, isModerator, identity } from "@/lib/atlas-server";
 import { sessionUserByToken, createSession } from "@/lib/auth-server";
 import { writeRole } from "@/lib/roles-server";
@@ -719,5 +725,223 @@ describe("modérateur : revue cartes + mods ouverte, le reste fermé", () => {
     for (const r of await Promise.all(calls())) expect(r.status).toBe(200);
     as(FOUNDER);
     for (const r of await Promise.all(calls())) expect(r.status).toBe(200);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Correctifs post-revue sécu (R1, R2)                                 */
+
+const OWN_MAP = "33333333-3333-4333-8333-333333333333";
+const OWN_MOD = "44444444-4444-4444-8444-444444444444";
+function seedOwned(owner: string) {
+  sqlite
+    .prepare(
+      "INSERT INTO maps (id, owner_id, author, title, summary, description, game_version, players, category, mods, status, file_name, file_key, file_size, sha256, created_at, revision) VALUES (?, ?, 'A', 'Ma carte', 'résumé de test', 'description de test suffisamment longue pour la validation.', 'v1', 8, '历史战役', '', 'pending', 'm.zip', 'k', 4, '', '2026-12-01T00:00:00Z', 0)",
+    )
+    .run(OWN_MAP, owner);
+  sqlite
+    .prepare(
+      "INSERT INTO community_mods (id, owner_id, origin, body, status, revision, created_at, updated_at) VALUES (?, ?, 'community', ?, 'pending', 1, '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')",
+    )
+    .run(
+      OWN_MOD,
+      owner,
+      JSON.stringify({ title: "Mon mod", summary: "résumé de test", kind: "gameplay" }),
+    );
+}
+const status = (table: "maps" | "community_mods", id: string) =>
+  (sqlite.prepare(`SELECT status FROM ${table} WHERE id = ?`).get(id) as { status: string }).status;
+
+describe("R1 — auto-validation : un modérateur ne revoit jamais SA soumission", () => {
+  it("modérateur → sa carte / son mod : 403 own_submission, aucune écriture, aucun journal reviews", async () => {
+    seedOwned(MOD.userId);
+    as(MOD);
+    for (const st of ["approved", "rejected"]) {
+      const r = await patchJson(
+        atlasPatch,
+        `/api/atlas/review/${OWN_MAP}`,
+        reviewBody(0, st),
+        "review",
+        OWN_MAP,
+      );
+      expect(r.status).toBe(403);
+      expect(await r.json()).toMatchObject({ code: "own_submission" });
+      const m = await patchJson(
+        modsPatch,
+        `/api/mods/review/${OWN_MOD}`,
+        reviewBody(1, st),
+        "review",
+        OWN_MOD,
+      );
+      expect(m.status).toBe(403);
+      expect(await m.json()).toMatchObject({ code: "own_submission" });
+    }
+    expect(status("maps", OWN_MAP)).toBe("pending");
+    expect(status("community_mods", OWN_MOD)).toBe("pending");
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM reviews").get()).toEqual({ n: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mod_reviews").get()).toEqual({ n: 0 });
+  });
+
+  it("un AUTRE modérateur peut revoir cette même soumission", async () => {
+    seedOwned(MOD.userId);
+    as(mk("u-mod2", "mod2@sites.test", "Modo2", "moderator"));
+    expect(
+      (
+        await patchJson(
+          atlasPatch,
+          `/api/atlas/review/${OWN_MAP}`,
+          reviewBody(0),
+          "review",
+          OWN_MAP,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (await patchJson(modsPatch, `/api/mods/review/${OWN_MOD}`, reviewBody(1), "review", OWN_MOD))
+        .status,
+    ).toBe(200);
+  });
+
+  it("administration → sa propre carte / son mod : autorisé (inchangé)", async () => {
+    seedOwned(ADMIN.userId);
+    as(ADMIN);
+    expect(
+      (
+        await patchJson(
+          atlasPatch,
+          `/api/atlas/review/${OWN_MAP}`,
+          reviewBody(0),
+          "review",
+          OWN_MAP,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (await patchJson(modsPatch, `/api/mods/review/${OWN_MOD}`, reviewBody(1), "review", OWN_MOD))
+        .status,
+    ).toBe(200);
+    expect(status("maps", OWN_MAP)).toBe("approved");
+  });
+
+  it("fondateur (ADMIN_EMAILS) → sa propre carte / son mod : autorisé (inchangé)", async () => {
+    seedOwned(FOUNDER.userId);
+    as(FOUNDER);
+    expect(
+      (
+        await patchJson(
+          atlasPatch,
+          `/api/atlas/review/${OWN_MAP}`,
+          reviewBody(0, "rejected"),
+          "review",
+          OWN_MAP,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (await patchJson(modsPatch, `/api/mods/review/${OWN_MOD}`, reviewBody(1), "review", OWN_MOD))
+        .status,
+    ).toBe(200);
+  });
+
+  it("message localisé en/fr/zh (catalogue moderation.ownSubmission), intact à travers <T>", () => {
+    const msgs = (["en", "fr", "zh"] as const).map((l) => makeT(l)("moderation.ownSubmission"));
+    expect(new Set(msgs).size).toBe(3);
+    for (const m of msgs) expect(m).not.toBe("moderation.ownSubmission");
+    expect(msgs[1]).toMatch(/modérateur/);
+    expect(translate(msgs[1], "fr")).toBe(msgs[1]);
+    expect(translate(msgs[0], "en")).toBe(msgs[0]);
+  });
+});
+
+describe("R2 — modérateur : replays, suppression et édition restent admin", () => {
+  beforeEach(seedCreations);
+  const del = (fn: typeof atlasDelete, url: string, revision: number, ...path: string[]) =>
+    fn(
+      new Request(ORIGIN + url, {
+        method: "DELETE",
+        headers: { Origin: ORIGIN, "content-type": "application/json" },
+        body: JSON.stringify({ revision }),
+      }),
+      ctx(...path),
+    );
+
+  it("replays : file ?scope=admin, publication/refus, synthèse feedback ⇒ 403 modérateur ; admin non refusé", async () => {
+    const CODE = "rep-ABCDEFGHJK1";
+    const calls = () => [
+      replayGet(new Request(`${ORIGIN}/api/replay/submissions?scope=admin`), ctx("submissions")),
+      replayGet(new Request(`${ORIGIN}/api/replay/feedback-summary`), ctx("feedback-summary")),
+      ...(["published", "rejected"] as const).map((st) =>
+        replayPatch(
+          new Request(`${ORIGIN}/api/replay/${CODE}`, {
+            method: "PATCH",
+            headers: { Origin: ORIGIN, "content-type": "application/json" },
+            body: JSON.stringify({ status: st, note: "x" }),
+          }),
+          ctx(CODE),
+        ),
+      ),
+    ];
+    as(MOD);
+    for (const r of await Promise.all(calls())) expect(r.status).toBe(403);
+    as(ADMIN);
+    const [list, summary, ...moderations] = await Promise.all(calls());
+    expect(list.status).toBe(200);
+    expect(summary.status).toBe(200);
+    for (const r of moderations) expect(r.status).not.toBe(403); // replay inexistant ⇒ 404, mais autorisé
+  });
+
+  it("suppression définitive carte / mod d'un tiers : modérateur 403 (rien supprimé), admin 200", async () => {
+    as(MOD);
+    expect(
+      (await del(atlasDelete, `/api/atlas/submissions/${MAP_ID}`, 0, "submissions", MAP_ID)).status,
+    ).toBe(403);
+    expect(
+      (await del(modsDelete, `/api/mods/submissions/${MOD_ID}`, 1, "submissions", MOD_ID)).status,
+    ).toBe(403);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM maps WHERE id = ?").get(MAP_ID)).toEqual({
+      n: 1,
+    });
+    expect(
+      sqlite.prepare("SELECT COUNT(*) AS n FROM community_mods WHERE id = ?").get(MOD_ID),
+    ).toEqual({ n: 1 });
+    as(ADMIN);
+    expect(
+      (await del(atlasDelete, `/api/atlas/submissions/${MAP_ID}`, 0, "submissions", MAP_ID)).status,
+    ).toBe(200);
+    expect(
+      (await del(modsDelete, `/api/mods/submissions/${MOD_ID}`, 1, "submissions", MOD_ID)).status,
+    ).toBe(200);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM maps WHERE id = ?").get(MAP_ID)).toEqual({
+      n: 0,
+    });
+  });
+
+  it("édition / retrait d'une création d'un tiers : modérateur refusé, admin autorisé", async () => {
+    as(MOD);
+    expect(
+      (
+        await editorGet(new Request(`${ORIGIN}/api/editor/${MAP_ID}`), {
+          params: Promise.resolve({ id: MAP_ID }),
+        })
+      ).status,
+    ).toBe(404);
+    const withdraw = await modsPost(
+      new Request(`${ORIGIN}/api/mods/withdraw/${MOD_ID}`, {
+        method: "POST",
+        headers: { Origin: ORIGIN, "content-type": "application/json" },
+        body: JSON.stringify({ revision: 1 }),
+      }),
+      ctx("withdraw", MOD_ID),
+    );
+    expect([403, 404]).toContain(withdraw.status);
+    expect(status("community_mods", MOD_ID)).toBe("pending");
+    as(ADMIN);
+    expect(
+      (
+        await editorGet(new Request(`${ORIGIN}/api/editor/${MAP_ID}`), {
+          params: Promise.resolve({ id: MAP_ID }),
+        })
+      ).status,
+    ).toBe(200);
   });
 });
