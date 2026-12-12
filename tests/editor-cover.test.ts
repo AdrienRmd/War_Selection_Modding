@@ -51,11 +51,13 @@ function mapRow(): MapRecord {
   };
 }
 
+const updateBinds: unknown[][] = [];
 function makeDb(row: MapRecord | null) {
   return {
     prepare(sql: string) {
       return {
-        bind() {
+        bind(...args: unknown[]) {
+          if (sql.startsWith("UPDATE maps SET title=")) updateBinds.push(args);
           return {
             first: async () => {
               if (sql.includes("SELECT * FROM maps WHERE id = ?")) return row;
@@ -96,7 +98,14 @@ const pngChunk = (type: string, data: number[]) => {
 };
 const pngWithMeta = () =>
   new Uint8Array([
-    137, 80, 78, 71, 13, 10, 26, 10,
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10,
     ...pngChunk("IHDR", new Array(13).fill(1)),
     ...pngChunk("eXIf", chars("GPS 48.8584,2.2945")),
     ...pngChunk("tEXt", [...chars("Auteur"), 0, ...chars("Ada")]),
@@ -123,19 +132,20 @@ beforeEach(() => {
   envStub.BUCKET = bucket;
 });
 
-const patchEditor = (files: Record<string, File>) => {
+const patchEditor = (files: Record<string, File>, omit: string[] = []) => {
   const form = new FormData();
   form.set("title", "Carte QA");
   form.set("author", "Ada Code");
   form.set("summary", "résumé de test");
   form.set("description", "description de test suffisamment longue pour la validation.");
-  form.set("game_version", "v42");
+  form.set("game_version", "v43");
   form.set("players", "8");
   form.set("category", "历史战役");
   form.set("mods", "无");
   form.set("map_code", "map-1c54042c");
   form.set("revision", "3");
   for (const [k, v] of Object.entries(files)) form.set(k, v);
+  for (const k of omit) form.delete(k);
   return PATCH(
     new Request(`${ORIGIN}/api/editor/${MAP_ID}`, {
       method: "PATCH",
@@ -148,7 +158,9 @@ const patchEditor = (files: Record<string, File>) => {
 
 describe("MINEUR #3 — couverture via /api/editor : purge EXIF avant R2", () => {
   it("cover PNG avec eXIf/tEXt → stockée purgée, type inspection serveur", async () => {
-    const res = await patchEditor({ cover: new File([pngWithMeta()], "c.png", { type: "image/png" }) });
+    const res = await patchEditor({
+      cover: new File([pngWithMeta()], "c.png", { type: "image/png" }),
+    });
     expect(res.status).toBe(200);
     const put = bucket.puts.find((p) => p.key.includes("/cover"));
     expect(put).toBeTruthy();
@@ -167,5 +179,22 @@ describe("MINEUR #3 — couverture via /api/editor : purge EXIF avant R2", () =>
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: string }).error).toBe("封面文件无效，请重新选择。");
     expect(bucket.puts).toEqual([]);
+  });
+});
+
+describe("Champ « version testée » retiré du formulaire carte (12/12/2026)", () => {
+  it("PATCH sans game_version → la version existante est conservée", async () => {
+    updateBinds.length = 0;
+    const res = await patchEditor({}, ["game_version"]);
+    expect(res.status).toBe(200);
+    expect(updateBinds).toHaveLength(1);
+    // ordre des colonnes : title, author, summary, description, game_version…
+    expect(updateBinds[0][4]).toBe("v42");
+  });
+  it("PATCH avec game_version explicite → valeur envoyée (rétrocompatible)", async () => {
+    updateBinds.length = 0;
+    const res = await patchEditor({});
+    expect(res.status).toBe(200);
+    expect(updateBinds[0][4]).toBe("v43");
   });
 });

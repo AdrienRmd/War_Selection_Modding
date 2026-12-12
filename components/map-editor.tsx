@@ -139,25 +139,17 @@ export function MapEditor({
             {[
               { key: "title", label: "地图名称", min: 2, max: 60 },
               { key: "author", label: "作者 / 团队名", min: 2, max: 40 },
-              { key: "game_version", label: "实际测试游戏版本", min: 0, max: 60 },
             ].map((f) => (
               <label key={f.key}>
                 <T text={f.label} />
                 <Input
                   name={f.key}
                   value={String(data[f.key as keyof EditableMap])}
-                  onChange={(e) =>
-                    change(f.key as "title" | "author" | "game_version", e.target.value)
-                  }
+                  onChange={(e) => change(f.key as "title" | "author", e.target.value)}
                   minLength={f.min || undefined}
                   maxLength={f.max}
                   required={f.min > 0}
                 />
-                {f.min === 0 && (
-                  <small className="field-hint">
-                    <T text={"选填 · 留空则不显示版本"} />
-                  </small>
-                )}
               </label>
             ))}
             <label>
