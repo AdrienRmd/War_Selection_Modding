@@ -66,6 +66,8 @@ export function FeaturedControl({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(itemType ? { type: itemType, id, action } : { id, action }),
+        // Survit à une navigation immédiate (même parade que les votes).
+        keepalive: true,
       });
       const d = (await r.json().catch(() => ({}))) as {
         featured?: Array<{ id: string; rank: number }>;

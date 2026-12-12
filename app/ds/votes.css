@@ -116,6 +116,11 @@
 .pg-creator-card.is-featured {
   border-color: var(--ds-amber-line);
 }
+/* Badge « À la une » en tête de carte créateur (choix de l'équipe, jamais
+   confondu avec le 1er rang par votes) : pastille .featured-badge. */
+.pg-creator-card > .featured-badge {
+  align-self: flex-start;
+}
 .pg-vote-hint {
   margin: var(--ds-space-4) 0 0;
   color: var(--ds-ink-muted);

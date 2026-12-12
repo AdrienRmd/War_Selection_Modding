@@ -118,6 +118,13 @@ function CreatorCardView({
   return (
     <Reveal as="li" index={i % 6}>
       <Tilt max={4} className={"pg-card pg-creator-card" + (c.featuredRank !== null ? " is-featured" : "")}>
+        {/* Badge explicite (12/12/2026) : « À la une » = choix de l'équipe,
+            distinct du 1er rang du classement par votes (confusion maxyfr). */}
+        {c.featuredRank !== null ? (
+          <span className="featured-badge" title={t("pages.creators.featuredLead")}>
+            <Star size={12} aria-hidden="true" /> {t("votes.featuredBadge")}
+          </span>
+        ) : null}
         <Link className="pg-creator-head" href={`/createurs/${c.id}`}>
           {c.has_photo ? (
             <LocalizedImage
