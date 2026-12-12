@@ -33,7 +33,9 @@ const fields = z.object({
   instructions_en: z.string().trim().max(9000).optional(),
   compatibility: z.string().trim().max(3000).optional(),
   compatibility_en: z.string().trim().max(4500).optional(),
-  game_version: z.string().trim().max(100),
+  // 12/12/2026 — retiré du formulaire : facultatif, absent → valeur conservée
+  // (édition) ou "" (création), via MOD_FORM_OMITTED/keepOmittedModFields.
+  game_version: z.string().trim().max(100).optional(),
   mod_code: z.string().trim().max(2000),
   source_url: z.string().trim().max(500),
   license: z.string().trim().max(200),
