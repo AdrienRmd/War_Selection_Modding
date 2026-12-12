@@ -3092,4 +3092,8 @@ export const french: Record<string, string> = {
   // la clé « 游戏版本 » (affichage replay) reste inchangée.
   "游戏版本（选填）": "Version du jeu (Facultatif)",
   "所需 Mod 与加载顺序（选填）": "Mods requis et ordre de chargement (Facultatif)",
+  // Pagination progressive /units & /researches (12/12/2026).
+  "再显示 ${count} 个单位": "Afficher ${count} unités de plus",
+  "再显示 ${count} 项研究": "Afficher ${count} recherches de plus",
+  "已显示 ${shown} 项，共 ${total} 项": "${shown} sur ${total} affichées",
 };
