@@ -2,7 +2,7 @@
  * 12/12/2026 — ~/rapports/20261212-1202_claude_debat-couleur-maps.md).
  *
  * Une catégorie réelle → une « tonalité » → un jeton --ds-viz-* (liseré 3 px
- * + pastille 8 px, cf. app/pages-ds.css § /maps). Le libellé reste en encre :
+ * + pastille 8 px, cf. app/maps.css). Le libellé reste en encre :
  * la couleur ne porte jamais seule l'information.
  *
  * Catégories réelles relevées à la source :
@@ -31,6 +31,6 @@ export function mapCategoryTone(category: string | null | undefined): MapCategor
   return TONES[key] ?? TONES[key.toLowerCase()] ?? "neutral";
 }
 
-/** Classe CSS portée par la carte (variable --pg-cat-tone, cf. pages-ds.css). */
+/** Classe CSS portée par la carte (variable --pg-cat-tone, cf. app/maps.css). */
 export const mapCategoryToneClass = (category: string | null | undefined) =>
   `pg-cat--${mapCategoryTone(category)}`;
