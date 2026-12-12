@@ -695,7 +695,7 @@ export const en = {
       emptyHint: "Be the first: published profiles appear here after review.",
       counts: "{maps} maps · {mods} mods",
       featured: "Featured",
-      featuredLead: "Picked by the site team.",
+      featuredLead: "Picked by the site team, independent of votes.",
       community: "All creators",
       communityLead: "Ranked by community votes.",
       voteHint: "Vote for the creators you follow: more votes means a higher spot in the directory.",

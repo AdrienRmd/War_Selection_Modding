@@ -106,3 +106,55 @@ describe("anomalie 2 — tous les créateurs publiés apparaissent sur /createur
     expect(html).toContain("Aucun profil de créateur public");
   });
 });
+
+//  3 — « Mettre à la une » proposé pour maxyfr alors qu'il paraît en tête :
+//      featured_rank = NULL en base (il n'est PAS à la une), il est 1er du
+//      classement PAR VOTES. Persistance du PATCH déjà prouvée sur SQLite
+//      réel (tests/votes.test.ts « feature → rang suivant… ») : la cause est
+//      visuelle. Correctif : badge « À la une » explicite sur les cartes du
+//      bloc featured, absent du classement par votes ; lead « indépendante
+//      des votes » en FR/EN/ZH.
+describe("anomalie 3 — « À la une » sans ambiguïté avec le classement par votes", () => {
+  const BADGE = 'class="featured-badge"';
+
+  it("maxyfr 1er par votes, NON à la une : aucun badge, pas de bloc featured", async () => {
+    const html = await renderPage("fr");
+    expect(html).not.toContain(BADGE);
+    expect(html).not.toContain('id="creators-featured"');
+    expect(html).not.toContain("is-featured");
+  });
+
+  it("créateur à la une : badge sur SA carte uniquement, dans le bloc featured", async () => {
+    creatorsStub.mockResolvedValue([
+      card({ id: "c-js", name: "jsuismort", featuredRank: 1 }),
+      MAXYFR,
+    ]);
+    const html = await renderPage("fr");
+    expect(html.split(BADGE).length - 1).toBe(1);
+    const featured = html.slice(html.indexOf('id="creators-featured"'), html.indexOf('id="creators-community"'));
+    expect(featured).toContain(BADGE);
+    expect(featured).toContain("jsuismort");
+    expect(featured).toContain("À la une");
+    expect(featured).toContain("indépendante des votes");
+    const community = html.slice(html.indexOf('id="creators-community"'));
+    expect(community).toContain("maxyfr");
+    expect(community).not.toContain(BADGE);
+  });
+
+  it.each([
+    ["en", "Featured", "independent of votes"],
+    ["zh", "精选", "与投票排名无关"],
+  ] as const)("%s : badge et lead localisés", async (locale, badge, lead) => {
+    creatorsStub.mockResolvedValue([card({ id: "c-js", name: "jsuismort", featuredRank: 1 })]);
+    const html = await renderPage(locale);
+    expect(html).toContain(BADGE);
+    expect(html).toContain(badge);
+    expect(html).toContain(lead);
+  });
+
+  it("FeaturedControl : PATCH keepalive (survit à une navigation immédiate)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("components/featured-control.tsx", "utf8");
+    expect(src).toMatch(/method: "PATCH",[\s\S]{0,300}keepalive: true/);
+  });
+});

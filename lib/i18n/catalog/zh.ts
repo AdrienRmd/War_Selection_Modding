@@ -690,7 +690,7 @@ export const zh: CatalogShape = {
       emptyHint: "成为第一位：档案经审核发布后会显示在这里。",
       counts: "{maps} 张地图 · {mods} 个 Mod",
       featured: "精选",
-      featuredLead: "由站点团队挑选。",
+      featuredLead: "由站点团队挑选，与投票排名无关。",
       community: "全部创作者",
       communityLead: "按社区投票排序。",
       voteHint: "为你关注的创作者投票：票数越多，在名录中的排名越靠前。",
