@@ -17,6 +17,14 @@ export const methodologyZh: Shape<typeof methodologyEn> = {
     title: "这是怎么运作的？",
     hint: "S+ 到 E 评级、游戏 DNA、军队、积分与 XP：每个公式都有说明。",
   },
+  parts: {
+    rating: "评分与等级",
+    replay: "回放统计",
+    ladder: "排行榜与生涯",
+  },
+  ui: {
+    details: "技术细节",
+  },
   toc: {
     title: "本页目录",
     summary: "简要",

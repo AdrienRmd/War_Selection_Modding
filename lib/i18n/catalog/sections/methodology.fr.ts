@@ -17,6 +17,14 @@ export const methodologyFr: Shape<typeof methodologyEn> = {
     title: "Comment ça marche ?",
     hint: "Notes S+ à E, ADN de jeu, armée, points et XP : chaque formule expliquée.",
   },
+  parts: {
+    rating: "Notes et lettres",
+    replay: "Statistiques du replay",
+    ladder: "Classement et carrière",
+  },
+  ui: {
+    details: "Détail technique",
+  },
   toc: {
     title: "Sur cette page",
     summary: "En bref",
