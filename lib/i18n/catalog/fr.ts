@@ -692,7 +692,7 @@ export const fr: CatalogShape = {
       emptyHint: "Soyez le premier : les profils publiés apparaissent ici après examen.",
       counts: "{maps} cartes · {mods} mods",
       featured: "À la une",
-      featuredLead: "Sélection de l'équipe du site.",
+      featuredLead: "Sélection de l'équipe du site, indépendante des votes.",
       community: "Tous les créateurs",
       communityLead: "Classés par votes de la communauté.",
       voteHint: "Votez pour les créateurs que vous suivez : plus de votes, meilleure place dans l'annuaire.",
