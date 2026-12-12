@@ -32,7 +32,7 @@ export class RolesUnavailableError extends Error {}
 function missingRoleSchema(e: unknown): boolean {
   return (
     e instanceof Error &&
-    (/no such column/i.test(e.message) || /no such table: user_role_events/i.test(e.message))
+    ((/no such column/i.test(e.message) && /role/i.test(e.message)) || /no such table: user_role_events/i.test(e.message))
   );
 }
 

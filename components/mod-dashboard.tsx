@@ -7,7 +7,7 @@ import { publicationLabels } from "@/lib/mod-types";
 import { UsageBadge } from "@/components/mod-library";
 import { DeleteCreation } from "@/components/delete-creation";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
-import { Tk } from "@/components/i18n-catalog";
+import { Tk, useT } from "@/components/i18n-catalog";
 import {
   FeaturedControl,
   useFeaturedItemRanks,
@@ -176,7 +176,8 @@ function ModReview({
   onFeatured?: (ranks: FeaturedRanks) => void;
 }) {
   const { locale, t } = useI18n(),
-    l = useBilingual();
+    l = useBilingual(),
+    tk = useT();
   const [checks, setChecks] = useState<string[]>([]),
     [feedback, setFeedback] = useState(m.feedback || ""),
     [busy, setBusy] = useState(false),
@@ -191,8 +192,9 @@ function ModReview({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status, feedback, checks, revision: m.revision }),
         }),
-        d = (await r.json()) as { error?: string };
-      if (!r.ok) throw Error(d.error);
+        d = (await r.json()) as { error?: string; code?: string };
+      // R1 (0031) : auto-validation refusée au modérateur ⇒ message du catalogue.
+      if (!r.ok) throw Error(d.code === "own_submission" ? tk("moderation.ownSubmission") : d.error);
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : l("保存失败", "Unable to save"));

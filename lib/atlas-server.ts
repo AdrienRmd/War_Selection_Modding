@@ -194,9 +194,12 @@ export async function approvedMaps(offset = 0, viewerId: string | null = null) {
   };
 }
 export class HttpError extends Error {
+  /** `code` (optionnel) : identifiant stable renvoyé au client pour un
+   *  message localisé par le catalogue (ex. own_submission, 0031). */
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }

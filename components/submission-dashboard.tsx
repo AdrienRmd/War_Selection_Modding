@@ -30,7 +30,7 @@ import { DeleteCreation } from "@/components/delete-creation";
 import type { PublicMap } from "@/components/community-maps";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 import { MapModsList } from "@/components/map-mods-list";
-import { Tk } from "@/components/i18n-catalog";
+import { Tk, useT } from "@/components/i18n-catalog";
 import {
   FeaturedControl,
   useFeaturedItemRanks,
@@ -213,6 +213,7 @@ export function SubmissionCard({
   onFeatured?: (ranks: FeaturedRanks) => void;
 }) {
   const { t, locale } = useI18n();
+  const tk = useT();
   const [checks, setChecks] = useState<string[]>([]),
     [feedback, setFeedback] = useState(m.feedback || ""),
     [busy, setBusy] = useState(false),
@@ -235,8 +236,10 @@ export function SubmissionCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, feedback, checks, revision: m.revision }),
       });
-      const d = (await r.json()) as { error?: string };
-      if (!r.ok) throw new Error(d.error);
+      const d = (await r.json()) as { error?: string; code?: string };
+      // R1 (0031) : auto-validation refusée au modérateur ⇒ message du catalogue.
+      if (!r.ok)
+        throw new Error(d.code === "own_submission" ? tk("moderation.ownSubmission") : d.error);
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "操作未完成，请重试。");

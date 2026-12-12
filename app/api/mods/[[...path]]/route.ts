@@ -102,6 +102,10 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         .first<ModRecord>();
       if (!m || m.status === "withdrawn")
         throw new HttpError(404, "Submission unavailable. / 稿件不存在或已撤回。");
+      // R1 (revue sécu 12/12) : un MODÉRATEUR (non admin) ne valide/refuse
+      // jamais sa propre soumission. Administration/fondateur : inchangé.
+      if (!admin && m.owner_id === user.userId)
+        throw new HttpError(403, "版主不能审核自己的投稿。 / Moderators cannot review their own submission.", "own_submission");
       if (b.status === "approved" && checks.some((c) => !b.checks.includes(c)))
         throw new HttpError(400, "Complete all four checks first. / 请先完成四项人工检查。");
       const token = crypto.randomUUID(),
@@ -473,7 +477,8 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         /* Preserve on uncertain commit; never remove a possibly referenced object. */
       }
     }
-    if (e instanceof HttpError) return json({ error: e.message }, e.status);
+    if (e instanceof HttpError)
+      return json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, e.status);
     if (e instanceof z.ZodError || e instanceof SyntaxError)
       return json(
         {

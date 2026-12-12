@@ -289,6 +289,11 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         .bind(path[1])
         .first<MapRecord>();
       if (!m || m.status === "withdrawn") throw new HttpError(404, "稿件不存在或已撤回。");
+      // R1 (revue sécu 12/12) : un MODÉRATEUR (non admin) ne valide/refuse
+      // jamais sa propre soumission — relecture indépendante obligatoire.
+      // Administration/fondateur : pouvoir complet inchangé.
+      if (!admin && m.owner_id === user.userId)
+        throw new HttpError(403, "版主不能审核自己的投稿。 / Moderators cannot review their own submission.", "own_submission");
       if (body.status === "approved" && checks.some((c) => !body.checks.includes(c)))
         throw new HttpError(400, "发布前必须完成全部四项人工检查。");
       if (m.revision !== body.revision)
@@ -485,7 +490,8 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
     }
     throw new HttpError(404, "接口不存在。");
   } catch (e) {
-    if (e instanceof HttpError) return json({ error: e.message }, e.status);
+    if (e instanceof HttpError)
+      return json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, e.status);
     if (e instanceof z.ZodError)
       return json({ error: "表单字段不完整或超出限制，请检查输入。" }, 400);
     if (e instanceof SyntaxError) return json({ error: "请求格式有误。" }, 400);
