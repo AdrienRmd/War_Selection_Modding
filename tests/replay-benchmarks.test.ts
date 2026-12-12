@@ -14,8 +14,12 @@ vi.mock("cloudflare:workers", () => ({ env: envStub }));
 vi.mock("@/app/chatgpt-auth", () => ({ getChatGPTUser: vi.fn(async () => null) }));
 
 import { GET as benchmarksGet } from "@/app/api/replay/benchmarks/route";
+import { POST as replayPost } from "@/app/api/replay/[[...path]]/route";
+import golden from "./fixtures/replay-benchmarks-golden.json";
+import { benchmarkFixture } from "./fixtures/replay-benchmarks-fixture";
 import {
   ALL_SEASONS,
+  BENCHMARK_ALL_REFRESH_MS,
   BENCHMARK_REFRESH_MS,
   collectMetricValues,
   computeAllBenchmarks,
@@ -27,13 +31,19 @@ import {
   quantilesOf,
   rebuildAllBenchmarks,
   refreshBenchmarks,
+  refreshAllSeasonsBenchmarks,
   refreshBenchmarksForReplay,
   toBenchmarksResponse,
   type BenchmarkSourceRow,
 } from "@/lib/replay-benchmarks";
 import { applyReplayStats, rebuildPlayerStats, removeReplayStats } from "@/lib/replay-stats";
 import type { DigestPlayer, ReplayDigest } from "@/lib/replay/digest";
-import { BENCHMARK_MIN_N, percentileFromQuantiles, type BenchmarksResponse } from "@/lib/replay/rating";
+import {
+  BENCHMARK_MIN_N,
+  percentileFromQuantiles,
+  type BenchmarkQuantiles,
+  type BenchmarksResponse,
+} from "@/lib/replay/rating";
 
 /* ------------------------------------------------------------------ */
 /* Fabriques                                                           */
@@ -342,7 +352,7 @@ describe("refreshBenchmarks — D1 (SQLite réel)", () => {
 });
 
 describe("applyReplayStats → benchmarks (intégration)", () => {
-  it("publication : stats joueurs + tranches (big, saison) et (big, all)", async () => {
+  it("publication : stats joueurs + tranche (big, saison) SEULE — « all » hors ingest (crashfix)", async () => {
     for (let i = 0; i < 4; i++) insertReplay(`App${i}aaaaaaa`.slice(0, 11), digestOf(`a${i}`, 8));
     for (let i = 0; i < 4; i++) await applyReplayStats(`App${i}aaaaaaa`.slice(0, 11));
     const players = sqlite.prepare("SELECT COUNT(*) AS c FROM player_stats").get() as { c: number };
@@ -350,6 +360,9 @@ describe("applyReplayStats → benchmarks (intégration)", () => {
     // Garde de fraîcheur : recalculé au 1er replay (n = 8 < 30 ⇒ aucune
     // entrée), puis encore à chaque appel tant que la tranche est vide.
     expect(benchRows("big", "2026-12").find((r) => r.metric === "kills")!.n).toBe(32);
+    expect(benchRows("big", "all")).toEqual([]);
+    // Recalcul espacé (route interne / crawler) : la tranche « all » arrive.
+    await refreshAllSeasonsBenchmarks();
     expect(benchRows("big", "all").find((r) => r.metric === "kills")!.n).toBe(32);
   });
 
@@ -429,5 +442,152 @@ describe("GET /api/replay/benchmarks", () => {
   it("D1 indisponible ⇒ 503 propre", async () => {
     sqlite.exec("DROP TABLE replay_benchmarks");
     expect((await get("?mode=big")).status).toBe(503);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Crashfix 12/12/2026 : non-régression + « all » hors chemin d'ingest   */
+/* ------------------------------------------------------------------ */
+
+type Golden = BenchmarkQuantiles;
+const QCOLS = "mode, season, metric, n, p10, p25, p50, p75, p90, p95, p99";
+const stored = (where = "1 = 1", ...args: string[]) =>
+  (sqlite.prepare(`SELECT ${QCOLS} FROM replay_benchmarks WHERE ${where} ORDER BY mode, season, metric`).all(...args) as unknown as Golden[]).map(
+    (r) => ({ ...r }),
+  );
+const sortQ = (xs: ReadonlyArray<Golden>) =>
+  [...xs].sort((a, b) => `${a.mode}/${a.season}/${a.metric}`.localeCompare(`${b.mode}/${b.season}/${b.metric}`));
+const goldenOf = (mode: string, season: string) =>
+  sortQ((golden as Golden[]).filter((q) => q.mode === mode && q.season === season));
+
+function insertFixture() {
+  for (const r of benchmarkFixture())
+    insertReplay(r.code, r.digest, { season: r.season, category: r.category, status: r.status });
+}
+
+describe("crashfix — non-régression des chiffres (fixture figé, valeurs du code d'avant)", () => {
+  it("le fixture couvre plusieurs tranches, les deux modes, des métriques complètes", () => {
+    const slices = new Set((golden as Golden[]).map((q) => `${q.mode}/${q.season}`));
+    expect(slices.has("big/all") && slices.has("solo/all")).toBe(true);
+    expect(slices.size).toBeGreaterThanOrEqual(5);
+    expect((golden as Golden[]).length).toBe(60);
+  });
+
+  it("computeAllBenchmarks (pur, accumulateur) = valeurs de référence, ordre compris", () => {
+    const rows = benchmarkFixture()
+      .filter((r) => r.status === "published")
+      .map((r) => row(r.digest, r.season, r.category));
+    expect(computeAllBenchmarks(rows)).toEqual(golden);
+  });
+
+  it.each([1, 7, 1000])("rebuildAllBenchmarks paginé (page = %i) = valeurs de référence", async (pageRows) => {
+    insertFixture();
+    await rebuildAllBenchmarks(new Date("2026-12-12T16:00:00Z"), { pageRows });
+    expect(stored()).toEqual(sortQ(golden as Golden[]));
+  });
+
+  it("refreshBenchmarks paginé, tranche par tranche (saisons et « all ») = valeurs de référence", async () => {
+    insertFixture();
+    const slices = [...new Set((golden as Golden[]).map((q) => `${q.mode}/${q.season}`))];
+    for (const key of slices) {
+      const [mode, season] = key.split("/");
+      await refreshBenchmarks(mode as "big" | "solo", season, { force: true, pageRows: 5 });
+      expect(stored("mode = ? AND season = ?", mode, season)).toEqual(goldenOf(mode, season));
+    }
+  });
+});
+
+describe("crashfix — tranche « all » hors du chemin d'ingest", () => {
+  /** Journal des SQL exécutés (espion sur l'adaptateur D1). */
+  function spySql(): string[] {
+    const seen: string[] = [];
+    const inner = envStub.DB as ReturnType<typeof d1>;
+    envStub.DB = {
+      ...inner,
+      prepare(sql: string) {
+        seen.push(sql.replace(/\s+/g, " "));
+        return inner.prepare(sql);
+      },
+    };
+    return seen;
+  }
+
+  it("applyReplayStats : aucune lecture source sans filtre de saison, aucune écriture « all »", async () => {
+    insertFixture();
+    await rebuildAllBenchmarks(new Date("2026-12-12T10:00:00Z"));
+    const allBefore = stored("season = 'all'");
+    insertReplay("IngestNew01", digestOf("in", 8));
+    const seen = spySql();
+    await applyReplayStats("IngestNew01");
+    const sourceReads = seen.filter((q) => q.includes("json_extract(r.data"));
+    expect(sourceReads.length).toBeGreaterThan(0); // tranche saison recalculée
+    expect(sourceReads.every((q) => q.includes("r.season = ?"))).toBe(true);
+    expect(seen.some((q) => /season = 'all'|"all"/.test(q))).toBe(false);
+    expect(stored("season = 'all'")).toEqual(allBefore); // « all » inchangée
+  });
+
+  it("removeReplayStats (modération) : même règle", async () => {
+    insertReplay("Remove0aaaa", digestOf("rm", 8));
+    await applyReplayStats("Remove0aaaa");
+    sqlite.prepare("UPDATE replays SET status = 'withdrawn' WHERE code = 'Remove0aaaa'").run();
+    const seen = spySql();
+    await removeReplayStats("Remove0aaaa");
+    expect(seen.filter((q) => q.includes("json_extract(r.data")).every((q) => q.includes("r.season = ?"))).toBe(true);
+  });
+
+  it("refreshAllSeasonsBenchmarks : garde 60 min, force, les deux modes", async () => {
+    insertFixture();
+    const t0 = new Date("2026-12-12T16:00:00Z");
+    const first = await refreshAllSeasonsBenchmarks({ now: t0 });
+    expect(first.map((s) => [s.mode, s.refreshed])).toEqual([
+      ["big", true],
+      ["solo", true],
+    ]);
+    expect(stored("season = 'all'")).toEqual(sortQ((golden as Golden[]).filter((q) => q.season === "all")));
+    const soon = await refreshAllSeasonsBenchmarks({ now: new Date(t0.getTime() + BENCHMARK_ALL_REFRESH_MS - 1) });
+    expect(soon.every((s) => !s.refreshed)).toBe(true);
+    const later = await refreshAllSeasonsBenchmarks({ now: new Date(t0.getTime() + BENCHMARK_ALL_REFRESH_MS + 1) });
+    expect(later.every((s) => s.refreshed)).toBe(true);
+    const forced = await refreshAllSeasonsBenchmarks({ force: true, now: new Date(t0.getTime() + BENCHMARK_ALL_REFRESH_MS + 2) });
+    expect(forced.every((s) => s.refreshed)).toBe(true);
+  });
+
+  it("refreshAllSeasonsBenchmarks n'échoue jamais (table absente) : erreur par mode", async () => {
+    sqlite.exec("DROP TABLE replay_benchmarks");
+    const res = await refreshAllSeasonsBenchmarks({ force: true });
+    expect(res.every((s) => s.error === true && !s.refreshed)).toBe(true);
+  });
+});
+
+describe("POST /api/replay/benchmarks-refresh (route interne)", () => {
+  const SECRET = "test-ingest-secret-crashfix-1212";
+  const post = (headers: Record<string, string> = {}, qs = "") =>
+    replayPost(new Request(`http://localhost:8787/api/replay/benchmarks-refresh${qs}`, { method: "POST", headers }), {
+      params: Promise.resolve({ path: ["benchmarks-refresh"] }),
+    });
+
+  it("INGEST_SECRET absent → 503 ; secret invalide → 403 ; aucune écriture", async () => {
+    insertFixture();
+    delete envStub.INGEST_SECRET;
+    expect((await post({ "X-Ingest-Secret": SECRET })).status).toBe(503);
+    envStub.INGEST_SECRET = SECRET;
+    expect((await post({ "X-Ingest-Secret": "wrong-secret-wrong-secret" })).status).toBe(403);
+    expect((await post()).status).toBe(403);
+    expect(stored()).toEqual([]);
+  });
+
+  it("secret valide → 200, tranches « all » recalculées puis garde ; ?force=1 recalcule", async () => {
+    insertFixture();
+    envStub.INGEST_SECRET = SECRET;
+    const res = await post({ "X-Ingest-Secret": SECRET });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ok: boolean; slices: Array<{ mode: string; refreshed: boolean }> };
+    expect(body.ok).toBe(true);
+    expect(body.slices.map((s) => s.refreshed)).toEqual([true, true]);
+    expect(stored("season = 'all'")).toEqual(sortQ((golden as Golden[]).filter((q) => q.season === "all")));
+    const again = (await (await post({ "X-Ingest-Secret": SECRET })).json()) as typeof body;
+    expect(again.slices.every((s) => !s.refreshed)).toBe(true);
+    const forced = (await (await post({ "X-Ingest-Secret": SECRET }, "?force=1")).json()) as typeof body;
+    expect(forced.slices.every((s) => s.refreshed)).toBe(true);
   });
 });
