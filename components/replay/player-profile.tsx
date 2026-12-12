@@ -569,6 +569,10 @@ function ageBucketName(key: string, l: ReturnType<typeof useBilingual>): string 
       return l("青铜时代", "Bronze Age");
     case "iron":
       return l("铁器时代", "Iron Age");
+    case "medieval":
+      return l("中世纪", "Middle Ages");
+    case "lateMedieval":
+      return l("中世纪末", "Late Middle Ages");
     case "industrial1":
       return l("工业时代 1", "Industrial 1");
     case "industrial2":
