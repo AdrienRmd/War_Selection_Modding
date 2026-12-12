@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { listSeasons, seasonOf } from "@/lib/replay-stats";
 import { isStatsCategory, pickSeason, type StatsCategory } from "@/lib/season-averages";
 import { seasonAverages } from "@/lib/season-averages-server";
+import { unitsByAgeCommunities } from "@/lib/units-by-age-communities-server";
 import { StatsView } from "./stats-view";
 import "../pages-ds.css";
 import "../players/_ranking/ranking.css";
@@ -38,13 +39,22 @@ export default async function StatsPage({
   const seasons = await safeSeasons();
   const season = pickSeason(seasons, params.season);
   const category: StatsCategory = isStatsCategory(params.cat) ? params.cat : "all";
-  const averages = await seasonAverages(season, category);
+  const [averages, communities] = await Promise.all([
+    seasonAverages(season, category),
+    unitsByAgeCommunities(season, category),
+  ]);
 
   return (
     <>
       <AtlasHeader />
       <main className="shell pg-page st-page">
-        <StatsView seasons={seasons} season={season} category={category} averages={averages} />
+        <StatsView
+          seasons={seasons}
+          season={season}
+          category={category}
+          averages={averages}
+          communities={communities}
+        />
       </main>
       <AtlasFooter />
     </>

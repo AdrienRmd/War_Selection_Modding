@@ -77,5 +77,31 @@ export const statsEn = {
     title: "How these averages are computed",
     body: "Each player-game counts once: the average is taken over the games where the replay actually measured the value (older replays do not record every counter, they are left out rather than counted as 0). Coverage shows the share of measured games. Game length is averaged per game. Averages need at least {min} measured games.",
     ladder: "Month ranking",
+    communities:
+      "Units by age & communities: for each age, the units of the most-produced unit types of that age are added up per game (replays keep only the top 3 types per age, buildings included; buildings are not counted) — a floor, not the full production. An age only counts for players who actually reached it. If a player's top 3 for an age holds only buildings, their units of that age are beyond the top 3: that age is left out for them (not counted as 0), so coverage is lower. A player who reached an age but produced nothing of it counts as 0. Stone Age: no nation yet, all players together. Bronze Age: the Bronze Age nation (Europe or Asia). Iron Age: the branch (Western/Eastern Europe, Western/Eastern Asia) read from the player's Iron Age units, or their final nation when it is a branch; players whose branch is unknown are left out. Industrial ages: the player's industrial nation. Replays without per-age units are left out.",
+  },
+  communities: {
+    title: "Units by age & communities",
+    hint: "Who builds the most in each age: units produced on average per game, by community, among players who reached the age (most-produced unit types of the age, buildings excluded).",
+    allPlayers: "All players",
+    value: "≈ {n}",
+    games: "{n} games",
+    leader: "{name} builds the most: ≈ {n} units per game",
+    rankLabel: "Communities ranked by units produced — {age}",
+    more: "Show {n} more communities",
+    unavailable: "Per-age units are temporarily unavailable.",
+    basis: {
+      none: "No nation yet — all players",
+      bronze: "By Bronze Age nation",
+      iron: "By Iron Age branch",
+      last: "By industrial nation",
+    },
+    ages: {
+      stone: "Stone Age",
+      bronze: "Bronze Age",
+      iron: "Iron Age",
+      industrial1: "Industrial I",
+      industrial2: "Industrial II",
+    },
   },
 };

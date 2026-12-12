@@ -228,7 +228,7 @@ export function buildReplayDigest(
 /* ------------------------------------------------------------------ */
 
 /** Catégories du contexte de jeu comptées comme bâtiments (`b`). */
-const BUILDING_CATEGORIES = new Set([
+export const BUILDING_CATEGORIES: ReadonlySet<string> = new Set([
   "unitCategoryEcoBuild",
   "unitCategoryProdBuild",
   "unitCategoryDefBuild",

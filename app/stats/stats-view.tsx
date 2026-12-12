@@ -19,6 +19,13 @@ import {
   type SeasonAverages,
   type StatsCategory,
 } from "@/lib/season-averages";
+import {
+  COMMUNITIES_VISIBLE,
+  communityLabel,
+  type AgeCommunities,
+  type CommunityUnits,
+  type UnitsByAgeCommunities,
+} from "@/lib/units-by-age-communities";
 
 interface Props {
   seasons: string[];
@@ -26,6 +33,9 @@ interface Props {
   category: StatsCategory;
   /** null = lecture impossible (panne D1) → repli « indisponible ». */
   averages: SeasonAverages | null;
+  /** Unités par âge × communauté ; null = lecture impossible (repli local
+   *  au bloc), absent = bloc non rendu. */
+  communities?: UnitsByAgeCommunities | null;
 }
 
 export function statsHref(season: string, category: StatsCategory): string {
@@ -166,7 +176,165 @@ function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t:
   );
 }
 
-export function StatsView({ seasons, season, category, averages }: Props) {
+/** Moyenne d'unités : même règle que les cartes (1 décimale sous 100). */
+export function unitsAvgLabel(v: number, f: Formatters): string {
+  if (v === 0) return f.int(0);
+  return Math.abs(v) < 100 ? f.one(v) : f.int(Math.round(v));
+}
+
+/** Largeur de barre (%) : proportionnelle au meneur ; un vrai zéro reste
+ *  vide, une petite valeur garde 2 % pour rester visible. */
+export function rankBarWidth(value: number, max: number): number {
+  if (max <= 0 || value <= 0) return 0;
+  return Math.max(2, Math.round((value / max) * 1000) / 10);
+}
+
+function CommunityRow({
+  row,
+  rank,
+  max,
+  locale,
+  f,
+  t,
+}: {
+  row: CommunityUnits;
+  rank: number;
+  max: number;
+  locale: string;
+  f: Formatters;
+  t: T;
+}) {
+  const name = row.labels ? communityLabel(row.labels, locale) : t("stats.communities.allPlayers");
+  const ok = row.state === "ok" && row.value !== null;
+  const games = t("stats.communities.games", { n: f.int(row.games) });
+  return (
+    <li
+      className="st-rank-row"
+      data-nation={row.nation}
+      data-state={row.state}
+      data-leader={ok && rank === 1 ? "true" : undefined}
+    >
+      <span className="st-rank-pos ds-num" aria-hidden="true">
+        {ok ? rank : "·"}
+      </span>
+      <span className="st-rank-name">{name}</span>
+      <span className="st-rank-value ds-num">
+        {ok ? t("stats.communities.value", { n: unitsAvgLabel(row.value!, f) }) : "—"}
+      </span>
+      {ok ? (
+        <span className="st-rank-bar" aria-hidden="true">
+          <span style={{ width: `${rankBarWidth(row.value!, max)}%` }} />
+        </span>
+      ) : null}
+      <span className="st-rank-games">
+        {ok ? games : t("stats.state.few", { n: f.int(row.games) })}
+      </span>
+    </li>
+  );
+}
+
+function AgeCard({ age, locale, f, t }: { age: AgeCommunities; locale: string; f: Formatters; t: T }) {
+  const max = age.rows.reduce((m, r) => (r.value !== null && r.value > m ? r.value : m), 0);
+  const visible = age.rows.slice(0, COMMUNITIES_VISIBLE);
+  const rest = age.rows.slice(COMMUNITIES_VISIBLE);
+  const leader = age.rows[0]?.state === "ok" ? age.rows[0] : null;
+  const title = t(`stats.communities.ages.${age.bucket}` as CatalogKey);
+  return (
+    <li className="st-age" data-bucket={age.bucket} data-basis={age.basis}>
+      <header className="st-age-head">
+        {age.icon ? (
+          <img
+            className="st-age-icon"
+            src={age.icon}
+            alt=""
+            aria-hidden="true"
+            width={28}
+            height={28}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : null}
+        <div className="st-age-title">
+          <h3>{title}</h3>
+          <p>{t(`stats.communities.basis.${age.basis}` as CatalogKey)}</p>
+        </div>
+      </header>
+      {age.rows.length === 0 ? (
+        <p className="st-age-empty">{t("stats.state.none")}</p>
+      ) : (
+        <>
+          {leader && leader.labels && age.rows.length > 1 ? (
+            <p className="st-age-lead">
+              {t("stats.communities.leader", {
+                name: communityLabel(leader.labels, locale),
+                n: unitsAvgLabel(leader.value!, f),
+              })}
+            </p>
+          ) : null}
+          <ol className="st-rank" aria-label={t("stats.communities.rankLabel", { age: title })}>
+            {visible.map((row, i) => (
+              <CommunityRow key={row.nation} row={row} rank={i + 1} max={max} locale={locale} f={f} t={t} />
+            ))}
+          </ol>
+          {rest.length > 0 ? (
+            <details className="st-rank-more">
+              <summary>{t("stats.communities.more", { n: rest.length })}</summary>
+              <ol className="st-rank" start={COMMUNITIES_VISIBLE + 1}>
+                {rest.map((row, i) => (
+                  <CommunityRow
+                    key={row.nation}
+                    row={row}
+                    rank={COMMUNITIES_VISIBLE + i + 1}
+                    max={max}
+                    locale={locale}
+                    f={f}
+                    t={t}
+                  />
+                ))}
+              </ol>
+            </details>
+          ) : null}
+        </>
+      )}
+    </li>
+  );
+}
+
+/** Bloc « Unités par âge & communautés » (12/12/2026) : par âge, classement
+ *  des communautés qui produisent le plus d'unités en moyenne par partie. */
+export function CommunitiesBlock({
+  communities,
+  locale,
+  f,
+  t,
+}: {
+  communities: UnitsByAgeCommunities | null;
+  locale: string;
+  f: Formatters;
+  t: T;
+}) {
+  return (
+    <section className="st-group st-communities" aria-labelledby="st-group-communities">
+      <header className="st-group-head">
+        <h2 id="st-group-communities">{t("stats.communities.title")}</h2>
+        <p>{t("stats.communities.hint")}</p>
+      </header>
+      {communities === null ? (
+        <p className="st-age-empty" data-state="unavailable" role="status">
+          {t("stats.communities.unavailable")}
+        </p>
+      ) : (
+        <ul className="st-ages" role="list">
+          {communities.ages.map((age) => (
+            <AgeCard key={age.bucket} age={age} locale={locale} f={f} t={t} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export function StatsView({ seasons, season, category, averages, communities }: Props) {
   const t = useT();
   const { locale } = useI18n();
   const f = formattersFor(locale as LocaleKey);
@@ -264,12 +432,17 @@ export function StatsView({ seasons, season, category, averages }: Props) {
               </ul>
             </section>
           ))}
+
+          {communities !== undefined ? (
+            <CommunitiesBlock communities={communities} locale={locale} f={f} t={t} />
+          ) : null}
         </>
       )}
 
       <aside className="st-method">
         <h2>{t("stats.method.title")}</h2>
         <p>{t("stats.method.body", { min: AVERAGE_MIN_SAMPLE })}</p>
+        <p>{t("stats.method.communities")}</p>
         <a className="pg-link" href={`/players?season=${encodeURIComponent(season)}`}>
           {t("stats.method.ladder")}
         </a>
