@@ -100,6 +100,60 @@
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 16px;
 }
+/* Pagination progressive 20 + 20 (12/12/2026) : compteur discret + bouton
+   « en afficher 20 de plus », centrés sous la grille. Jetons --ds-* seuls. */
+.units-more {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-3);
+  margin: var(--ds-space-6) 0 var(--ds-space-2);
+}
+.units-more-count {
+  margin: 0;
+  font-family: var(--ds-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ds-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.units-more-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  min-width: min(100%, 260px);
+  max-width: 100%;
+  padding: 0 var(--ds-space-5);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink-strong);
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color var(--ds-dur-fast) var(--ds-ease),
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    transform var(--ds-dur) var(--ds-ease-spring);
+}
+.units-more-button:hover {
+  background: var(--ds-surface-3);
+  border-color: var(--ds-amber-line);
+}
+.units-more-button:active {
+  transform: scale(0.97);
+}
+.units-more-button:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .units-more-button:active {
+    transform: none;
+  }
+}
 .units-card {
   min-width: 0;
 }
@@ -440,6 +494,9 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 640px) {
+  .units-more-button {
+    width: 100%;
+  }
   .units-grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 10px;

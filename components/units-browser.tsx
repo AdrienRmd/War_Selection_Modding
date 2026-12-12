@@ -35,6 +35,8 @@ import {
   type WorkEntity,
 } from "@/lib/units";
 import { localizedResearchName, researchesIndex } from "@/lib/researches";
+import { useProgressiveLimit } from "@/lib/progressive-limit";
+import { ProgressiveMore } from "@/components/progressive-more";
 
 export function UnitsBrowser({
   index,
@@ -71,6 +73,10 @@ export function UnitsBrowser({
       group === "all" ? index.units : index.units.filter((u) => unitGroupKey(u) === group);
     return searchUnits(scoped, query);
   }, [index, group, query]);
+  // Pagination progressive 20 + 20 (pattern /maps) ; retour à 20 quand la
+  // recherche ou la catégorie change.
+  const { limit, more } = useProgressiveLimit(`${group}\u0000${query}`);
+  const visible = filtered.slice(0, limit);
 
   const badge = (
     <UpdatedDatasetBadge
@@ -165,31 +171,40 @@ export function UnitsBrowser({
           </button>
         </div>
       ) : (
-        <ul className="units-grid">
-          {filtered.map((unit) => (
-            <li key={unit.id} className="units-card">
-              <button
-                type="button"
-                onClick={() => setSelectedId(unit.id)}
-                aria-label={unitName(unit)}
-              >
-                <span className="units-thumb">
-                  {unit.image ? (
-                    <img
-                      src={unitImageUrl(unit.image)}
-                      alt={unitName(unit)}
-                      loading="lazy"
-                      width={160}
-                      height={160}
-                    />
-                  ) : null}
-                </span>
-                <span className="units-card-name">{unitName(unit)}</span>
-                <code className="units-card-id">{unit.id}</code>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="units-grid">
+            {visible.map((unit) => (
+              <li key={unit.id} className="units-card">
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(unit.id)}
+                  aria-label={unitName(unit)}
+                >
+                  <span className="units-thumb">
+                    {unit.image ? (
+                      <img
+                        src={unitImageUrl(unit.image)}
+                        alt={unitName(unit)}
+                        loading="lazy"
+                        width={160}
+                        height={160}
+                      />
+                    ) : null}
+                  </span>
+                  <span className="units-card-name">{unitName(unit)}</span>
+                  <code className="units-card-id">{unit.id}</code>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <ProgressiveMore
+            shown={visible.length}
+            total={filtered.length}
+            limit={limit}
+            onMore={() => more(filtered.length)}
+            label={(count) => t(`再显示 ${count} 个单位`)}
+          />
+        </>
       )}
 
       {selected ? (
