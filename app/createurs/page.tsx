@@ -62,6 +62,12 @@ function heroCountsLine(
   return parts.join(" · ");
 }
 
+/** Accord du compteur : en français 0 et 1 sont au singulier (« 0 carte ·
+ *  0 mod » — créateur publié sans contenu encore, 12/12/2026). */
+function singular(n: number, locale: string) {
+  return n === 1 || (n === 0 && locale === "fr");
+}
+
 function initials(name: string) {
   const clean = name.trim();
   return clean ? clean.slice(0, 2).toUpperCase() : "?";
@@ -97,12 +103,14 @@ function CreatorCardView({
   i,
   viewerId,
   t,
+  locale,
   returnTo,
 }: {
   c: CreatorCard;
   i: number;
   viewerId: string | null;
   t: ReturnType<typeof makeT>;
+  locale: string;
   returnTo: string;
 }) {
   const socialsLabel = t("pages.creators.socials");
@@ -135,11 +143,11 @@ function CreatorCardView({
         <ul className="pg-creator-stats" aria-label={statsLabel}>
           <li>
             <MapIcon size={15} aria-hidden="true" />
-            {t(c.mapsCount === 1 ? "pages.creators.mapsOne" : "pages.creators.mapsMany", { n: c.mapsCount })}
+            {t(singular(c.mapsCount, locale) ? "pages.creators.mapsOne" : "pages.creators.mapsMany", { n: c.mapsCount })}
           </li>
           <li>
             <Puzzle size={15} aria-hidden="true" />
-            {t(c.modsCount === 1 ? "pages.creators.modsOne" : "pages.creators.modsMany", { n: c.modsCount })}
+            {t(singular(c.modsCount, locale) ? "pages.creators.modsOne" : "pages.creators.modsMany", { n: c.modsCount })}
           </li>
           <li className="pg-creator-status">
             <BadgeCheck size={15} aria-hidden="true" />
@@ -191,12 +199,11 @@ export default async function CreatorsPage({
   } catch {
     creators = [];
   }
-  // Audit pro (11/12/2026) : l'annuaire public ne liste que les créateurs
-  // AVEC du contenu publié (≥ 1 carte ou mod) — un compte sans aucune
-  // création publique (comptes de test « test A »…) n'a rien à faire en
-  // vitrine pour un visiteur extérieur ; son profil direct reste
-  // accessible. Règle d'affichage purement front : aucune donnée touchée.
-  creators = creators.filter((c) => c.mapsCount + c.modsCount > 0);
+  // Annuaire = TOUS les créateurs publiés (décision produit 12/12/2026,
+  // anomalie « jsuismort publié mais absent ») : un créateur validé par la
+  // modération apparaît même sans contenu (« 0 carte · 0 mod »), placé
+  // naturellement en fin du classement par votes. Le filtre « ≥ 1 carte ou
+  // mod » de l'audit du 11/12 est retiré : la publication fait foi.
   const ordered = orderCreatorCards(creators);
   const featured = ordered.featured;
   const others = sortCreatorList(ordered.others, sort, locale);
@@ -265,7 +272,7 @@ export default async function CreatorsPage({
                 </div>
                 <ul className="pg-grid">
                   {featured.map((c, i) => (
-                    <CreatorCardView key={c.id} c={c} i={i} viewerId={viewerId} t={t} returnTo={returnTo} />
+                    <CreatorCardView key={c.id} c={c} i={i} viewerId={viewerId} t={t} locale={locale} returnTo={returnTo} />
                   ))}
                 </ul>
               </section>
@@ -296,7 +303,7 @@ export default async function CreatorsPage({
                 </div>
                 <ul className="pg-grid">
                   {others.map((c, i) => (
-                    <CreatorCardView key={c.id} c={c} i={i} viewerId={viewerId} t={t} returnTo={returnTo} />
+                    <CreatorCardView key={c.id} c={c} i={i} viewerId={viewerId} t={t} locale={locale} returnTo={returnTo} />
                   ))}
                 </ul>
               </section>
