@@ -83,4 +83,24 @@ describe("page méthodologie", () => {
       expect(text).not.toContain("S–D");
     }
   });
+
+  // lane-m-fiche (12/12/2026) : 4e fiche « Comment lire la fiche » sur /replay
+  // → lien vers /methodologie ; la fiche 01 suit l'échelle S+ → E.
+  it("landing /replay : fiche 04 traduite + lien /methodologie, fiche 01 en S+ → E", () => {
+    const landing = readFileSync(join(root, "components/replay-v2/landing.tsx"), "utf8");
+    expect(landing).toContain('["1", "2", "3", "4"]');
+    expect(landing).toContain('<MethodLink labelKey="replay.ui.landing.how4Link"');
+    for (const locale of ["en", "fr", "zh"] as const) {
+      const t = makeT(locale);
+      for (const key of ["how4Title", "how4", "how4Link"]) {
+        const value = t(`replay.ui.landing.${key}` as Parameters<typeof t>[0]);
+        expect(value.length, `${locale}:${key}`).toBeGreaterThan(0);
+        expect(value, `${locale}:${key}`).not.toContain("replay.ui.landing");
+      }
+      const how1 = t("replay.ui.landing.how1");
+      expect(how1).toContain("S+");
+      expect(how1).toMatch(/S\+ (to|à|到) E/);
+    }
+    expect(makeT("fr")("replay.ui.landing.how4Link")).toBe("Voir la méthodologie");
+  });
 });
