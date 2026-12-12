@@ -18,8 +18,18 @@ export const BENCHMARK_MODES = ["big", "solo"] as const;
 export type BenchmarkMode = (typeof BENCHMARK_MODES)[number];
 /** Saison « toutes saisons confondues ». */
 export const ALL_SEASONS = "all";
-/** Fraîcheur minimale d'une tranche avant recalcul automatique (publication). */
+/** Fraîcheur minimale d'une tranche (mode, saison) avant recalcul
+ *  automatique (publication d'un replay de cette saison). */
 export const BENCHMARK_REFRESH_MS = 10 * 60 * 1000;
+/** Fraîcheur minimale de la tranche (mode, "all") — recalcul espacé HORS du
+ *  chemin d'ingest (crashfix 12/12/2026) : route interne
+ *  POST /api/replay/benchmarks-refresh, appelée en fin de run du crawler. */
+export const BENCHMARK_ALL_REFRESH_MS = 60 * 60 * 1000;
+/** Taille de page (replays) de la lecture source paginée : borne la mémoire
+ *  de l'isolate (≈ 4 Ko de JSON par replay ⇒ ≈ 4 Mo par page) et rend la
+ *  main entre deux pages (les requêtes concurrentes ne sont plus bloquées
+ *  pendant tout le recalcul). */
+export const BENCHMARK_PAGE_ROWS = 1000;
 
 /** Lecture source (replays publiés, digest allégé) — partagée par le worker
  *  et scripts/rebuild-replay-benchmarks.mjs. */
@@ -27,6 +37,20 @@ export const BENCHMARK_SOURCE_SELECT = `SELECT r.season AS season, r.category AS
   json_extract(r.data, '$.players') AS players, json_extract(r.data, '$.ageReach') AS age_reach
   FROM replay_results r JOIN replays p ON p.code = r.code
   WHERE p.status = 'published'`;
+
+/** Lecture source PAGINÉE (keyset sur replay_results.rowid). CROSS JOIN :
+ *  force replay_results en boucle externe ⇒ parcours par rowid (ou par
+ *  idx_replay_results_season si la saison est filtrée), sans B-tree
+ *  temporaire de tri. Paramètres : rowid exclu, [category, [season]], limite
+ *  — voir benchmarkPageQuery. Mêmes colonnes que BENCHMARK_SOURCE_SELECT
+ *  (+ rid). */
+export function benchmarkPageQuery(filter: { mode?: string; season?: string }): string {
+  return `SELECT r.rowid AS rid, r.season AS season, r.category AS category, r.duration_s AS duration_s,
+  json_extract(r.data, '$.players') AS players, json_extract(r.data, '$.ageReach') AS age_reach
+  FROM replay_results r CROSS JOIN replays p ON p.code = r.code
+  WHERE r.rowid > ?${filter.mode ? " AND r.category = ?" : ""}${filter.season ? " AND r.season = ?" : ""} AND p.status = 'published'
+  ORDER BY r.rowid LIMIT ?`;
+}
 
 const SEASON_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const QUANTILES = [
@@ -124,14 +148,18 @@ function sourcePlayers(row: BenchmarkSourceRow): {
   return { players, ageReach };
 }
 
-/** Valeurs par métrique (joueurs-parties) d'un ensemble de lignes. */
+export type MetricValues = Record<BenchmarkMetric, number[]>;
+
+export const emptyMetricValues = (): MetricValues =>
+  Object.fromEntries(BENCHMARK_METRICS.map((m) => [m, [] as number[]])) as MetricValues;
+
+/** Valeurs par métrique (joueurs-parties) d'un ensemble de lignes.
+ *  `out` fourni : accumulation (lecture paginée — seules les valeurs
+ *  numériques survivent à la page, jamais le JSON). */
 export function collectMetricValues(
   rows: ReadonlyArray<BenchmarkSourceRow>,
-): Record<BenchmarkMetric, number[]> {
-  const out = Object.fromEntries(BENCHMARK_METRICS.map((m) => [m, [] as number[]])) as Record<
-    BenchmarkMetric,
-    number[]
-  >;
+  out: MetricValues = emptyMetricValues(),
+): MetricValues {
   for (const row of rows) {
     const { players, ageReach } = sourcePlayers(row);
     const durationS = finite(row.duration_s) ? row.duration_s : 0;
@@ -152,7 +180,16 @@ export function computeBenchmarks(
   slice: { mode: BenchmarkMode; season: string },
   minN: number = BENCHMARK_MIN_N,
 ): BenchmarkQuantiles[] {
-  const values = collectMetricValues(rows);
+  return benchmarksFromValues(collectMetricValues(rows), slice, minN);
+}
+
+/** Quantiles d'une tranche depuis ses valeurs accumulées (l'ordre
+ *  d'accumulation est indifférent : quantilesOf trie). */
+export function benchmarksFromValues(
+  values: MetricValues,
+  slice: { mode: BenchmarkMode; season: string },
+  minN: number = BENCHMARK_MIN_N,
+): BenchmarkQuantiles[] {
   const out: BenchmarkQuantiles[] = [];
   for (const metric of BENCHMARK_METRICS) {
     const q = quantilesOf(values[metric], minN);
@@ -171,23 +208,47 @@ export function computeAllBenchmarks(
   rows: ReadonlyArray<BenchmarkSourceRow>,
   minN: number = BENCHMARK_MIN_N,
 ): BenchmarkQuantiles[] {
-  const slices = new Map<
+  return new BenchmarkAccumulator().add(rows).results(minN);
+}
+
+/** Accumulateur multi-tranches (rebuild complet paginé) : ne retient que les
+ *  valeurs numériques par tranche, page après page. Même résultat que
+ *  computeAllBenchmarks sur l'ensemble des lignes (ordre des tranches = ordre
+ *  de première apparition). */
+export class BenchmarkAccumulator {
+  private readonly slices = new Map<
     string,
-    { mode: BenchmarkMode; season: string; rows: BenchmarkSourceRow[] }
+    { mode: BenchmarkMode; season: string; values: MetricValues }
   >();
-  const push = (mode: BenchmarkMode, season: string, row: BenchmarkSourceRow) => {
+
+  private slice(mode: BenchmarkMode, season: string): MetricValues {
     const key = `${mode}\u0000${season}`;
-    const slice = slices.get(key) ?? { mode, season, rows: [] };
-    slice.rows.push(row);
-    slices.set(key, slice);
-  };
-  for (const row of rows) {
-    if (!isBenchmarkMode(row.category)) continue;
-    if (isBenchmarkSeason(row.season) && row.season !== ALL_SEASONS)
-      push(row.category, row.season, row);
-    push(row.category, ALL_SEASONS, row);
+    let s = this.slices.get(key);
+    if (!s) {
+      s = { mode, season, values: emptyMetricValues() };
+      this.slices.set(key, s);
+    }
+    return s.values;
   }
-  return [...slices.values()].flatMap((s) => computeBenchmarks(s.rows, s, minN));
+
+  add(rows: ReadonlyArray<BenchmarkSourceRow>): this {
+    for (const row of rows) {
+      if (!isBenchmarkMode(row.category)) continue;
+      // Valeurs calculées UNE fois puis versées dans les deux tranches.
+      const v = collectMetricValues([row]);
+      const targets: MetricValues[] = [];
+      if (isBenchmarkSeason(row.season) && row.season !== ALL_SEASONS)
+        targets.push(this.slice(row.category, row.season));
+      targets.push(this.slice(row.category, ALL_SEASONS));
+      for (const t of targets)
+        for (const m of BENCHMARK_METRICS) for (const x of v[m]) t[m].push(x);
+    }
+    return this;
+  }
+
+  results(minN: number = BENCHMARK_MIN_N): BenchmarkQuantiles[] {
+    return [...this.slices.values()].flatMap((s) => benchmarksFromValues(s.values, s, minN));
+  }
 }
 
 /** Réponse d'API depuis les lignes stockées (métriques inconnues ou n sous
