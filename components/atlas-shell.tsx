@@ -6,6 +6,7 @@ import { AtlasNav } from "@/components/atlas-nav";
 import { AccountMenu } from "@/components/account-menu";
 import { SiteFooter } from "@/components/site-footer";
 import { identity } from "@/lib/atlas-server";
+import { VIEWER_ATTR, viewerTag } from "@/lib/vote-sync";
 import { chatGPTSignInPath, chatGPTSignOutPath } from "@/app/chatgpt-auth";
 
 /** Shell WS ATLAS (refonte M0, 05/12/2026) : barre de navigation en verre
@@ -21,6 +22,9 @@ export async function AtlasHeader() {
         <Tk k="common.skipToContent" />
       </a>
       <LanguageSwitcher />
+      {/* Empreinte du lecteur (jamais l'id brut) : lie le filet de vote
+          localStorage au compte (lib/vote-sync.ts, revue R1). */}
+      {user ? <span hidden {...{ [VIEWER_ATTR]: viewerTag(user.userId) }} /> : null}
       <header className="atlas-shell-header" data-ds-shell="">
         <div className="atlas-shell-bar">
           <Link className="atlas-shell-brand" href="/" aria-label="WS ATLAS">

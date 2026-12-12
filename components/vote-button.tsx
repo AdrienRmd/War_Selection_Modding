@@ -15,7 +15,14 @@ import { useT } from "@/components/i18n-catalog";
 import { useI18n } from "@/components/i18n";
 import { compactCount } from "@/lib/career-totals";
 import type { VoteTarget } from "@/lib/votes";
-import { knownVote, reconcilePending, rememberVote, sendVote, subscribeVote } from "@/lib/vote-sync";
+import {
+  knownVote,
+  reconcilePending,
+  rememberVote,
+  replayInFlight,
+  sendVote,
+  subscribeVote,
+} from "@/lib/vote-sync";
 
 export interface VoteButtonProps {
   type: VoteTarget;
@@ -129,6 +136,16 @@ export function VoteButton({
 
   async function toggle() {
     if (busy) return;
+    // Rejeu silencieux en cours pour cette cible (revue R4) : on l'attend
+    // (son état serveur s'affiche) au lieu de croiser deux requêtes ; le
+    // clic n'est pas rejoué, l'utilisateur voit l'état réel et rejoue.
+    const replay = replayInFlight(type, id);
+    if (replay) {
+      setBusy(true);
+      await replay.catch(() => null);
+      setBusy(false);
+      return;
+    }
     const next = !voted;
     const before = { voted, count };
     setBusy(true);
