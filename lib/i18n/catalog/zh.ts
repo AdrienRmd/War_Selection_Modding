@@ -210,7 +210,7 @@ export const zh: CatalogShape = {
         "粘贴 War Selection 回放代码，获得战斗档案：比赛评分、玩法 DNA、可验证的战绩。实时收录的回放档案、赛季排行榜、单位、地图与 Mod。",
     },
     hero: {
-      eyebrow: "War Selection · 实时战场档案",
+      eyebrow: "War Selection 数据统计 · 实时战场档案",
       title1: "每一场战斗，",
       title2: "都有数据。",
       sub: "粘贴回放代码，像职业选手一样解读你的比赛：10 分制评分、玩法 DNA、与整个赛季对比排名的战绩。",
@@ -289,8 +289,45 @@ export const zh: CatalogShape = {
       workbenchBody: "选择基础单位，调整数值，导出 Lua。",
       archivesTitle: "游戏档案",
       archivesBody: "单位、科技、地图与参数，直接来自游戏数据。",
-      statsTitle: "数据统计",
+      statsTitle: "每局平均数据",
       statsBody: "玩家每局平均做了什么：部队、建筑、科技，按月统计。",
+    },
+    about: {
+      eyebrow: "关于数据",
+      title: "War Selection 数据统计说明",
+      intro:
+        "WS ATLAS 是一个独立的 War Selection 数据统计网站。它读取玩家公开的回放，生成对局评分、玩家档案、月度排行榜和每局平均数据。",
+      coverage: "档案共收录 {replays} 场已公开回放：{players} 名不同玩家的 {playerGames} 次参战记录，最早记录于 {since}。",
+      updated: "最后更新：",
+      unavailable: "实时数据暂时不可用；以下说明仍然有效。",
+      linksLabel: "主要页面",
+      links: {
+        replay: "回放分析",
+        leaderboard: "赛季排行榜",
+        averages: "每局平均数据",
+        units: "单位",
+        maps: "地图",
+        methodology: "计算方法",
+      },
+      faqTitle: "常见问题",
+      faq: {
+        playersQ: "WS ATLAS 统计了多少名玩家？",
+        playersA:
+          "已归档回放中共出现 {players} 名不同玩家。其中 {active} 名在最近 30 天内至少有一场已归档对局，{regulars} 名拥有五场或以上对局。",
+        unitQ: "目前最常用的单位是什么？",
+        unitA3: "最近 30 天内，生产最多的作战单位是 {unit1}（至少 {n1} 个），其次是 {unit2}（至少 {n2}）和 {unit3}（至少 {n3}）。不计工人和建筑。",
+        unitA1: "最近 30 天内，生产最多的作战单位是 {unit1}（至少 {n1} 个）。不计工人和建筑。",
+        rankQ: "War Selection 排行榜是如何计算的？",
+        rankA:
+          "每个自然月为一个赛季，单人/双人与大团队对局分别排名。积分 = 每场参战 1 分 + 每场胜利 2 分 + 每次 MVP 2 分 + 每击杀 100 个敌方单位 1 分。",
+        replayQ: "如何查看我自己对局的数据？",
+        replayA: "在回放页面粘贴回放代码：即可获得 0–10 的对局评分（S+ 到 E 等级）、五维打法 DNA，以及与整个赛季对比排名的战绩。",
+        sourceQ: "数据来自哪里？",
+        sourceA: "来自玩家公开的回放以及游戏自身的数据文件（单位、科技、地图）。没有任何手工录入的数据，所有公式都在计算方法页面中说明。",
+      },
+      datasetName: "War Selection 对局数据 — WS ATLAS 回放档案",
+      datasetDescription:
+        "根据已公开的 War Selection 回放计算的统计数据：对局结果、玩家参战、单位生产、击杀、资源与对局时长，汇总为玩家档案、月度排行榜和每局平均数据。",
     },
   },
   players: {

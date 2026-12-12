@@ -5,12 +5,12 @@ type Shape<T> = { readonly [K in keyof T]: T[K] extends string ? string : Shape<
 
 export const statsZh: Shape<typeof statsEn> = {
   meta: {
-    title: "War Selection 数据统计 — 每局平均 | WS ATLAS",
+    title: "每局平均数据（按月）— War Selection | WS ATLAS",
     description:
       "War Selection 玩家每局平均做了什么：训练部队、建筑、科技、击杀、资源与对局时长，按月统计，数据来自已公开回放。",
   },
   eyebrow: "档案 · 数据统计",
-  title: "数据统计",
+  title: "每局平均数据",
   lead: "玩家在一局中平均做了什么：部队、建筑、科技、击杀与资源 —— 按每名玩家每局计算，按月统计，数据来自已公开回放。",
   filters: "统计筛选",
   season: "月份",
@@ -31,6 +31,8 @@ export const statsZh: Shape<typeof statsEn> = {
   leftGameUnit: "的玩家在对局结束前退出",
   leftGameOneIn: "≈ 每 {n} 名玩家中 1 名提前退出",
   related: "赛期统计 —— 流行模式与高产单位",
+  homeLead: "想看回放、玩家和排行榜的总体数据？",
+  homeLink: "War Selection 数据统计",
   groups: {
     army: "军队",
     armyHint: "训练部队、摧毁目标、淘汰玩家与提前退场。",

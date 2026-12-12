@@ -107,7 +107,7 @@ export const pageRoutes: Record<string, PageRoute> = {
     path: /^\/stats$/,
     meta: {
       catalog: { title: "stats.meta.title", description: "stats.meta.description" },
-      title: "War Selection 数据统计 — 每局平均 | WS ATLAS",
+      title: "每局平均数据（按月）— War Selection | WS ATLAS",
     },
   },
   modding: {

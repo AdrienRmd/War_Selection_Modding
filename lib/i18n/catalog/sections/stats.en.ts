@@ -3,12 +3,12 @@
  *  English = reference. */
 export const statsEn = {
   meta: {
-    title: "War Selection statistics — averages per game | WS ATLAS",
+    title: "Average match stats per game, month by month — War Selection | WS ATLAS",
     description:
-      "What War Selection players do on average in a game: troops trained, buildings, researches, kills, resources and game length, month by month, from published replays.",
+      "Per-game averages in War Selection: troops trained, buildings, researches, kills, resources and game length per player, month by month, from published replays.",
   },
   eyebrow: "Archives · Statistics",
-  title: "Statistics",
+  title: "Average match stats",
   lead: "What players do on average in a game: troops, buildings, researches, kills and resources — per player and per game, month by month, from published replays.",
   filters: "Statistics filters",
   season: "Month",
@@ -29,6 +29,8 @@ export const statsEn = {
   leftGameUnit: "of players leave before the end",
   leftGameOneIn: "≈ 1 player in {n} leaves early",
   related: "Season statistics — popular modes, top units",
+  homeLead: "Looking for overall replay, player and leaderboard numbers?",
+  homeLink: "War Selection stats",
   groups: {
     army: "Army",
     armyHint: "Troops trained, destructions, player eliminations and early departures.",
