@@ -51,8 +51,8 @@ describe("localizeCatalogVars — variables canoniques chinoises (10/12/2026)", 
 
   it("formulaire de soumission : libellés « (Facultatif) » dédiés, clé replay intacte", async () => {
     const { translate } = await import("@/lib/i18n");
-    expect(translate("游戏版本（选填）", "fr")).toBe("Version du jeu (Facultatif)");
-    expect(translate("游戏版本（选填）", "en")).toBe("Game version (Optional)");
+    // 12/12/2026 — champ « Version du jeu » retiré du formulaire : clé supprimée.
+    expect(translate("游戏版本（选填）", "fr")).toBe("游戏版本（选填）");
     expect(translate("所需 Mod 与加载顺序（选填）", "fr")).toBe("Mods requis et ordre de chargement (Facultatif)");
     expect(translate("所需 Mod 与加载顺序（选填）", "en")).toBe("Required mods and load order (Optional)");
     // Affichage replay (replay-result.tsx) : inchangé.

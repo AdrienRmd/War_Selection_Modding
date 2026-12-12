@@ -3090,7 +3090,6 @@ export const french: Record<string, string> = {
   "再显示 12 张地图": "Afficher 12 cartes de plus",
   // Formulaire de soumission de carte : libellés « (Facultatif) » dédiés (10/12/2026) —
   // la clé « 游戏版本 » (affichage replay) reste inchangée.
-  "游戏版本（选填）": "Version du jeu (Facultatif)",
   "所需 Mod 与加载顺序（选填）": "Mods requis et ordre de chargement (Facultatif)",
   // Pagination progressive /units & /researches (12/12/2026).
   "再显示 ${count} 个单位": "Afficher ${count} unités de plus",
