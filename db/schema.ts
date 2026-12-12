@@ -506,6 +506,12 @@ export const replayPlayerGames = sqliteTable(
     xp: integer("xp"),
     /** Version de formule ayant produit `xp` (XP_VERSION). */
     xpV: integer("xp_v"),
+    /** Format de units_by_age (migration 0032, 12/12/2026) : version du
+     *  digest (≥ 6) quand le top-3 est tenu PAR âge sur les 7 âges du jeu ;
+     *  NULL = format historique (top-3 commun bronze+fer et Moyen Âge +
+     *  tardif — reclassé unité par unité à la lecture, cf.
+     *  lib/units-by-age-communities.ts). */
+    unitsByAgeV: integer("units_by_age_v"),
   },
   (t) => [
     uniqueIndex("pk_replay_player_games").on(t.code, t.playerName),
