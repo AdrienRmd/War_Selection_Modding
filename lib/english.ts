@@ -3046,4 +3046,8 @@ export const english: Record<string, string> = {
   // la clé « 游戏版本 » (affichage replay) reste inchangée.
   "游戏版本（选填）": "Game version (Optional)",
   "所需 Mod 与加载顺序（选填）": "Required mods and load order (Optional)",
+  // Pagination progressive /units & /researches (12/12/2026).
+  "再显示 ${count} 个单位": "Show ${count} more units",
+  "再显示 ${count} 项研究": "Show ${count} more researches",
+  "已显示 ${shown} 项，共 ${total} 项": "Showing ${shown} of ${total}",
 };
