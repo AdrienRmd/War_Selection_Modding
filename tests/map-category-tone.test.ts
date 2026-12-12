@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { collectionCategories } from "./collection";
-import { mapCategoryTone, mapCategoryToneClass } from "./map-category-tone";
+import { collectionCategories } from "@/lib/collection";
+import { mapCategoryTone, mapCategoryToneClass } from "@/lib/map-category-tone";
 
 describe("mapCategoryTone", () => {
   it("couvre toutes les catégories de la collection, ≤ 6 tonalités", () => {
