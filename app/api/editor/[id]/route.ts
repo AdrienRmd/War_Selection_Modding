@@ -79,6 +79,23 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
       rules: featured ? JSON.parse(String(form.get("rules") || "[]")) : undefined,
     });
     const old = featured ? await featuredRow() : row;
+    // Champ « version testée » retiré du formulaire carte (12/12/2026, même
+    // règle que les mods) : absent du formulaire → valeur existante conservée
+    // (jamais effacée par une édition).
+    if (!form.has("game_version")) {
+      let previous: unknown = row?.game_version;
+      if (featured)
+        try {
+          previous = (
+            JSON.parse(String((old && "body" in old && old.body) || "{}")) as {
+              game_version?: unknown;
+            }
+          ).game_version;
+        } catch {
+          previous = "";
+        }
+      input.game_version = typeof previous === "string" ? previous : "";
+    }
     if ((old?.revision || 0) !== input.revision)
       throw new HttpError(409, "这份档案已被更新，请另存当前文字后重新加载。");
     // Carte « code seul » (SB5) : file_key = "" (colonne NOT NULL) — le

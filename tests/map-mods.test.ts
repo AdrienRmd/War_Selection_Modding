@@ -444,7 +444,6 @@ describe("C — garde « texte mixte » (resolveBilingual = useBilingual)", () =
   });
   it("libellés des formulaires de carte (A/B) traduits en fr et en", () => {
     for (const key of [
-      "选填 · 留空则不显示版本",
       "所需 Mod 与加载顺序",
       "每行一个 Mod，按加载顺序排列；可从本站 Mod 中选择，或直接输入名称。",
       "输入或选择 Mod 名称",

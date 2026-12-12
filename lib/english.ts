@@ -824,7 +824,6 @@ export const english: Record<string, string> = {
     "You are editing the website record. Edit in-game terrain in the War Selection editor.",
   地图名称: "Map name",
   "作者 / 团队名": "Author / Team name",
-  实际测试游戏版本: "Game version actually tested",
   最大玩家数: "Maximum players",
   地图类型: "Map category",
   历史战役: "Historical battle",
@@ -3002,7 +3001,6 @@ export const english: Record<string, string> = {
   "依据 GDPR，你享有访问、更正与删除个人数据的权利。数据处理负责人：": "Under the GDPR you have the right to access, rectify and erase your personal data. Data controller:",
   "阅读隐私政策": "Read the privacy policy",
   // Carte : version facultative + liste « Mods requis et ordre de chargement » ; libellés « X / Y » (garde texte mixte, 09/12/2026)
-  "选填 · 留空则不显示版本": "Optional · leave empty to show no version",
   "每行一个 Mod，按加载顺序排列；可从本站 Mod 中选择，或直接输入名称。": "One mod per line, in load order: pick one of the site's mods or type a name.",
   "输入或选择 Mod 名称": "Type or pick a mod",
   "本站 Mod": "Site mod",
