@@ -2779,6 +2779,7 @@ export const english: Record<string, string> = {
   青铜时代: "Bronze Age",
   铁器时代: "Iron Age",
   中世纪: "Middle Ages",
+  中世纪末: "Late Middle Ages",
   文艺复兴: "Renaissance",
   工业时代: "Industrial Age",
   现代: "Modern Age",
