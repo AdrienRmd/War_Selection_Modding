@@ -6,7 +6,7 @@
  *  recopiés à la main ; seul le texte explicatif vit dans le catalogue
  *  (section methodology.*). Composant client : les nombres suivent la
  *  locale active sans rechargement. */
-import { useI18n } from "@/components/i18n";
+import { T, useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import { formattersFor } from "@/lib/intl-cache";
@@ -38,60 +38,202 @@ function useNum() {
   return formattersFor(locale).one;
 }
 
-function Section({ id, heading, children }: { id: string; heading: CatalogKey; children: React.ReactNode }) {
+/* ── Charpente de lecture (refonte lisibilité m-methodo, 12/12/2026) ──
+ *  Trois parties numérotées ; chaque section = eyebrow (partie) + titre +
+ *  intro courte, l'essentiel visible, la mécanique fine repliée dans un
+ *  <details> « Détail technique ». Aucun texte retiré : tout reste
+ *  accessible, seulement replié. */
+
+export type MethodPartId = "rating" | "replay" | "ladder";
+const PARTS: ReadonlyArray<[MethodPartId, CatalogKey]> = [
+  ["rating", "methodology.parts.rating"],
+  ["replay", "methodology.parts.replay"],
+  ["ladder", "methodology.parts.ladder"],
+];
+const partNumber = (part: MethodPartId) =>
+  String(PARTS.findIndex(([p]) => p === part) + 1).padStart(2, "0");
+
+/** En-tête de partie (numéro + titre) ; les sections suivent en enfants. */
+export function MethodPart({ part, children }: { part: MethodPartId; children: React.ReactNode }) {
+  const t = useT();
+  const key = PARTS.find(([p]) => p === part)![1];
+  return (
+    <div className="methodology-part" aria-labelledby={`part-${part}-title`}>
+      <div className="methodology-part-head">
+        <span className="methodology-part-num" aria-hidden="true">
+          {partNumber(part)}
+        </span>
+        <h2 id={`part-${part}-title`} className="methodology-part-title">
+          {t(key)}
+        </h2>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Bloc repliable « Détail technique » (natif, accessible au clavier). */
+export function MethodDetails({ children }: { children: React.ReactNode }) {
   const t = useT();
   return (
-    <section id={id} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{t(heading)}</h2>
+    <details className="methodology-details">
+      <summary>{t("methodology.ui.details")}</summary>
+      <div className="methodology-details-body">{children}</div>
+    </details>
+  );
+}
+
+/** Section : eyebrow (nom de la partie) / titre / intro / corps / détail replié. */
+export function MethodSection({
+  id,
+  part,
+  title,
+  lead,
+  details,
+  children,
+}: {
+  id: string;
+  part: MethodPartId;
+  title: React.ReactNode;
+  lead?: React.ReactNode;
+  details?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const t = useT();
+  const key = PARTS.find(([p]) => p === part)![1];
+  return (
+    <section id={id} className="methodology-section" aria-labelledby={`${id}-title`}>
+      <p className="ds-eyebrow methodology-eyebrow">
+        {partNumber(part)} · {t(key)}
+      </p>
+      <h3 id={`${id}-title`}>{title}</h3>
+      {lead ? <p className="methodology-intro">{lead}</p> : null}
       {children}
+      {details ? <MethodDetails>{details}</MethodDetails> : null}
     </section>
   );
 }
 
-/** Sommaire (ancres = METHOD_ANCHORS de components/method-link.tsx). */
+function Section({
+  id,
+  part = "rating",
+  heading,
+  lead,
+  details,
+  children,
+}: {
+  id: string;
+  part?: MethodPartId;
+  heading: CatalogKey;
+  lead?: CatalogKey;
+  details?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const t = useT();
+  return (
+    <MethodSection
+      id={id}
+      part={part}
+      title={t(heading)}
+      lead={lead ? t(lead) : undefined}
+      details={details}
+    >
+      {children}
+    </MethodSection>
+  );
+}
+
+/** Sommaire groupé par partie (ancres = METHOD_ANCHORS de
+ *  components/method-link.tsx, + sections replay historiques). */
 export function MethodToc() {
   const t = useT();
-  const items: Array<[string, CatalogKey]> = [
-    ["summary", "methodology.toc.summary"],
-    ["rating", "methodology.toc.rating"],
-    ["grades", "methodology.toc.grades"],
-    ["dna", "methodology.toc.dna"],
-    ["percentiles", "methodology.toc.percentiles"],
-    ["metric-grades", "methodology.toc.metricGrades"],
-    ["exploits", "methodology.toc.exploits"],
-    ["army", "methodology.toc.army"],
-    ["ladder", "methodology.toc.ladder"],
-    ["xp", "methodology.toc.xp"],
-    ["counters", "methodology.toc.counters"],
-    ["limits", "methodology.toc.limits"],
+  const groups: Array<[MethodPartId, Array<[string, CatalogKey | string]>]> = [
+    [
+      "rating",
+      [
+        ["rating", "methodology.toc.rating"],
+        ["grades", "methodology.toc.grades"],
+        ["dna", "methodology.toc.dna"],
+        ["percentiles", "methodology.toc.percentiles"],
+        ["metric-grades", "methodology.toc.metricGrades"],
+        ["exploits", "methodology.toc.exploits"],
+        ["limits", "methodology.toc.limits"],
+      ],
+    ],
+    [
+      "replay",
+      [
+        // Titres des sections historiques (dictionnaire <T>, clé = source zh).
+        ["mvp", "MVP 分数与 MVP 称号"],
+        ["medals", "奖章（10 种 · 金/银/木）"],
+        ["army", "methodology.toc.army"],
+        ["kd", "K/D、生产 / 歼灭 / 损失"],
+        ["population", "人口曲线（估算）"],
+        ["power", "力量对比与胜率（近似模型）"],
+      ],
+    ],
+    [
+      "ladder",
+      [
+        ["ladder", "methodology.toc.ladder"],
+        ["xp", "methodology.toc.xp"],
+        ["counters", "methodology.toc.counters"],
+      ],
+    ],
   ];
   return (
     <nav className="methodology-toc" aria-labelledby="methodology-toc-title">
       <p id="methodology-toc-title" className="methodology-toc-title">
         {t("methodology.toc.title")}
       </p>
-      <ol>
-        {items.map(([id, key]) => (
-          <li key={id}>
-            <a href={`#${id}`}>{t(key)}</a>
-          </li>
+      <div className="methodology-toc-groups">
+        {groups.map(([part, items]) => (
+          <div key={part} className="methodology-toc-group">
+            <p className="methodology-toc-part">
+              <span className="methodology-toc-num">{partNumber(part)}</span>
+              {t(PARTS.find(([p]) => p === part)![1])}
+            </p>
+            <ol>
+              {items.map(([id, key]) => (
+                <li key={id}>
+                  <a href={`#${id}`}>
+                    {key.startsWith("methodology.") ? t(key as CatalogKey) : <T text={key} />}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
         ))}
-      </ol>
+      </div>
     </nav>
   );
 }
 
+/** « En bref » : trois cartes côte à côte (note / points / XP). */
 export function SummarySection() {
   const t = useT();
+  const cards: Array<[string, CatalogKey, CatalogKey]> = [
+    ["rating", "methodology.toc.rating", "methodology.summary.rating"],
+    ["ladder", "methodology.toc.ladder", "methodology.summary.points"],
+    ["xp", "methodology.toc.xp", "methodology.summary.xp"],
+  ];
   return (
-    <Section id="summary" heading="methodology.summary.title">
-      <p>{t("methodology.summary.lead")}</p>
-      <ul>
-        <li>{t("methodology.summary.rating")}</li>
-        <li>{t("methodology.summary.points")}</li>
-        <li>{t("methodology.summary.xp")}</li>
+    <section id="summary" className="methodology-summary" aria-labelledby="summary-title">
+      <h2 id="summary-title" className="methodology-summary-title">
+        {t("methodology.summary.title")}
+      </h2>
+      <p className="methodology-intro">{t("methodology.summary.lead")}</p>
+      <ul className="methodology-cards">
+        {cards.map(([anchor, title, body]) => (
+          <li key={anchor} className="methodology-card">
+            <a className="methodology-card-title" href={`#${anchor}`}>
+              {t(title)}
+            </a>
+            <p>{t(body)}</p>
+          </li>
+        ))}
       </ul>
-    </Section>
+    </section>
   );
 }
 
@@ -105,29 +247,34 @@ export function RatingSection() {
     ["methodology.rating.step5Title", "methodology.rating.step5Body"],
   ];
   return (
-    <Section id="rating" heading="methodology.rating.title">
-      <p>{t("methodology.rating.lead")}</p>
-      <dl className="methodology-dl">
+    <Section
+      id="rating"
+      heading="methodology.rating.title"
+      lead="methodology.rating.lead"
+      details={
+        <ul className="methodology-list">
+          <li>{t("methodology.rating.potm")}</li>
+          <li>{t("methodology.rating.noRating")}</li>
+          <li>{t("methodology.rating.stored")}</li>
+        </ul>
+      }
+    >
+      <ol className="methodology-steps">
         {steps.map(([dt, dd]) => (
-          <div key={dt}>
-            <dt>{t(dt)}</dt>
-            <dd>{t(dd)}</dd>
-          </div>
+          <li key={dt}>
+            <p className="methodology-step-title">{t(dt)}</p>
+            <p className="methodology-step-body">{t(dd)}</p>
+          </li>
         ))}
-      </dl>
+      </ol>
       <div className="methodology-example">
         <p className="methodology-example-title">{t("methodology.rating.exampleTitle")}</p>
-        <ul>
+        <ul className="methodology-list">
           <li>{t("methodology.rating.example1")}</li>
           <li>{t("methodology.rating.example2")}</li>
           <li>{t("methodology.rating.example3")}</li>
         </ul>
       </div>
-      <ul>
-        <li>{t("methodology.rating.potm")}</li>
-        <li>{t("methodology.rating.noRating")}</li>
-        <li>{t("methodology.rating.stored")}</li>
-      </ul>
     </Section>
   );
 }
@@ -137,14 +284,44 @@ export function GradesSection() {
   const one = useNum();
   const pct = (a: number, b: number) => (a === b ? `${a} %` : `${a}–${b} %`);
   return (
-    <Section id="grades" heading="methodology.grades.title">
-      <p>{t("methodology.grades.lead")}</p>
+    <Section
+      id="grades"
+      heading="methodology.grades.title"
+      lead="methodology.grades.lead"
+      details={
+        <>
+          <p>{t("methodology.grades.calibration")}</p>
+          <table className="methodology-table methodology-grades">
+            <thead>
+              <tr>
+                <th scope="col">{t("methodology.grades.colGrade")}</th>
+                <th scope="col">{t("methodology.grades.colShare")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {GRADE_THRESHOLDS.map(([grade]) => {
+                const [lo, hi] = OBSERVED_SHARE[grade];
+                return (
+                  <tr key={grade}>
+                    <td>
+                      <span className="ds-grade" data-grade={grade}>
+                        {grade}
+                      </span>
+                    </td>
+                    <td className="cell-mono">{pct(lo, hi)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </>
+      }
+    >
       <table className="methodology-table methodology-grades">
         <thead>
           <tr>
             <th scope="col">{t("methodology.grades.colGrade")}</th>
             <th scope="col">{t("methodology.grades.colRange")}</th>
-            <th scope="col">{t("methodology.grades.colShare")}</th>
             <th scope="col">{t("methodology.grades.colMeaning")}</th>
           </tr>
         </thead>
@@ -152,7 +329,6 @@ export function GradesSection() {
           {GRADE_THRESHOLDS.map(([grade, min], i) => {
             const upper = i === 0 ? null : GRADE_THRESHOLDS[i - 1][1] - 0.1;
             const range = upper === null ? `≥ ${one(min)}` : `${one(min)} – ${one(upper)}`;
-            const [lo, hi] = OBSERVED_SHARE[grade];
             return (
               <tr key={grade}>
                 <td>
@@ -161,39 +337,29 @@ export function GradesSection() {
                   </span>
                 </td>
                 <td className="cell-mono">{range}</td>
-                <td className="cell-mono">{pct(lo, hi)}</td>
                 <td>{t(`methodology.grades.${gradeKey(grade)}` as CatalogKey)}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p className="label-text">{t("methodology.grades.calibration")}</p>
     </Section>
   );
 }
 
+/** ADN : une carte par axe (nom + recette pondérée) au lieu d'un tableau. */
 export function DnaSection() {
   const t = useT();
   return (
-    <Section id="dna" heading="methodology.dna.title">
-      <p>{t("methodology.dna.lead")}</p>
-      <table className="methodology-table">
-        <thead>
-          <tr>
-            <th scope="col">{t("methodology.dna.colAxis")}</th>
-            <th scope="col">{t("methodology.dna.colRecipe")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {RATING_AXES.map((axis) => (
-            <tr key={axis}>
-              <td>{t(`replay.axes.${axis}` as CatalogKey)}</td>
-              <td>{t(`methodology.dna.${axis}` as CatalogKey)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <Section id="dna" heading="methodology.dna.title" lead="methodology.dna.lead">
+      <dl className="methodology-axes">
+        {RATING_AXES.map((axis) => (
+          <div key={axis} className="methodology-axis">
+            <dt>{t(`replay.axes.${axis}` as CatalogKey)}</dt>
+            <dd>{t(`methodology.dna.${axis}` as CatalogKey)}</dd>
+          </div>
+        ))}
+      </dl>
     </Section>
   );
 }
@@ -201,13 +367,20 @@ export function DnaSection() {
 export function PercentilesSection() {
   const t = useT();
   return (
-    <Section id="percentiles" heading="methodology.percentiles.title">
-      <ul>
+    <Section
+      id="percentiles"
+      heading="methodology.percentiles.title"
+      details={
+        <ul className="methodology-list">
+          <li>{t("methodology.percentiles.minN")}</li>
+          <li>{t("methodology.percentiles.saturated")}</li>
+        </ul>
+      }
+    >
+      <ul className="methodology-list">
         <li>{t("methodology.percentiles.global")}</li>
-        <li>{t("methodology.percentiles.minN")}</li>
         <li>{t("methodology.percentiles.within")}</li>
         <li>{t("methodology.percentiles.blend")}</li>
-        <li>{t("methodology.percentiles.saturated")}</li>
       </ul>
     </Section>
   );
@@ -216,8 +389,12 @@ export function PercentilesSection() {
 export function MetricGradesSection() {
   const t = useT();
   return (
-    <Section id="metric-grades" heading="methodology.metricGrades.title">
-      <p>{t("methodology.metricGrades.lead")}</p>
+    <Section
+      id="metric-grades"
+      heading="methodology.metricGrades.title"
+      lead="methodology.metricGrades.lead"
+      details={<p>{t("methodology.metricGrades.within")}</p>}
+    >
       <table className="methodology-table methodology-grades">
         <thead>
           <tr>
@@ -244,10 +421,7 @@ export function MetricGradesSection() {
           ))}
         </tbody>
       </table>
-      <ul>
-        <li>{t("methodology.metricGrades.zero")}</li>
-        <li>{t("methodology.metricGrades.within")}</li>
-      </ul>
+      <p className="methodology-note">{t("methodology.metricGrades.zero")}</p>
     </Section>
   );
 }
@@ -255,14 +429,18 @@ export function MetricGradesSection() {
 export function ExploitsSection() {
   const t = useT();
   return (
-    <Section id="exploits" heading="methodology.exploits.title">
-      <p>{t("methodology.exploits.lead")}</p>
-      <ul>
-        <li>{t("methodology.exploits.rule1")}</li>
-        <li>{t("methodology.exploits.rule2")}</li>
-        <li>{t("methodology.exploits.rule3")}</li>
-      </ul>
-    </Section>
+    <Section
+      id="exploits"
+      heading="methodology.exploits.title"
+      lead="methodology.exploits.lead"
+      details={
+        <ul className="methodology-list">
+          <li>{t("methodology.exploits.rule1")}</li>
+          <li>{t("methodology.exploits.rule2")}</li>
+          <li>{t("methodology.exploits.rule3")}</li>
+        </ul>
+      }
+    />
   );
 }
 
@@ -276,7 +454,7 @@ export function ArmyNote() {
 export function LadderNotes() {
   const t = useT();
   return (
-    <ul>
+    <ul className="methodology-list">
       <li>{t("methodology.ladder.rating")}</li>
       <li>{t("methodology.ladder.top")}</li>
     </ul>
@@ -286,9 +464,13 @@ export function LadderNotes() {
 export function XpSection() {
   const t = useT();
   return (
-    <Section id="xp" heading="methodology.xp.title">
-      <ul>
-        <li>{t("methodology.xp.formula")}</li>
+    <Section
+      id="xp"
+      part="ladder"
+      heading="methodology.xp.title"
+      details={<p>{t("methodology.xp.formula")}</p>}
+    >
+      <ul className="methodology-list">
         <li>{t("methodology.xp.factors")}</li>
         <li>{t("methodology.xp.ranks")}</li>
       </ul>
@@ -301,15 +483,21 @@ export function XpSection() {
   );
 }
 
+/** Compteurs de l'accueil : grille de quatre définitions courtes. */
 export function CountersSection() {
   const t = useT();
+  const items: CatalogKey[] = [
+    "methodology.counters.replays",
+    "methodology.counters.players",
+    "methodology.counters.games",
+    "methodology.counters.hours",
+  ];
   return (
-    <Section id="counters" heading="methodology.counters.title">
-      <ul>
-        <li>{t("methodology.counters.replays")}</li>
-        <li>{t("methodology.counters.players")}</li>
-        <li>{t("methodology.counters.games")}</li>
-        <li>{t("methodology.counters.hours")}</li>
+    <Section id="counters" part="ladder" heading="methodology.counters.title">
+      <ul className="methodology-list methodology-list--grid">
+        {items.map((key) => (
+          <li key={key}>{t(key)}</li>
+        ))}
       </ul>
     </Section>
   );
@@ -319,7 +507,7 @@ export function LimitsSection() {
   const t = useT();
   return (
     <Section id="limits" heading="methodology.limits.title">
-      <ul>
+      <ul className="methodology-list">
         <li>{t("methodology.limits.kills")}</li>
         <li>{t("methodology.limits.counts")}</li>
       </ul>
