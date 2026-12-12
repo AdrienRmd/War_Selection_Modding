@@ -19,6 +19,14 @@ export const methodologyEn = {
     title: "How does it work?",
     hint: "Ratings S+ to E, play DNA, army, points and XP: every formula explained.",
   },
+  parts: {
+    rating: "Ratings & letters",
+    replay: "Replay statistics",
+    ladder: "Leaderboard & career",
+  },
+  ui: {
+    details: "Technical details",
+  },
   toc: {
     title: "On this page",
     summary: "In short",
