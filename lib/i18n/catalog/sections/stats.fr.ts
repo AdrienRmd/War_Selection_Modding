@@ -5,12 +5,12 @@ type Shape<T> = { readonly [K in keyof T]: T[K] extends string ? string : Shape<
 
 export const statsFr: Shape<typeof statsEn> = {
   meta: {
-    title: "Statistiques War Selection — moyennes par partie | WS ATLAS",
+    title: "Moyennes par partie, mois par mois — War Selection | WS ATLAS",
     description:
-      "Ce que font les joueurs de War Selection en moyenne dans une partie : troupes créées, bâtiments, recherches, éliminations, ressources et durée, mois par mois, d'après les replays publiés.",
+      "Moyennes par partie dans War Selection : troupes créées, bâtiments, recherches, éliminations, ressources et durée par joueur, mois par mois, d'après les replays publiés.",
   },
   eyebrow: "Archives · Statistique",
-  title: "Statistique",
+  title: "Moyennes par partie",
   lead: "Ce que font les joueurs en moyenne dans une partie : troupes, bâtiments, recherches, éliminations et ressources — par joueur et par partie, mois par mois, d'après les replays publiés.",
   filters: "Filtres des statistiques",
   season: "Mois",
@@ -31,6 +31,8 @@ export const statsFr: Shape<typeof statsEn> = {
   leftGameUnit: "des joueurs quittent avant la fin",
   leftGameOneIn: "≈ 1 joueur sur {n} part avant la fin",
   related: "Statistiques de la saison — modes populaires, top unités",
+  homeLead: "Vous cherchez les chiffres globaux (replays, joueurs, classement) ?",
+  homeLink: "stats War Selection",
   groups: {
     army: "Armée",
     armyHint: "Troupes créées, destructions, éliminations de joueurs et départs avant la fin.",

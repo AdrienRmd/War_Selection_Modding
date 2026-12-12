@@ -5,13 +5,12 @@
  *    - /sitemap-players-<n>.xml (rewrite → /api/sitemap/players/<n>) : profils
  *      paginés par PLAYER_SITEMAP_PAGE_SIZE (≤ 50 000 URL, limite du protocole).
  *
- *  Critère d'inclusion = critère d'indexation de la page : app/player/[name]
- *  émet `robots: index` dès que playerProfile() trouve ≥ 1 ligne dans
- *  replay_player_games pour le nom EXACT (trim + 40 caractères). Le sitemap
- *  ne déclare donc que les noms qui se résolvent tels quels (pas d'espace de
+ *  Critère d'inclusion : noms qui se résolvent tels quels (pas d'espace de
  *  bord, ≤ 40 unités UTF-16, pas de caractère interdit en XML, ni « . »/« .. »
- *  que les clients normalisent). Aucun autre filtre d'activité : chaque profil
- *  déclaré a au moins une partie publiée, donc jamais de page vide.
+ *  que les clients normalisent) ET au moins PLAYER_SITEMAP_MIN_GAMES parties
+ *  publiées (mission SEO 12/12/2026 : les profils à 1–4 parties sont des
+ *  pages minces — elles restent servies et indexables, mais ne sont plus
+ *  poussées au crawl ; ≈ 16 k profils sur 36 k au 12/12).
  *
  *  lastmod = MAX(started_at) des parties du joueur (dernière activité),
  *  ramené au jour et borné à aujourd'hui (jamais de date future).
@@ -25,6 +24,8 @@ import staticMeta from "@/lib/sitemap-static.json";
 
 const SITE_ORIGIN = "https://stats.warselection.fr";
 export const PLAYER_SITEMAP_PAGE_SIZE = 50_000;
+/** Seuil de parties publiées pour qu'un profil figure au sitemap. */
+export const PLAYER_SITEMAP_MIN_GAMES = 5;
 export const PLAYER_SITEMAP_TTL_MS = 15 * 60_000;
 /** Revalidation HTTP des fichiers sitemap (index + chunks). */
 export const SITEMAP_CACHE_CONTROL = "public, max-age=3600";
@@ -36,7 +37,7 @@ export interface PlayerSitemapEntry {
 
 interface D1Like {
   prepare: (sql: string) => {
-    all: <T>() => Promise<{ results: T[] }>;
+    bind: (...values: unknown[]) => { all: <T>() => Promise<{ results: T[] }> };
   };
 }
 
@@ -152,8 +153,9 @@ export async function playerSitemapEntries(now = new Date()): Promise<PlayerSite
   const { results } = await db
     .prepare(
       "SELECT player_name, MAX(started_at) AS last_played FROM replay_player_games " +
-        "GROUP BY player_name ORDER BY MIN(started_at), player_name",
+        "GROUP BY player_name HAVING COUNT(*) >= ? ORDER BY MIN(started_at), player_name",
     )
+    .bind(PLAYER_SITEMAP_MIN_GAMES)
     .all<{ player_name: string; last_played: string | null }>();
   const today = now.toISOString().slice(0, 10);
   const entries = (results ?? [])

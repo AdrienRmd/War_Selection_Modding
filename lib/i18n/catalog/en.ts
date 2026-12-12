@@ -214,7 +214,7 @@ export const en = {
         "War Selection stats from thousands of replays: paste a replay code for a match rating and play DNA, then check the season leaderboard, units, maps and mods.",
     },
     hero: {
-      eyebrow: "War Selection · live field archive",
+      eyebrow: "War Selection stats · live field archive",
       title1: "Every battle,",
       title2: "measured.",
       sub: "War Selection stats from every harvested replay. Paste a replay code and read your match like a pro: a 0–10 rating, your play DNA, feats ranked against the whole season.",
@@ -293,8 +293,50 @@ export const en = {
       workbenchBody: "Pick a base unit, tune its numbers, export Lua.",
       archivesTitle: "Game archives",
       archivesBody: "Units, researches, maps and parameters, straight from the game data.",
-      statsTitle: "Statistics",
+      statsTitle: "Average match stats",
       statsBody: "What players do on average in a game: troops, buildings, researches, month by month.",
+    },
+    about: {
+      eyebrow: "About the data",
+      title: "War Selection stats, explained",
+      intro:
+        "WS ATLAS is an independent War Selection stats site. It reads the replays that players publish and turns them into match ratings, player profiles, a monthly leaderboard and average match statistics.",
+      coverage:
+        "The archive holds {replays} published replays: {playerGames} player-games by {players} distinct players, recorded since {since}.",
+      updated: "Last updated:",
+      unavailable: "Live figures are temporarily unavailable; the explanations below still apply.",
+      linksLabel: "Key pages",
+      links: {
+        replay: "Replay analysis",
+        leaderboard: "Season leaderboard",
+        averages: "Average match stats",
+        units: "Units",
+        maps: "Maps",
+        methodology: "Methodology",
+      },
+      faqTitle: "Frequently asked questions",
+      faq: {
+        playersQ: "How many players does WS ATLAS track?",
+        playersA:
+          "{players} distinct players appear in the archived replays. {active} of them played at least one archived game in the last 30 days, and {regulars} have five games or more.",
+        unitQ: "What is the most played unit right now?",
+        unitA3:
+          "Over the last 30 days, the most-produced combat unit is the {unit1} (at least {n1} trained), ahead of the {unit2} (at least {n2}) and the {unit3} (at least {n3}). Workers and buildings are not counted.",
+        unitA1:
+          "Over the last 30 days, the most-produced combat unit is the {unit1} (at least {n1} trained). Workers and buildings are not counted.",
+        rankQ: "How is the War Selection leaderboard calculated?",
+        rankA:
+          "Each calendar month is a season, ranked separately for solo/duo and big team games. Points = 1 per game played + 2 per win + 2 per MVP + 1 per 100 enemy units killed.",
+        replayQ: "How do I get stats for my own match?",
+        replayA:
+          "Paste your replay code on the Replay page: you get a 0–10 match rating with a grade from S+ to E, a five-axis play DNA and feats ranked against the whole season.",
+        sourceQ: "Where does the data come from?",
+        sourceA:
+          "From replays published by players and from the game's own data files (units, researches, maps). Nothing is typed in by hand, and every formula is documented on the methodology page.",
+      },
+      datasetName: "War Selection match statistics — WS ATLAS replay archive",
+      datasetDescription:
+        "Statistics computed from published War Selection replays: match results, player participation, units produced, kills, resources and game length, aggregated into player profiles, monthly leaderboards and per-game averages.",
     },
   },
   players: {

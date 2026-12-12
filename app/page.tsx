@@ -20,9 +20,12 @@ import {
   HomeStatsSection,
   HomeStatsSkeleton,
 } from "@/components/home/home-sections";
+import { HomeAbout } from "@/components/home/home-about";
 import { homeLeaders, homeRecentMatches, homeStats, requestNow } from "@/lib/home-live";
+import { datasetJsonLd, faqJsonLd, homeFaqEntries, jsonLdScript } from "@/lib/home-seo";
+import { homeSeoFacts } from "@/lib/home-seo-server";
 import { homeAnnouncements } from "@/lib/announcements-server";
-import { makeT } from "@/lib/i18n/catalog";
+import { makeT, type CatalogLocale } from "@/lib/i18n/catalog";
 import { ogLocaleOf, pageMetadata, requestLocale, SITE_ORIGIN } from "@/lib/page-metadata";
 import "./home.css";
 
@@ -49,6 +52,33 @@ async function StatsBlock() {
 
 async function LeadersBlock() {
   return <HomeLeadersSection leaders={await homeLeaders()} />;
+}
+
+/** Bloc SEO « À propos des données » + JSON-LD Dataset/FAQPage (mission
+ *  SEO 12/12/2026). Streamé : la passe D1 (mémoïsée 30 min) ne retarde
+ *  jamais le hero. Le JSON-LD reprend EXACTEMENT les textes visibles
+ *  (homeFaqEntries) dans la locale servie ; Dataset seulement si la D1 a
+ *  répondu (aucun chiffre inventé). */
+async function AboutBlock({ locale }: { locale: CatalogLocale }) {
+  const facts = await homeSeoFacts();
+  const t = makeT(locale);
+  const inLanguage = locale === "zh" ? "zh-CN" : locale;
+  const ld: Record<string, unknown>[] = [faqJsonLd(homeFaqEntries(t, facts, locale), inLanguage)];
+  if (facts)
+    ld.unshift(
+      datasetJsonLd(facts, {
+        origin: SITE_ORIGIN,
+        inLanguage,
+        name: t("home.about.datasetName"),
+        description: t("home.about.datasetDescription"),
+      }),
+    );
+  return (
+    <>
+      <HomeAbout facts={facts} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(ld) }} />
+    </>
+  );
 }
 
 export default async function Home() {
@@ -81,6 +111,9 @@ export default async function Home() {
             </Suspense>
             <HomeModsSection />
           </div>
+          <Suspense fallback={null}>
+            <AboutBlock locale={locale} />
+          </Suspense>
         </div>
       </main>
       <AtlasFooter />
