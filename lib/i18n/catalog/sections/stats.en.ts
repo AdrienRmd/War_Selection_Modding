@@ -77,5 +77,30 @@ export const statsEn = {
     title: "How these averages are computed",
     body: "Each player-game counts once: the average is taken over the games where the replay actually measured the value (older replays do not record every counter, they are left out rather than counted as 0). Coverage shows the share of measured games. Game length is averaged per game. Averages need at least {min} measured games.",
     ladder: "Month ranking",
+    communities:
+      "Units by age & communities: for each age, the units of the 3 most-produced unit types of that age (buildings excluded) are added up per game — a floor, not the full production, since replays only keep the top 3 types per age. Stone Age: no nation yet, all players together. Bronze Age: the player's Bronze Age nation (Europe or Asia). Iron and industrial ages: the player's FINAL nation — an approximation (an Iron Age player who reached the industrial age is listed under their industrial nation). A measured game with no unit of that age counts as 0; replays without per-age units are left out.",
+  },
+  communities: {
+    title: "Units by age & communities",
+    hint: "Who builds the most in each age: units produced on average per game, by community (3 most-produced unit types of the age, buildings excluded).",
+    allPlayers: "All players",
+    value: "≈ {n}",
+    games: "{n} games",
+    leader: "{name} builds the most: ≈ {n} units per game",
+    rankLabel: "Communities ranked by units produced — {age}",
+    more: "Show {n} more communities",
+    unavailable: "Per-age units are temporarily unavailable.",
+    basis: {
+      none: "No nation yet — all players",
+      bronze: "By Bronze Age nation",
+      last: "By final nation (approximation)",
+    },
+    ages: {
+      stone: "Stone Age",
+      bronze: "Bronze Age",
+      iron: "Iron Age",
+      industrial1: "Industrial I",
+      industrial2: "Industrial II",
+    },
   },
 };
