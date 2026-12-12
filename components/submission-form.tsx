@@ -64,7 +64,9 @@ export function SubmissionForm({
         category,
         summary: String(data.get("summary") || ""),
         description: String(data.get("description") || ""),
-        gameVersion: String(data.get("game_version") || ""),
+        // Version du jeu retirée du formulaire (12/12/2026) : l'aperçu
+        // (MapDraft, partagé) garde le champ, toujours vide ici.
+        gameVersion: "",
         players: String(data.get("players") || ""),
         mods: String(data.get("mods") || ""),
         coverUrl: coverUrlRef.current,
@@ -199,15 +201,6 @@ export function SubmissionForm({
                 <T text={"已按账号昵称预填，可修改；与昵称一致时展示“创作者已验证”。"} />
               </small>
             )}
-          </label>
-          <label>
-            {/* Libellé dédié au formulaire : la clé « 游戏版本 » sert aussi à
-                l'affichage replay (replay-result.tsx), on ne la modifie pas. */}
-            <T text={"游戏版本（选填）"} />{" "}
-            <Input name="game_version" maxLength={60} placeholder={t("填写实际测试客户端版本")} />
-            <small className="field-hint">
-              <T text={"选填 · 留空则不显示版本"} />
-            </small>
           </label>
           <label>
             <T text={"最大玩家数"} />{" "}

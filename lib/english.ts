@@ -2779,6 +2779,7 @@ export const english: Record<string, string> = {
   青铜时代: "Bronze Age",
   铁器时代: "Iron Age",
   中世纪: "Middle Ages",
+  中世纪末: "Late Middle Ages",
   文艺复兴: "Renaissance",
   工业时代: "Industrial Age",
   现代: "Modern Age",
@@ -3044,7 +3045,6 @@ export const english: Record<string, string> = {
   "再显示 12 张地图": "Show 12 more maps",
   // Formulaire de soumission de carte : libellés « (Facultatif) » dédiés (10/12/2026) —
   // la clé « 游戏版本 » (affichage replay) reste inchangée.
-  "游戏版本（选填）": "Game version (Optional)",
   "所需 Mod 与加载顺序（选填）": "Required mods and load order (Optional)",
   // Pagination progressive /units & /researches (12/12/2026).
   "再显示 ${count} 个单位": "Show ${count} more units",

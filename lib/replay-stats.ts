@@ -26,7 +26,14 @@
  *    replays (statut published) + replay_results — idempotent, exposé via
  *    POST /api/replay/stats-rebuild (admin). */
 import { bindings, HttpError } from "@/lib/atlas-server";
-import type { DigestAgeReach, DigestPlayer, DigestUnitByAge, ReplayDigest } from "@/lib/replay/digest";
+import {
+  DIGEST_AGES_SPLIT_VERSION,
+  type DigestAgeReach,
+  type DigestPlayer,
+  type DigestUnitByAge,
+  type ReplayDigest,
+} from "@/lib/replay/digest";
+import { UNIT_AGE_BUCKETS } from "@/lib/replay/wsva-view";
 import {
   DIGEST_CAREER_BOUNDS,
   DIGEST_CAREER_FIELDS,
@@ -64,9 +71,9 @@ const MEDAL_KEYS = new Set([
   "farmer",
   "last-stand",
 ]) as ReadonlySet<string>;
-const AGE_BUCKETS = new Set(["stone", "bronze", "iron", "industrial1", "industrial2"]);
+const AGE_BUCKETS = new Set<string>(UNIT_AGE_BUCKETS.map((b) => b.key));
 const MAX_MEDALS = 10;
-const MAX_UNITS_PER_AGE = 15; // 5 buckets × top 3
+const MAX_UNITS_PER_AGE = 21; // 7 buckets × top 3
 const MAX_AGE_REACH = 12;
 const GAME_ID_RE = /^[\w/.-]+$/;
 
@@ -367,9 +374,10 @@ function ledgerStatements(
             points, region, bronze_nation, last_nation, last_age_research, medals, units_by_age,
             age_reach, started_at, duration_s, team_size, mode_key,
             res_food, res_wood, res_iron, researches, units_built, buildings_built,
-            enemy_units_killed, buildings_destroyed, eliminations_x100, left_game, xp, xp_v)
+            enemy_units_killed, buildings_destroyed, eliminations_x100, left_game, xp, xp_v,
+            units_by_age_v)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(code, player_name) DO UPDATE SET
            won = excluded.won, mvp = excluded.mvp, impact_pct = excluded.impact_pct,
            mmr = excluded.mmr, kills = excluded.kills, units_lost = excluded.units_lost,
@@ -386,7 +394,8 @@ function ledgerStatements(
            buildings_destroyed = excluded.buildings_destroyed,
            eliminations_x100 = excluded.eliminations_x100,
            left_game = excluded.left_game,
-           xp = excluded.xp, xp_v = excluded.xp_v`,
+           xp = excluded.xp, xp_v = excluded.xp_v,
+           units_by_age_v = excluded.units_by_age_v`,
       )
       .bind(
         row.code,
@@ -416,8 +425,17 @@ function ledgerStatements(
         ...careerLedgerValues(p),
         xp.get(p.n)?.xp ?? 0,
         XP_VERSION,
+        // Migration 0032 : unitsByAge à 7 âges (digest ≥ v6) ; NULL = top-3
+        // commun bronze+fer / Moyen Âge+tardif des digests ≤ v5.
+        unitsByAgeVersion(digest),
       );
   });
+}
+
+/** units_by_age_v d'une participation (migration 0032) : version du digest
+ *  si elle sépare les 7 âges, sinon NULL (format historique). */
+export function unitsByAgeVersion(digest: Pick<ReplayDigest, "v">): number | null {
+  return typeof digest.v === "number" && digest.v >= DIGEST_AGES_SPLIT_VERSION ? digest.v : null;
 }
 
 /* ------------------------------------------------------------------ */

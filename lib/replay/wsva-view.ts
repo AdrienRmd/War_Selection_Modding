@@ -8,10 +8,11 @@
  *  - lib/units-index.json : noms localisés des unités (id de fiche = gameId
  *    privé du préfixe « WarSelection/ », correspondance 453/453 vérifiée).
  *  - /wus-data/content/images/ : icônes officielles du jeu (unit/, upgrade/).
- *  - Âges des unités : dossier du chemin gameId (1..5) — cf. UNIT_AGE_BY_FOLDER
- *    (écart documenté vs wsva : leur découpe Iron/Early Med/Late Med du
- *    dossier 3 repose sur des données internes non publiées ; nous utilisons
- *    les 5 dossiers réels du jeu). */
+ *  - Âges des unités : les 7 âges du jeu (rangs 0-6 de lib/replay/age-nation.ts).
+ *    Dossiers 1 (pierre), 4 (Industriel I) et 5 (Industriel II) du gameId ;
+ *    les dossiers 2 et 3 mêlent bronze + fer et Moyen Âge + Moyen Âge tardif :
+ *    leur âge vient de lib/replay/unit-age.json, généré depuis le graphe de
+ *    prérequis du dataset (scripts/gen-unit-age.mjs). */
 import type { Locale } from "@/lib/i18n";
 import {
   localizedResearchName,
@@ -19,6 +20,7 @@ import {
   type ResearchEntry,
 } from "@/lib/researches";
 import { unitsIndex, localizedUnitName, type UnitIndexEntry } from "@/lib/units";
+import unitAgeTable from "./unit-age.json";
 
 const researches: ResearchEntry[] = researchesIndex.researches ?? [];
 const researchById = new Map<number, ResearchEntry>(researches.map((r) => [r.gameId, r]));
@@ -75,23 +77,48 @@ export const AGE_TRANSITION_ICONS = {
   industrial2: 93,
 } as const;
 
-/** Buckets d'âge des UNITES (dossier du chemin gameId — 5 dossiers réels). */
-export type UnitAgeBucket = "stone" | "bronze" | "iron" | "industrial1" | "industrial2";
+/** Buckets d'âge des UNITES — les 7 âges du jeu, dans l'ordre (rang =
+ *  premier élément de getAgeNation, lib/replay/age-nation.ts). */
+export type UnitAgeBucket =
+  | "stone"
+  | "bronze"
+  | "iron"
+  | "medieval"
+  | "lateMedieval"
+  | "industrial1"
+  | "industrial2";
 
-export const UNIT_AGE_BUCKETS: Array<{ key: UnitAgeBucket; folder: string; researchIcon: number }> =
+export const UNIT_AGE_BUCKETS: Array<{ key: UnitAgeBucket; rank: number; researchIcon: number }> =
   [
-    { key: "stone", folder: "1", researchIcon: 0 },
-    { key: "bronze", folder: "2", researchIcon: AGE_TRANSITION_ICONS.bronze },
-    { key: "iron", folder: "3", researchIcon: AGE_TRANSITION_ICONS.iron },
-    { key: "industrial1", folder: "4", researchIcon: AGE_TRANSITION_ICONS.industrial1 },
-    { key: "industrial2", folder: "5", researchIcon: AGE_TRANSITION_ICONS.industrial2 },
+    { key: "stone", rank: 0, researchIcon: 0 },
+    { key: "bronze", rank: 1, researchIcon: AGE_TRANSITION_ICONS.bronze },
+    { key: "iron", rank: 2, researchIcon: AGE_TRANSITION_ICONS.iron },
+    { key: "medieval", rank: 3, researchIcon: AGE_TRANSITION_ICONS.earlyMedieval },
+    { key: "lateMedieval", rank: 4, researchIcon: AGE_TRANSITION_ICONS.lateMedieval },
+    { key: "industrial1", rank: 5, researchIcon: AGE_TRANSITION_ICONS.industrial1 },
+    { key: "industrial2", rank: 6, researchIcon: AGE_TRANSITION_ICONS.industrial2 },
   ];
+
+/** Rang d'âge (1-4) des unités des dossiers 2 et 3 (généré, cf. en-tête). */
+const UNIT_AGE_RANK: Readonly<Record<string, number>> = unitAgeTable;
+/** Repli pour une unité absente du dataset : rang minimal du dossier. */
+const FOLDER_DEFAULT_RANK: Readonly<Record<string, number>> = { "2": 1, "3": 3 };
+const FOLDER_BUCKET: Readonly<Record<string, UnitAgeBucket>> = {
+  "1": "stone",
+  "4": "industrial1",
+  "5": "industrial2",
+};
 
 /** Bucket d'âge d'une unité depuis son gameId (« WarSelection/3/ew/knight »). */
 export function unitAgeBucket(gameId: string): UnitAgeBucket | null {
   const folder = gameId.split("/")[1];
-  const bucket = UNIT_AGE_BUCKETS.find((b) => b.folder === folder);
-  return bucket?.key ?? null;
+  if (folder === undefined) return null;
+  const fixed = FOLDER_BUCKET[folder];
+  if (fixed) return fixed;
+  const fallback = FOLDER_DEFAULT_RANK[folder];
+  if (fallback === undefined) return null;
+  const rank = UNIT_AGE_RANK[gameId] ?? fallback;
+  return UNIT_AGE_BUCKETS.find((b) => b.rank === rank)?.key ?? null;
 }
 
 /** Icône d'un bucket d'âge (0 = pierre : pas d'icône dédiée, gemme du roi). */
