@@ -50,7 +50,10 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
   try {
     const path = (await ctx.params).path || [];
     const action = path[0];
-    const { user, admin } = await identity();
+    // 0031 — `moderator` (moderator/admin/founder) n'ouvre QUE la revue :
+    // file ?scope=admin, PATCH review et lecture des fichiers à vérifier.
+    // Tout le reste (édition, test-status, visibilité, suppression…) reste admin.
+    const { user, admin, moderator } = await identity();
     if (req.method !== "GET") sameOrigin(req);
     if (action === "me" && req.method === "GET")
       return json({
@@ -82,7 +85,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       const m = await DB.prepare("SELECT * FROM maps WHERE id = ?")
         .bind(path[1])
         .first<MapRecord>();
-      if (!canViewCreation(m, { userId: user?.userId, admin }))
+      if (!canViewCreation(m, { userId: user?.userId, admin: moderator }))
         throw new HttpError(404, "文件不可用。");
       const cover = new URL(req.url).searchParams.get("type") === "cover";
       const key = cover ? m!.cover_key : m!.file_key;
@@ -108,7 +111,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
     const { DB, BUCKET } = bindings();
     if (action === "submissions" && req.method === "GET") {
       const mode = new URL(req.url).searchParams.get("scope");
-      if (mode === "admin" && !admin) throw new HttpError(403, "此账号没有审核权限。");
+      if (mode === "admin" && !moderator) throw new HttpError(403, "此账号没有审核权限。");
       // Scope owner : même source que le hub /account (lib/account-server.ts),
       // les compteurs affichés et cette liste ne peuvent pas diverger.
       const r =
@@ -273,7 +276,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       return json({ id, status: "pending" }, 201);
     }
     if (action === "review" && path[1] && req.method === "PATCH") {
-      if (!admin) throw new HttpError(403, "此账号没有审核权限。");
+      if (!moderator) throw new HttpError(403, "此账号没有审核权限。");
       const body = z
         .object({
           status: z.enum(["approved", "rejected"]),

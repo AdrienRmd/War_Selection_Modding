@@ -42,14 +42,23 @@ const checklist = [
   ["gameplay", "已在标注版本中完成开局和玩法测试"],
   ["description", "说明、封面与实际内容一致"],
 ];
-export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
+/** `reviewOnly` (0031, rôle modérateur) : file de revue (?scope=admin) et
+ *  contrôles publier/refuser UNIQUEMENT — ni édition, ni « À la une », ni
+ *  suppression (routes admin, 403 côté serveur de toute façon). */
+export function SubmissionDashboard({
+  admin = false,
+  reviewOnly = false,
+}: {
+  admin?: boolean;
+  reviewOnly?: boolean;
+}) {
   const { t } = useI18n();
   const [items, setItems] = useState<PublicMap[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [filter, setFilter] = useState(admin ? "pending" : "all");
   // 0026 — rangs « À la une » des cartes (desk admin seulement).
-  const [featured, setFeatured] = useFeaturedItemRanks("map", admin);
+  const [featured, setFeatured] = useFeaturedItemRanks("map", admin && !reviewOnly);
   const loadSubmissions = useCallback(async (): Promise<PublicMap[]> => {
     const r = await fetch(`/api/atlas/submissions${admin ? "?scope=admin" : ""}`);
     const d = (await r.json()) as { error?: string; items: PublicMap[] };
@@ -147,9 +156,10 @@ export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
               key={`${m.id}-${m.revision}`}
               map={m}
               admin={admin}
+              reviewOnly={reviewOnly}
               refresh={refresh}
               featuredRank={featured.get(m.id) ?? null}
-              onFeatured={setFeatured}
+              onFeatured={reviewOnly ? undefined : setFeatured}
             />
           ))}
         </div>
@@ -190,12 +200,14 @@ export function SubmissionDashboard({ admin = false }: { admin?: boolean }) {
 export function SubmissionCard({
   map: m,
   admin,
+  reviewOnly = false,
   refresh,
   featuredRank = null,
   onFeatured,
 }: {
   map: PublicMap;
   admin: boolean;
+  reviewOnly?: boolean;
   refresh: () => Promise<void>;
   featuredRank?: number | null;
   onFeatured?: (ranks: FeaturedRanks) => void;
@@ -274,9 +286,17 @@ export function SubmissionCard({
           )}
           {admin && (
             <div className="adm-card-quick">
-              <Link href={`/maps/${m.id}/edit`} className="button primary">
-                <T text={"编辑资料与文件"} />
-              </Link>
+              {reviewOnly ? (
+                m.has_file && (
+                  <a href={`/api/atlas/files/${m.id}`} className="button primary">
+                    <Tk k="admin.desk.players.downloadForReview" />
+                  </a>
+                )
+              ) : (
+                <Link href={`/maps/${m.id}/edit`} className="button primary">
+                  <T text={"编辑资料与文件"} />
+                </Link>
+              )}
               {m.status === "approved" && (
                 <Link href={`/maps/${m.id}`} className="button">
                   <T text={"查看发布页面"} /> <ExternalLink size={16} />
@@ -525,15 +545,17 @@ export function SubmissionCard({
         (même capacité de modération que la file /admin). Le serveur revérifie
         la propriété de toute façon (tiers → 403).
       */}
-      <div className="review-buttons adm-danger">
-        <DeleteCreation
-          kind="map"
-          id={m.id}
-          title={m.title}
-          revision={m.revision ?? 0}
-          onDone={refresh}
-        />
-      </div>
+      {!reviewOnly && (
+        <div className="review-buttons adm-danger">
+          <DeleteCreation
+            kind="map"
+            id={m.id}
+            title={m.title}
+            revision={m.revision ?? 0}
+            onDone={refresh}
+          />
+        </div>
+      )}
       {busy && (
         <p role="status">
           <T text={"正在保存…"} />

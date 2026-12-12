@@ -171,6 +171,10 @@ export const users = sqliteTable(
     // créé par Discord (hash aléatoire jamais vérifiable). Exposé par
     // /api/auth/me (has_password) pour masquer « changer le mot de passe ».
     hasPassword: integer("has_password").notNull().default(1),
+    // 0031 (additif) : rôle du compte — member | moderator | admin | founder
+    // (lib/roles.ts). ADMIN_EMAILS prime toujours (rang fondateur non
+    // retirable) ; valeur inconnue ⇒ member.
+    role: text("role").notNull().default("member"),
   },
   (t) => [
     uniqueIndex("idx_users_email_nocase").on(sql`${t.email} COLLATE NOCASE`),
@@ -695,6 +699,20 @@ export const announcements = sqliteTable(
     authorId: text("author_id").notNull(),
   },
   (t) => [index("idx_announcements_published").on(t.published, t.createdAt)],
+);
+// 0031 — journal d'audit des changements de rôle (page /admin/joueurs). Pas
+// de FK : l'historique survit à la suppression d'un compte.
+export const userRoleEvents = sqliteTable(
+  "user_role_events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    actorId: text("actor_id").notNull(),
+    oldRole: text("old_role").notNull(),
+    newRole: text("new_role").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("idx_user_role_events_user").on(t.userId, t.createdAt)],
 );
 
 /* Vues de lecture Steam Charts (migration 0018, mission ws-data 02/12/2026) :

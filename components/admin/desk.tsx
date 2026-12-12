@@ -12,28 +12,59 @@ import { DeskHeroArt, FlowInsignia, type FlowKind } from "./desk-art";
 
 export type { FlowKind } from "./desk-art";
 
-export function DeskHeader({ variant = "desk" }: { variant?: "desk" | "ingest" }) {
+/** `variant="players"` : page /admin/joueurs (0031). `access` : rôle du
+ *  lecteur — un modérateur ne voit ni la supervision de récolte ni Joueurs
+ *  (pages admin, refusées côté serveur de toute façon) ; `none` (membre
+ *  refusé) : aucun lien ni mention de rôle. */
+export function DeskHeader({
+  variant = "desk",
+  access = "admin",
+}: {
+  variant?: "desk" | "ingest" | "players";
+  access?: "admin" | "moderator" | "none";
+}) {
   const t = useT();
-  const ingest = variant === "ingest";
+  const sub = variant !== "desk";
+  const copy =
+    variant === "ingest"
+      ? { eyebrow: t("admin.ingest.eyebrow"), title: t("admin.ingest.title"), intro: t("admin.ingest.intro") }
+      : variant === "players"
+        ? {
+            eyebrow: t("admin.desk.players.eyebrow"),
+            title: t("admin.desk.players.title"),
+            intro: t("admin.desk.players.intro"),
+          }
+        : { eyebrow: t("admin.desk.eyebrow"), title: t("admin.desk.title"), intro: t("admin.desk.intro") };
   return (
     <header className="adm-hero ds-card" data-variant={variant}>
       <div className="adm-hero-copy">
         <p className="ds-eyebrow adm-hero-eyebrow">
           <span className="adm-live-dot" aria-hidden="true" />
-          {ingest ? t("admin.ingest.eyebrow") : t("admin.desk.eyebrow")}
+          {copy.eyebrow}
         </p>
-        <h1 className="adm-hero-title">{ingest ? t("admin.ingest.title") : t("admin.desk.title")}</h1>
-        <p className="adm-hero-intro">{ingest ? t("admin.ingest.intro") : t("admin.desk.intro")}</p>
+        <h1 className="adm-hero-title">{copy.title}</h1>
+        <p className="adm-hero-intro">{copy.intro}</p>
         <div className="adm-hero-links">
-          {ingest ? (
+          {sub ? (
             <Link className="adm-hero-link" href="/admin">
               {t("admin.desk.backToDesk")} <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
           ) : (
             <>
-              <Link className="adm-hero-link" href="/admin/ingest">
-                {t("admin.desk.ingestLink")} <ArrowUpRight size={14} aria-hidden="true" />
-              </Link>
+              {access === "admin" ? (
+                <>
+                  <Link className="adm-hero-link" href="/admin/joueurs" data-link="players">
+                    {t("admin.desk.playersLink")} <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                  <Link className="adm-hero-link" href="/admin/ingest">
+                    {t("admin.desk.ingestLink")} <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                </>
+              ) : access === "moderator" ? (
+                <span className="adm-hero-legend" data-access="moderator">
+                  {t("admin.desk.moderatorNote")}
+                </span>
+              ) : null}
               <span className="adm-hero-legend">
                 <span className="adm-pending-dot" aria-hidden="true" />
                 {t("admin.desk.pendingLegend")}

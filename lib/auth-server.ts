@@ -82,17 +82,39 @@ export async function createSession(userId: string): Promise<string> {
   return token;
 }
 
+type SessionRow = {
+  user_id: string;
+  display_name: string;
+  email: string;
+  avatar_key: string | null;
+  avatar_type: string | null;
+  locale: string | null;
+  role?: string | null;
+};
+const SESSION_SQL = (withRole: boolean) =>
+  `SELECT u.id AS user_id, u.display_name, u.email, u.avatar_key, u.avatar_type, u.locale${
+    withRole ? ", u.role" : ""
+  } FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`;
+
+/** Colonne users.role absente (base antérieure à 0031) : l'erreur SQLite
+ *  « no such column » déclenche le repli sans rôle (⇒ member, ADMIN_EMAILS
+ *  prime) au lieu de casser toutes les sessions. Toute autre erreur remonte. */
+function missingRoleColumn(e: unknown): boolean {
+  return e instanceof Error && /no such column/i.test(e.message) && /role/i.test(e.message);
+}
+
 export async function sessionUserByToken(token: string | null): Promise<ChatGPTUser | null> {
   if (!token || token.length > 128) return null;
   const tokenHash = await sha256Hex(token);
-  const row = await (
-    await db()
-  )
-    .prepare(
-      "SELECT u.id AS user_id, u.display_name, u.email, u.avatar_key, u.avatar_type, u.locale FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
-    )
-    .bind(tokenHash, Date.now())
-    .first<{ user_id: string; display_name: string; email: string; avatar_key: string | null; avatar_type: string | null; locale: string | null }>();
+  const DB = await db();
+  const now = Date.now();
+  let row: SessionRow | null;
+  try {
+    row = await DB.prepare(SESSION_SQL(true)).bind(tokenHash, now).first<SessionRow>();
+  } catch (e) {
+    if (!missingRoleColumn(e)) throw e;
+    row = await DB.prepare(SESSION_SQL(false)).bind(tokenHash, now).first<SessionRow>();
+  }
   if (!row) return null;
   return {
     userId: row.user_id,
@@ -102,6 +124,7 @@ export async function sessionUserByToken(token: string | null): Promise<ChatGPTU
     avatarKey: row.avatar_key ?? null,
     avatarType: row.avatar_type ?? null,
     locale: row.locale ?? null,
+    role: row.role ?? null,
   };
 }
 

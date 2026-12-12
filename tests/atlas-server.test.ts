@@ -219,7 +219,9 @@ describe("bindings / isAdmin / identity", () => {
     envStub.ADMIN_EMAILS = "admin@atlas.test";
     envStub.DB = {};
     envStub.BUCKET = {};
-    await expect(identity()).resolves.toEqual({ user, admin: true });
+    // 0031 : identity() porte aussi le rôle effectif et le drapeau modérateur
+    // (ADMIN_EMAILS ⇒ founder, donc admin ET moderator).
+    await expect(identity()).resolves.toEqual({ user, role: "founder", admin: true, moderator: true });
   });
 });
 
