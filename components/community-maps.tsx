@@ -282,6 +282,7 @@ export function CommunityMaps({
             aria-label={t("搜索已加载的玩家地图")}
             placeholder={t("搜索已加载地图、作者…")}
             value={filters.q}
+            maxLength={80}
             onChange={(e) => set("q", e.target.value)}
           />
         </div>

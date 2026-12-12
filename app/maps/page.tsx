@@ -41,25 +41,42 @@ export default async function Maps({
   // chargement) ; filtres de l'URL (?q/cat/test/players/order) appliqués dès
   // le premier rendu. Panne → null : le composant retombe sur le fetch client.
   const communityFilters = parseCommunityFilters(sp);
-  let community: CommunityMapsPage | null = null;
-  try {
-    community = (await approvedMaps(0, viewer.user?.userId ?? null)) as CommunityMapsPage;
-  } catch {
-    community = null;
-  }
-  let items: Array<CollectedMap & { votes?: number; voted?: boolean }> | null = null;
-  try {
-    const seeds = await collectedMaps();
-    // Mission likes (12/12/2026) : compteurs + état du lecteur en UN agrégat
-    // (2 requêtes, tolérant aux pannes) — servis dans le HTML (SSR, aucun
-    // décalage au chargement du compteur).
-    items = withVotes(
-      seeds,
-      await voteSummary("map", viewer.user?.userId ?? null, seeds.map((m) => m.id)),
-    );
-  } catch {
-    items = null;
-  }
+  // Lectures indépendantes lancées EN PARALLÈLE (revue R1, 12/12/2026) :
+  // soumissions, archive (+ likes) et vitrine. Chaque branche garde son repli
+  // propre (soumissions/archive → null) ; la vitrine propage son erreur comme
+  // avant. Ordre d'affichage inchangé (fixé par le JSX plus bas).
+  const loadCommunity = async (): Promise<CommunityMapsPage | null> => {
+    try {
+      return (await approvedMaps(0, viewer.user?.userId ?? null)) as CommunityMapsPage;
+    } catch {
+      return null;
+    }
+  };
+  const loadCollected = async (): Promise<Array<
+    CollectedMap & { votes?: number; voted?: boolean }
+  > | null> => {
+    try {
+      const seeds = await collectedMaps();
+      // Mission likes (12/12/2026) : compteurs + état du lecteur en UN agrégat
+      // (2 requêtes, tolérant aux pannes) — servis dans le HTML (SSR, aucun
+      // décalage au chargement du compteur).
+      return withVotes(
+        seeds,
+        await voteSummary("map", viewer.user?.userId ?? null, seeds.map((m) => m.id)),
+      );
+    } catch {
+      return null;
+    }
+  };
+  const [community, items, showcase] = await Promise.all([
+    loadCommunity(),
+    loadCollected(),
+    // Vitrine « À la une » (0026, mission 12/12/2026) : remplace l'ancien bloc
+    // éditorial Stalingrad — items mis en avant par l'admin (cartes ET mods),
+    // ordre des rangs, repli propre (section absente si aucun item). La vitrine
+    // ne dépend plus de lib/featured-server (page /maps/stalingrad archivée).
+    featuredShowcase(),
+  ]);
   const content =
     items === null ? (
       <p className="notice error">
@@ -73,11 +90,6 @@ export default async function Maps({
         initialSort={initialSort}
       />
     );
-  // Vitrine « À la une » (0026, mission 12/12/2026) : remplace l'ancien bloc
-  // éditorial Stalingrad — items mis en avant par l'admin (cartes ET mods),
-  // ordre des rangs, repli propre (section absente si aucun item). La vitrine
-  // ne dépend plus de lib/featured-server (page /maps/stalingrad archivée).
-  const showcase = await featuredShowcase();
   // Likes de la vitrine (mission m-cartes 11/12/2026) : compteurs + état du
   // lecteur servis dans le HTML (SSR), un agrégat PAR TYPE (cartes / mods,
   // au plus 2 requêtes chacun). voteSummary est déjà tolérant aux pannes ;
