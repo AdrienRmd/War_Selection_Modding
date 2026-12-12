@@ -440,12 +440,16 @@
 }
 .rv-how-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ds-space-3);
   margin-top: var(--ds-space-4);
 }
 .rv-how-card {
   padding: var(--ds-space-5);
+}
+.rv-how-card .rv-how-link {
+  margin-top: var(--ds-space-3);
+  white-space: normal;
 }
 .rv-how-n {
   display: block;
@@ -1627,6 +1631,9 @@
   }
   .rv-compare-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .rv-how-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 860px) {

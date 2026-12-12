@@ -7,6 +7,7 @@ import { useId, useState, type FormEvent } from "react";
 import { ArrowRight, Radio, Search } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
+import { MethodLink } from "@/components/method-link";
 import { Reveal, Spotlight } from "@/components/motion";
 import { useLiveReplays, type LiveReplay } from "./data";
 import { sheetHref } from "./format";
@@ -214,13 +215,17 @@ export function ReplayLanding({
           {t("replay.ui.landing.howTitle")}
         </h2>
         <ol className="rv-how-grid">
-          {(["1", "2", "3"] as const).map((n, i) => (
+          {(["1", "2", "3", "4"] as const).map((n, i) => (
             <Reveal as="li" index={i} key={n} className="rv-how-card ds-card">
               <span className="rv-how-n ds-mono" aria-hidden="true">
                 0{n}
               </span>
               <h3 className="rv-h3">{t(`replay.ui.landing.how${n}Title` as CatalogKey)}</h3>
               <p className="rv-muted">{t(`replay.ui.landing.how${n}` as CatalogKey)}</p>
+              {/* Fiche 04 : renvoi vers la page de calcul (/methodologie). */}
+              {n === "4" ? (
+                <MethodLink labelKey="replay.ui.landing.how4Link" className="rv-how-link" />
+              ) : null}
             </Reveal>
           ))}
         </ol>
