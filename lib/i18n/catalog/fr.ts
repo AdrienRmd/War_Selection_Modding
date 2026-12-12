@@ -859,6 +859,10 @@ export const fr: CatalogShape = {
   announcements: announcementsFr,
   methodology: methodologyFr,
   stats: statsFr,
+  /** 0031 — garde R1 : auto-validation interdite au modérateur. */
+  moderation: {
+    ownSubmission: "Un modérateur ne peut pas valider ni refuser sa propre soumission — un autre modérateur ou l'administration doit la relire.",
+  },
   admin: {
     desk: adminDeskFr,
     ingest: {

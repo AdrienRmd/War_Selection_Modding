@@ -47,7 +47,9 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
   try {
     const path = (await ctx.params).path || [],
       action = path[0];
-    const { user, admin } = await identity();
+    // 0031 — `moderator` n'ouvre QUE la revue (file ?scope=admin, PATCH
+    // review, lecture fiche/fichier à vérifier) ; le reste reste admin.
+    const { user, admin, moderator } = await identity();
     const { DB, BUCKET } = bindings();
     if (req.method !== "GET") sameOrigin(req);
     if (req.method === "GET" && !action)
@@ -55,7 +57,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
     if (req.method === "GET" && action === "submissions") {
       if (!user) throw new HttpError(401, "Please sign in. / 请先登录。");
       const adminScope = new URL(req.url).searchParams.get("scope") === "admin";
-      if (adminScope && !admin)
+      if (adminScope && !moderator)
         throw new HttpError(403, "Admin access required. / 需要管理员权限。");
       if (adminScope) return json({ items: await listMods(user.userId, true, true) });
       // « Mes créations » = EXCLUSIVEMENT les mods dont le compte est
@@ -67,7 +69,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       const target = action === "files" ? path[1] : action;
       if (!target) throw new HttpError(404, "Mod unavailable. / Mod 尚未公开。");
       const m = await rawMod(target);
-      if (!m || !canViewCreation(m, { userId: user?.userId, admin }))
+      if (!m || !canViewCreation(m, { userId: user?.userId, admin: moderator }))
         throw new HttpError(404, "Mod unavailable. / Mod 尚未公开。");
       if (action !== "files")
         return json({ item: publicMod(m, !!user && (admin || m.owner_id === user.userId)) });
@@ -86,7 +88,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
     }
     if (!user) throw new HttpError(401, "Please sign in. / 请先登录。");
     if (action === "review" && path[1] && req.method === "PATCH") {
-      if (!admin) throw new HttpError(403, "Admin access required. / 需要管理员权限。");
+      if (!moderator) throw new HttpError(403, "Admin access required. / 需要管理员权限。");
       const b = z
         .object({
           status: z.enum(["approved", "rejected"]),
@@ -100,6 +102,10 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         .first<ModRecord>();
       if (!m || m.status === "withdrawn")
         throw new HttpError(404, "Submission unavailable. / 稿件不存在或已撤回。");
+      // R1 (revue sécu 12/12) : un MODÉRATEUR (non admin) ne valide/refuse
+      // jamais sa propre soumission. Administration/fondateur : inchangé.
+      if (!admin && m.owner_id === user.userId)
+        throw new HttpError(403, "版主不能审核自己的投稿。 / Moderators cannot review their own submission.", "own_submission");
       if (b.status === "approved" && checks.some((c) => !b.checks.includes(c)))
         throw new HttpError(400, "Complete all four checks first. / 请先完成四项人工检查。");
       const token = crypto.randomUUID(),
@@ -471,7 +477,8 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         /* Preserve on uncertain commit; never remove a possibly referenced object. */
       }
     }
-    if (e instanceof HttpError) return json({ error: e.message }, e.status);
+    if (e instanceof HttpError)
+      return json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, e.status);
     if (e instanceof z.ZodError || e instanceof SyntaxError)
       return json(
         {

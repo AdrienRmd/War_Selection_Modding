@@ -1,7 +1,7 @@
 import { requireChatGPTUser } from "@/app/chatgpt-auth";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
-import { isAdmin } from "@/lib/atlas-server";
+import { isAdmin, isModerator } from "@/lib/atlas-server";
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { SubmissionDashboard } from "@/components/submission-dashboard";
 import { MapCapturesModeration } from "@/components/map-captures-moderation";
@@ -21,15 +21,34 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 /* Refonte présentation 09/12/2026 : en-tête illustré, une section par flux,
    onglet « créateurs » dédié. Composants, gardes serveur et routes API
-   inchangés (requireChatGPTUser + isAdmin ci-dessous, revérifiés par l'API). */
+   inchangés (requireChatGPTUser + isAdmin ci-dessous, revérifiés par l'API).
+   0031 — rôles : administration/fondateur ⇒ poste complet (inchangé) ;
+   modérateur ⇒ UNIQUEMENT la revue des cartes et des mods (dashboards en
+   mode reviewOnly, aucune autre section rendue ; les routes API des autres
+   flux restent admin ⇒ 403) ; membre ⇒ refus. */
 export default async function Admin() {
   const user = await requireChatGPTUser("/admin");
+  const admin = isAdmin(user);
+  const moderator = !admin && isModerator(user);
   return (
     <>
       <AtlasHeader />
       <main className="shell adm-desk">
-        <DeskHeader />
-        {isAdmin(user) ? (
+        <DeskHeader access={admin ? "admin" : moderator ? "moderator" : "none"} />
+        {moderator ? (
+          <CreationTabs
+            maps={
+              <DeskSection id="maps" kind="map">
+                <SubmissionDashboard admin reviewOnly />
+              </DeskSection>
+            }
+            mods={
+              <DeskSection id="mods" kind="mod">
+                <ModDashboard admin reviewOnly />
+              </DeskSection>
+            }
+          />
+        ) : admin ? (
           <CreationTabs
             maps={
               <>

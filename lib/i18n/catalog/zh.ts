@@ -857,6 +857,10 @@ export const zh: CatalogShape = {
   announcements: announcementsZh,
   methodology: methodologyZh,
   stats: statsZh,
+  /** 0031 — garde R1 : auto-validation interdite au modérateur. */
+  moderation: {
+    ownSubmission: "版主不能审核（通过或退回）自己的投稿——须由其他版主或管理员审核。",
+  },
   admin: {
     desk: adminDeskZh,
     ingest: {

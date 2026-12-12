@@ -1,6 +1,14 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser, type ChatGPTUser } from "@/app/chatgpt-auth";
 import { PUBLIC_SQL, visibilityOf } from "@/lib/visibility";
+import {
+  effectiveRole,
+  isAdminRole,
+  isFounderRole,
+  isModeratorRole,
+  parseAdminEmails,
+  type Role,
+} from "@/lib/roles";
 export type MapRecord = {
   id: string;
   owner_id: string;
@@ -82,19 +90,33 @@ export async function timingSafeEqualSecrets(
   return diff === 0;
 }
 
-export function isAdmin(u: ChatGPTUser | null) {
-  return (
-    !!u &&
-    ((env as unknown as Bindings).ADMIN_EMAILS || "")
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-      .includes(u.email.toLowerCase())
-  );
+/** Emails fondateurs (ADMIN_EMAILS, minuscules). */
+export function adminEmails(): string[] {
+  return parseAdminEmails((env as unknown as Bindings).ADMIN_EMAILS);
 }
+/** Rôle effectif du compte (lib/roles.ts) : ADMIN_EMAILS ⇒ founder, sinon
+ *  users.role chargé par la session (absent/inconnu ⇒ member). null = anonyme. */
+export function roleOf(u: ChatGPTUser | null): Role | null {
+  return effectiveRole(u, adminEmails());
+}
+/** Administration (admin OU fondateur, ADMIN_EMAILS compris — comportement
+ *  historique préservé). */
+export function isAdmin(u: ChatGPTUser | null) {
+  return isAdminRole(roleOf(u));
+}
+/** Modération des cartes et mods UNIQUEMENT (moderator, admin, founder). */
+export function isModerator(u: ChatGPTUser | null) {
+  return isModeratorRole(roleOf(u));
+}
+export function isFounder(u: ChatGPTUser | null) {
+  return isFounderRole(roleOf(u));
+}
+/** `admin` garde sa sémantique historique (toutes les routes admin) ;
+ *  `moderator` n'est consulté QUE par les flux de revue cartes/mods. */
 export async function identity() {
   const user = await getChatGPTUser();
-  return { user, admin: isAdmin(user) };
+  const role = roleOf(user);
+  return { user, role, admin: isAdminRole(role), moderator: isModeratorRole(role) };
 }
 export function publicMap(m: MapRecord) {
   return {
@@ -172,9 +194,12 @@ export async function approvedMaps(offset = 0, viewerId: string | null = null) {
   };
 }
 export class HttpError extends Error {
+  /** `code` (optionnel) : identifiant stable renvoyé au client pour un
+   *  message localisé par le catalogue (ex. own_submission, 0031). */
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
