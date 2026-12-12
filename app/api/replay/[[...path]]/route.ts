@@ -71,7 +71,9 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       // V3 (01/11) : 32 768 o — le digest v2 (médailles, unités par âge,
       // records d'âge par joueur, borné côté client et cleanDigest) mesure
       // ~11 Ko sur un 8v8 réel ; pire cas 32 joueurs ≈ 30 Ko.
-      const bytes = await limitedBody(req, 32768);
+      // Digest v6 (12/12/2026, 7 âges : top-3 × 7 au lieu de × 5) : ≈ 34 Ko
+      // extrapolés à 32 joueurs sur replays réels ⇒ 49 152 o (48 Ko).
+      const bytes = await limitedBody(req, 49152);
       sameOrigin(req);
       if (!user) throw new HttpError(401, "请先登录。 / Please sign in.");
       let body: unknown;

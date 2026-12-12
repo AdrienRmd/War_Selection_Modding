@@ -8,7 +8,7 @@ import { playerMultiRow, playerSeries } from "./analysis";
 import { rateMatch, toDigestRating } from "./rating";
 import { computeMedals, medalsOfPlayer } from "./medals";
 import getAgeNation from "./age-nation";
-import { unitAgeBucket } from "./wsva-view";
+import { UNIT_AGE_BUCKETS, unitAgeBucket } from "./wsva-view";
 import { researchesIndex } from "@/lib/researches";
 import { buildContributions, destructionCategory } from "./contributions";
 import type { Player, ReplayParseSuccess } from "./structure";
@@ -88,8 +88,14 @@ export interface DigestPlayer {
  *  par un parseur qui résout les ids d'unités (mapping legacy des replays
  *  sans section 7 + ids `asset-…` du jeu ≥ 297). Les digests v4 récoltés
  *  avant ce correctif ont perdu tués/perdus/créés (k=l=0, c/b/ke/kb/el
- *  absents) : la reprise (scripts/backfill-digest-v4.mjs) cible v < 5. */
-export const DIGEST_VERSION = 5;
+ *  absents) : la reprise (scripts/backfill-digest-v4.mjs) cible v < 5.
+ *  6 (12/12/2026) : unitsByAge distingue les 7 âges du jeu (bronze / fer et
+ *  Moyen Âge / Moyen Âge tardif séparés, lib/replay/unit-age.json) — top-3
+ *  PAR âge ; v ≤ 5 = top-3 commun aux dossiers 2 (bronze+fer) et 3 (Moyen
+ *  Âge + tardif), marqué units_by_age_v NULL dans replay_player_games. */
+export const DIGEST_VERSION = 6;
+/** Première version dont unitsByAge sépare les 7 âges. */
+export const DIGEST_AGES_SPLIT_VERSION = 6;
 
 /** Bornes des champs V4 (miroir exact de cleanDigest, lib/replay-stats.ts). */
 export const DIGEST_V4_BOUNDS = {
@@ -425,8 +431,8 @@ function nationTrack(
   return { bronze, last };
 }
 
-/** Top-3 unités produites par bucket d'âge (dossier du gameId), faune/décor
- *  exclu — borné : 5 buckets × 3 unités. */
+/** Top-3 unités produites par bucket d'âge (7 âges du jeu, unitAgeBucket),
+ *  faune/décor exclu — borné : 7 buckets × 3 unités. */
 function topUnitsByAge(player: Player): DigestUnitByAge[] {
   const out: DigestUnitByAge[] = [];
   if (!player.unitsCreated) return out;
@@ -448,7 +454,7 @@ function topUnitsByAge(player: Player): DigestUnitByAge[] {
       .slice(0, DIGEST_MAX_UNITS_PER_AGE);
     for (const [id, count] of top) out.push([bucket, id, count]);
   }
-  return out.slice(0, DIGEST_MAX_UNITS_PER_AGE * 5);
+  return out.slice(0, DIGEST_MAX_UNITS_PER_AGE * UNIT_AGE_BUCKETS.length);
 }
 
 /** Premiers temps d'atteinte des transitions d'âge du joueur. */

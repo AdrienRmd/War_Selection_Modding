@@ -103,4 +103,26 @@ describe("page méthodologie", () => {
     }
     expect(makeT("fr")("replay.ui.landing.how4Link")).toBe("Voir la méthodologie");
   });
+
+  // lane m-methodo (12/12/2026) : refonte lisibilité — trois parties
+  // numérotées, détails repliés, aucun texte perdu.
+  it("refonte lisibilité : parties, détails repliés et libellés traduits", () => {
+    for (const part of ["rating", "replay", "ladder"]) {
+      expect(pageSources).toContain(`<MethodPart part="${part}">`);
+    }
+    expect(pageSources).toContain('<details className="methodology-details">');
+    for (const locale of ["en", "fr", "zh"] as const) {
+      const t = makeT(locale);
+      for (const key of ["parts.rating", "parts.replay", "parts.ladder", "ui.details"]) {
+        const value = t(`methodology.${key}` as Parameters<typeof t>[0]);
+        expect(value.length, `${locale}:${key}`).toBeGreaterThan(0);
+        expect(value, `${locale}:${key}`).not.toContain("methodology.");
+      }
+    }
+    expect(makeT("fr")("methodology.ui.details")).toBe("Détail technique");
+    // Sommaire : chaque ancre listée existe sur la page.
+    for (const id of ["mvp", "medals", "army", "kd", "population", "power", "ladder"]) {
+      expect(pageSources, id).toContain(`id="${id}"`);
+    }
+  });
 });
