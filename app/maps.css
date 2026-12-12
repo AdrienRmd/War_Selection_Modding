@@ -151,3 +151,265 @@ html:has(main.pg-maps) {
   outline: 2px solid var(--ds-amber-400);
   outline-offset: 2px;
 }
+
+/* ═══ 7c. Soumissions des joueurs EN TÊTE (mission 12/12/2026) ═══
+   Section `#soumissions` juste sous le hero : en-tête + CTA, bandeau de
+   chiffres et de répartition par catégorie, facettes, barre d'outils
+   (recherche + 3 selects), barre de résultats (réinitialiser / partager),
+   squelettes de chargement. Portée : .pg-maps seule, jetons --ds-* seuls. */
+.pg-maps .pg-community {
+  margin-top: var(--ds-space-6);
+  padding-top: 0;
+  border-top: 0;
+  scroll-margin-top: calc(var(--ds-nav-h) + var(--ds-space-4));
+}
+.pg-maps .pg-community-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ds-space-4) var(--ds-space-5);
+  margin-bottom: var(--ds-space-5);
+}
+.pg-maps .pg-community-intro {
+  flex: 1 1 520px;
+  min-width: 0;
+  max-width: 760px;
+}
+.pg-maps .pg-community-intro h2 {
+  margin: var(--ds-space-1) 0 var(--ds-space-2);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-2xl);
+  letter-spacing: var(--ds-tracking-tight);
+  line-height: 1.15;
+}
+.pg-maps .pg-community-lead {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-md);
+  line-height: 1.6;
+}
+.pg-maps .pg-community-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  flex: none;
+}
+
+/* Bandeau : 4 chiffres + répartition par catégorie (barre + facettes). */
+.pg-maps .pg-community-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--ds-space-5);
+  margin-bottom: var(--ds-space-4);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-2);
+}
+.pg-maps .pg-community-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-3) var(--ds-space-4);
+  margin: 0;
+}
+.pg-maps .pg-community-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  min-width: 0;
+}
+.pg-maps .pg-community-stats dt {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  letter-spacing: 0.04em;
+}
+.pg-maps .pg-community-stats dd {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.pg-maps .pg-community-mix {
+  min-width: 0;
+}
+.pg-maps .pg-community-mix-label {
+  margin: 0 0 var(--ds-space-2);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  letter-spacing: 0.04em;
+}
+.pg-maps .pg-community-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-bottom: var(--ds-space-3);
+  overflow: hidden;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-3);
+}
+.pg-maps .pg-community-bar > span {
+  flex-basis: 0;
+  min-width: 4px;
+  background: var(--pg-cat-tone, var(--ds-ink-faint));
+}
+.pg-maps .pg-community-facets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.pg-maps .pg-facet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-1);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  cursor: pointer;
+  transition:
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    background-color var(--ds-dur-fast) var(--ds-ease);
+}
+.pg-maps .pg-facet:hover {
+  border-color: var(--ds-amber-line);
+}
+.pg-maps .pg-facet[aria-pressed="true"] {
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-300);
+}
+.pg-maps .pg-facet:focus-visible,
+.pg-maps .pg-linkbtn:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.pg-maps .pg-facet-n {
+  margin-left: var(--ds-space-2);
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.pg-maps .pg-facet[aria-pressed="true"] .pg-facet-n {
+  color: inherit;
+}
+
+/* Barre d'outils : recherche large + 3 selects ; une colonne sur mobile. */
+.pg-maps .pg-community-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-2);
+  align-items: center;
+}
+.pg-maps .pg-community-toolbar .search-input {
+  min-width: 0;
+}
+.pg-maps .pg-community-toolbar input[type="search"]::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.pg-maps .pg-community-resultbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  margin: var(--ds-space-3) 0 var(--ds-space-4);
+}
+.pg-maps .pg-community-results {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.pg-maps .pg-community-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+.pg-maps .pg-linkbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-sm);
+  background: transparent;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  cursor: pointer;
+}
+.pg-maps .pg-linkbtn:hover {
+  border-color: var(--ds-amber-line);
+  color: var(--ds-amber-300);
+}
+
+/* À la une : un filet ambre discret sur la carte mise en avant (la
+   catégorie garde son liseré haut). */
+.pg-maps .pg-community .map-card-shell.is-featured > .map-card {
+  border-color: var(--ds-amber-line);
+}
+
+/* Squelettes : même gabarit que la carte (ratio 16:10, anti-CLS). */
+.pg-maps .pg-card-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  padding-bottom: var(--ds-space-4);
+  overflow: hidden;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-2);
+}
+.pg-maps .pg-card-skeleton-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+.pg-maps .pg-card-skeleton-line {
+  height: 14px;
+  margin: 0 var(--ds-space-4);
+}
+.pg-maps .pg-card-skeleton-line.is-short {
+  width: 45%;
+}
+
+@media (max-width: 900px) {
+  .pg-maps .pg-community-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pg-maps .pg-community-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pg-maps .pg-community-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pg-maps .pg-community-toolbar .search-input {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .pg-maps .pg-community-panel {
+    padding: var(--ds-space-4);
+  }
+  .pg-maps .pg-community-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pg-maps .pg-community-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pg-maps .pg-community-submit {
+    width: 100%;
+    justify-content: center;
+  }
+}
+.pg-maps .pg-community-scope {
+  margin: var(--ds-space-3) 0 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+}
