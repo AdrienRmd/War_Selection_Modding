@@ -16,7 +16,7 @@ export interface SimulateInput {
   readonly seed: number;
   readonly armyA: ArmyInput;
   readonly armyB: ArmyInput;
-  /** "1" (gelée) ou "2" (active) — sinon SimError (T3 : les duels sont
+  /** "1" (gelée), "2" (active) ou "3" (bandes de portée) — sinon SimError (T3 : les duels sont
    *  épinglés à leur version, rejoués à l'identique). */
   readonly rulesVersion: string;
   /** Budget supply commun aux deux armées (F3) — null/absent = illimité. */
@@ -100,6 +100,56 @@ export interface SimLog {
 export interface SimLogV2 extends SimLog {
   readonly dataset: string;
   readonly rounds: readonly RoundLogV2[];
+}
+
+/** v3 — cause d'un événement (chaque action du log porte la sienne). */
+export type ActionCauseV3 =
+  /** tir à distance (tireur dans sa bande min < d ≤ max) */
+  | "tir"
+  /** charge de cavalerie, bonus plein ou partiel (premier contact) */
+  | "choc"
+  /** charge brisée sur une mêlée arc-boutée : AUCUN bonus */
+  | "choc-tenu"
+  /** mêlée ordinaire au contact */
+  | "melee"
+  /** tireur ou engin pris au contact : mêlée à malus */
+  | "melee-tireur";
+
+/** Phase d'un round v3 : hors de portée / tir de harcèlement / contact. */
+export type RoundPhaseV3 = "approche" | "tir" | "contact";
+
+/** Rôle de portée d'une unité v3 (dérivé du dataset). */
+export type RangeRoleV3 = "melee" | "shock" | "shooter" | "siege";
+
+/** Bande de portée d'une unité v3 (fixe ×1000). */
+export interface RangeBandV3 {
+  readonly role: RangeRoleV3;
+  /** distance minimale d'attaque (0 pour la mêlée) */
+  readonly min: number;
+  /** distance maximale d'attaque (allonge ou portée de tir) */
+  readonly max: number;
+}
+
+export interface RoundActionV3 extends RoundAction {
+  readonly cause: ActionCauseV3;
+}
+
+export interface RoundLogV3 {
+  readonly r: number;
+  readonly dist: number;
+  readonly phase: RoundPhaseV3;
+  readonly acts: readonly RoundActionV3[];
+  readonly losses: Readonly<Record<string, number>>;
+}
+
+/** Log v3 : + phase et cause par événement, bandes de portée des stacks
+ *  engagées, distance d'ouverture. */
+export interface SimLogV3 extends Omit<SimLog, "rounds"> {
+  readonly dataset: string;
+  readonly openingGap: number;
+  readonly contactBand: number;
+  readonly bands: Readonly<Record<string, RangeBandV3>>;
+  readonly rounds: readonly RoundLogV3[];
 }
 
 /** Défi quotidien dérivable (F1). */

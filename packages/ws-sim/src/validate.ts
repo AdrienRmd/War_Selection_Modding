@@ -14,7 +14,7 @@ import { SimError } from "./types.ts";
 export function validateRulesVersion(rulesVersion: string): void {
   if (!isSupportedRulesVersion(rulesVersion)) {
     throw new SimError(
-      `rulesVersion ${rulesVersion} non supportée (actives : 1, 2)`,
+      `rulesVersion ${rulesVersion} non supportée (actives : 1, 2, 3)`,
       "unsupported-rules-version",
     );
   }

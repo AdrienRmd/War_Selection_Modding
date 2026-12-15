@@ -49,6 +49,7 @@ const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
 const THREE = await import(url);
 
 const DUEL = __DUEL__;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CAMP = { A: __CA__, B: __CB__ };
 const GAP0 = 120, GAP = 14;
 const rng = (seed => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(DUEL.seed);
@@ -462,53 +463,71 @@ for (const f of built) {
   soldiers[f.id] = f.spots.map((sp, i) => ({ fallT: Infinity, walkPhase: f._walk[i], fallAngle: f._fall[i] }));
 }
 
-/* ── Calendrier (secondes à 1×) : SEUL le timing change, les états
-   viennent du log. seed 42 → ~54 s. ─────────────────────────────────── */
-const DUR = { idle: 5, close: 7, charge: 3, volley: 5, losses: 4, hold: 3, fin: 3 };
+/* ── Calendrier v3 (secondes à 1×) : PILOTÉ PAR LES PHASES ET CAUSES DU
+   LOG v3 — approche hors de portée, tir de harcèlement (première frappe),
+   CHOC de cavalerie, mêlée. SEUL le timing est choisi ici ; distances,
+   actes, cibles et pertes viennent du log. seed 42 → ~50 s. ─────────── */
+const KIND_SG = { pikeman: "lancier", longbow: "archer", knight: "chevalier" };
+const LOG_W0 = (DUEL.openingGap || 120000) / 1000;        // ouverture (log)
+const KW = GAP0 / LOG_W0;                                  // monde / unité de log
+const worldD = (distLog) => distLog * KW;
+const fmtD = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
+const DUR = { idle: 4, approach: 2.2, close: 2.6, volley: 3.6, charge: 3.4, melee: 4, hold: 2.4, fin: 3 };
 const FALL_DUR = 0.9, BAR_TWEEN = 0.3;
-const GAP0D = GAP0;
+const GAP0D = worldD(LOG_W0);
 const phases = [];
 let acc = 0;
 const addPhase = (p) => { p.t0 = acc; acc += p.ms; p.t1 = acc; phases.push(p); return p; };
-addPhase({ t: "idle", ms: DUR.idle, label: "Ouverture · distance " + GAP0D });
+addPhase({ t: "idle", ms: DUR.idle, label: "Ouverture · hors de portée · distance " + fmtD(LOG_W0) });
+const grp = (c) => (c === "tir" ? "tir" : c === "choc" || c === "choc-tenu" ? "choc" : "melee");
 for (let r = 0; r < ROUNDS.length; r++) {
-  const distPrev = r === 0 ? GAP0D : ROUNDS[r - 1].dist / 1000;
-  const distNow = ROUNDS[r].dist / 1000;
-  if (distNow !== distPrev) {
-    addPhase({ t: "close", ms: DUR.close, from: distPrev, to: distNow, round: r, label: "Round " + (r + 1) + " · approche" });
-    addPhase({ t: "charge", ms: DUR.charge, round: r, label: "Round " + (r + 1) + " · la charge" });
+  const R = ROUNDS[r];
+  const acts = R.acts || [];
+  const distPrev = r === 0 ? LOG_W0 : ROUNDS[r - 1].dist / 1000;
+  const distNow = R.dist / 1000;
+  const has = (g) => acts.some((a) => grp(a.cause) === g);
+  const head = "Round " + (r + 1) + " · ";
+  if (distNow !== distPrev || R.phase === "approche") {
+    const what = R.phase === "approche" ? "hors de portée, approche" : R.phase === "tir" ? "approche sous les tirs" : "dernier élan";
+    addPhase({ t: "close", ms: R.phase === "contact" ? DUR.close : DUR.approach, from: worldD(distPrev), to: worldD(distNow), round: r, label: head + what + " · distance " + fmtD(distNow) });
   }
-  addPhase({ t: "volley", ms: DUR.volley, round: r, label: "Round " + (r + 1) + " · volée" });
-  addPhase({ t: "losses", ms: DUR.losses, round: r, label: "Round " + (r + 1) + " · mêlée" });
-  addPhase({ t: "hold", ms: DUR.hold, round: r, label: "Round " + (r + 1) + " · bilan" });
+  if (has("tir")) addPhase({ t: "volley", ms: DUR.volley, round: r, label: head + "tir à distance " + fmtD(distNow) });
+  if (has("choc")) addPhase({ t: "charge", ms: DUR.charge, round: r, label: head + "CHOC de cavalerie" });
+  if (has("melee")) addPhase({ t: "melee", ms: DUR.melee, round: r, label: head + "mêlée" });
+  if (R.phase === "contact") addPhase({ t: "hold", ms: DUR.hold, round: r, label: head + "bilan" });
 }
 const finPhase = addPhase({ t: "fin", ms: DUR.fin, label: "Victoire " + DUEL.result.winner });
 const TOTAL = acc;
 
-/* Distance entre fronts à l'instant t (0 = contact). */
+/* Distance (monde) entre fronts à l'instant t (0 = contact). */
 function distAt(t) {
   let d = GAP0D;
   for (const p of phases) {
     if (p.t !== "close") continue;
     if (t >= p.t1) { d = p.to; continue; }
-    if (t > p.t0) { const q = (t - p.t0) / p.ms; d = p.from + (p.to - p.from) * q * q; }
+    if (t > p.t0) { const q = (t - p.t0) / p.ms; d = p.from + (p.to - p.from) * (q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2); }
     break;
   }
   return d;
 }
 /* Positions construites autour des ancres ; décalage par camp pour que
-   distance 0 = fronts au CONTACT (≈ 8 u), distance 120 = ouverture. */
+   distance 0 = fronts au CONTACT (≈ 8 u), distance GAP0 = ouverture. */
 const CONTACT_SHIFT = GAP0 / 2 - 10;
 const offsetX = (f, d) => (f.side === "A" ? CONTACT_SHIFT - d / 2 : -CONTACT_SHIFT + d / 2);
 function setFronts(d) { for (const f of built) f.group.position.x = offsetX(f, d); }
 const spotWorld = (f, i, d, y) => new THREE.Vector3(f.spots[i].x + offsetX(f, d), y, f.spots[i].z);
+const centroid = (f, d, y) => new THREE.Vector3(
+  f.spots.reduce((s, x) => s + x.x, 0) / f.spots.length + offsetX(f, d), y,
+  f.spots.reduce((s, x) => s + x.z, 0) / f.spots.length);
+/* Bord avant d'une formation (côté ennemi), en x monde. */
+const frontEdge = (f, d) => (f.side === "A" ? Math.max(...f.spots.map((s) => s.x)) : Math.min(...f.spots.map((s) => s.x))) + offsetX(f, d);
 
 /* Événements datés : journal, chutes, flèches, éclats. */
-const events = [];   // {t, text, icon}
+const events = [];   // {t, text, icon, strong}
 const arrowsPlan = []; // {t0, dur, from, to, hit}
-const bursts = [];   // {t0, at, vel[]}
+const bursts = [];   // {t0, at, vel[], jit[], n, size, color, shake:[amp,ms], ring}
 const flashes = [];  // {t0, at, scale}
-const logAt = (t, text, icon) => events.push({ t, text, icon });
+const logAt = (t, text, icon, strong) => events.push({ t, text, icon, strong: !!strong });
 const fall = (kind, idx, t) => {
   const f = formOfKind(kind, sideOfKind(kind));
   const sd = soldiers[f.id][idx];
@@ -522,70 +541,147 @@ const standingAt = (t) => {
   }
   return { a, b };
 };
+const formOfId = (id, side) => built.find((f) => f.id === id && f.side === side);
+const nom = (id, side) => KIND_FR[kindOf(id)] + " de " + side;
+const plural = (n, kind) => n + " " + (n > 1 ? KIND_FR[kind] : KIND_SG[kind]) + (n > 1 ? " tombent" : " tombe");
+function makeBurst(t0, at, kind) {
+  const strong = kind === "choc";
+  const n = strong ? 120 : 36;
+  const vel = [], jit = [];
+  for (let i = 0; i < n; i++) {
+    const sp = strong ? 1.6 : 1;
+    vel.push(new THREE.Vector3((rng() - 0.5) * 7 * sp, (4 + rng() * 6) * sp, (rng() - 0.5) * 7 * sp));
+    jit.push([(rng() - 0.5) * 2.4 * sp, (rng() - 0.5) * 2.4 * sp]);
+  }
+  bursts.push({ t0, at, vel, jit, n, size: strong ? 0.8 : 0.45, color: strong ? 0xffc46b : 0xffe9a6, shake: strong ? [7.5, 480] : [1.6, 160], ring: strong });
+  flashes.push({ t0, at, scale: strong ? 3.2 : 1.1 });
+}
+/* Pertes du round réparties entre causes au prorata des dégâts reçus. */
+function splitKills(r) {
+  const R = ROUNDS[r];
+  const out = { tir: [], choc: [], melee: [] };
+  const byKind = {};
+  for (const x of fallenByRound[r]) (byKind[x.kind] = byKind[x.kind] || []).push(x);
+  for (const kind of Object.keys(byKind)) {
+    const list = byKind[kind];
+    const dm = { tir: 0, choc: 0, melee: 0 };
+    for (const a of R.acts) if (kindOf(a.tgt) === kind) dm[grp(a.cause)] += a.dmg;
+    const tot = dm.tir + dm.choc + dm.melee || 1;
+    const nT = Math.round((list.length * dm.tir) / tot);
+    const nC = Math.min(list.length - nT, Math.round((list.length * dm.choc) / tot));
+    out.tir.push(...list.slice(0, nT));
+    out.choc.push(...list.slice(nT, nT + nC));
+    out.melee.push(...list.slice(nT + nC));
+  }
+  return out;
+}
+const firstShot = new Set(), shooterInMelee = new Set();
 for (const p of phases) {
   const r = p.round;
-  if (p.t === "idle") logAt(0, "Les armées se font face — distance " + GAP0D);
-  if (p.t === "charge") {
-    const at = new THREE.Vector3(0, 1.2, 0);
-    const vel = [];
-    for (let i = 0; i < 48; i++) vel.push(new THREE.Vector3((rng() - 0.5) * 7, 4 + rng() * 6, (rng() - 0.5) * 7));
-    const jit = [];
-    for (let i = 0; i < 48; i++) jit.push([(rng() - 0.5) * 2.4, (rng() - 0.5) * 2.4]);
-    bursts.push({ t0: p.t0, at, vel, jit });
-    flashes.push({ t0: p.t0, at, scale: 1.6 });
-    logAt(p.t0, "Round " + (r + 1) + " : la charge", r === 0 ? "A-pikeman" : "B-knight");
+  const R = r === undefined ? null : ROUNDS[r];
+  const acts = R ? R.acts : [];
+  const kills = R ? splitKills(r) : null;
+  const d = distAt(p.t0 + 0.01);
+  if (p.t === "idle") logAt(0, "Les armées se font face, hors de portée — distance " + fmtD(LOG_W0));
+  if (p.t === "close" && R.phase === "approche") {
+    logAt(p.t0, "Round " + (r + 1) + " : hors de portée, les armées s'approchent — distance " + fmtD(R.dist / 1000));
   }
   if (p.t === "volley") {
-    const knights = formOfKind("knight", "B");
-    const archers = formOfKind("longbow", "A");
-    const acts = ROUNDS[r].acts || [];
-    const dmgOf = (src) => acts.filter((a) => a.src.includes(src)).reduce((s, a) => s + a.dmg, 0);
-    const knDead = fallenByRound[r].filter((x) => x.kind === "knight");
-    const d = distAt(p.t0);
-    if (archers && knights) {
-      const share = dmgOf("longbow") / Math.max(1, dmgOf("longbow") + dmgOf("pikeman"));
-      const arrowKills = knDead.length ? Math.min(knDead.length, Math.max(1, Math.round(knDead.length * share))) : 0;
-      const n = 8 + Math.floor(rng() * 8); // 8-15 flèches (spec)
-      const cx = archers.spots.reduce((s, x) => s + x.x, 0) / archers.spots.length + offsetX(archers, d);
-      const cz = archers.spots.reduce((s, x) => s + x.z, 0) / archers.spots.length;
-      const kx = knights.spots.reduce((s, x) => s + x.x, 0) / knights.spots.length + offsetX(knights, d);
+    for (const a of acts.filter((x) => x.cause === "tir")) {
+      const sf = formOfId(a.src, a.side), tf = formOfId(a.tgt, a.side === "A" ? "B" : "A");
+      if (!sf || !tf) continue;
+      const tk = kindOf(a.tgt);
+      const dead = kills.tir.filter((x) => x.kind === tk);
+      kills.tir = kills.tir.filter((x) => x.kind !== tk);
+      const n = 8 + Math.floor(rng() * 8); // 8-15 flèches
+      const c = centroid(sf, d, 1.6);
+      const tc = centroid(tf, d, 0.05);
       for (let i = 0; i < n; i++) {
         const t0 = p.t0 + 0.3 + i * 0.09;
         const dur = 1.3 + rng() * 0.3;
-        const from = new THREE.Vector3(cx + (rng() - 0.5) * 3, 1.6, cz + (rng() - 0.5) * 5);
+        const from = new THREE.Vector3(c.x + (rng() - 0.5) * 3, 1.6, c.z + (rng() - 0.5) * 5);
         let to, hit = null;
-        if (i < arrowKills) {
-          const k = knDead[i];
-          to = spotWorld(knights, k.idx, d, 1.2);
-          hit = { kind: "knight", idx: k.idx };
-          fall("knight", k.idx, t0 + dur);
+        if (i < dead.length) {
+          to = spotWorld(tf, dead[i].idx, d, 1.2);
+          hit = { kind: tk, idx: dead[i].idx };
+          fall(tk, dead[i].idx, t0 + dur);
         } else {
-          to = new THREE.Vector3(kx + knights.face * -(1 + rng() * 6), 0.05, (rng() - 0.5) * 12);
+          to = new THREE.Vector3(tc.x + tf.face * -(1 + rng() * 6), 0.05, tc.z + (rng() - 0.5) * 12);
         }
         arrowsPlan.push({ t0, dur, from, to, hit, rz: (rng() - 0.5) * 0.3 });
       }
-      logAt(p.t0 + 0.3, "Vos archers ouvrent le feu", "A-longbow");
-    }
-    const arDead = fallenByRound[r].filter((x) => x.kind === "longbow");
-    if (arDead.length) {
-      const tA = p.t0 + 2.6;
-      arDead.forEach((x, j) => fall("longbow", x.idx, tA + j * 0.25));
-      logAt(tA, "Les chevaliers enfoncent la ligne — " + arDead.length + " archers tombent", "B-knight");
+      const key = a.side;
+      const dist = fmtD(R.dist / 1000);
+      const tail = dead.length ? " — " + plural(dead.length, tk) : "";
+      if (!firstShot.has(key)) {
+        firstShot.add(key);
+        logAt(p.t0 + 0.3, "Les " + nom(a.src, a.side) + " tirent à distance " + dist + " — première frappe" + tail, a.side + "-" + kindOf(a.src), true);
+      } else {
+        logAt(p.t0 + 0.3, "Volée des " + nom(a.src, a.side) + " à distance " + dist + tail, a.side + "-" + kindOf(a.src));
+      }
     }
   }
-  if (p.t === "losses") {
-    const rest = fallenByRound[r].filter((x) => soldiers[formOfKind(x.kind, sideOfKind(x.kind)).id][x.idx].fallT === Infinity);
-    rest.forEach((x, j) => fall(x.kind, x.idx, p.t0 + 0.4 + j * 0.35));
-    const kn = rest.filter((x) => x.kind === "knight").length;
-    if (kn) logAt(p.t0 + 0.4, "Les lanciers abattent " + kn + " chevalier" + (kn > 1 ? "s" : ""), "A-pikeman");
-    const other = rest.length - kn;
-    if (other) logAt(p.t0 + 0.4, "Mêlée : " + other + " pertes de plus pour A", "B-knight");
+  if (p.t === "charge") {
+    for (const a of acts.filter((x) => grp(x.cause) === "choc")) {
+      const tf = formOfId(a.tgt, a.side === "A" ? "B" : "A");
+      if (!tf) continue;
+      const at = centroid(tf, d, 1.2);
+      at.x = frontEdge(tf, d);
+      const tk = kindOf(a.tgt);
+      const dead = kills.choc.filter((x) => x.kind === tk);
+      kills.choc = kills.choc.filter((x) => x.kind !== tk);
+      dead.forEach((x, j) => fall(tk, x.idx, p.t0 + 0.25 + j * 0.14));
+      if (a.cause === "choc") {
+        makeBurst(p.t0 + 0.15, at, "choc");
+        logAt(p.t0 + 0.15, "CHOC : la cavalerie de " + a.side + " frappe les " + nom(a.tgt, a.side === "A" ? "B" : "A") + (dead.length ? " — " + plural(dead.length, tk) : ""), a.side + "-" + kindOf(a.src), true);
+      } else {
+        makeBurst(p.t0 + 0.15, at, "melee");
+        logAt(p.t0 + 0.15, "Les " + nom(a.tgt, a.side === "A" ? "B" : "A") + " tiennent le choc — la charge de " + a.side + " se brise sur les piques", (a.side === "A" ? "B" : "A") + "-" + tk, true);
+      }
+    }
+  }
+  if (p.t === "melee") {
+    const charged = acts.some((x) => grp(x.cause) === "choc");
+    let first = true;
+    for (const a of acts.filter((x) => grp(x.cause) === "melee")) {
+      const tf = formOfId(a.tgt, a.side === "A" ? "B" : "A");
+      if (!tf) continue;
+      const tk = kindOf(a.tgt);
+      // Un tireur pris au contact (malus) ne s'attribue pas les pertes :
+      // elles reviennent à la mêlée qui frappe la même cible.
+      const dead = a.cause === "melee-tireur" ? [] : kills.melee.filter((x) => x.kind === tk);
+      if (a.cause !== "melee-tireur") kills.melee = kills.melee.filter((x) => x.kind !== tk);
+      dead.forEach((x, j) => fall(tk, x.idx, p.t0 + 0.4 + j * 0.35));
+      if (first) { const at = centroid(tf, d, 1.2); at.x = frontEdge(tf, d); makeBurst(p.t0 + 0.3, at, "melee"); first = false; }
+      const icon = a.side + "-" + kindOf(a.src);
+      if (a.cause === "melee-tireur") {
+        if (!shooterInMelee.has(a.src)) {
+          shooterInMelee.add(a.src);
+          logAt(p.t0 + 0.4, "Au contact, les " + nom(a.src, a.side) + " ne tirent plus — ils se battent mal en mêlée", icon);
+        }
+        continue;
+      }
+      if (!dead.length) continue;
+      const bracing = charged && DUEL.bands && DUEL.bands[a.src] && DUEL.bands[a.src].role === "melee" && DUEL.bands[a.tgt] && DUEL.bands[a.tgt].role === "shock";
+      const reach = DUEL.bands && DUEL.bands[a.src] && DUEL.bands[a.tgt];
+      const outreach = reach && DUEL.bands[a.tgt].role !== "shooter" && DUEL.bands[a.tgt].role !== "siege" && R.dist > DUEL.bands[a.tgt].max;
+      if (outreach) logAt(p.t0 + 0.4, "Les " + nom(a.src, a.side) + " frappent les premiers (allonge " + fmtD(DUEL.bands[a.src].max / 1000) + ") — " + plural(dead.length, tk), icon, true);
+      else if (bracing) logAt(p.t0 + 0.4, "Les " + nom(a.src, a.side) + " tiennent le choc — " + plural(dead.length, tk).replace(/tombent?$/, (m) => (m === "tombe" ? "abattu" : "abattus")), icon, true);
+      else logAt(p.t0 + 0.4, "Mêlée : les " + nom(a.src, a.side) + " frappent — " + plural(dead.length, tk), icon);
+    }
+    // Pertes non attribuées (report de dégâts) : tombent aussi.
+    for (const g of ["tir", "choc", "melee"]) kills[g].forEach((x, j) => fall(x.kind, x.idx, p.t0 + 0.6 + j * 0.3));
   }
   if (p.t === "hold") {
     const s = standingAt(p.t0);
-    logAt(p.t0, "Round " + (r + 1) + " — A " + s.a + " debout · B " + s.b + " debout");
+    logAt(p.t0, "Bilan round " + (r + 1) + " — A " + s.a + " debout · B " + s.b + " debout");
   }
   if (p.t === "fin") logAt(p.t0, "Victoire " + DUEL.result.winner + " (" + DUEL.result.reason + ") en " + DUEL.stats.rounds + " rounds");
+}
+/* Garde-fou : toute perte du log non encore planifiée tombe en fin de round. */
+for (let r = 0; r < ROUNDS.length; r++) {
+  const end = phases.filter((p) => p.round === r).reduce((m, p) => Math.max(m, p.t1), 0);
+  for (const x of fallenByRound[r]) fall(x.kind, x.idx, end - 0.6);
 }
 events.sort((a, b) => a.t - b.t);
 
@@ -593,9 +689,11 @@ events.sort((a, b) => a.t - b.t);
 function actionAt(t) {
   const d = distAt(t);
   const p = phases.find((x) => t < x.t1) || finPhase;
+  const b = bursts.find((x) => x.t0 >= p.t0 && x.t0 < p.t1);
+  if (b) return new THREE.Vector3(b.at.x, 1.5, b.at.z);
   if (p.t === "volley") {
-    const k = formOfKind("knight", "B");
-    if (k) return new THREE.Vector3(k.spots[0].x + offsetX(k, d) - 6, 1.5, 0);
+    const k = built.find((f) => f.side === "B");
+    if (k) return new THREE.Vector3(frontEdge(k, d) - 6, 1.5, 0);
   }
   return new THREE.Vector3(0, 1.5, 2);
 }
@@ -605,7 +703,7 @@ const journal = document.querySelector("[data-journal]");
 const fmtT = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 function journalRow(ev) {
   const row = document.createElement("div");
-  row.className = "lab-j-row";
+  row.className = "lab-j-row" + (ev.strong ? " lab-j-strong" : "");
   const icon = document.createElement("span");
   icon.className = "lab-j-icon";
   if (ev.icon) {
@@ -718,7 +816,7 @@ function renderArrows(t) {
 }
 
 /* Éclats (particules analytiques) + flash. */
-const PART_N = 48;
+const PART_N = 120; // max (choc) ; mêlée ordinaire : 36
 const partGeo = new THREE.BufferGeometry();
 const partPos = new Float32Array(PART_N * 3);
 partGeo.setAttribute("position", new THREE.BufferAttribute(partPos, 3));
@@ -727,20 +825,56 @@ const particles = new THREE.Points(partGeo, partMat);
 particles.visible = false;
 scene.add(particles);
 const PART_LIFE = 0.7;
+/* Onde de choc au sol (CHOC de cavalerie uniquement). */
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+const ringGeo = new THREE.RingGeometry(0.85, 1.25, 48);
+ringGeo.rotateX(-Math.PI / 2);
+const shockRing = new THREE.Mesh(ringGeo, ringMat);
+shockRing.visible = false;
+scene.add(shockRing);
+const RING_LIFE = 0.8;
 function renderParticles(t) {
-  const b = bursts.find((x) => t >= x.t0 && t < x.t0 + PART_LIFE);
+  const life = (x) => (x.ring ? PART_LIFE * 1.4 : PART_LIFE);
+  const b = bursts.find((x) => t >= x.t0 && t < x.t0 + life(x));
+  const rb = bursts.find((x) => x.ring && t >= x.t0 && t < x.t0 + RING_LIFE);
+  if (rb) {
+    const q = (t - rb.t0) / RING_LIFE;
+    shockRing.position.set(rb.at.x, 0.06, rb.at.z);
+    const sc = 1 + 9 * (1 - Math.pow(1 - q, 3));
+    shockRing.scale.set(sc, 1, sc);
+    ringMat.opacity = 0.75 * (1 - q);
+    shockRing.visible = true;
+  } else shockRing.visible = false;
   if (!b) { particles.visible = false; return; }
   const s = t - b.t0;
-  for (let i = 0; i < PART_N; i++) {
+  partGeo.setDrawRange(0, b.n);
+  partMat.size = b.size;
+  partMat.color.setHex(b.color);
+  for (let i = 0; i < b.n; i++) {
     partPos[i * 3] = b.at.x + b.jit[i][0] + b.vel[i].x * s;
     partPos[i * 3 + 1] = Math.max(0.05, b.at.y + 0.4 + b.vel[i].y * s - 11 * s * s);
     partPos[i * 3 + 2] = b.at.z + b.jit[i][1] + b.vel[i].z * s;
   }
   partGeo.attributes.position.needsUpdate = true;
-  partMat.opacity = Math.max(0, 1 - s / PART_LIFE);
+  partMat.opacity = Math.max(0, 1 - s / life(b));
   particles.visible = true;
 }
-const flashMat = new THREE.SpriteMaterial({ color: 0xfff2c8, transparent: true, opacity: 0, depthWrite: false });
+/* Flash : disque à dégradé radial (pas de carré de sprite nu). */
+const flashTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, "rgba(255,250,235,1)");
+  grd.addColorStop(0.35, "rgba(255,226,160,.75)");
+  grd.addColorStop(1, "rgba(255,200,120,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const flashMat = new THREE.SpriteMaterial({ map: flashTex, color: 0xfff2c8, transparent: true, opacity: 0, depthWrite: false });
 const flash = new THREE.Sprite(flashMat);
 flash.visible = false;
 scene.add(flash);
@@ -806,6 +940,7 @@ function renderAt(t) {
   renderJournal(t);
   renderStatus(t);
   renderVictory(t);
+  renderArcs(d);
   const s = standingAt(t);
   setCounters(s.a, s.b);
 }
@@ -1002,6 +1137,101 @@ dom.addEventListener("touchmove", (e) => {
 }, { passive: false });
 dom.addEventListener("touchend", (e) => { touch = e.touches.length ? null : null; });
 
+/* ═══ SURVOL D'UNE FORMATION → BANDE DE PORTÉE DU TYPE (log v3) ═══
+   Arc discret au sol, orienté vers l'ennemi depuis le bord avant de la
+   formation : trait plein = portée MAX, tireté = portée MIN (zone où le
+   type ne tire plus), voile très léger entre les deux. Échelle = celle
+   des distances du log (même KW que l'approche). Désactivé en
+   reduced-motion (spec). */
+const ARC_SPAN = 0.62; // demi-ouverture (rad)
+const CONTACT_W = 8;   // écart monde des fronts au contact (cf. CONTACT_SHIFT)
+const arcOf = new Map();
+function arcLine(radius, dashed, color, opacity) {
+  const pts = [];
+  const N = 64;
+  for (let i = 0; i <= N; i++) {
+    const a = -ARC_SPAN + (2 * ARC_SPAN * i) / N;
+    pts.push(new THREE.Vector3(Math.cos(a) * radius, 0.08, Math.sin(a) * radius));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = dashed
+    ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 1.2, gapSize: 0.9, depthWrite: false })
+    : new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const line = new THREE.Line(geo, mat);
+  if (dashed) line.computeLineDistances();
+  return line;
+}
+if (!REDUCED && DUEL.bands) {
+  for (const f of built) {
+    const band = DUEL.bands[f.id];
+    if (!band) continue;
+    const g = new THREE.Group();
+    const col = new THREE.Color(CAMP[f.side]).lerp(new THREE.Color(0xffffff), 0.45);
+    const rMax = CONTACT_W + (band.max / 1000) * KW;
+    const rMin = band.min > 0 ? CONTACT_W + (band.min / 1000) * KW : 0;
+    const veil = new THREE.Mesh(
+      new THREE.RingGeometry(Math.max(0.5, rMin), rMax, 64, 1, -ARC_SPAN, 2 * ARC_SPAN),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.045, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    veil.rotation.x = Math.PI / 2; // anneau posé au sol (même sens d'angle que les lignes)
+    veil.position.y = 0.05;
+    g.add(veil, arcLine(rMax, false, col, 0.7));
+    if (rMin > 0) g.add(arcLine(rMin, true, col, 0.55));
+    g.rotation.y = f.side === "A" ? 0 : Math.PI; // ouvert vers l'ennemi
+    g.visible = false;
+    scene.add(g);
+    const role = { melee: "mêlée", shock: "cavalerie de choc", shooter: "tir", siege: "siège" }[band.role] || band.role;
+    const range = band.min > 0 ? "portée " + fmtD(band.min / 1000) + "–" + fmtD(band.max / 1000) : "allonge " + fmtD(band.max / 1000);
+    arcOf.set(f, { g, text: KIND_FR[f.kind] + " de " + f.side + " · " + role + " · " + range });
+  }
+}
+let hovered = null;
+const tip = document.querySelector("[data-tip]");
+function renderArcs(d) {
+  for (const [f, a] of arcOf) {
+    a.g.visible = f === hovered && soldiers[f.id].some((x) => x.fallT > simT);
+    if (!a.g.visible) continue;
+    a.g.position.set(frontEdge(f, d), 0, centroid(f, d, 0).z);
+  }
+}
+/* Survol par EMPRISE AU SOL : rayon → plan y = 0,8 ; la formation dont
+   le rectangle de soldats debout (+ marge) contient le point est visée. */
+const PICK_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.8);
+function pickFormation(clientX, clientY) {
+  const rect = dom.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -(((clientY - rect.top) / rect.height) * 2 - 1)), camera);
+  const hit = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(PICK_PLANE, hit)) return null;
+  const d = distAt(simT);
+  let best = null, bestD = Infinity;
+  for (const f of built) {
+    const up = f.spots.filter((_, i) => soldiers[f.id][i].fallT > simT);
+    if (!up.length) continue;
+    const ox = offsetX(f, d), M = 1.6;
+    const x0 = Math.min(...up.map((s) => s.x)) + ox - M, x1 = Math.max(...up.map((s) => s.x)) + ox + M;
+    const z0 = Math.min(...up.map((s) => s.z)) - M, z1 = Math.max(...up.map((s) => s.z)) + M;
+    if (hit.x < x0 || hit.x > x1 || hit.z < z0 || hit.z > z1) continue;
+    const dd = Math.hypot(hit.x - (x0 + x1) / 2, hit.z - (z0 + z1) / 2);
+    if (dd < bestD) { best = f; bestD = dd; }
+  }
+  return best;
+}
+if (arcOf.size) {
+  dom.addEventListener("pointermove", (e) => {
+    if (drag || e.pointerType === "touch") return;
+    const f = pickFormation(e.clientX, e.clientY);
+    if (f !== hovered) { hovered = f; renderArcs(distAt(simT)); }
+    if (tip) {
+      if (f && arcOf.get(f)) {
+        tip.textContent = arcOf.get(f).text;
+        tip.style.transform = "translate(" + (e.clientX + 14) + "px," + (e.clientY + 12) + "px)";
+        tip.hidden = false;
+      } else tip.hidden = true;
+    }
+  });
+  dom.addEventListener("pointerleave", () => { hovered = null; if (tip) tip.hidden = true; renderArcs(distAt(simT)); });
+}
+
 /* ═══ Lecture : temps de simulation, vitesse, pause, scrub ═══ */
 let simT = 0;
 let speedFactor = 1;
@@ -1064,7 +1294,9 @@ function loop(now) {
     const prev = simT;
     // horloge murale (≤ 0,25 s/frame) : durée réelle indépendante des fps
     simT = Math.min(TOTAL, simT + Math.min(0.25, real) * speedFactor); // PAS de boucle : figé à la fin
-    for (const b of bursts) if (prev < b.t0 && simT >= b.t0) window.camShake(3.6, 200);
+    // Tremblement par événement : CHOC nettement plus marqué que la mêlée
+    // (aucun tremblement en reduced-motion).
+    if (!REDUCED) for (const b of bursts) if (prev < b.t0 && simT >= b.t0) window.camShake(b.shake[0], b.shake[1]);
     renderAt(simT);
     syncScrubUI();
   }
@@ -1079,7 +1311,21 @@ function loop(now) {
 }
 seek(0);
 /* Sonde d'état pour les vérifications drive. */
-window.__lab = { seek, total: TOTAL, view: () => ({ orb: cloneView(orb), goal: cloneView(goal), followAction }) };
+window.__lab = {
+  seek, total: TOTAL, view: () => ({ orb: cloneView(orb), goal: cloneView(goal), followAction }),
+  phases: phases.map((p) => ({ t: p.t, t0: p.t0, t1: p.t1, label: p.label })),
+  events: events.map((e) => ({ t: e.t, text: e.text, strong: e.strong })),
+  bursts: bursts.map((b) => ({ t0: b.t0, n: b.n, shake: b.shake, ring: b.ring })),
+  screenOf: (kind, side) => {
+    const f = built.find((x) => x.kind === kind && x.side === side);
+    const v = centroid(f, distAt(simT), 0.8).project(camera);
+    const rect = dom.getBoundingClientRect();
+    return [Math.round(rect.left + (v.x + 1) / 2 * rect.width), Math.round(rect.top + (1 - v.y) / 2 * rect.height)];
+  },
+  pick: (x, y) => { const f = pickFormation(x, y); return f ? f.kind + f.side : null; },
+  arcCount: () => arcOf.size,
+  arcVisible: () => [...arcOf].filter(([, a]) => a.g.visible).map(([f]) => f.kind + f.side),
+};
 window.__sceneinfo = () => {
   const ndc = built.map((f) => {
     const v = f.group.position.clone();
@@ -1136,6 +1382,9 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:ui-monospac
 .lab-help-panel[open]{display:block}
 @media (max-width:520px){.lab-status{display:none}.lab-journal{top:calc(14px + env(safe-area-inset-top))!important}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}.lab-controls{gap:6px}.lab-controls button{padding-left:9px!important;padding-right:9px!important}.lab-scrub{bottom:calc(96px + env(safe-area-inset-bottom))}}
 .lab-journal{position:fixed;top:calc(58px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;z-index:10;max-width:min(400px,calc(100vw - 32px - 170px))}
+.lab-j-strong{border-color:rgba(255,196,107,.65)!important;background:rgba(46,28,8,.88)!important;color:#ffe3b0!important}
+.lab-tip{position:fixed;left:0;top:0;z-index:12;pointer-events:none;padding:5px 9px;border-radius:6px;background:rgba(8,10,14,.85);border:1px solid rgba(255,255,255,.16);color:#f0f3f7;font-size:11px;white-space:nowrap}
+.lab-tip[hidden]{display:none}
 .lab-j-row{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;font:500 11px/1.35 inherit;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6);animation:lab-fade .5s ease-out}
 .lab-j-icon{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;flex:none}
 @keyframes lab-fade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -1155,7 +1404,7 @@ const html = `<!doctype html>
 <body>
 <div class="stage" id="stage"></div>
 <div class="lab-ui lab-journal" data-journal aria-live="polite"></div>
-<div class="lab-ui lab-status" data-status>Ouverture · distance 120</div>
+<div class="lab-ui lab-status" data-status>Ouverture · hors de portée</div>
 <div class="lab-ui lab-count" data-counts>
   <span class="pill"><span class="dot" style="background:${CAMP_A}"></span><span data-count-a>A : 24 debout</span></span>
   <span class="pill"><span class="dot" style="background:${CAMP_B}"></span><span data-count-b>B : 8 debout</span></span>
@@ -1178,9 +1427,11 @@ const html = `<!doctype html>
   Zoom : molette / pincer deux doigts<br>
   Zoom vers le curseur ; déplacer : clic droit (ou Maj) + glisser / deux doigts<br>
   Clavier : flèches, ZQSD / WASD ; E monte, A (AZERTY) / Q (QWERTY) descend<br>
-  « Suivre l'action » (désactivé par défaut) : tout geste le coupe.
+  « Suivre l'action » (désactivé par défaut) : tout geste le coupe.<br>
+  Survol d'une formation : sa bande de portée au sol (trait = max, tireté = min).
 </div>
 <div class="lab-banner" data-banner><span></span></div>
+<div class="lab-ui lab-tip" data-tip hidden></div>
 <script id="three-src" type="text/plain">${THREE_SRC}</script>
 <script type="module">
 ${SCENE.replace("__DUEL__", JSON.stringify(DUEL)).replace("__CA__", JSON.stringify(CAMP_A)).replace("__CB__", JSON.stringify(CAMP_B))}

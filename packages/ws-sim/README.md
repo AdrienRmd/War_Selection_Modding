@@ -91,6 +91,10 @@ coût d'une unité (F3 : ancrage réel). Régénérer après bump de dataset :
 | `tools/regen-golden.ts` | régénération EXPLICITE des golden | `src/data/golden.json` |
 | `tools/balance.ts` | 2 000 duels seedés, matrice de contres | `tools/output/balance-rules-v1.md` |
 | `tools/calibrate.ts` | confrontation télémétrie réelle (10 duels) | `tools/output/calibration-rules-v1.md` |
+| `tools/regen-golden-v3.ts` | golden v3 (outcome/log découplés) | `src/data/golden-v3.json` |
+| `tools/balance-v3.ts` | gates R1 sur panel dédoublonné (`tools/panel-v3.ts`), v3 vs v2 | `tools/output/balance-rules-v3.md` |
+| `tools/calibrate-v3.ts` | MESURE holdout gelé (jamais de réglage) | `tools/output/calibration-rules-v3-holdout.md` |
+| `tools/regen-duel-diorama.ts` | log v3 du diorama (seed 42) | `diorama/data/duel.json` |
 
 ## Tests (T4)
 
@@ -100,6 +104,15 @@ défi quotidien, contrats d'API (import Node nu, perf < 10 ms/duel).
 `npm test` (vitest) les exécute avec la suite du site (1724 tests).
 
 ## Rules version (T3)
+
+v3 (`src/v3/`, `RULES_VERSION_V3 = "3"`, supportée, pas encore active) :
+bandes de portée dérivées du dataset (bande de contact = plus longue
+allonge de mêlée ; tireurs : portée min/max ; zone morte du siège),
+première frappe pendant l'approche, choc de cavalerie asymétrique (fort
+contre tireurs/siège, partiel contre mêlée, nul contre lanciers), front
+en emplacements de supply, repli des tireurs purs. Constantes : `RULES_V3`.
+Chaque acte du log v3 porte sa cause (`tir`, `choc`, `choc-tenu`,
+`melee`, `melee-tireur`) et chaque round sa phase.
 
 `RULES_VERSION = "1"`. Tout rééquilibrage = bump + régénération golden +
 rapport d'équilibrage. Le moteur garde les N dernières versions actives

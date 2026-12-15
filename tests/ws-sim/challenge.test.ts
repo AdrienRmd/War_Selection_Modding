@@ -64,7 +64,7 @@ describe("dailyChallenge (F1)", () => {
   it("date ou rulesVersion invalide → erreur explicite", () => {
     expect(() => dailyChallenge("15/12/2026")).toThrowError(/dateUTC/);
     expect(() => dailyChallenge("2026-12-15", "0")).toThrowError(/rulesVersion/);
-    expect(() => dailyChallenge("2026-12-15", "3")).toThrowError(/rulesVersion/);
+    expect(() => dailyChallenge("2026-12-15", "4")).toThrowError(/rulesVersion/);
   });
 
   it("porte la rulesVersion et la date (T3 : traçabilité)", () => {
