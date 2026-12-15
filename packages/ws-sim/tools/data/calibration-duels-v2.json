@@ -1,0 +1,5084 @@
+{
+  "frozenAt": "2026-12-15T16:21:42.760Z",
+  "purpose": "calibrage v2 — pré-enregistrement : gel AVANT toute mesure/retouche des règles",
+  "rulesVersion": "2",
+  "duelCount": 160,
+  "split": {
+    "method": "ordre trié par code, index pair → calibration, impair → holdout (50/50)",
+    "calibration": [
+      "04B8pXw4Wt3",
+      "0CSaVJP5KN5",
+      "0SSA7tW7i3k",
+      "0a7CP8R8Uw2",
+      "0cL40GCwqWl",
+      "0veulQc7LG5",
+      "15p7zidiJAb",
+      "1MEiUu1071l",
+      "1WQGtocESN6",
+      "1YsRop8OL2c",
+      "1dePCCL8er6",
+      "1jqBZwMMzdk",
+      "1xjX9t226z1",
+      "22VibguKeMc",
+      "27wL7yor45e",
+      "2H8sgWuyoKb",
+      "2htJj1w0tOg",
+      "2k4hBONBjFk",
+      "2yAvFEmYNl6",
+      "303jwwVJ7uj",
+      "3FeN6UTR7n3",
+      "3Vq9VYNBNU9",
+      "3fi4REX0IZc",
+      "3w6u7GiduFg",
+      "44edaVLZwSc",
+      "4CcWU7x9RFh",
+      "4NotYJeObn6",
+      "4bLifY5rAja",
+      "4iXXBBgKpc0",
+      "4jh5ZqHd9Y5",
+      "4r1bVzmmq71",
+      "5GWgRQH1Eci",
+      "5PYIVNXUOs8",
+      "5gJt239UxV7",
+      "5sxNzDuVSL6",
+      "63oViXfCI1i",
+      "65aOHCIB0t3",
+      "6Hpi5S8BYid",
+      "6WD0lxvlQqj",
+      "6iRye8jiqh9",
+      "6m2MIjYoJWj",
+      "6s0H7KQ9dKb",
+      "6t7UbTSTH44",
+      "6vhcr5FBzu5",
+      "71cwtE14cHg",
+      "76SQizikwYa",
+      "7ER9KNirNc8",
+      "7Zk6rlkdkD8",
+      "7d4RyGt2z0h",
+      "7mGoX38HAle",
+      "7pckVTFS52g",
+      "7we4jpTMGf2",
+      "83KOYthLY52",
+      "8Fo4wzQpL99",
+      "8PA160dOY6l",
+      "94WVRsPYOia",
+      "9Jc1Mhgedoa",
+      "9M7xxbIhMT3",
+      "9Qtzt2ClqM8",
+      "9hg1goq6wZb",
+      "A4ynaotNNxl",
+      "AEkXWLYxNgg",
+      "AJj8sduOsW0",
+      "APlGxQpoLmg",
+      "AX3mBJ6FgEd",
+      "Abs8vSCfQxb",
+      "Altmn4b9jMl",
+      "Ayhr3dk4nLh",
+      "B4MIyPhdZbj",
+      "BJO9gfI85X6",
+      "BNYD0Qf5iK4",
+      "BXXWQRXtj9d",
+      "Bm8agKGis8b",
+      "C0DVErH48W9",
+      "C6fY2nMI95l",
+      "CPaga4OC2Uh",
+      "CRyGHMlFuBe",
+      "CgXYEn4oSdl",
+      "CrWNm5TtcR6",
+      "D3UPG5Tfuak"
+    ],
+    "holdout": [
+      "07XIbNMIbsc",
+      "0GQ8s5zvnma",
+      "0Xr07AjFT4h",
+      "0bRzMNk1fI2",
+      "0hrQlgrCscc",
+      "12VsnczBqZk",
+      "1Fnan1Teje0",
+      "1MtjFRcREA1",
+      "1XRuaPE3ME3",
+      "1adwN27CJV5",
+      "1gffFI8Z4Hj",
+      "1nqdl9av1Qi",
+      "1y0GQm3yLq5",
+      "24jWY1Aeekc",
+      "2DMLu5v8eud",
+      "2WWr7ZVRd24",
+      "2jkkSRp93Ke",
+      "2sCdnlgezTh",
+      "301Ud8u8Dbj",
+      "355kZlFtvBf",
+      "3VbUxaHKBe2",
+      "3ZSgM1WqqL8",
+      "3oL0F0UzMei",
+      "3yF2rjqmCs2",
+      "4CMA7Faglxg",
+      "4HXA9x9DBXj",
+      "4YDRqrgaIsi",
+      "4fPc5DmMRle",
+      "4iewzdEcJij",
+      "4pw2yQ2ih4f",
+      "500GnAQ5Dm3",
+      "5H6z6GMh3r3",
+      "5aPfW2uWXRe",
+      "5kD1qpELo5l",
+      "61wsDZdzQQa",
+      "64kpERy7fs9",
+      "6FeydW7Wlke",
+      "6Knbkp7sMmj",
+      "6dFlvL122f2",
+      "6k9QewwQJL0",
+      "6pEs3q3kenl",
+      "6t3JmDwoxbi",
+      "6ujtVfMxRFe",
+      "6w1z8fvMno3",
+      "72m0G8p5sS7",
+      "7AIBqW13C89",
+      "7SCmbIaqhHf",
+      "7aeqeKARUA9",
+      "7gMGlzSKzwb",
+      "7oD6HTR1iuf",
+      "7tKo14qKine",
+      "7wmkiPD2Ikk",
+      "89mQRDB6Oqf",
+      "8Kqz2UGww55",
+      "8oQkCD8C23e",
+      "9HJWgHfZIxa",
+      "9JxhYSYpevc",
+      "9P1VG1S3IXb",
+      "9clS3nAurP3",
+      "A2qs4n1qkth",
+      "ACY1VpWUNu5",
+      "AJEybyi6pn8",
+      "ALjsfvRDwxk",
+      "ARMQ01viq11",
+      "AbNlsGenJdl",
+      "Ak7KCJswXn3",
+      "AngWajMxaA3",
+      "B1e5pnvkVEi",
+      "B97gxIqlLle",
+      "BJs3VLmajjk",
+      "BODlWIsZ52a",
+      "Bg1NZXeYTnf",
+      "BsWsq1EFk57",
+      "C5BULfxPYCh",
+      "CG2Fong5KBb",
+      "CPayICas3F9",
+      "CXsuonMuz6h",
+      "Cm3AllP4qTf",
+      "CwisYbmYPTh",
+      "D6Z6YgoXtNd"
+    ]
+  },
+  "seeds": {
+    "count": 32,
+    "derivation": "fnv1a32(`${code}|seed${k}`), k=0..31"
+  },
+  "duels": [
+    {
+      "code": "04B8pXw4Wt3",
+      "winner": "Je-Ghoul",
+      "loser": "fimin1",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/chn/soldier",
+          "count": 173
+        },
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 145
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 4
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 318,
+      "supplyLoser": 4,
+      "mmrWinner": 443,
+      "mmrLoser": 689,
+      "budgetDuel": 318
+    },
+    {
+      "code": "07XIbNMIbsc",
+      "winner": "Je-Ghoul",
+      "loser": "BILL",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/chn/soldier",
+          "count": 234
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/knight",
+          "count": 19
+        }
+      ],
+      "age": 4,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "cavalry",
+      "supplyWinner": 234,
+      "supplyLoser": 38,
+      "mmrWinner": 450,
+      "mmrLoser": 189,
+      "budgetDuel": 234
+    },
+    {
+      "code": "0CSaVJP5KN5",
+      "winner": "Maciek_93",
+      "loser": "Казимир Победоносный",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 65
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 63
+        },
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 61
+        },
+        {
+          "id": "WarSelection/5/chn/cannon",
+          "count": 21
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 10
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "siege",
+      "supplyWinner": 168,
+      "supplyLoser": 216,
+      "mmrWinner": 229,
+      "mmrLoser": 259,
+      "budgetDuel": 216
+    },
+    {
+      "code": "0GQ8s5zvnma",
+      "winner": "AliZedan",
+      "loser": "Ukr433",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ae/samurai",
+          "count": 27
+        },
+        {
+          "id": "WarSelection/3/ae/asigaru",
+          "count": 25
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 64
+        },
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 60
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 52,
+      "supplyLoser": 124,
+      "mmrWinner": 120,
+      "mmrLoser": 27,
+      "budgetDuel": 124
+    },
+    {
+      "code": "0SSA7tW7i3k",
+      "winner": "A大悍匪吕子乔",
+      "loser": "HeadFlickman",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 31
+        },
+        {
+          "id": "WarSelection/3/ew/grenadier",
+          "count": 20
+        },
+        {
+          "id": "WarSelection/3/ew/landsknecht",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 51
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 50
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 35
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 71,
+      "supplyLoser": 136,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 136
+    },
+    {
+      "code": "0Xr07AjFT4h",
+      "winner": "Vαrtα",
+      "loser": "LeGrandMarechalDuMali",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 43
+        },
+        {
+          "id": "WarSelection/3/ee/strelets",
+          "count": 34
+        },
+        {
+          "id": "WarSelection/3/ee/grenadier",
+          "count": 16
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 84
+        },
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 35
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 93,
+      "supplyLoser": 119,
+      "mmrWinner": 735,
+      "mmrLoser": 601,
+      "budgetDuel": 119
+    },
+    {
+      "code": "0a7CP8R8Uw2",
+      "winner": "markweller99",
+      "loser": "rantirais",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 147
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 3
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 39
+        },
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 35
+        },
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 24
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 156,
+      "supplyLoser": 133,
+      "mmrWinner": 187,
+      "mmrLoser": 162,
+      "budgetDuel": 156
+    },
+    {
+      "code": "0bRzMNk1fI2",
+      "winner": "kasavaki364",
+      "loser": "Infcraft",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 21
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 155
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 34
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "siege",
+      "supplyWinner": 61,
+      "supplyLoser": 446,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 446
+    },
+    {
+      "code": "0cL40GCwqWl",
+      "winner": "™ADMIRAN| (◣!◢) ™",
+      "loser": "R.F.D",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/ram",
+          "count": 3
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 16
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "melee",
+      "supplyWinner": 9,
+      "supplyLoser": 16,
+      "mmrWinner": 439,
+      "mmrLoser": 249,
+      "budgetDuel": 16
+    },
+    {
+      "code": "0hrQlgrCscc",
+      "winner": "LAntoni",
+      "loser": "No Tengo",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 110
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/plu/cannon/elevation",
+          "count": 18
+        },
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 17
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 110,
+      "supplyLoser": 89,
+      "mmrWinner": 36,
+      "mmrLoser": 13,
+      "budgetDuel": 110
+    },
+    {
+      "code": "0veulQc7LG5",
+      "winner": "Сейчас или вообще",
+      "loser": "hahambishkow",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 269
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 126
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 346
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 74
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 664,
+      "supplyLoser": 420,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 664
+    },
+    {
+      "code": "12VsnczBqZk",
+      "winner": "hadryel124",
+      "loser": "Abu__Waseem",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 36
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 28
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/tutu/ranger",
+          "count": 48
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 204,
+      "supplyLoser": 48,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 204
+    },
+    {
+      "code": "15p7zidiJAb",
+      "winner": "Monke",
+      "loser": "tHy",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 3
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 4
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 3,
+      "supplyLoser": 12,
+      "mmrWinner": 56,
+      "mmrLoser": 166,
+      "budgetDuel": 12
+    },
+    {
+      "code": "1Fnan1Teje0",
+      "winner": "intp-oh",
+      "loser": "sbd6048",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 17
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 5
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 17,
+      "supplyLoser": 5,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 17
+    },
+    {
+      "code": "1MEiUu1071l",
+      "winner": "seunghyeon9233",
+      "loser": "VIP",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 92
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/axeman",
+          "count": 354
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 16
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 92,
+      "supplyLoser": 370,
+      "mmrWinner": 329,
+      "mmrLoser": 321,
+      "budgetDuel": 370
+    },
+    {
+      "code": "1MtjFRcREA1",
+      "winner": "BronzeWarlord",
+      "loser": "Totenfelser",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/legioneer",
+          "count": 15
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/mounted_archer",
+          "count": 20
+        },
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 5
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "cavalry",
+      "supplyWinner": 15,
+      "supplyLoser": 45,
+      "mmrWinner": 482,
+      "mmrLoser": 313,
+      "budgetDuel": 45
+    },
+    {
+      "code": "1WQGtocESN6",
+      "winner": "WarLegend",
+      "loser": "1988kratnina",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ae/asigaru",
+          "count": 12
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 83
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 71
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 12,
+      "supplyLoser": 154,
+      "mmrWinner": 298,
+      "mmrLoser": 196,
+      "budgetDuel": 154
+    },
+    {
+      "code": "1XRuaPE3ME3",
+      "winner": "INTP-OH",
+      "loser": "Odin",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 29
+        },
+        {
+          "id": "WarSelection/3/ew/landsknecht",
+          "count": 26
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 110
+        },
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 34
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 55,
+      "supplyLoser": 144,
+      "mmrWinner": 274,
+      "mmrLoser": 287,
+      "budgetDuel": 144
+    },
+    {
+      "code": "1YsRop8OL2c",
+      "winner": "bluered",
+      "loser": "Krieger",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 22
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 15
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 13
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 52,
+      "supplyLoser": 73,
+      "mmrWinner": 110,
+      "mmrLoser": 55,
+      "budgetDuel": 73
+    },
+    {
+      "code": "1adwN27CJV5",
+      "winner": "intp-oh",
+      "loser": "欧气绝缘体",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/horseman",
+          "count": 47
+        },
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 26
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 39
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "cavalry",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 120,
+      "supplyLoser": 39,
+      "mmrWinner": 252,
+      "mmrLoser": 199,
+      "budgetDuel": 120
+    },
+    {
+      "code": "1dePCCL8er6",
+      "winner": "EpochChampion",
+      "loser": "markweller99",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 29
+        },
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 10
+        },
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 19
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 49,
+      "supplyLoser": 19,
+      "mmrWinner": 306,
+      "mmrLoser": 194,
+      "budgetDuel": 49
+    },
+    {
+      "code": "1gffFI8Z4Hj",
+      "winner": "---SaF---",
+      "loser": "artem.kobzev",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 23
+        },
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 12
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 25
+        },
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 6
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 35,
+      "supplyLoser": 31,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 35
+    },
+    {
+      "code": "1jqBZwMMzdk",
+      "winner": "StoneAgeTactician",
+      "loser": "SzczurHeniek",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 36
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 72
+        },
+        {
+          "id": "WarSelection/5/plu/reddevil",
+          "count": 64
+        },
+        {
+          "id": "WarSelection/5/plu/cannon/elevation",
+          "count": 8
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 196,
+      "supplyLoser": 232,
+      "mmrWinner": 139,
+      "mmrLoser": 0,
+      "budgetDuel": 232
+    },
+    {
+      "code": "1nqdl9av1Qi",
+      "winner": "Miko56Wal",
+      "loser": "[BRL's] Zenon",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 94
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 15
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 35
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 28
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 154,
+      "supplyLoser": 63,
+      "mmrWinner": 0,
+      "mmrLoser": 72,
+      "budgetDuel": 154
+    },
+    {
+      "code": "1xjX9t226z1",
+      "winner": "huntsman",
+      "loser": "zaba",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 68
+        },
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 64
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 68
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 32
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 264,
+      "supplyLoser": 132,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 264
+    },
+    {
+      "code": "1y0GQm3yLq5",
+      "winner": "#2",
+      "loser": "Вася Пупкин",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 160
+        },
+        {
+          "id": "WarSelection/3/aw/elephant",
+          "count": 7
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 11
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 188,
+      "supplyLoser": 11,
+      "mmrWinner": 137,
+      "mmrLoser": 116,
+      "budgetDuel": 188
+    },
+    {
+      "code": "22VibguKeMc",
+      "winner": "kaczkarr",
+      "loser": "AXPL",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 114
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 50
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 174
+        },
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 38
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 25
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 542,
+      "supplyLoser": 300,
+      "mmrWinner": 212,
+      "mmrLoser": 285,
+      "budgetDuel": 542
+    },
+    {
+      "code": "24jWY1Aeekc",
+      "winner": "KLAPEK",
+      "loser": "SiegeMaster",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/tutu/ranger",
+          "count": 183
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 20
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "siege",
+      "supplyWinner": 183,
+      "supplyLoser": 40,
+      "mmrWinner": 213,
+      "mmrLoser": 191,
+      "budgetDuel": 183
+    },
+    {
+      "code": "27wL7yor45e",
+      "winner": "Wizardiuss",
+      "loser": "mr.meat",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 16
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/knight",
+          "count": 15
+        },
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 9
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "cavalry",
+      "supplyWinner": 16,
+      "supplyLoser": 39,
+      "mmrWinner": 336,
+      "mmrLoser": 293,
+      "budgetDuel": 39
+    },
+    {
+      "code": "2DMLu5v8eud",
+      "winner": "蓝萌萌",
+      "loser": "MedievalHero",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/legioneer",
+          "count": 29
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 27
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 29,
+      "supplyLoser": 27,
+      "mmrWinner": 424,
+      "mmrLoser": 305,
+      "budgetDuel": 29
+    },
+    {
+      "code": "2H8sgWuyoKb",
+      "winner": "Sunrog",
+      "loser": "pzlotopolski",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 55
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 65
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 16
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 110,
+      "supplyLoser": 97,
+      "mmrWinner": 53,
+      "mmrLoser": 75,
+      "budgetDuel": 110
+    },
+    {
+      "code": "2WWr7ZVRd24",
+      "winner": "---SaF---",
+      "loser": "RelicHunter",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/aw/elephant",
+          "count": 6
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 18
+        },
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 5
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 24,
+      "supplyLoser": 23,
+      "mmrWinner": 508,
+      "mmrLoser": 490,
+      "budgetDuel": 24
+    },
+    {
+      "code": "2htJj1w0tOg",
+      "winner": "Truth",
+      "loser": "麻豆导演",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 47
+        },
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 22
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 12
+        },
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 10
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 69,
+      "supplyLoser": 22,
+      "mmrWinner": 320,
+      "mmrLoser": 441,
+      "budgetDuel": 69
+    },
+    {
+      "code": "2jkkSRp93Ke",
+      "winner": "Besenyashka",
+      "loser": "Warrior",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 36
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 30
+        },
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 30
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 36,
+      "supplyLoser": 100,
+      "mmrWinner": 0,
+      "mmrLoser": 51,
+      "budgetDuel": 100
+    },
+    {
+      "code": "2k4hBONBjFk",
+      "winner": "jachustones",
+      "loser": "SpankyBotBot",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 21
+        },
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 12
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 5
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 33,
+      "supplyLoser": 5,
+      "mmrWinner": 387,
+      "mmrLoser": 182,
+      "budgetDuel": 33
+    },
+    {
+      "code": "2sCdnlgezTh",
+      "winner": "comisha1004",
+      "loser": "bizui",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 70
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 86
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 70,
+      "supplyLoser": 86,
+      "mmrWinner": 335,
+      "mmrLoser": 214,
+      "budgetDuel": 86
+    },
+    {
+      "code": "2yAvFEmYNl6",
+      "winner": "台積電",
+      "loser": "Красный Комиссар",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/strelets",
+          "count": 43
+        },
+        {
+          "id": "WarSelection/3/ee/grenadier",
+          "count": 42
+        },
+        {
+          "id": "WarSelection/3/ee/dragoon",
+          "count": 36
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/bowman",
+          "count": 142
+        },
+        {
+          "id": "WarSelection/3/ae/chokonu",
+          "count": 42
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 157,
+      "supplyLoser": 184,
+      "mmrWinner": 527,
+      "mmrLoser": 474,
+      "budgetDuel": 184
+    },
+    {
+      "code": "301Ud8u8Dbj",
+      "winner": "sadgfvds",
+      "loser": "Demolisher",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 18
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 5
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 26
+        },
+        {
+          "id": "WarSelection/3/ew/grenadier",
+          "count": 21
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "cavalry",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 51,
+      "supplyLoser": 47,
+      "mmrWinner": 90,
+      "mmrLoser": 171,
+      "budgetDuel": 51
+    },
+    {
+      "code": "303jwwVJ7uj",
+      "winner": "markweller99",
+      "loser": "214820911",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 101
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 18
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 424
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 200
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 168
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 155,
+      "supplyLoser": 1296,
+      "mmrWinner": 315,
+      "mmrLoser": 175,
+      "budgetDuel": 1296
+    },
+    {
+      "code": "355kZlFtvBf",
+      "winner": "reton",
+      "loser": "matvej2011",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 15
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 14
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 85
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "melee",
+      "supplyWinner": 69,
+      "supplyLoser": 85,
+      "mmrWinner": 176,
+      "mmrLoser": 187,
+      "budgetDuel": 85
+    },
+    {
+      "code": "3FeN6UTR7n3",
+      "winner": "INTP-OH",
+      "loser": "klim-meb",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ae/bowman",
+          "count": 131
+        },
+        {
+          "id": "WarSelection/3/ae/chokonu",
+          "count": 94
+        },
+        {
+          "id": "WarSelection/3/ae/asigaru",
+          "count": 26
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 22
+        },
+        {
+          "id": "WarSelection/3/ew/landsknecht",
+          "count": 11
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 251,
+      "supplyLoser": 33,
+      "mmrWinner": 529,
+      "mmrLoser": 325,
+      "budgetDuel": 251
+    },
+    {
+      "code": "3VbUxaHKBe2",
+      "winner": "IronHammer",
+      "loser": "BronzeWarlord",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 131
+        },
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 96
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/asigaru",
+          "count": 56
+        },
+        {
+          "id": "WarSelection/3/ae/samurai",
+          "count": 37
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "melee",
+      "supplyWinner": 227,
+      "supplyLoser": 93,
+      "mmrWinner": 363,
+      "mmrLoser": 277,
+      "budgetDuel": 227
+    },
+    {
+      "code": "3Vq9VYNBNU9",
+      "winner": "markweller99",
+      "loser": "Chel",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 32
+        },
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 8
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 40
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "siege",
+      "supplyWinner": 104,
+      "supplyLoser": 80,
+      "mmrWinner": 246,
+      "mmrLoser": 348,
+      "budgetDuel": 104
+    },
+    {
+      "code": "3ZSgM1WqqL8",
+      "winner": "Wizardiuss",
+      "loser": "award3165",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 42
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 26
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "cavalry",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 114,
+      "supplyLoser": 26,
+      "mmrWinner": 457,
+      "mmrLoser": 412,
+      "budgetDuel": 114
+    },
+    {
+      "code": "3fi4REX0IZc",
+      "winner": "xGer_t0xic",
+      "loser": "̶T̶H̶E ̶E̶N̶D",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 60
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 1
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 6
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "siege",
+      "supplyWinner": 64,
+      "supplyLoser": 24,
+      "mmrWinner": 142,
+      "mmrLoser": 52,
+      "budgetDuel": 64
+    },
+    {
+      "code": "3oL0F0UzMei",
+      "winner": "senerahmettt",
+      "loser": "Chip",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 15
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 3
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "siege",
+      "supplyWinner": 55,
+      "supplyLoser": 12,
+      "mmrWinner": 99,
+      "mmrLoser": 88,
+      "budgetDuel": 55
+    },
+    {
+      "code": "3w6u7GiduFg",
+      "winner": "PopCorn",
+      "loser": "ralf.gardemann",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/tutu/ranger",
+          "count": 45
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 12
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 45,
+      "supplyLoser": 12,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 45
+    },
+    {
+      "code": "3yF2rjqmCs2",
+      "winner": "蓝萌萌",
+      "loser": "Antiker25",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/horseman",
+          "count": 26
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 18
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "cavalry",
+      "archetypeLoser": "melee",
+      "supplyWinner": 52,
+      "supplyLoser": 18,
+      "mmrWinner": 655,
+      "mmrLoser": 451,
+      "budgetDuel": 52
+    },
+    {
+      "code": "44edaVLZwSc",
+      "winner": "125555902",
+      "loser": "markweller99",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ae/rocket_dragon",
+          "count": 17
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 26
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "melee",
+      "supplyWinner": 34,
+      "supplyLoser": 26,
+      "mmrWinner": 269,
+      "mmrLoser": 193,
+      "budgetDuel": 34
+    },
+    {
+      "code": "4CMA7Faglxg",
+      "winner": "[TF]nogizaka 46 no1",
+      "loser": "djordje080",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/plu/cannon/elevation",
+          "count": 12
+        },
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 12
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 78
+        },
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 66
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 60,
+      "supplyLoser": 144,
+      "mmrWinner": 310,
+      "mmrLoser": 249,
+      "budgetDuel": 144
+    },
+    {
+      "code": "4CcWU7x9RFh",
+      "winner": "sadgfvds",
+      "loser": "Savage_Ryuke",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 19
+        },
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 13
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 40
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 83,
+      "supplyLoser": 40,
+      "mmrWinner": 69,
+      "mmrLoser": 72,
+      "budgetDuel": 83
+    },
+    {
+      "code": "4HXA9x9DBXj",
+      "winner": "破麻將",
+      "loser": "TheSwarm",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 21
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 69
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 21,
+      "supplyLoser": 69,
+      "mmrWinner": 110,
+      "mmrLoser": 69,
+      "budgetDuel": 69
+    },
+    {
+      "code": "4NotYJeObn6",
+      "winner": "Pionter",
+      "loser": "zaidmohammad12345789",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 60
+        },
+        {
+          "id": "WarSelection/3/ew/grenadier",
+          "count": 35
+        },
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 22
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 36
+        },
+        {
+          "id": "WarSelection/3/ew/knight",
+          "count": 26
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 117,
+      "supplyLoser": 88,
+      "mmrWinner": 0,
+      "mmrLoser": 31,
+      "budgetDuel": 117
+    },
+    {
+      "code": "4YDRqrgaIsi",
+      "winner": "markweller99",
+      "loser": "ali_big_king",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 8
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/grenadier",
+          "count": 75
+        },
+        {
+          "id": "WarSelection/3/ew/dragoon",
+          "count": 51
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 24,
+      "supplyLoser": 177,
+      "mmrWinner": 19,
+      "mmrLoser": 56,
+      "budgetDuel": 177
+    },
+    {
+      "code": "4bLifY5rAja",
+      "winner": "Vibe_20",
+      "loser": "clock guy",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 160
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 100
+        },
+        {
+          "id": "WarSelection/5/squadron_cannon",
+          "count": 50
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 25
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "siege",
+      "supplyWinner": 870,
+      "supplyLoser": 50,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 870
+    },
+    {
+      "code": "4fPc5DmMRle",
+      "winner": "oxlcsd",
+      "loser": "comfy",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 105
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 5
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 15
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 120,
+      "supplyLoser": 85,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 120
+    },
+    {
+      "code": "4iXXBBgKpc0",
+      "winner": "Je-Ghoul",
+      "loser": "greentea",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ae/bowman",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/3/ae/chokonu",
+          "count": 21
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 6
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 61,
+      "supplyLoser": 6,
+      "mmrWinner": 422,
+      "mmrLoser": 242,
+      "budgetDuel": 61
+    },
+    {
+      "code": "4iewzdEcJij",
+      "winner": "RoxcksXebec",
+      "loser": "kag_eyma",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/tutu/cannon/elevation",
+          "count": 1
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 46
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 22
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 4,
+      "supplyLoser": 112,
+      "mmrWinner": 0,
+      "mmrLoser": 82,
+      "budgetDuel": 112
+    },
+    {
+      "code": "4jh5ZqHd9Y5",
+      "winner": "nouris68",
+      "loser": "Iron Heart",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/plu/partyman",
+          "count": 25
+        },
+        {
+          "id": "WarSelection/5/squadron_cannon",
+          "count": 16
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 36
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 16
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 137,
+      "supplyLoser": 172,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 172
+    },
+    {
+      "code": "4pw2yQ2ih4f",
+      "winner": "lukaszolo",
+      "loser": "UNIFLEX",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 71
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 54
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 319
+        },
+        {
+          "id": "WarSelection/5/plu/partyman",
+          "count": 246
+        },
+        {
+          "id": "WarSelection/5/plu/reddevil",
+          "count": 47
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 125,
+      "supplyLoser": 659,
+      "mmrWinner": 231,
+      "mmrLoser": 187,
+      "budgetDuel": 659
+    },
+    {
+      "code": "4r1bVzmmq71",
+      "winner": "kamyk101",
+      "loser": "GumisPL",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 20
+        },
+        {
+          "id": "WarSelection/3/ee/crossbow",
+          "count": 15
+        },
+        {
+          "id": "WarSelection/3/ew/cuirassier",
+          "count": 11
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/strelets",
+          "count": 45
+        },
+        {
+          "id": "WarSelection/3/ee/pikeman",
+          "count": 20
+        },
+        {
+          "id": "WarSelection/3/ee/cannon/elevation",
+          "count": 12
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 57,
+      "supplyLoser": 101,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 101
+    },
+    {
+      "code": "500GnAQ5Dm3",
+      "winner": "player",
+      "loser": "sankr",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 89
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 54
+        },
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 43
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 15
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 186,
+      "supplyLoser": 45,
+      "mmrWinner": 211,
+      "mmrLoser": 180,
+      "budgetDuel": 186
+    },
+    {
+      "code": "5GWgRQH1Eci",
+      "winner": "Je-Ghoul",
+      "loser": "西瓜超甜",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 5
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/bowman",
+          "count": 58
+        },
+        {
+          "id": "WarSelection/3/ae/springald",
+          "count": 31
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 5,
+      "supplyLoser": 151,
+      "mmrWinner": 433,
+      "mmrLoser": 390,
+      "budgetDuel": 151
+    },
+    {
+      "code": "5H6z6GMh3r3",
+      "winner": "破麻將",
+      "loser": "notzakub12345",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 49
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/swordman",
+          "count": 7
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 49,
+      "supplyLoser": 7,
+      "mmrWinner": 128,
+      "mmrLoser": 167,
+      "budgetDuel": 49
+    },
+    {
+      "code": "5PYIVNXUOs8",
+      "winner": "sadgfvds",
+      "loser": "я такая kawaii ♡",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 19
+        },
+        {
+          "id": "WarSelection/2/a/horseman",
+          "count": 8
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 5
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 35,
+      "supplyLoser": 5,
+      "mmrWinner": 62,
+      "mmrLoser": 129,
+      "budgetDuel": 35
+    },
+    {
+      "code": "5aPfW2uWXRe",
+      "winner": "GiveUs",
+      "loser": "ХУК В ОТЦА",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 40
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/swordman",
+          "count": 30
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 24
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 10
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 40,
+      "supplyLoser": 64,
+      "mmrWinner": 216,
+      "mmrLoser": 215,
+      "budgetDuel": 64
+    },
+    {
+      "code": "5gJt239UxV7",
+      "winner": "migalart2",
+      "loser": "Wizardiuss",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/strelets",
+          "count": 30
+        },
+        {
+          "id": "WarSelection/3/ee/grenadier",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/catapult",
+          "count": 8
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "siege",
+      "supplyWinner": 50,
+      "supplyLoser": 32,
+      "mmrWinner": 383,
+      "mmrLoser": 386,
+      "budgetDuel": 50
+    },
+    {
+      "code": "5kD1qpELo5l",
+      "winner": "10MB Brain",
+      "loser": "YOHO",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 72
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 24
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 72,
+      "supplyLoser": 24,
+      "mmrWinner": 273,
+      "mmrLoser": 288,
+      "budgetDuel": 72
+    },
+    {
+      "code": "5sxNzDuVSL6",
+      "winner": "Xarhes",
+      "loser": "装逼大师",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/swordman",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 10
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 20,
+      "supplyLoser": 10,
+      "mmrWinner": 78,
+      "mmrLoser": 159,
+      "budgetDuel": 20
+    },
+    {
+      "code": "61wsDZdzQQa",
+      "winner": "Mangan",
+      "loser": "DIERA",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 23
+        },
+        {
+          "id": "WarSelection/3/ew/onager",
+          "count": 6
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 69
+        },
+        {
+          "id": "WarSelection/3/ew/morgenstern",
+          "count": 36
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 47,
+      "supplyLoser": 105,
+      "mmrWinner": 59,
+      "mmrLoser": 41,
+      "budgetDuel": 105
+    },
+    {
+      "code": "63oViXfCI1i",
+      "winner": "Kronzartblound",
+      "loser": "masich1945",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 75
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 20
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 10
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 75,
+      "supplyLoser": 50,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 75
+    },
+    {
+      "code": "64kpERy7fs9",
+      "winner": "jachustones",
+      "loser": "shaneyvic",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/aw/ballista",
+          "count": 4
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 58
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 12,
+      "supplyLoser": 58,
+      "mmrWinner": 277,
+      "mmrLoser": 130,
+      "budgetDuel": 58
+    },
+    {
+      "code": "65aOHCIB0t3",
+      "winner": "souledge",
+      "loser": "yongyotsaphat1958",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/1/slinger",
+          "count": 10
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 10,
+      "supplyLoser": 10,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 10
+    },
+    {
+      "code": "6FeydW7Wlke",
+      "winner": "Je-Ghoul",
+      "loser": "Sargsyan1811",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 125
+        },
+        {
+          "id": "WarSelection/4/chn/soldier",
+          "count": 118
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 24
+        },
+        {
+          "id": "WarSelection/3/ew/landsknecht",
+          "count": 23
+        },
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 20
+        }
+      ],
+      "age": 4,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 243,
+      "supplyLoser": 67,
+      "mmrWinner": 127,
+      "mmrLoser": 107,
+      "budgetDuel": 243
+    },
+    {
+      "code": "6Hpi5S8BYid",
+      "winner": "三謌",
+      "loser": "markweller99",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 55
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 21
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 21
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 6
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 76,
+      "supplyLoser": 39,
+      "mmrWinner": 239,
+      "mmrLoser": 75,
+      "budgetDuel": 76
+    },
+    {
+      "code": "6Knbkp7sMmj",
+      "winner": "Matin",
+      "loser": "俄方情报",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 177
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 37
+        }
+      ],
+      "age": 4,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 177,
+      "supplyLoser": 37,
+      "mmrWinner": 283,
+      "mmrLoser": 281,
+      "budgetDuel": 177
+    },
+    {
+      "code": "6WD0lxvlQqj",
+      "winner": "Chris",
+      "loser": "IronShield",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 12
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 335
+        },
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 155
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 12,
+      "supplyLoser": 490,
+      "mmrWinner": 561,
+      "mmrLoser": 484,
+      "budgetDuel": 490
+    },
+    {
+      "code": "6dFlvL122f2",
+      "winner": "evarrcork",
+      "loser": "Ø₭ɇ₮ɽ₳",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 86
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 51
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 86,
+      "supplyLoser": 51,
+      "mmrWinner": 0,
+      "mmrLoser": 3,
+      "budgetDuel": 86
+    },
+    {
+      "code": "6iRye8jiqh9",
+      "winner": "MedievalKnight",
+      "loser": "愉悦的贞德",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ae/bowman",
+          "count": 62
+        },
+        {
+          "id": "WarSelection/3/ae/samurai",
+          "count": 38
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/samurai",
+          "count": 35
+        },
+        {
+          "id": "WarSelection/3/ae/asigaru",
+          "count": 22
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 100,
+      "supplyLoser": 57,
+      "mmrWinner": 534,
+      "mmrLoser": 731,
+      "budgetDuel": 100
+    },
+    {
+      "code": "6k9QewwQJL0",
+      "winner": "存在与时间",
+      "loser": "q123987456z",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 14
+        },
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 8
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 35
+        },
+        {
+          "id": "WarSelection/3/ee/crossbow",
+          "count": 28
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 72,
+      "supplyLoser": 63,
+      "mmrWinner": 118,
+      "mmrLoser": 0,
+      "budgetDuel": 72
+    },
+    {
+      "code": "6m2MIjYoJWj",
+      "winner": "No Tengo",
+      "loser": "SU-28",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/strelets",
+          "count": 80
+        },
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 51
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 20,
+      "supplyLoser": 131,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 131
+    },
+    {
+      "code": "6pEs3q3kenl",
+      "winner": "HeySa03",
+      "loser": "AXPL",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 19
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 153
+        },
+        {
+          "id": "WarSelection/4/chn/soldier",
+          "count": 23
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 57,
+      "supplyLoser": 176,
+      "mmrWinner": 355,
+      "mmrLoser": 391,
+      "budgetDuel": 176
+    },
+    {
+      "code": "6s0H7KQ9dKb",
+      "winner": "Hauptsatz",
+      "loser": "BronzeBuilder",
+      "armyWinner": [
+        {
+          "id": "WarSelection/1/maceman",
+          "count": 15
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 10
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 15,
+      "supplyLoser": 10,
+      "mmrWinner": 376,
+      "mmrLoser": 258,
+      "budgetDuel": 15
+    },
+    {
+      "code": "6t3JmDwoxbi",
+      "winner": "BronzeAgeRuler",
+      "loser": "蓝萌萌",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 15
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 61
+        },
+        {
+          "id": "WarSelection/3/aw/ballista",
+          "count": 6
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 15,
+      "supplyLoser": 79,
+      "mmrWinner": 822,
+      "mmrLoser": 729,
+      "budgetDuel": 79
+    },
+    {
+      "code": "6t7UbTSTH44",
+      "winner": "Yamen_lmn",
+      "loser": "Abu__Waseem",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 45
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 1356
+        },
+        {
+          "id": "WarSelection/4/chn/soldier",
+          "count": 35
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 45,
+      "supplyLoser": 1391,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 1391
+    },
+    {
+      "code": "6ujtVfMxRFe",
+      "winner": "Gaymer",
+      "loser": "jachustones",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 53
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/arquebusier",
+          "count": 336
+        },
+        {
+          "id": "WarSelection/3/ae/bowman",
+          "count": 219
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 53,
+      "supplyLoser": 555,
+      "mmrWinner": 263,
+      "mmrLoser": 432,
+      "budgetDuel": 555
+    },
+    {
+      "code": "6vhcr5FBzu5",
+      "winner": "gankugk5",
+      "loser": "Jager",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 33
+        },
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 16
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 43,
+      "supplyLoser": 16,
+      "mmrWinner": 0,
+      "mmrLoser": 18,
+      "budgetDuel": 43
+    },
+    {
+      "code": "6w1z8fvMno3",
+      "winner": "[TF]nogizaka 46 no1",
+      "loser": "kontoskostas678",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 41
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 20
+        },
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 5
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 41,
+      "supplyLoser": 65,
+      "mmrWinner": 0,
+      "mmrLoser": 93,
+      "budgetDuel": 65
+    },
+    {
+      "code": "71cwtE14cHg",
+      "winner": "BattleMaster",
+      "loser": "aleksey1003",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 77
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/horseman",
+          "count": 23
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "cavalry",
+      "supplyWinner": 77,
+      "supplyLoser": 46,
+      "mmrWinner": 45,
+      "mmrLoser": 102,
+      "budgetDuel": 77
+    },
+    {
+      "code": "72m0G8p5sS7",
+      "winner": "PopCorn",
+      "loser": "bali_168",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/tutu/ranger",
+          "count": 24
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 19
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 5
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 43,
+      "supplyLoser": 5,
+      "mmrWinner": 58,
+      "mmrLoser": 0,
+      "budgetDuel": 43
+    },
+    {
+      "code": "76SQizikwYa",
+      "winner": "Varno",
+      "loser": "ilan.asaraf",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 5
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 5
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 53
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/5/chn/cannon",
+          "count": 16
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 20,
+      "supplyLoser": 157,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 157
+    },
+    {
+      "code": "7AIBqW13C89",
+      "winner": "Je-Ghoul",
+      "loser": "123454321",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 24
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 40,
+      "supplyLoser": 24,
+      "mmrWinner": 420,
+      "mmrLoser": 337,
+      "budgetDuel": 40
+    },
+    {
+      "code": "7ER9KNirNc8",
+      "winner": "gayyyyyy",
+      "loser": "leksan_ert",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 71
+        },
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 33
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 64
+        },
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 12
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 104,
+      "supplyLoser": 76,
+      "mmrWinner": 67,
+      "mmrLoser": 0,
+      "budgetDuel": 104
+    },
+    {
+      "code": "7SCmbIaqhHf",
+      "winner": "Philipp_bct",
+      "loser": "Der.Hund",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 141
+        },
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 81
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 488
+        },
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 219
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 222,
+      "supplyLoser": 707,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 707
+    },
+    {
+      "code": "7Zk6rlkdkD8",
+      "winner": "™ADMIRAN| (◣!◢) ™",
+      "loser": "YUY",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 15
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 13
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 15,
+      "supplyLoser": 13,
+      "mmrWinner": 375,
+      "mmrLoser": 505,
+      "budgetDuel": 15
+    },
+    {
+      "code": "7aeqeKARUA9",
+      "winner": "Je-Ghoul",
+      "loser": "13 Benzelat",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 100
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 96
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 100,
+      "supplyLoser": 96,
+      "mmrWinner": 472,
+      "mmrLoser": 400,
+      "budgetDuel": 100
+    },
+    {
+      "code": "7d4RyGt2z0h",
+      "winner": "walsmer",
+      "loser": "ResPain",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/knight",
+          "count": 38
+        },
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/asigaru",
+          "count": 58
+        },
+        {
+          "id": "WarSelection/3/ae/samurai",
+          "count": 20
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "cavalry",
+      "archetypeLoser": "melee",
+      "supplyWinner": 86,
+      "supplyLoser": 78,
+      "mmrWinner": 391,
+      "mmrLoser": 430,
+      "budgetDuel": 86
+    },
+    {
+      "code": "7gMGlzSKzwb",
+      "winner": "BronzeSpear",
+      "loser": "SummerSnow",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 135
+        },
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 103
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 51
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 50
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 341,
+      "supplyLoser": 152,
+      "mmrWinner": 0,
+      "mmrLoser": 29,
+      "budgetDuel": 341
+    },
+    {
+      "code": "7mGoX38HAle",
+      "winner": "intp-oh",
+      "loser": "klim-meb",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/ram",
+          "count": 6
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 77
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 18,
+      "supplyLoser": 77,
+      "mmrWinner": 470,
+      "mmrLoser": 335,
+      "budgetDuel": 77
+    },
+    {
+      "code": "7oD6HTR1iuf",
+      "winner": "洛涿",
+      "loser": "真白花音喵",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 110
+        },
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 7
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 26
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 117,
+      "supplyLoser": 26,
+      "mmrWinner": 166,
+      "mmrLoser": 168,
+      "budgetDuel": 117
+    },
+    {
+      "code": "7pckVTFS52g",
+      "winner": "Hauptsatz",
+      "loser": "BOGDANI",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 73
+        },
+        {
+          "id": "WarSelection/3/ee/strelets",
+          "count": 69
+        },
+        {
+          "id": "WarSelection/3/ee/pikeman",
+          "count": 68
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/bowman",
+          "count": 125
+        },
+        {
+          "id": "WarSelection/3/ae/rocket_dragon",
+          "count": 14
+        },
+        {
+          "id": "WarSelection/3/ae/springald",
+          "count": 5
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 210,
+      "supplyLoser": 168,
+      "mmrWinner": 388,
+      "mmrLoser": 254,
+      "budgetDuel": 210
+    },
+    {
+      "code": "7tKo14qKine",
+      "winner": "YUY",
+      "loser": "---SaF---",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/ram",
+          "count": 3
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 184
+        },
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 132
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 9,
+      "supplyLoser": 316,
+      "mmrWinner": 454,
+      "mmrLoser": 541,
+      "budgetDuel": 316
+    },
+    {
+      "code": "7we4jpTMGf2",
+      "winner": "OkuLA",
+      "loser": "spale",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 4
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 3
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 16
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "melee",
+      "supplyWinner": 20,
+      "supplyLoser": 16,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 20
+    },
+    {
+      "code": "7wmkiPD2Ikk",
+      "winner": "醉挽清风",
+      "loser": "GumisPL",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 4
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/crossbow",
+          "count": 69
+        },
+        {
+          "id": "WarSelection/3/ee/pikeman",
+          "count": 47
+        },
+        {
+          "id": "WarSelection/3/ee/grenadier",
+          "count": 45
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 12,
+      "supplyLoser": 161,
+      "mmrWinner": 166,
+      "mmrLoser": 0,
+      "budgetDuel": 161
+    },
+    {
+      "code": "83KOYthLY52",
+      "winner": "96mk96",
+      "loser": "IchPackDich",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 60
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 165
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 74
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 60,
+      "supplyLoser": 239,
+      "mmrWinner": 457,
+      "mmrLoser": 308,
+      "budgetDuel": 239
+    },
+    {
+      "code": "89mQRDB6Oqf",
+      "winner": "sadgfvds",
+      "loser": "енгри бердс",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 16
+        },
+        {
+          "id": "WarSelection/5/squadron_cannon",
+          "count": 8
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 77
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 25
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "siege",
+      "supplyWinner": 104,
+      "supplyLoser": 229,
+      "mmrWinner": 80,
+      "mmrLoser": 0,
+      "budgetDuel": 229
+    },
+    {
+      "code": "8Fo4wzQpL99",
+      "winner": "[F1M5]Devensos",
+      "loser": "Cufa",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 106
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 84
+        },
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 69
+        }
+      ],
+      "age": 4,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 106,
+      "supplyLoser": 153,
+      "mmrWinner": 208,
+      "mmrLoser": 209,
+      "budgetDuel": 153
+    },
+    {
+      "code": "8Kqz2UGww55",
+      "winner": "NewRussia",
+      "loser": "𝙰𝚛𝚒𝚊 𝙼𝚎𝚑r",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 47
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 15
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 47,
+      "supplyLoser": 15,
+      "mmrWinner": 102,
+      "mmrLoser": 62,
+      "budgetDuel": 47
+    },
+    {
+      "code": "8PA160dOY6l",
+      "winner": "WarGeneral",
+      "loser": "中國人拉鳥",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 68
+        },
+        {
+          "id": "WarSelection/3/ee/grenadier",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/3/ee/cannon/elevation",
+          "count": 22
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/longbow",
+          "count": 31
+        },
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 27
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 174,
+      "supplyLoser": 58,
+      "mmrWinner": 494,
+      "mmrLoser": 637,
+      "budgetDuel": 174
+    },
+    {
+      "code": "8oQkCD8C23e",
+      "winner": "WarArchitect",
+      "loser": "La",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 6
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/landsknecht",
+          "count": 1
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 6,
+      "supplyLoser": 1,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 6
+    },
+    {
+      "code": "94WVRsPYOia",
+      "winner": "markweller99",
+      "loser": "yuvapoum1988",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 45
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/horseman",
+          "count": 14
+        },
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 12
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 45,
+      "supplyLoser": 40,
+      "mmrWinner": 172,
+      "mmrLoser": 188,
+      "budgetDuel": 45
+    },
+    {
+      "code": "9HJWgHfZIxa",
+      "winner": "Luuk van Masten",
+      "loser": "正直W",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 27
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 13
+        },
+        {
+          "id": "WarSelection/2/e/horseman",
+          "count": 7
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 27,
+      "supplyLoser": 27,
+      "mmrWinner": 0,
+      "mmrLoser": 120,
+      "budgetDuel": 27
+    },
+    {
+      "code": "9Jc1Mhgedoa",
+      "winner": "Princezna",
+      "loser": "Lementy3",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 38
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 6
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 38,
+      "supplyLoser": 6,
+      "mmrWinner": 19,
+      "mmrLoser": 0,
+      "budgetDuel": 38
+    },
+    {
+      "code": "9JxhYSYpevc",
+      "winner": "i hear every door you open",
+      "loser": "Mars",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 188
+        },
+        {
+          "id": "WarSelection/3/ee/strelets",
+          "count": 36
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/strelets",
+          "count": 45
+        },
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 26
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 224,
+      "supplyLoser": 71,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 224
+    },
+    {
+      "code": "9M7xxbIhMT3",
+      "winner": "☄WEAK",
+      "loser": "gladiator9605",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 26
+        },
+        {
+          "id": "WarSelection/3/aw/sipah",
+          "count": 25
+        },
+        {
+          "id": "WarSelection/3/aw/cannon/elevation",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/horseman",
+          "count": 35
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 20
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "cavalry",
+      "supplyWinner": 116,
+      "supplyLoser": 90,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 116
+    },
+    {
+      "code": "9P1VG1S3IXb",
+      "winner": "蓝萌萌",
+      "loser": "妮蔻",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ae/rocket_dragon",
+          "count": 6
+        },
+        {
+          "id": "WarSelection/3/ae/springald",
+          "count": 6
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/elephant",
+          "count": 2
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "melee",
+      "supplyWinner": 30,
+      "supplyLoser": 8,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 30
+    },
+    {
+      "code": "9Qtzt2ClqM8",
+      "winner": "lamomo_59",
+      "loser": "Tajny agent",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 9
+        },
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 7
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/asigaru",
+          "count": 51
+        },
+        {
+          "id": "WarSelection/3/ae/samurai",
+          "count": 42
+        },
+        {
+          "id": "WarSelection/3/ae/asigaru-yari",
+          "count": 33
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 34,
+      "supplyLoser": 126,
+      "mmrWinner": 58,
+      "mmrLoser": 0,
+      "budgetDuel": 126
+    },
+    {
+      "code": "9clS3nAurP3",
+      "winner": "hanus",
+      "loser": "mr pro man",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 360
+        },
+        {
+          "id": "WarSelection/5/atr",
+          "count": 95
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 212
+        },
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 105
+        },
+        {
+          "id": "WarSelection/5/squadron_cannon",
+          "count": 39
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 550,
+      "supplyLoser": 695,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 695
+    },
+    {
+      "code": "9hg1goq6wZb",
+      "winner": "Je-Ghoul",
+      "loser": "edinovski",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 68
+        },
+        {
+          "id": "WarSelection/4/chn/soldier",
+          "count": 40
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ae/asigaru",
+          "count": 94
+        },
+        {
+          "id": "WarSelection/3/ae/rocket_dragon",
+          "count": 3
+        }
+      ],
+      "age": 4,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 108,
+      "supplyLoser": 100,
+      "mmrWinner": 431,
+      "mmrLoser": 309,
+      "budgetDuel": 108
+    },
+    {
+      "code": "A2qs4n1qkth",
+      "winner": "Wizardiuss",
+      "loser": "злобный куст",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 40
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 29
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/plu/cannon/elevation",
+          "count": 7
+        },
+        {
+          "id": "WarSelection/5/plu/partyman",
+          "count": 7
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 167,
+      "supplyLoser": 35,
+      "mmrWinner": 216,
+      "mmrLoser": 277,
+      "budgetDuel": 167
+    },
+    {
+      "code": "A4ynaotNNxl",
+      "winner": "Sunrog",
+      "loser": "3361191721",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 83
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 8
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 2
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 115,
+      "supplyLoser": 2,
+      "mmrWinner": 227,
+      "mmrLoser": 293,
+      "budgetDuel": 115
+    },
+    {
+      "code": "ACY1VpWUNu5",
+      "winner": "LEOMaMaD",
+      "loser": "kolyamba_UKR",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 67
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 33
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 67,
+      "supplyLoser": 33,
+      "mmrWinner": 180,
+      "mmrLoser": 129,
+      "budgetDuel": 67
+    },
+    {
+      "code": "AEkXWLYxNgg",
+      "winner": "Je-Ghoul",
+      "loser": "KarolCzersk",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/chn/soldier",
+          "count": 189
+        },
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 132
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 95
+        },
+        {
+          "id": "WarSelection/3/ew/landsknecht",
+          "count": 25
+        }
+      ],
+      "age": 4,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 321,
+      "supplyLoser": 120,
+      "mmrWinner": 318,
+      "mmrLoser": 245,
+      "budgetDuel": 321
+    },
+    {
+      "code": "AJEybyi6pn8",
+      "winner": "AncientArchitect",
+      "loser": "StoneAgeChief",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 22
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 6
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 12
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 46,
+      "supplyLoser": 36,
+      "mmrWinner": 145,
+      "mmrLoser": 50,
+      "budgetDuel": 46
+    },
+    {
+      "code": "AJj8sduOsW0",
+      "winner": "Laus Liebig",
+      "loser": "dosvidosikml",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 54
+        },
+        {
+          "id": "WarSelection/5/atr",
+          "count": 20
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 13
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 12
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 134,
+      "supplyLoser": 49,
+      "mmrWinner": 58,
+      "mmrLoser": 71,
+      "budgetDuel": 134
+    },
+    {
+      "code": "ALjsfvRDwxk",
+      "winner": "Qf4|APsec187",
+      "loser": "𝐊𝐚𝐫𝟏𝐛𝐲_",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/landsknecht",
+          "count": 325
+        },
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 54
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 332
+        },
+        {
+          "id": "WarSelection/3/aw/janissary",
+          "count": 228
+        },
+        {
+          "id": "WarSelection/3/aw/basibozuk",
+          "count": 44
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 379,
+      "supplyLoser": 604,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 604
+    },
+    {
+      "code": "APlGxQpoLmg",
+      "winner": "jachustones",
+      "loser": "gruszka.pol",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 15
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 5
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 15,
+      "supplyLoser": 5,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 15
+    },
+    {
+      "code": "ARMQ01viq11",
+      "winner": "Luuk van Masten",
+      "loser": "정현이에여",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 20
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 9
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/plu/partyman",
+          "count": 31
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 15
+        },
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 15
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 96,
+      "supplyLoser": 91,
+      "mmrWinner": 252,
+      "mmrLoser": 241,
+      "budgetDuel": 96
+    },
+    {
+      "code": "AX3mBJ6FgEd",
+      "winner": "Сейчас или вообще",
+      "loser": "hahambishkow",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 2114
+        },
+        {
+          "id": "WarSelection/5/atr",
+          "count": 459
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 343
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 5522
+        },
+        {
+          "id": "WarSelection/5/squadron_cannon",
+          "count": 214
+        },
+        {
+          "id": "WarSelection/5/plu/cannon/elevation",
+          "count": 176
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 3718,
+      "supplyLoser": 7724,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 7724
+    },
+    {
+      "code": "AbNlsGenJdl",
+      "winner": "Wizardiuss",
+      "loser": "alibora_demirkol",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/swordman",
+          "count": 81
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 12
+        },
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 10
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 81,
+      "supplyLoser": 22,
+      "mmrWinner": 275,
+      "mmrLoser": 302,
+      "budgetDuel": 81
+    },
+    {
+      "code": "Abs8vSCfQxb",
+      "winner": "Dr.Martin8",
+      "loser": "Filip the great",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 66
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 28
+        },
+        {
+          "id": "WarSelection/5/tutu/ranger",
+          "count": 20
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 66,
+      "supplyLoser": 48,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 66
+    },
+    {
+      "code": "Ak7KCJswXn3",
+      "winner": "---SaF---",
+      "loser": "IronAgeKing",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 102
+        },
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 35
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 44
+        },
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 26
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 137,
+      "supplyLoser": 70,
+      "mmrWinner": 218,
+      "mmrLoser": 375,
+      "budgetDuel": 137
+    },
+    {
+      "code": "Altmn4b9jMl",
+      "winner": "[Val] VKop",
+      "loser": "96mk96",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 5
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 83
+        },
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 42
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 5,
+      "supplyLoser": 125,
+      "mmrWinner": 358,
+      "mmrLoser": 467,
+      "budgetDuel": 125
+    },
+    {
+      "code": "AngWajMxaA3",
+      "winner": "Je-Ghoul",
+      "loser": "elgringo",
+      "armyWinner": [
+        {
+          "id": "WarSelection/4/chn/militia",
+          "count": 14
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 391
+        },
+        {
+          "id": "WarSelection/3/aw/janissary",
+          "count": 79
+        }
+      ],
+      "age": 4,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 14,
+      "supplyLoser": 470,
+      "mmrWinner": 441,
+      "mmrLoser": 485,
+      "budgetDuel": 470
+    },
+    {
+      "code": "Ayhr3dk4nLh",
+      "winner": "™ADMIRAN| (◣!◢) ™",
+      "loser": "General Panic",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/plu/partyman",
+          "count": 50
+        },
+        {
+          "id": "WarSelection/5/plu/reddevil",
+          "count": 12
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 214
+        },
+        {
+          "id": "WarSelection/2/e/horseman",
+          "count": 27
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 74,
+      "supplyLoser": 268,
+      "mmrWinner": 489,
+      "mmrLoser": 504,
+      "budgetDuel": 268
+    },
+    {
+      "code": "B1e5pnvkVEi",
+      "winner": "markweller99",
+      "loser": "Palvis",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 16
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 35
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 48,
+      "supplyLoser": 35,
+      "mmrWinner": 393,
+      "mmrLoser": 285,
+      "budgetDuel": 48
+    },
+    {
+      "code": "B4MIyPhdZbj",
+      "winner": "蓝萌萌",
+      "loser": "FutureSavior",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 34
+        },
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 16
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 17
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 50,
+      "supplyLoser": 17,
+      "mmrWinner": 561,
+      "mmrLoser": 525,
+      "budgetDuel": 50
+    },
+    {
+      "code": "B97gxIqlLle",
+      "winner": "[ADF] HSAYN",
+      "loser": "B.A.N_BY",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 715
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 131
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 35
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 116
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 96
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 70
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 951,
+      "supplyLoser": 544,
+      "mmrWinner": 123,
+      "mmrLoser": 131,
+      "budgetDuel": 951
+    },
+    {
+      "code": "BJO9gfI85X6",
+      "winner": "BronzeAgeRuler",
+      "loser": "BronzeSpear",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ae/rocket_dragon",
+          "count": 6
+        },
+        {
+          "id": "WarSelection/3/ae/springald",
+          "count": 2
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 30
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 18,
+      "supplyLoser": 30,
+      "mmrWinner": 297,
+      "mmrLoser": 97,
+      "budgetDuel": 30
+    },
+    {
+      "code": "BJs3VLmajjk",
+      "winner": "Bravo Mike",
+      "loser": "☆ Gold Eagle ☆",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/aw/ballista",
+          "count": 4
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/pikeman",
+          "count": 4
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "siege",
+      "archetypeLoser": "melee",
+      "supplyWinner": 12,
+      "supplyLoser": 4,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 12
+    },
+    {
+      "code": "BNYD0Qf5iK4",
+      "winner": "Bicz Boży",
+      "loser": "[Val] VKop",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 77
+        },
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 63
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 87,
+      "supplyLoser": 63,
+      "mmrWinner": 317,
+      "mmrLoser": 381,
+      "budgetDuel": 87
+    },
+    {
+      "code": "BODlWIsZ52a",
+      "winner": "markweller99",
+      "loser": "Z0mbieInhale",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 104
+        },
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 24
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ee/militiaman",
+          "count": 71
+        },
+        {
+          "id": "WarSelection/3/ee/mounted_archer",
+          "count": 24
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "melee",
+      "supplyWinner": 128,
+      "supplyLoser": 119,
+      "mmrWinner": 291,
+      "mmrLoser": 277,
+      "budgetDuel": 128
+    },
+    {
+      "code": "BXXWQRXtj9d",
+      "winner": "Havoc",
+      "loser": "Ali Abdul Aziz",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 47
+        },
+        {
+          "id": "WarSelection/2/e/legioneer",
+          "count": 40
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 11
+        },
+        {
+          "id": "WarSelection/3/aw/elephant",
+          "count": 3
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 87,
+      "supplyLoser": 23,
+      "mmrWinner": 105,
+      "mmrLoser": 66,
+      "budgetDuel": 87
+    },
+    {
+      "code": "Bg1NZXeYTnf",
+      "winner": "Xarhes",
+      "loser": "raposo1989",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 224
+        },
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 98
+        },
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 35
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 51
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 392,
+      "supplyLoser": 51,
+      "mmrWinner": 60,
+      "mmrLoser": 9,
+      "budgetDuel": 392
+    },
+    {
+      "code": "Bm8agKGis8b",
+      "winner": "Karaczan",
+      "loser": "Stiffo",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 35
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 15
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 34
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 80,
+      "supplyLoser": 34,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 80
+    },
+    {
+      "code": "BsWsq1EFk57",
+      "winner": "vevene49",
+      "loser": "inawer07",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 70
+        },
+        {
+          "id": "WarSelection/5/soldier",
+          "count": 27
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/faustpatrone",
+          "count": 152
+        },
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 107
+        },
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 88
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 97,
+      "supplyLoser": 713,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 713
+    },
+    {
+      "code": "C0DVErH48W9",
+      "winner": "MedievalChampion",
+      "loser": "Kosakenführer",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 35
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 3
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 35,
+      "supplyLoser": 3,
+      "mmrWinner": 434,
+      "mmrLoser": 297,
+      "budgetDuel": 35
+    },
+    {
+      "code": "C5BULfxPYCh",
+      "winner": "amonxzol",
+      "loser": "travistoo santos",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ew/landsknecht",
+          "count": 19
+        },
+        {
+          "id": "WarSelection/3/ew/musketeer",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/basibozuk",
+          "count": 75
+        },
+        {
+          "id": "WarSelection/3/aw/azap",
+          "count": 55
+        },
+        {
+          "id": "WarSelection/3/aw/janissary",
+          "count": 30
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 29,
+      "supplyLoser": 160,
+      "mmrWinner": 46,
+      "mmrLoser": 2,
+      "budgetDuel": 160
+    },
+    {
+      "code": "C6fY2nMI95l",
+      "winner": "BronzeAgeRuler",
+      "loser": "WarChampion",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 11
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 6
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 11,
+      "supplyLoser": 6,
+      "mmrWinner": 550,
+      "mmrLoser": 503,
+      "budgetDuel": 11
+    },
+    {
+      "code": "CG2Fong5KBb",
+      "winner": "Sonechekak",
+      "loser": "zensta1",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 20
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 144
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "cavalry",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 40,
+      "supplyLoser": 144,
+      "mmrWinner": 401,
+      "mmrLoser": 432,
+      "budgetDuel": 144
+    },
+    {
+      "code": "CPaga4OC2Uh",
+      "winner": "ÖZCAN EVKİN",
+      "loser": "markweller99",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 100
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 13
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 5
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 152,
+      "supplyLoser": 15,
+      "mmrWinner": 259,
+      "mmrLoser": 204,
+      "budgetDuel": 152
+    },
+    {
+      "code": "CPayICas3F9",
+      "winner": "MafuszePL",
+      "loser": "Fata",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/plu/soldier",
+          "count": 120
+        },
+        {
+          "id": "WarSelection/5/plu/partyman",
+          "count": 85
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 10
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 205,
+      "supplyLoser": 30,
+      "mmrWinner": 462,
+      "mmrLoser": 397,
+      "budgetDuel": 205
+    },
+    {
+      "code": "CRyGHMlFuBe",
+      "winner": "Wizardiuss",
+      "loser": "BronzeWarlord",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 15
+        },
+        {
+          "id": "WarSelection/5/cavalryman",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/ew/pikeman",
+          "count": 53
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "melee",
+      "supplyWinner": 65,
+      "supplyLoser": 53,
+      "mmrWinner": 357,
+      "mmrLoser": 295,
+      "budgetDuel": 65
+    },
+    {
+      "code": "CXsuonMuz6h",
+      "winner": "KLAPEK",
+      "loser": "trijanuar030193",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 18
+        },
+        {
+          "id": "WarSelection/2/a/lance_knight_heavy",
+          "count": 10
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/e/archer",
+          "count": 10
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 10
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 28,
+      "supplyLoser": 20,
+      "mmrWinner": 139,
+      "mmrLoser": 67,
+      "budgetDuel": 28
+    },
+    {
+      "code": "CgXYEn4oSdl",
+      "winner": "MILFAR",
+      "loser": "mrpd745",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/machinegunner",
+          "count": 58
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 17
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/gb/machinegunner",
+          "count": 49
+        },
+        {
+          "id": "WarSelection/5/trench_mortar",
+          "count": 21
+        },
+        {
+          "id": "WarSelection/5/cannon",
+          "count": 19
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "mixed",
+      "supplyWinner": 208,
+      "supplyLoser": 167,
+      "mmrWinner": 0,
+      "mmrLoser": 0,
+      "budgetDuel": 208
+    },
+    {
+      "code": "Cm3AllP4qTf",
+      "winner": "[TIR] Huli",
+      "loser": "Marmelaaada",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 152
+        },
+        {
+          "id": "WarSelection/2/a/archer_heavy",
+          "count": 66
+        },
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 64
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 90
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "mixed",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 282,
+      "supplyLoser": 90,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 282
+    },
+    {
+      "code": "CrWNm5TtcR6",
+      "winner": "3RD RAVE",
+      "loser": "aymane-hana",
+      "armyWinner": [
+        {
+          "id": "WarSelection/2/e/lance_knight",
+          "count": 25
+        },
+        {
+          "id": "WarSelection/2/e/lance_knight_heavy",
+          "count": 9
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/lance_knight",
+          "count": 28
+        }
+      ],
+      "age": 2,
+      "archetypeWinner": "melee",
+      "archetypeLoser": "melee",
+      "supplyWinner": 34,
+      "supplyLoser": 28,
+      "mmrWinner": 260,
+      "mmrLoser": 260,
+      "budgetDuel": 34
+    },
+    {
+      "code": "CwisYbmYPTh",
+      "winner": "SummerSnow",
+      "loser": "semekszybisty",
+      "armyWinner": [
+        {
+          "id": "WarSelection/5/submachine",
+          "count": 12
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/5/ranger",
+          "count": 10
+        }
+      ],
+      "age": 5,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 12,
+      "supplyLoser": 10,
+      "mmrWinner": 145,
+      "mmrLoser": 118,
+      "budgetDuel": 12
+    },
+    {
+      "code": "D3UPG5Tfuak",
+      "winner": "markweller99",
+      "loser": "просто_lol",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/ee/mounted_archer",
+          "count": 2
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/2/a/archer_light",
+          "count": 5
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "cavalry",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 4,
+      "supplyLoser": 5,
+      "mmrWinner": 147,
+      "mmrLoser": 6,
+      "budgetDuel": 5
+    },
+    {
+      "code": "D6Z6YgoXtNd",
+      "winner": "[Val] isxanetazo",
+      "loser": "[Val] VKop",
+      "armyWinner": [
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 37
+        },
+        {
+          "id": "WarSelection/3/aw/ballista",
+          "count": 3
+        }
+      ],
+      "armyLoser": [
+        {
+          "id": "WarSelection/3/aw/sarbaz",
+          "count": 20
+        }
+      ],
+      "age": 3,
+      "archetypeWinner": "ranged",
+      "archetypeLoser": "ranged",
+      "supplyWinner": 46,
+      "supplyLoser": 20,
+      "mmrWinner": null,
+      "mmrLoser": null,
+      "budgetDuel": 46
+    }
+  ],
+  "frozenHash": "2960117a9a50ca0d4218fdee1e61fb93e95eb506520526fdc17cb35a5792aa18"
+}
