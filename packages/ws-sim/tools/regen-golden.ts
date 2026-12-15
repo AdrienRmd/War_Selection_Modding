@@ -1,0 +1,265 @@
+/** Régénération EXPLICITE des golden tests (T4) — à lancer à chaque bump
+ *  de RULES_VERSION, jamais silencieusement (le diff du golden.json est la
+ *  preuve du rééquilibrage). Usage : npx tsx tools/regen-golden.ts */
+import { createHash } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { simulate, dailyChallenge, RULES_VERSION, type SimulateInput } from "../src/index";
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+/** Duels représentatifs (T4) : contres attendus, limites budget, égalités,
+ *  siège, mix multi-âges. Chaque entrée = seed + armées + budget. */
+const CASES: Array<{ name: string; input: SimulateInput }> = [
+  {
+    name: "age2-swordmen-vs-archers",
+    input: {
+      seed: 42,
+      armyA: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/archer", count: 30 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-archers-vs-swordmen-inverse",
+    input: {
+      seed: 42,
+      armyA: { units: [{ id: "WarSelection/2/e/archer", count: 30 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age3-pikemen-vs-age2-horsemen-contre-cav",
+    input: {
+      seed: 7,
+      armyA: { units: [{ id: "WarSelection/3/ew/pikeman", count: 20 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/horseman", count: 10 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-horsemen-vs-archers-charge",
+    input: {
+      seed: 13,
+      armyA: { units: [{ id: "WarSelection/2/e/horseman", count: 12 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/archer", count: 24 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age1-slingers-vs-warriors",
+    input: {
+      seed: 99,
+      armyA: { units: [{ id: "WarSelection/1/slinger", count: 25 }] },
+      armyB: { units: [{ id: "WarSelection/1/warrior", count: 25 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-mix-lancer-vs-axemen-knights",
+    input: {
+      seed: 2024,
+      armyA: {
+        units: [
+          { id: "WarSelection/2/e/swordman", count: 15 },
+          { id: "WarSelection/2/e/archer", count: 15 },
+        ],
+      },
+      armyB: {
+        units: [
+          { id: "WarSelection/2/e/axeman", count: 20 },
+          { id: "WarSelection/2/e/lance_knight", count: 10 },
+        ],
+      },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age3-ram-vs-age2-swordmen-siege-inutile",
+    input: {
+      seed: 555,
+      armyA: { units: [{ id: "WarSelection/3/ee/ram", count: 10 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age3-catapulte-vs-archers",
+    input: {
+      seed: 777,
+      armyA: { units: [{ id: "WarSelection/3/ee/catapult", count: 8 }] },
+      armyB: { units: [{ id: "WarSelection/3/ee/crossbow", count: 20 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-miroir-swordmen-egalite",
+    input: {
+      seed: 1,
+      armyA: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-miroir-horsemen",
+    input: {
+      seed: 2,
+      armyA: { units: [{ id: "WarSelection/2/e/horseman", count: 15 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/horseman", count: 15 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age3-pikemen-miroir",
+    input: {
+      seed: 3,
+      armyA: { units: [{ id: "WarSelection/3/ew/pikeman", count: 20 }] },
+      armyB: { units: [{ id: "WarSelection/3/ew/pikeman", count: 20 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age3-mix-4-stacks",
+    input: {
+      seed: 314159,
+      armyA: {
+        units: [
+          { id: "WarSelection/3/ew/pikeman", count: 12 },
+          { id: "WarSelection/3/ew/longbow", count: 12 },
+          { id: "WarSelection/3/ew/halberdier", count: 8 },
+        ],
+      },
+      armyB: {
+        units: [
+          { id: "WarSelection/3/ee/knight", count: 8 },
+          { id: "WarSelection/3/ee/crossbow", count: 16 },
+          { id: "WarSelection/3/ee/catapult", count: 4 },
+        ],
+      },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-budget-exact",
+    input: {
+      seed: 20261215,
+      armyA: {
+        units: [
+          { id: "WarSelection/2/e/swordman", count: 20 },
+          { id: "WarSelection/2/e/archer", count: 10 },
+        ],
+      },
+      armyB: {
+        units: [{ id: "WarSelection/2/a/lance_knight_heavy", count: 15 }],
+      },
+      budgetSupply: 30,
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-archers-legers-vs-lourds",
+    input: {
+      seed: 616,
+      armyA: { units: [{ id: "WarSelection/2/a/archer_light", count: 30 }] },
+      armyB: { units: [{ id: "WarSelection/2/a/archer_heavy", count: 15 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-legionnaires-vs-porteurs-de-hache",
+    input: {
+      seed: 617,
+      armyA: { units: [{ id: "WarSelection/2/e/legioneer", count: 24 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/axeman", count: 24 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age2-chevaliers-lourds-vs-legionnaires",
+    input: {
+      seed: 618,
+      armyA: { units: [{ id: "WarSelection/2/e/lance_knight_heavy", count: 12 }] },
+      armyB: { units: [{ id: "WarSelection/2/e/legioneer", count: 24 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age4-soldats-vs-artillerie",
+    input: {
+      seed: 1917,
+      armyA: { units: [{ id: "WarSelection/4/chn/soldier", count: 30 }] },
+      armyB: { units: [{ id: "WarSelection/4/it/howitzer", count: 8 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age5-char-leger-vs-fantassins",
+    input: {
+      seed: 1944,
+      armyA: { units: [{ id: "WarSelection/5/soldier", count: 30 }] },
+      armyB: { units: [{ id: "WarSelection/4/pl/tank_light", count: 6 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age1-macemen-vs-warriors",
+    input: {
+      seed: 8,
+      armyA: { units: [{ id: "WarSelection/1/maceman", count: 20 }] },
+      armyB: { units: [{ id: "WarSelection/1/warrior", count: 25 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+  {
+    name: "age3-balliste-vs-cavalerie",
+    input: {
+      seed: 121,
+      armyA: { units: [{ id: "WarSelection/3/aw/ballista", count: 10 }] },
+      armyB: { units: [{ id: "WarSelection/3/aw/mamluk", count: 15 }] },
+      rulesVersion: RULES_VERSION,
+    },
+  },
+];
+
+async function main() {
+  const golden = { rulesVersion: RULES_VERSION, generatedAt: new Date().toISOString(), cases: [] as unknown[] };
+  for (const c of CASES) {
+    const log = simulate(c.input);
+    const json = JSON.stringify(log);
+    golden.cases.push({
+      name: c.name,
+      input: c.input,
+      sha256: createHash("sha256").update(json).digest("hex"),
+      summary: {
+        winner: log.result.winner,
+        reason: log.result.reason,
+        rounds: log.stats.rounds,
+        killsA: log.stats.killsA,
+        killsB: log.stats.killsB,
+      },
+    });
+    console.log(
+      `${c.name}: ${log.result.winner} (${log.result.reason}) en ${log.stats.rounds} rounds — ${log.stats.killsA}/${log.stats.killsB} tués`,
+    );
+  }
+  // Défi quotidien : 3 jours figés (F1 — reproductibilité cross-exécution).
+  const days = ["2026-12-14", "2026-12-15", "2026-12-16"];
+  golden.cases.push({
+    name: "daily-challenge-trois-jours",
+    days,
+    sha256: createHash("sha256").update(JSON.stringify(days.map((d) => dailyChallenge(d)))).digest("hex"),
+  });
+  await writeFile(
+    path.join(ROOT, "src", "data", "golden.json"),
+    JSON.stringify(golden, null, 2) + "\n",
+  );
+  console.log(`golden.json régénéré : ${CASES.length + 1} cas, rulesVersion ${RULES_VERSION}`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

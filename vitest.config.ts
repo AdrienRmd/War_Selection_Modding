@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL(".", import.meta.url)),
+      "@ws/sim": fileURLToPath(new URL("./packages/ws-sim/src/index.ts", import.meta.url)),
     },
   },
   test: {

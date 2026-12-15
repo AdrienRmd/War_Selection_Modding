@@ -1,0 +1,106 @@
+# @ws/sim — moteur de bataille Battle Lab (R0)
+
+Package TypeScript **pur** : zéro dépendance runtime, zéro React/DOM, zéro
+import serveur. Importable par le futur client `/lab` ET par le Worker
+(re-simulation anti-triche A2). Généré dans le cadre du
+[cadrage Battle Lab](../../../Partage-AEIC/Notes/Notes/WS%20ATLAS%20-%20jeu%20Battle%20Lab%20(cadrage).md)
+— phase **R0/R1 : moteur avant interface**.
+
+## API publique (T1)
+
+```ts
+import { simulate, dailyChallenge, RULES_VERSION, SimError } from "@ws/sim";
+
+// Bataille par rounds — déterministe octet près (F2).
+const log = simulate({
+  seed: 42,
+  armyA: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
+  armyB: { units: [{ id: "WarSelection/2/e/archer", count: 30 }] },
+  rulesVersion: RULES_VERSION, // "1" — strict, sinon SimError
+  budgetSupply: 60, // optionnel : validation F3 des deux côtés
+});
+// log.result.winner, log.rounds (replay rejouable), log.stats — entiers.
+
+// Défi quotidien dérivable (F1) — même jour UTC → même défi pour tous.
+const challenge = dailyChallenge("2026-12-15"); // seed, budget, pool, ennemi
+```
+
+Le **log est le replay** (F2) : pas d'animation serveur, la mise en scène
+est client. Toute entrée invalide (unité inconnue, budget dépassé, bornes
+A3) lève une `SimError` — partagée client/serveur, aucune soumission
+invalide ne peut scorer (F3/A3).
+
+## Déterminisme : entiers + PRNG seedé (T2)
+
+- **Virgule fixe ×1000** partout (SCALE) : hp 80 → 80000, dps 12.7/s →
+  12727. Aucun flottant dans le chemin de simulation — conversions
+  uniquement à la frontière de génération du roster (`tools/gen-roster.mjs`).
+  Test de pureté : aucun appel `Math.random(`/`parseFloat(`/`Date.now(`,
+  toutes les valeurs numériques du log et du roster sont entières.
+- **PRNG mulberry32** (choix documenté dans `src/rng.ts`) : 1 uint32
+  d'état, auditable, qualité suffisante pour un bruit de bataille borné.
+  L'anti-triche ne repose PAS sur l'imprévisibilité du PRNG mais sur la
+  re-simulation serveur : connaître le flux ne donne aucun score.
+- **Ordre de consommation figé** (contrat `src/rng.ts`) : par round,
+  stacks A puis B triées par id — 1 tirage dispersion chacune, + 1 tirage
+  de départage en cas d'égalité exacte de ciblage.
+- **Golden tests** (`src/data/golden.json`, 21 cas) : hash SHA-256 du log
+  sérialisé — un duel rejoué dans 6 mois avec le même `rulesVersion`
+  donne le même log. Régénération EXPLICITE uniquement :
+  `npx tsx packages/ws-sim/tools/regen-golden.ts` (T4 : jamais
+  silencieusement, jamais au test).
+
+## Modèle de combat v0 (F2 — abstraction assumée tant que non calibrée)
+
+1. **Rounds simultanés** : tous les dégâts d'un round sont calculés sur
+   l'état de début de round puis appliqués ensemble.
+2. **Engagement** : une mêlée ferme la distance `INITIAL_GAP` (120 m
+   abstraits) à sa vitesse → `ceil(gap/speed)` rounds de fermeture, puis
+   attaque. Les unités à distance (portée ≥ 25) tirent dès le round 1.
+   La cavalerie engage donc avant l'infanterie — la charge est réelle.
+3. **Contres réels du dataset** : les bonus de dégâts par tag de cible
+   (`weapons[].damage.damages[]`, ex. lancier +15 dmg vs tag 25
+   « Cavalier ») sont précalculés dans le roster (`dpsByTag`). Le ciblage
+   maximise dps/hp → les contres s'appliquent d'eux-mêmes.
+4. **Armure** : espérance de la distribution zonale (précalculée en
+   fixe) réduit les dégâts par attaquante et par round ; plancher 10 %
+   (jamais d'invulnérabilité).
+5. **Dispersion ±15 %** par stack et par round (bruit borné du PRNG).
+6. **Pertes** : dégâts résiduels reportés de round en round (pas de perte
+   d'arrondi de masse) ; conservation testée (pertes ≤ engagées).
+7. Fin : annihilation (draw si simultanée) ou nul au round 150.
+
+**Abstractions assumées v0** (écart mesuré par le calibrage T5) : pas de
+kiting, pas de charge bonus (levier identifié au calibrage), armure en
+espérance et non en tirage, une seule arme offensive par unité, duels
+terrestres uniquement (marine/aviation hors moteur v0).
+
+## Données : le roster (F3)
+
+`src/data/units.ts` — GÉNÉRÉ par `tools/gen-roster.mjs` depuis le dataset
+public wsunitstats servi par le site (115 unités de combat terrestre des
+âges 1-5, entiers fixe). La consommation de `supply` du dataset est le
+coût d'une unité (F3 : ancrage réel). Régénérer après bump de dataset :
+`node tools/gen-roster.mjs` → bump `RULES_VERSION` (T3).
+
+## Outils (hors bundle)
+
+| Script | Usage | Sortie |
+|---|---|---|
+| `tools/gen-roster.mjs` | extraction dataset → roster | `src/data/units.ts` |
+| `tools/regen-golden.ts` | régénération EXPLICITE des golden | `src/data/golden.json` |
+| `tools/balance.ts` | 2 000 duels seedés, matrice de contres | `tools/output/balance-rules-v1.md` |
+| `tools/calibrate.ts` | confrontation télémétrie réelle (10 duels) | `tools/output/calibration-rules-v1.md` |
+
+## Tests (T4)
+
+`tests/ws-sim/` — 60 tests : golden (21 cas), déterminisme/idempotence,
+validation des entrées, contres réels, symétrie contrôlée, conservation,
+défi quotidien, contrats d'API (import Node nu, perf < 10 ms/duel).
+`npm test` (vitest) les exécute avec la suite du site (1724 tests).
+
+## Rules version (T3)
+
+`RULES_VERSION = "1"`. Tout rééquilibrage = bump + régénération golden +
+rapport d'équilibrage. Le moteur garde les N dernières versions actives
+(support multi-versions : prévu au premier bump, v0 = "1" strict).

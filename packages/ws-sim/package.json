@@ -1,0 +1,16 @@
+{
+  "name": "@ws/sim",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Moteur de simulation de bataille Battle Lab — TypeScript pur, déterministe, arithmétique entière (T1/T2 du cadrage). Zéro dépendance runtime.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
