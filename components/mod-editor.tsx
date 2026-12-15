@@ -21,6 +21,7 @@ import {
   KIND_CUSTOM_MAX,
   MOD_FORM_OMITTED,
   modCodeProblem,
+  modKindLabel,
   usageLabels,
   usageStates,
   type ModBody,
@@ -28,6 +29,8 @@ import {
 } from "@/lib/mod-types";
 import { DeleteCreation } from "@/components/delete-creation";
 import { LivePreview, ModPreviewCard } from "@/components/live-preview";
+import { SubmitWizard, type SubmitWizardHandle } from "@/components/submit-wizard";
+import { useT } from "@/components/i18n-catalog";
 
 /** Champs traduits automatiquement en anglais (même liste que
  *  scripts/translate-en.mjs, KINDS.mod.fields). */
@@ -35,6 +38,7 @@ const translatedFields = ["title", "summary", "description", "instructions", "co
 
 export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admin?: boolean }) {
   const l = useBilingual();
+  const tk = useT();
   const [data, setData] = useState<ModBody>(() => ({ ...emptyMod, ...initial }));
   // 0028 — type libre (option « Autre ») : colonne dédiée, hors body JSON.
   const [kindCustom, setKindCustom] = useState(initial?.kind_custom ?? "");
@@ -45,7 +49,13 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
   const [fileName, setFileName] = useState("");
   const submissionId = useRef<string | null>(null);
   const submitting = useRef(false);
+  const wizard = useRef<SubmitWizardHandle>(null);
   const curated = !!initial && initial.origin !== "community" && admin;
+  // 15/12/2026 — assistant multi-étapes pour les NOUVELLES soumissions
+  // (demande joueur : « une question à la fois »). L'édition d'un dossier
+  // existant (initial) garde le formulaire d'un bloc : contexte de retouche,
+  // bannière d'enregistrement et zone de suppression visibles en entier.
+  const wizardMode = !initial;
   // 11/12/2026 — code mod-… obligatoire dans le formulaire (sauf fiches
   // éditoriales maintenues par l'admin : certaines, ex. outils, n'en ont pas).
   // Le serveur garde la règle « code OU URL OU fichier » (rétrocompatibilité).
@@ -75,6 +85,10 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
+    // Assistant : navigation libre entre étapes → on revalide TOUTES les
+    // étapes (contraintes natives) avant l'envoi ; à la première étape
+    // invalide on y bascule avec le message du champ concerné.
+    if (wizard.current && !wizard.current.validateAll()) return;
     const form = new FormData(event.currentTarget);
     // Installation / compatibilité : retirés du formulaire, jamais envoyés
     // (le serveur conserve les valeurs existantes, affichées sur la fiche).
@@ -99,14 +113,20 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
           "Choose a .lua or .zip file no larger than 10 MB.",
         ),
       );
+      wizard.current?.revealField("file");
       return;
     }
     const codeCheck = modCodeProblem(data.mod_code, codeRequired);
     if (codeCheck) {
       setCodeTouched(true);
       setError(codeMessage(codeCheck));
-      const field = event.currentTarget.elements.namedItem("mod_code");
-      if (field instanceof HTMLElement) field.focus();
+      // Assistant : basculer sur l'étape du champ (il peut être masqué) ;
+      // édition classique : focus direct (champ visible).
+      if (wizard.current) wizard.current.revealField("mod_code");
+      else {
+        const field = event.currentTarget.elements.namedItem("mod_code");
+        if (field instanceof HTMLElement) field.focus();
+      }
       return;
     }
     if (!initial && !data.mod_code.trim() && !data.source_url.trim() && !hasFile) {
@@ -181,6 +201,421 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
     }
   }
 
+  /* — Champs partagés entre l'assistant (nouvelle soumission) et le
+   * formulaire d'édition : mêmes éléments, mêmes noms, mêmes garde-fous —
+   * l'API ne change pas, seule la répartition en étapes varie. */
+  const titleField = (
+    <label>
+      {l("Mod 名称（必填）", "Mod title (required)")}
+      <Input
+        name="title"
+        required
+        minLength={3}
+        maxLength={100}
+        value={data.title}
+        onChange={(e) => change("title", e.target.value)}
+      />
+    </label>
+  );
+  const authorField = (
+    <label>
+      {l("作者 / 团队名（必填）", "Author / team (required)")}
+      <Input
+        name="author"
+        required
+        minLength={2}
+        maxLength={80}
+        value={data.author}
+        onChange={(e) => change("author", e.target.value)}
+      />
+    </label>
+  );
+  const kindField = (
+    <label>
+      {l("Mod 类型", "Mod type")}
+      <Select value={data.kind} onValueChange={(value) => change("kind", value)}>
+        <SelectTrigger aria-label={l("Mod 类型", "Mod type")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries(kindLabels).map(([value, label]) => (
+            <SelectItem key={value} value={value}>
+              {l(...label)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
+  );
+  const kindCustomField = data.kind === "other" && (
+    <label>
+      {l("自定义类型（选填）", "Your own type (optional)")}
+      <Input
+        name="kind_custom"
+        maxLength={KIND_CUSTOM_MAX}
+        value={kindCustom}
+        onChange={(e) => {
+          setKindCustom(e.target.value);
+          setDirty(true);
+        }}
+        placeholder={l("例如：地图包、音效", "e.g. Map pack, sound effects")}
+      />
+    </label>
+  );
+  const usageField = (
+    <label>
+      {l("使用状态", "Usage status")}
+      <Select value={data.usage_status} onValueChange={(value) => change("usage_status", value)}>
+        <SelectTrigger aria-label={l("使用状态", "Usage status")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {usageStates.map((value) => (
+            <SelectItem key={value} value={value}>
+              {l(...usageLabels[value])}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
+  );
+  const summaryField = (
+    <label>
+      {l("简短介绍（必填，10–300 字）", "Summary (required, 10–300 characters)")}
+      <Textarea
+        name="summary"
+        rows={3}
+        required
+        minLength={10}
+        maxLength={300}
+        value={data.summary}
+        onChange={(e) => change("summary", e.target.value)}
+      />
+    </label>
+  );
+  const descriptionField = (
+    <label>
+      {l(
+        "详细介绍（必填，20–12,000 字）",
+        "Detailed description (required, 20–12,000 characters)",
+      )}
+      <Textarea
+        name="description"
+        rows={9}
+        required
+        minLength={20}
+        maxLength={12000}
+        value={data.description}
+        onChange={(e) => change("description", e.target.value)}
+        placeholder={l(
+          "介绍功能、适用场景、修改内容与已知问题。",
+          "Describe features, intended use, changes, and known issues.",
+        )}
+      />
+    </label>
+  );
+  const codeField = (
+    <label>
+      {codeRequired
+        ? l("游戏内 Mod 分享码（必填）", "In-game mod codes (required)")
+        : l("游戏内 Mod 分享码（选填）", "In-game mod codes (optional)")}
+      <Textarea
+        name="mod_code"
+        rows={4}
+        maxLength={2000}
+        required={codeRequired}
+        aria-invalid={codeError ? true : undefined}
+        aria-describedby={codeError ? "mod-code-error mod-code-hint" : "mod-code-hint"}
+        value={data.mod_code}
+        onChange={(e) => change("mod_code", e.target.value)}
+        onBlur={() => setCodeTouched(true)}
+        placeholder={l(
+          "玩法 Mod：mod-…\n视觉 Mod：mod-…",
+          "Gameplay mod: mod-…\nVisual mod: mod-…",
+        )}
+      />
+      <span className="mod-code-hint" id="mod-code-hint">
+        {l(
+          "每行一个 mod-… 分享码，可在分享码前附上名称或用途标签；请勿填写示例码。",
+          "One mod-… code per line; an optional name or usage label may precede the code. Do not submit example codes.",
+        )}
+      </span>
+      {codeError && (
+        <span className="mod-code-error" id="mod-code-error" role="alert">
+          {codeError}
+        </span>
+      )}
+    </label>
+  );
+  const sourceField = (
+    <label>
+      {l("来源链接（选填）", "Source URL (optional)")}
+      <Input
+        name="source_url"
+        type="url"
+        maxLength={500}
+        value={data.source_url}
+        onChange={(e) => change("source_url", e.target.value)}
+        placeholder="https://…"
+      />
+    </label>
+  );
+  const licenseField = (
+    <label>
+      {l("授权 / 许可证（选填）", "Permission / license (optional)")}
+      <Input
+        name="license"
+        maxLength={200}
+        value={data.license}
+        onChange={(e) => change("license", e.target.value)}
+        placeholder={l(
+          "许可证名称或作者授权说明",
+          "License name or author permission details",
+        )}
+      />
+    </label>
+  );
+  const fileBox = (
+    <>
+      <label className="upload-box">
+        <FileArchive size={28} />
+        <strong>
+          {fileName ||
+            l(
+              initial ? "替换 Mod 文件（选填）" : "上传 Mod 文件（选填）",
+              initial ? "Replace mod file (optional)" : "Upload mod file (optional)",
+            )}
+        </strong>
+        <span>{l(".lua / .zip · 最大 10 MB", ".lua / .zip · Up to 10 MB")}</span>
+        <Input
+          name="file"
+          type="file"
+          accept=".lua,.zip,application/zip"
+          onChange={(e) => {
+            setFileName(e.target.files?.[0]?.name || "");
+            setDirty(true);
+          }}
+        />
+      </label>
+      {initial && (
+        <p className="caption">
+          {initial.has_file
+            ? `${l("当前文件：", "Current file: ")}${initial.file_name}`
+            : l("当前没有下载文件。", "No download file is currently attached.")}{" "}
+          {l(
+            "不选择新文件，将保留原文件。",
+            "Leave the file field empty to keep the existing file.",
+          )}
+        </p>
+      )}
+      <p className="caption">
+        {l(
+          "请勿上传可执行安装器、账号信息、私人资料或未授权素材。文件检查不等于自动病毒扫描。",
+          "Do not upload executable installers, account details, private information, or unauthorized assets. File checks are not an automatic virus scan.",
+        )}
+      </p>
+    </>
+  );
+  const rightsLine = (
+    <label className="check-line rights">
+      <Checkbox
+        checked={rights}
+        onCheckedChange={(value) => setRights(value === true)}
+        aria-label={l("确认分享授权", "Confirm sharing permission")}
+      />
+      <span>
+        {l(
+          "我拥有或已获授权分享上述内容，同意审核通过后公开资料、作者名、分享码及上传文件。我已阅读",
+          "I own or have permission to share this content and agree to publish its details, author name, codes, and uploaded file after approval. I have read the ",
+        )}
+        <Link
+          className="text-link inline-link"
+          href="/guidelines"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {l("投稿规范", "submission guidelines")}
+        </Link>
+        {l("。", ".")}
+      </span>
+    </label>
+  );
+  const submitButton = (
+    <Button className="button primary" type="submit" disabled={busy || !rights}>
+      {busy
+        ? l("正在保存…", "Saving…")
+        : curated
+          ? l("保存并更新档案", "Save and publish changes")
+          : initial
+            ? l("保存并重新提交审核", "Save and resubmit")
+            : l("提交审核", "Submit for review")}
+      <ArrowUpRight size={16} />
+    </Button>
+  );
+
+  /* — Récapitulatif final (étape 05 de l'assistant) : valeurs contrôlées
+   * (data), vide = mention dédiée — jamais de champ muet. */
+  const value = (v: string) => (v.trim() ? v.trim() : tk("submit.recap.empty"));
+  const brief = (v: string, max = 90) => {
+    const s = v.trim().replace(/\s+/g, " ");
+    return s.length > max ? `${s.slice(0, max)}…` : s;
+  };
+  const codeCount = data.mod_code
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean).length;
+  const recapRow = (label: string, dd: React.ReactNode) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>{dd}</dd>
+    </div>
+  );
+  const modRecap = (
+    <div className="sw-recap">
+      <h3 className="sw-recap-title">{tk("submit.recap.title")}</h3>
+      <p className="sw-recap-intro">{tk("submit.recap.intro")}</p>
+      <p className="sw-recap-hint">{tk("submit.recap.hint")}</p>
+      <dl>
+        {recapRow(tk("submit.recap.nameMod"), value(data.title))}
+        {recapRow(tk("submit.recap.author"), value(data.author))}
+        {recapRow(tk("submit.recap.kind"), modKindLabel(data.kind, kindCustom, (pair) => l(...pair)))}
+        {recapRow(tk("submit.recap.usage"), l(...usageLabels[data.usage_status]))}
+        {recapRow(tk("submit.recap.summary"), value(data.summary))}
+        {recapRow(tk("submit.recap.description"), value(brief(data.description)))}
+        {recapRow(
+          tk("submit.recap.modCode"),
+          codeCount ? tk("submit.recap.codes", { n: codeCount }) : tk("submit.recap.empty"),
+        )}
+        {recapRow(tk("submit.recap.source"), value(data.source_url))}
+        {recapRow(tk("submit.recap.license"), value(data.license))}
+        {recapRow(tk("submit.recap.modFile"), value(fileName))}
+      </dl>
+    </div>
+  );
+
+  // — Assistant : nouvelle soumission de Mod (/submit/mod) —
+  if (wizardMode)
+    return (
+      <form className="map-editor" noValidate onSubmit={save}>
+        <div className="editor-banner">
+          <span>
+            <Save size={18} />
+            {dirty
+              ? l("有尚未保存的修改", "You have unsaved changes")
+              : l("建立新的 Mod 档案", "Create a new mod dossier")}
+          </span>
+          <div>
+            <Link className="button" href="/submissions">
+              {l("我的投稿", "My submissions")}
+              <ArrowUpRight size={16} />
+            </Link>
+          </div>
+        </div>
+        {error && (
+          <p className="notice error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="mod-editor-layout">
+          <SubmitWizard
+            ref={wizard}
+            className="atlas-form panel"
+            steps={[
+              {
+                id: "identity",
+                label: tk("submit.modSteps.name"),
+                heading: l("Mod 基本资料", "Mod essentials"),
+                intro: l(
+                  "请填写实际功能、测试情况与玩家需要知道的限制。",
+                  "Describe actual features, testing, and the limitations players need to know.",
+                ),
+                content: <div className="mod-form-grid">{titleField}{authorField}</div>,
+              },
+              {
+                id: "profile",
+                label: tk("submit.modSteps.profile"),
+                heading: tk("submit.modHeadings.setup"),
+                intro: tk("submit.modHeadings.setupIntro"),
+                content: (
+                  <div className="mod-form-grid">
+                    {kindField}
+                    {kindCustomField}
+                    {usageField}
+                  </div>
+                ),
+              },
+              {
+                id: "brief",
+                label: tk("submit.modSteps.brief"),
+                heading: tk("submit.modHeadings.brief"),
+                intro: tk("submit.modHeadings.briefIntro"),
+                content: (
+                  <>
+                    {summaryField}
+                    {descriptionField}
+                  </>
+                ),
+              },
+              {
+                id: "share",
+                label: tk("submit.modSteps.share"),
+                heading: tk("submit.modHeadings.share"),
+                intro: tk("submit.modHeadings.shareIntro"),
+                content: (
+                  <>
+                    {codeField}
+                    {sourceField}
+                    {licenseField}
+                    {fileBox}
+                  </>
+                ),
+              },
+              {
+                id: "confirm",
+                label: tk("submit.modSteps.confirm"),
+                heading: tk("submit.modHeadings.confirm"),
+                intro: tk("submit.modHeadings.confirmIntro"),
+                content: (
+                  <>
+                    {modRecap}
+                    {rightsLine}
+                  </>
+                ),
+              },
+            ]}
+            finalAction={submitButton}
+          />
+          <aside className="detail-aside">
+            <LivePreview>
+              <ModPreviewCard
+                data={data}
+                kindCustom={kindCustom}
+                origin="community"
+                codeRequired={codeRequired}
+              />
+            </LivePreview>
+            <section className="panel">
+              <ShieldCheck size={28} />
+              <h3>{l("审核通过后公开", "Published after review")}</h3>
+              <p>
+                {l(
+                  "新投稿和社区作品修改会进入待审核状态；审核通过前不会公开更新。",
+                  "New submissions and community edits enter review. Updates are not public until approved.",
+                )}
+              </p>
+              <p className="caption">
+                {l(
+                  "版本冲突时不会覆盖他人的修改。离开此页前请保存，未保存内容不会自动同步。",
+                  "Revision conflicts will not overwrite someone else's changes. Save before leaving; unsaved content is not synced.",
+                )}
+              </p>
+            </section>
+          </aside>
+        </div>
+      </form>
+    );
+
+  // — Édition d'un dossier existant : formulaire d'un bloc (inchangé) —
   return (
     <>
       <form className="map-editor" onSubmit={save}>
@@ -201,15 +636,7 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
             {curated ? l("查看 Mod", "View mod") : l("我的投稿", "My submissions")}
             <ArrowUpRight size={16} />
           </Link>
-          <Button className="button primary" type="submit" disabled={busy || !rights}>
-            {busy
-              ? l("正在保存…", "Saving…")
-              : curated
-                ? l("保存并更新档案", "Save and publish changes")
-                : initial
-                  ? l("保存并重新提交审核", "Save and resubmit")
-                  : l("提交审核", "Submit for review")}
-          </Button>
+          {submitButton}
         </div>
       </div>
       {error && (
@@ -232,139 +659,15 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
             </div>
           </div>
           <div className="mod-form-grid">
-            <label>
-              {l("Mod 名称（必填）", "Mod title (required)")}
-              <Input
-                name="title"
-                required
-                minLength={3}
-                maxLength={100}
-                value={data.title}
-                onChange={(e) => change("title", e.target.value)}
-              />
-            </label>
-            <label>
-              {l("作者 / 团队名（必填）", "Author / team (required)")}
-              <Input
-                name="author"
-                required
-                minLength={2}
-                maxLength={80}
-                value={data.author}
-                onChange={(e) => change("author", e.target.value)}
-              />
-            </label>
-            <label>
-              {l("Mod 类型", "Mod type")}
-              <Select value={data.kind} onValueChange={(value) => change("kind", value)}>
-                <SelectTrigger aria-label={l("Mod 类型", "Mod type")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(kindLabels).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {l(...label)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-            {data.kind === "other" && (
-              <label>
-                {l("自定义类型（选填）", "Your own type (optional)")}
-                <Input
-                  name="kind_custom"
-                  maxLength={KIND_CUSTOM_MAX}
-                  value={kindCustom}
-                  onChange={(e) => {
-                    setKindCustom(e.target.value);
-                    setDirty(true);
-                  }}
-                  placeholder={l("例如：地图包、音效", "e.g. Map pack, sound effects")}
-                />
-              </label>
-            )}
-            <label>
-              {l("使用状态", "Usage status")}
-              <Select
-                value={data.usage_status}
-                onValueChange={(value) => change("usage_status", value)}
-              >
-                <SelectTrigger aria-label={l("使用状态", "Usage status")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {usageStates.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {l(...usageLabels[value])}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+            {titleField}
+            {authorField}
+            {kindField}
+            {kindCustomField}
+            {usageField}
           </div>
-          <label>
-            {l("简短介绍（必填，10–300 字）", "Summary (required, 10–300 characters)")}
-            <Textarea
-              name="summary"
-              rows={3}
-              required
-              minLength={10}
-              maxLength={300}
-              value={data.summary}
-              onChange={(e) => change("summary", e.target.value)}
-            />
-          </label>
-          <label>
-            {l(
-              "详细介绍（必填，20–12,000 字）",
-              "Detailed description (required, 20–12,000 characters)",
-            )}
-            <Textarea
-              name="description"
-              rows={9}
-              required
-              minLength={20}
-              maxLength={12000}
-              value={data.description}
-              onChange={(e) => change("description", e.target.value)}
-              placeholder={l(
-                "介绍功能、适用场景、修改内容与已知问题。",
-                "Describe features, intended use, changes, and known issues.",
-              )}
-            />
-          </label>
-          <label>
-            {codeRequired
-              ? l("游戏内 Mod 分享码（必填）", "In-game mod codes (required)")
-              : l("游戏内 Mod 分享码（选填）", "In-game mod codes (optional)")}
-            <Textarea
-              name="mod_code"
-              rows={4}
-              maxLength={2000}
-              required={codeRequired}
-              aria-invalid={codeError ? true : undefined}
-              aria-describedby={codeError ? "mod-code-error mod-code-hint" : "mod-code-hint"}
-              value={data.mod_code}
-              onChange={(e) => change("mod_code", e.target.value)}
-              onBlur={() => setCodeTouched(true)}
-              placeholder={l(
-                "玩法 Mod：mod-…\n视觉 Mod：mod-…",
-                "Gameplay mod: mod-…\nVisual mod: mod-…",
-              )}
-            />
-            <span className="mod-code-hint" id="mod-code-hint">
-              {l(
-                "每行一个 mod-… 分享码，可在分享码前附上名称或用途标签；请勿填写示例码。",
-                "One mod-… code per line; an optional name or usage label may precede the code. Do not submit example codes.",
-              )}
-            </span>
-            {codeError && (
-              <span className="mod-code-error" id="mod-code-error" role="alert">
-                {codeError}
-              </span>
-            )}
-          </label>
+          {summaryField}
+          {descriptionField}
+          {codeField}
         </section>
         <aside className="detail-aside">
           <LivePreview>
@@ -388,67 +691,9 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
                 </p>
               </div>
             </div>
-            <label>
-              {l("来源链接（选填）", "Source URL (optional)")}
-              <Input
-                name="source_url"
-                type="url"
-                maxLength={500}
-                value={data.source_url}
-                onChange={(e) => change("source_url", e.target.value)}
-                placeholder="https://…"
-              />
-            </label>
-            <label>
-              {l("授权 / 许可证（选填）", "Permission / license (optional)")}
-              <Input
-                name="license"
-                maxLength={200}
-                value={data.license}
-                onChange={(e) => change("license", e.target.value)}
-                placeholder={l(
-                  "许可证名称或作者授权说明",
-                  "License name or author permission details",
-                )}
-              />
-            </label>
-            <label className="upload-box">
-              <FileArchive size={28} />
-              <strong>
-                {fileName ||
-                  l(
-                    initial ? "替换 Mod 文件（选填）" : "上传 Mod 文件（选填）",
-                    initial ? "Replace mod file (optional)" : "Upload mod file (optional)",
-                  )}
-              </strong>
-              <span>{l(".lua / .zip · 最大 10 MB", ".lua / .zip · Up to 10 MB")}</span>
-              <Input
-                name="file"
-                type="file"
-                accept=".lua,.zip,application/zip"
-                onChange={(e) => {
-                  setFileName(e.target.files?.[0]?.name || "");
-                  setDirty(true);
-                }}
-              />
-            </label>
-            {initial && (
-              <p className="caption">
-                {initial.has_file
-                  ? `${l("当前文件：", "Current file: ")}${initial.file_name}`
-                  : l("当前没有下载文件。", "No download file is currently attached.")}{" "}
-                {l(
-                  "不选择新文件，将保留原文件。",
-                  "Leave the file field empty to keep the existing file.",
-                )}
-              </p>
-            )}
-            <p className="caption">
-              {l(
-                "请勿上传可执行安装器、账号信息、私人资料或未授权素材。文件检查不等于自动病毒扫描。",
-                "Do not upload executable installers, account details, private information, or unauthorized assets. File checks are not an automatic virus scan.",
-              )}
-            </p>
+            {sourceField}
+            {licenseField}
+            {fileBox}
           </section>
           <section className="panel">
             <ShieldCheck size={28} />
@@ -482,28 +727,7 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
             </section>
           )}
           <section className="panel">
-            <label className="check-line rights">
-              <Checkbox
-                checked={rights}
-                onCheckedChange={(value) => setRights(value === true)}
-                aria-label={l("确认分享授权", "Confirm sharing permission")}
-              />
-              <span>
-                {l(
-                  "我拥有或已获授权分享上述内容，同意审核通过后公开资料、作者名、分享码及上传文件。我已阅读",
-                  "I own or have permission to share this content and agree to publish its details, author name, codes, and uploaded file after approval. I have read the ",
-                )}
-                <Link
-                  className="text-link inline-link"
-                  href="/guidelines"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {l("投稿规范", "submission guidelines")}
-                </Link>
-                {l("。", ".")}
-              </span>
-            </label>
+            {rightsLine}
             <Button className="button primary mt-5" type="submit" disabled={busy || !rights}>
               {busy
                 ? l("正在保存…", "Saving…")

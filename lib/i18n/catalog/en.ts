@@ -10,6 +10,7 @@ import { feedbackEn } from "./sections/feedback.en";
 import { announcementsEn } from "./sections/announcements.en";
 import { methodologyEn } from "./sections/methodology.en";
 import { statsEn } from "./sections/stats.en";
+import { submitEn } from "./sections/submit.en";
 
 export const en = {
   common: {
@@ -935,6 +936,7 @@ export const en = {
   announcements: announcementsEn,
   methodology: methodologyEn,
   stats: statsEn,
+  submit: submitEn,
   /** 0031 — garde R1 : auto-validation interdite au modérateur. */
   moderation: {
     ownSubmission: "Moderators cannot approve or reject their own submission — another moderator or an administrator must review it.",

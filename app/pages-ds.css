@@ -2256,3 +2256,235 @@ html.ds-js .pg-page-plain .pg-steps li:nth-child(2) {
     transition: none;
   }
 }
+
+/* ═══ Soumission : assistant multi-étapes (15/12/2026) — .sw-* ═══
+   /submit (carte) et /submit/mod (nouvelle soumission de mod). Les panneaux
+   restent montés (attribut hidden — aucune perte de saisie) ; la barre de
+   progression et le récapitulatif complètent l'aperçu live existant
+   (aside). Jetons --ds-* uniquement — aucune teinte nouvelle. Transition
+   d'étape : glissement + fondu 240 ms en keyframes, appliquées seulement
+   après la première navigation (pas d'animation au chargement), coupées
+   sous prefers-reduced-motion et html[data-motion="off"] — état final
+   direct (même garde que .pg-shimmer / .pg-step-in). */
+.sw-progress {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 26px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--ds-line);
+  min-width: 0;
+}
+.sw-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.sw-step {
+  min-width: 0;
+}
+.sw-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px 6px 7px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  min-width: 0;
+  transition:
+    color var(--ds-dur) var(--ds-ease),
+    border-color var(--ds-dur) var(--ds-ease);
+}
+button.sw-step-btn {
+  cursor: pointer;
+}
+button.sw-step-btn:hover {
+  color: var(--ds-ink);
+  border-color: var(--ds-line-strong);
+}
+button.sw-step-btn:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.sw-step[data-state="done"] .sw-step-btn {
+  color: var(--ds-ink);
+}
+.sw-step[data-state="current"] .sw-step-btn {
+  color: var(--ds-ink-strong);
+  border-color: color-mix(in oklab, var(--ds-amber-400) 55%, transparent);
+  background: var(--ds-amber-soft);
+}
+.sw-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+.sw-step[data-state="done"] .sw-step-num {
+  border-color: var(--ds-amber-400);
+  background: var(--ds-amber-400);
+  color: var(--ds-bg);
+}
+.sw-step-label {
+  overflow-wrap: anywhere;
+}
+.sw-meter {
+  height: 2px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-line);
+  overflow: hidden;
+}
+.sw-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--ds-amber-400);
+  transition: width var(--ds-dur-slow) var(--ds-ease);
+}
+.sw-count {
+  margin: 0;
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sw-panels {
+  min-width: 0;
+}
+.sw-panel {
+  min-width: 0;
+}
+.sw-panel[hidden] {
+  display: none;
+}
+.sw-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ds-line);
+}
+/* Récapitulatif final : mêmes lignes clé/valeur que les fiches (.key-values),
+   valeurs à gauche, coupées proprement (L11 mobile). */
+.sw-recap {
+  margin: 0 0 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent);
+}
+.sw-recap-title {
+  margin: 0 0 4px;
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+}
+.sw-recap-intro {
+  margin: 0 0 6px;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-muted);
+}
+.sw-recap-hint {
+  margin: 0 0 12px;
+  font-size: var(--ds-text-xs);
+  color: var(--ds-ink-faint);
+}
+.sw-recap dl {
+  margin: 0;
+}
+.sw-recap dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ds-line);
+  font-size: var(--ds-text-sm);
+  min-width: 0;
+}
+.sw-recap dl > div:last-child {
+  border-bottom: 0;
+}
+.sw-recap dt {
+  flex: none;
+  color: var(--ds-ink-muted);
+}
+.sw-recap dd {
+  margin: 0;
+  text-align: right;
+  color: var(--ds-ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@keyframes sw-in-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sw-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Pas de garde html.ds-js ici : la classe n'est posée qu'après une
+   navigation pilotée par le JS (jamais dans le rendu serveur) — sans JS,
+   aucune transition ; et le garde-fou 3 s du layout (retrait de ds-js si
+   aucune primitive ne s'hydrate, cf. app/layout.tsx) ne peut pas couper
+   les transitions d'un formulaire sans Reveal. */
+.sw-panel.sw-in-fwd {
+  animation: sw-in-fwd 240ms var(--ds-ease) both;
+}
+.sw-panel.sw-in-back {
+  animation: sw-in-back 240ms var(--ds-ease) both;
+}
+@media (max-width: 640px) {
+  .sw-step-label {
+    display: none;
+  }
+  .sw-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sw-footer .button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-panel.sw-in-fwd,
+  .sw-panel.sw-in-back {
+    animation: none;
+  }
+  .sw-meter > span,
+  .sw-step-btn {
+    transition: none;
+  }
+}
+html[data-motion="off"] .sw-panel {
+  animation: none;
+}

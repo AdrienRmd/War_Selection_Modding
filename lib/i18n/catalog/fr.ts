@@ -6,6 +6,7 @@ import { feedbackFr } from "./sections/feedback.fr";
 import { announcementsFr } from "./sections/announcements.fr";
 import { methodologyFr } from "./sections/methodology.fr";
 import { statsFr } from "./sections/stats.fr";
+import { submitFr } from "./sections/submit.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
 export const fr: CatalogShape = {
@@ -932,6 +933,7 @@ export const fr: CatalogShape = {
   announcements: announcementsFr,
   methodology: methodologyFr,
   stats: statsFr,
+  submit: submitFr,
   /** 0031 — garde R1 : auto-validation interdite au modérateur. */
   moderation: {
     ownSubmission: "Un modérateur ne peut pas valider ni refuser sa propre soumission — un autre modérateur ou l'administration doit la relire.",

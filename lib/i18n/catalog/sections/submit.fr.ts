@@ -1,0 +1,73 @@
+/** Section `submit.*` — FRANÇAIS — assistant multi-étapes de soumission
+ *  (15/12/2026) : progression, boutons, libellés d'étapes et récapitulatif
+ *  pour /submit (carte) et /submit/mod (mod). */
+import type { submitEn } from "./submit.en";
+
+type Shape<T> = { readonly [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
+
+export const submitFr: Shape<typeof submitEn> = {
+  progress: "Progression de la soumission",
+  stepOf: "Étape {n} sur {total}",
+  back: "Précédent",
+  next: "Continuer",
+  mapSteps: {
+    name: "Nom et auteur",
+    setup: "Réglages de partie",
+    brief: "Description",
+    share: "Partage et fichiers",
+    confirm: "Vérification et envoi",
+  },
+  modSteps: {
+    name: "Nom et auteur",
+    profile: "Type et état",
+    brief: "Description",
+    share: "Codes et fichiers",
+    confirm: "Vérification et envoi",
+  },
+  mapHeadings: {
+    setup: "Réglages de la partie",
+    setupIntro: "Nombre maximal de joueurs et type de carte, tels que les joueurs les verront.",
+    brief: "Description et mods requis",
+    briefIntro: "Tout ce que les joueurs doivent savoir avant de lancer votre carte.",
+    confirm: "Vérification et confirmation",
+    confirmIntro:
+      "Relisez vos réponses, confirmez les conditions de partage, puis envoyez en revue.",
+  },
+  modHeadings: {
+    setup: "Type et état du mod",
+    setupIntro: "Comment votre mod est classé et son niveau d'utilisation actuel.",
+    brief: "Résumé et description détaillée",
+    briefIntro: "Ce que fait votre mod, avec vos mots.",
+    share: "Codes de partage, source et fichier",
+    shareIntro:
+      "Au moins un code mod-… valide est requis ; le fichier et le lien source sont facultatifs.",
+    confirm: "Vérification et confirmation",
+    confirmIntro:
+      "Relisez vos réponses, confirmez les conditions de partage, puis envoyez en revue.",
+  },
+  recap: {
+    title: "Récapitulatif final",
+    intro: "Tout ce qui suit sera envoyé à la modération.",
+    hint: "Utilisez les boutons d'étape ci-dessus pour revenir modifier une réponse.",
+    name: "Nom de la carte",
+    nameMod: "Nom du mod",
+    author: "Auteur / équipe",
+    players: "Joueurs maximum",
+    category: "Type de carte",
+    kind: "Type de mod",
+    usage: "État d'utilisation",
+    summary: "Présentation en une ligne",
+    description: "Description",
+    mods: "Mods requis",
+    mapCode: "Code de partage",
+    modCode: "Codes de mod",
+    file: "ZIP de la carte",
+    modFile: "Fichier du mod",
+    cover: "Image de couverture",
+    source: "Lien source",
+    license: "Licence",
+    empty: "(non renseigné)",
+    chars: "{n} caractères",
+    codes: "{n} code(s)",
+  },
+};

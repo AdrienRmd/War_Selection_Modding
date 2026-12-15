@@ -74,7 +74,7 @@ describe("contre-vérification : la routine EN couvre tous les champs retirés",
 import { keepOmittedModFields, modCodeProblem, MOD_FORM_OMITTED } from "@/lib/mod-types";
 import { ModPreviewCard } from "@/components/live-preview";
 
-describe("codes de mod obligatoires dans la section 01", () => {
+describe("codes de mod obligatoires (assistant : étape dédiée)", () => {
   it("plus de section 02, plus de champs installation / compatibilité", () => {
     const html = renderFr();
     expect(html).not.toMatch(/<span>02<\/span>/);
@@ -84,12 +84,16 @@ describe("codes de mod obligatoires dans la section 01", () => {
     expect(html).not.toMatch(/Installation, dépendances et ordre de chargement \(facultatif\)/);
     expect(html).not.toMatch(/Compatibilité, conflits et périmètre de test/);
   });
-  it("champ codes en section 01, obligatoire, aide de format conservée", () => {
+  // 15/12/2026 — assistant multi-étapes : le champ vit dans le panneau de
+  // l'étape 04 « Codes et fichiers » (panneaux tous montés, inactifs
+  // masqués), toujours dans la colonne principale avant l'aperçu (aside).
+  it("champ codes en étape 04, obligatoire, aide de format conservée", () => {
     const html = renderFr();
-    const s01 = html.indexOf("<span>01</span>");
+    const step4 = html.indexOf('data-step="4"');
     const field = html.indexOf('name="mod_code"');
-    expect(s01).toBeGreaterThan(-1);
-    expect(field).toBeGreaterThan(s01);
+    expect(step4).toBeGreaterThan(-1);
+    expect(field).toBeGreaterThan(step4);
+    expect(field).toBeLessThan(html.indexOf('data-step="5"'));
     expect(field).toBeLessThan(html.indexOf("detail-aside"));
     expect(html).toContain("Codes de mod en jeu (obligatoire)");
     expect(html).not.toContain("Codes de mod en jeu (facultatif)");

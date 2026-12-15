@@ -6,6 +6,7 @@ import { feedbackZh } from "./sections/feedback.zh";
 import { announcementsZh } from "./sections/announcements.zh";
 import { methodologyZh } from "./sections/methodology.zh";
 import { statsZh } from "./sections/stats.zh";
+import { submitZh } from "./sections/submit.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
 export const zh: CatalogShape = {
@@ -925,6 +926,7 @@ export const zh: CatalogShape = {
   announcements: announcementsZh,
   methodology: methodologyZh,
   stats: statsZh,
+  submit: submitZh,
   /** 0031 — garde R1 : auto-validation interdite au modérateur. */
   moderation: {
     ownSubmission: "版主不能审核（通过或退回）自己的投稿——须由其他版主或管理员审核。",
