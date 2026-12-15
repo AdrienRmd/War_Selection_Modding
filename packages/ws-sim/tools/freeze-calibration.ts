@@ -148,7 +148,7 @@ async function main() {
 
   const calibration = duels.filter((_, i) => i % 2 === 0);
   const holdout = duels.filter((_, i) => i % 1 === 0).filter((_, i) => i % 2 === 1);
-  const file = {
+  const file: { frozenHash?: string } & Record<string, unknown> = {
     frozenAt: new Date().toISOString(),
     purpose: "calibrage v2 — pré-enregistrement : gel AVANT toute mesure/retouche des règles",
     rulesVersion: "2",
