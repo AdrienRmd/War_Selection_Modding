@@ -96,7 +96,7 @@ coût d'une unité (F3 : ancrage réel). Régénérer après bump de dataset :
 | `tools/calibrate-v3.ts` | MESURE holdout gelé (jamais de réglage) | `tools/output/calibration-rules-v3-holdout.md` |
 | `tools/regen-golden-v4.ts` | golden v4 (outcome/log découplés) | `src/data/golden-v4.json` |
 | `tools/balance-v4.ts` | gates R1 sur le même panel, v4 vs v3 ; `--sweep` = leviers | `tools/output/balance-rules-v4.md` |
-| `tools/regen-duel-diorama.ts` | log v4 du diorama (seed 42) | `diorama/data/duel.json` |
+| `tools/regen-duel-diorama.ts` | log v4 du diorama — v5 « grande bataille » (âge 3, 6 vs 7 types, seed 18 ; `--scan` pour comparer les seeds) | `diorama/data/duel.json` |
 
 ## Tests (T4)
 

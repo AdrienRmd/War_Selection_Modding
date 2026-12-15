@@ -51,6 +51,15 @@ const THREE_SRC = readFileSync("/tmp/three.bundle.min.mjs", "utf8");
 const CAMP_A = "#3b6fd4";
 const CAMP_B = "#c8374a";
 
+/* v5 : fiches dataset (contres par tag) des SEULES unités du duel, lues
+   dans le roster généré (src/data/units.ts, ligne « export const UNITS »). */
+const UNITS_SRC = readFileSync(join(HERE, "..", "src", "data", "units.ts"), "utf8").split("\n").find((l) => l.startsWith("export const UNITS"));
+const ALL_UNITS = JSON.parse(UNITS_SRC.slice(UNITS_SRC.indexOf("["), UNITS_SRC.lastIndexOf("]") + 1));
+const DUEL_IDS = new Set([...DUEL.armyA, ...DUEL.armyB].map((u) => u.id));
+const UNITS_INFO = Object.fromEntries(ALL_UNITS.filter((u) => DUEL_IDS.has(u.id)).map((u) => [u.id, { cls: u.cls, dps: u.dps, dpsByTag: u.dpsByTag, tags: u.tags, supply: u.supply }]));
+const COUNT_A = DUEL.armyA.reduce((s, u) => s + u.count, 0);
+const COUNT_B = DUEL.armyB.reduce((s, u) => s + u.count, 0);
+
 /* ═══ La scène (module : blob-import de three, puis tout en code) ═══ */
 const SCENE = String.raw`
 const src = document.getElementById("three-src").textContent;
@@ -66,7 +75,12 @@ const rng = (seed => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(s
 /* ── Renderer / scène / brume ────────────────────────────────────────── */
 const stage = document.querySelector(".stage");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+/* v5 : RÉSOLUTION ADAPTATIVE — si le rendu tombe sous 28 fps (2 s de
+   suite), le pixel ratio descend par paliers de 0,25 jusqu'à 0,75 (jamais
+   ne remonte) : on réduit le détail, jamais la fidélité au log. */
+const PR_MAX = Math.min(devicePixelRatio, 2), PR_MIN = 0.75;
+let pixelRatio = PR_MAX, slowSecs = 0;
+renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap; // r187 : PCFSoft retiré
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -169,7 +183,7 @@ scene.add(ground);
   const bladeGeo = new THREE.ConeGeometry(0.09, 0.6, 4);
   bladeGeo.translate(0, 0.3, 0);
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }); // teinte = couleur d'instance
-  const COUNT = 1800;
+  const COUNT = 1100; // v5 : herbe allégée (≈ 2× plus de soldats)
   const grass = new THREE.InstancedMesh(bladeGeo, mat, COUNT);
   const m = new THREE.Matrix4();
   const col = new THREE.Color();
@@ -233,194 +247,384 @@ scene.add(ground);
   }
 }
 
-/* ── FORMATIONS : chaque unité du moteur = une formation de soldats ──── */
-const KIND = {
-  pikeman: { cols: 4, rows: 3, sx: 1.25, sz: 1.3, shape: "shield" },
-  longbow: { cols: 4, rows: 3, sx: 1.7, sz: 1.5, shape: "diamond" },
-  knight: { cols: 4, rows: 2, sx: 2.0, sz: 1.9, shape: "wide" },
+/* ═══ v5 « GRANDE BATAILLE » : chaque unité du moteur = une formation de
+   soldats ; SILHOUETTE PAR TYPE (géométries fusionnées par matériau →
+   une poignée d'InstancedMesh par formation, une matrice par soldat). ═══ */
+const UNIT = __UNITS__; // fiches dataset des unités du duel (contres par tag)
+const BAND = DUEL.bands || {};
+const base = (id) => id.split("/").pop();
+const roleOf = (id) => (BAND[id] || {}).role || "melee";
+function kindOf(id) {
+  const b = base(id), s = id.toLowerCase();
+  if (s.includes("elephant")) return "elephant";
+  if (/oglan|mounted_archer|mounted_crossbow|dragoon/.test(s)) return "horsearcher";
+  if (/catapult|onager/.test(s)) return "catapult";
+  if (/ballista|springald/.test(s)) return "ballista";
+  if (/cannon|bombard|rocket/.test(s)) return "cannon";
+  if (/pike/.test(b)) return "pikeman";
+  if (/azap|yari|asigaru/.test(b)) return "spear";
+  if (/crossbow|chokonu/.test(b)) return "crossbow";
+  if (/grenadier/.test(b)) return "grenadier";
+  if (/musket|arquebus|strelets|sarbaz|basibozuk/.test(b)) return "musket";
+  if (/cuirassier|husaria|cossack/.test(b)) return "cuirassier";
+  if (/knight|mamluk|sipah|horseman|samurai_mounted/.test(b)) return "knight";
+  if (/halberd|janissary|landsknecht|morgenstern|pernatch|militia|samurai|mace|warrior/.test(b)) return "halberd";
+  if (/bow|archer|sling/.test(b)) return "longbow";
+  const u = UNIT[id];
+  return u ? ({ cavalry: "knight", siege: "catapult", ranged: "longbow" }[u.cls] || "halberd") : "halberd";
+}
+/* Noms FR (singulier, pluriel, féminin) — par unité, sinon par silhouette. */
+const NAMES = {
+  pikeman: ["piquier", "piquiers"], crossbow: ["arbalétrier", "arbalétriers"], longbow: ["archer long", "archers longs"],
+  cuirassier: ["cuirassier", "cuirassiers"], catapult: ["catapulte", "catapultes", 1], grenadier: ["grenadier", "grenadiers"],
+  janissary: ["janissaire", "janissaires"], azap: ["azap", "azaps"], sarbaz: ["sarbaz", "sarbaz"],
+  oglan: ["archer monté", "archers montés"], mamluk: ["mamelouk", "mamelouks"], elephant: ["éléphant", "éléphants"],
+  ballista: ["baliste", "balistes", 1], knight: ["chevalier", "chevaliers"], halberdier: ["hallebardier", "hallebardiers"],
+  musketeer: ["mousquetaire", "mousquetaires"], onager: ["onagre", "onagres"], mounted_archer: ["archer monté", "archers montés"],
+  landsknecht: ["lansquenet", "lansquenets"], sipah: ["sipahi", "sipahis"], husaria: ["hussard ailé", "hussards ailés"],
 };
-const kindOf = (id) => (id.includes("pikeman") ? "pikeman" : id.includes("longbow") ? "longbow" : "knight");
+const KIND_NAMES = {
+  pikeman: ["piquier", "piquiers"], spear: ["lancier", "lanciers"], halberd: ["fantassin", "fantassins"],
+  crossbow: ["arbalétrier", "arbalétriers"], longbow: ["archer", "archers"], musket: ["mousquetaire", "mousquetaires"],
+  grenadier: ["grenadier", "grenadiers"], cuirassier: ["cuirassier", "cuirassiers"], knight: ["chevalier", "chevaliers"],
+  horsearcher: ["archer monté", "archers montés"], elephant: ["éléphant", "éléphants"], catapult: ["catapulte", "catapultes", 1],
+  ballista: ["baliste", "balistes", 1], cannon: ["canon", "canons"],
+};
+const nameOf = (id) => NAMES[base(id)] || KIND_NAMES[kindOf(id)];
 
+/* Gabarit par silhouette : espacement (x = profondeur, z = largeur),
+   rapport largeur/profondeur du bloc, ombre, chute, hauteur du fanion. */
+const MAN = { tilt: Math.PI / 2 + 0.06, lift: 0.2, twist: 1 };
+const HORSE = { tilt: Math.PI / 2, lift: 0.34, twist: 0.4 };
+const KIND = {
+  pikeman: { sx: 1.25, sz: 1.3, aspect: 2.2, sh: [0.42, 0.42], ...MAN, flag: 6.2 },
+  spear: { sx: 1.25, sz: 1.3, aspect: 2.2, sh: [0.42, 0.42], ...MAN, flag: 5.6 },
+  halberd: { sx: 1.25, sz: 1.3, aspect: 2.2, sh: [0.42, 0.42], ...MAN, flag: 5.6 },
+  crossbow: { sx: 1.5, sz: 1.4, aspect: 2, sh: [0.42, 0.42], ...MAN, flag: 5.4 },
+  longbow: { sx: 1.6, sz: 1.45, aspect: 2, sh: [0.42, 0.42], ...MAN, flag: 5.6 },
+  musket: { sx: 1.5, sz: 1.4, aspect: 2, sh: [0.42, 0.42], ...MAN, flag: 5.4 },
+  grenadier: { sx: 1.5, sz: 1.4, aspect: 2, sh: [0.42, 0.42], ...MAN, flag: 5.6 },
+  cuirassier: { sx: 2.7, sz: 1.8, aspect: 1.5, sh: [1.15, 0.5], ...HORSE, flag: 6.6 },
+  knight: { sx: 2.7, sz: 1.8, aspect: 1.5, sh: [1.15, 0.5], ...HORSE, flag: 6.6 },
+  horsearcher: { sx: 2.5, sz: 1.7, aspect: 1.5, sh: [1.0, 0.45], ...HORSE, flag: 6.2 },
+  elephant: { sx: 5.6, sz: 4.0, aspect: 0.6, sh: [2.0, 1.15], tilt: Math.PI / 2, lift: 0.9, twist: 0.2, flag: 8.2 },
+  catapult: { sx: 5.4, sz: 4.4, aspect: 0.6, sh: [1.8, 1.05], tilt: 0.42, lift: -0.3, twist: 0.5, flag: 6.4 },
+  ballista: { sx: 4.8, sz: 3.8, aspect: 0.6, sh: [1.5, 0.9], tilt: 0.42, lift: -0.3, twist: 0.5, flag: 6.0 },
+  cannon: { sx: 4.6, sz: 3.6, aspect: 0.6, sh: [1.5, 0.8], tilt: 0.42, lift: -0.3, twist: 0.5, flag: 5.6 },
+};
+
+/* ── Fabrique de géométrie low-poly (repère SOLDAT : sol y = 0, regard +x) */
+const _E = new THREE.Euler(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(), _P = new THREE.Vector3();
+function part(geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  return geo.applyMatrix4(new THREE.Matrix4().compose(_P.set(x, y, z), _Q.setFromEuler(_E.set(rx, ry, rz)), _S.set(sx, sy, sz)));
+}
+const box = (w, h, d, x, y, z, rx, ry, rz) => part(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz);
+const cyl = (r0, r1, h, x, y, z, rx, ry, rz, seg = 6) => part(new THREE.CylinderGeometry(r0, r1, h, seg), x, y, z, rx, ry, rz);
+const cone = (r, h, x, y, z, rx, ry, rz) => part(new THREE.ConeGeometry(r, h, 6), x, y, z, rx, ry, rz);
+const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => part(new THREE.SphereGeometry(r, 8, 6), x, y, z, 0, 0, 0, sx, sy, sz);
+/* Arc (demi-tore) : rz = −π/2 → C ouvert vers l'arrière ; sy aplatit le ventre. */
+const arc = (R, tube, x, y, z, rx, ry, rz, sy = 1) => part(new THREE.TorusGeometry(R, tube, 4, 12, Math.PI), x, y, z, rx, ry, rz, 1, sy, 1);
+function merge(list) {
+  let n = 0, ni = 0;
+  for (const g of list) { n += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), idx = new Uint32Array(ni);
+  let o = 0, oi = 0;
+  for (const g of list) {
+    pos.set(g.attributes.position.array, o * 3);
+    nor.set(g.attributes.normal.array, o * 3);
+    const c = g.attributes.position.count;
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx[oi++] = g.index.array[i] + o;
+    else for (let i = 0; i < c; i++) idx[oi++] = i + o;
+    o += c;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  out.computeBoundingSphere();
+  return out;
+}
+/* Emplacements de matériau : w* = ARMES (lâchées à mi-chute). */
+const SLOTS = ["camp", "dark", "skin", "hide", "grey", "bone", "wood", "steel", "wwood", "wsteel"];
+const newParts = () => Object.fromEntries(SLOTS.map((s) => [s, []]));
+/* Fantassin : jambes, torse + bras (couleur de CAMP), tête. y0 = assise. */
+function man(o, y0 = 0, rider = false, raiseRight = false) {
+  if (!rider) o.dark.push(box(0.28, 0.62, 0.42, 0, 0.31, 0));
+  o.camp.push(box(0.34, 0.92, 0.54, 0, y0 + 1.08, 0));
+  o.camp.push(raiseRight ? box(0.18, 0.62, 0.16, -0.02, y0 + 1.86, 0.36) : box(0.2, 0.62, 0.16, 0.05, y0 + 1.12, 0.36));
+  o.camp.push(box(0.2, 0.62, 0.16, 0.05, y0 + 1.12, -0.36));
+  o.skin.push(box(0.28, 0.3, 0.28, 0, y0 + 1.72, 0));
+}
+/* Cheval (s = échelle ; caparison = drap de camp). Selle à y ≈ 1,57·s. */
+function horse(o, s = 1, caparison = false) {
+  const H = [], D = [], C = [];
+  H.push(box(1.75, 0.7, 0.62, 0, 1.25, 0));
+  H.push(box(0.36, 0.78, 0.34, 0.86, 1.62, 0, 0, 0, -0.55));
+  H.push(box(0.64, 0.28, 0.28, 1.2, 1.96, 0, 0, 0, -0.35));
+  for (const [x, z] of [[0.66, 0.2], [0.66, -0.2], [-0.66, 0.2], [-0.66, -0.2]]) H.push(box(0.16, 0.95, 0.16, x, 0.47, z));
+  D.push(cyl(0.04, 0.1, 0.62, -0.98, 1.2, 0, 0, 0, 0.6));
+  D.push(box(0.5, 0.1, 0.66, -0.05, 1.62, 0)); // selle
+  if (caparison) C.push(box(1.9, 0.42, 0.7, -0.05, 1.12, 0));
+  const S = new THREE.Matrix4().makeScale(s, s, s);
+  for (const g of H) o.hide.push(g.applyMatrix4(S));
+  for (const g of D) o.dark.push(g.applyMatrix4(S));
+  for (const g of C) o.camp.push(g.applyMatrix4(S));
+}
+function wheels(o, xs, zs, r = 0.48) {
+  for (const x of xs) for (const z of zs) o.dark.push(cyl(r, r, 0.14, x, r, z, Math.PI / 2, 0, 0, 10));
+}
+const MODELS = {
+  pikeman(o) { // pique OBLIQUE (≈ 4,6 de long) + morion
+    man(o);
+    const a = 0.55, gx = 0.15, gy = 1.15, z = 0.36;
+    o.wwood.push(cyl(0.035, 0.035, 4.6, gx + Math.sin(a) * 0.9, gy + Math.cos(a) * 0.9, z, 0, 0, -a, 5));
+    o.wsteel.push(cone(0.07, 0.34, gx + Math.sin(a) * 3.3, gy + Math.cos(a) * 3.3, z, 0, 0, -a));
+    o.steel.push(cyl(0.2, 0.25, 0.14, 0, 1.94, 0), box(0.56, 0.04, 0.3, 0, 1.88, 0));
+  },
+  spear(o) { // lance droite arc-boutée + bouclier rond de camp
+    man(o);
+    o.wwood.push(cyl(0.035, 0.035, 2.9, 0.28, 1.55, 0.36, 0, 0, -0.14, 5));
+    o.wsteel.push(cone(0.07, 0.3, 0.48, 3.08, 0.36, 0, 0, -0.14));
+    o.camp.push(cyl(0.36, 0.36, 0.06, 0.24, 1.18, -0.36, Math.PI / 2, 0, 0, 12));
+    o.steel.push(cone(0.18, 0.3, 0, 2.02, 0));
+  },
+  halberd(o) { // hallebarde (fût + fer) + haut bonnet
+    man(o);
+    o.wwood.push(cyl(0.035, 0.035, 2.6, 0.22, 1.3, 0.36, 0, 0, 0, 5));
+    o.wsteel.push(box(0.34, 0.26, 0.04, 0.38, 2.36, 0.36), cone(0.05, 0.3, 0.22, 2.75, 0.36));
+    o.bone.push(cyl(0.12, 0.16, 0.5, -0.04, 2.1, 0, 0, 0, 0.18));
+  },
+  crossbow(o) { // arbalète en T (fût + arc transversal) + chapel de fer
+    man(o);
+    o.wwood.push(box(0.86, 0.09, 0.09, 0.48, 1.32, 0.12));
+    o.wsteel.push(box(0.07, 0.06, 0.96, 0.86, 1.34, 0.12));
+    o.steel.push(cyl(0.12, 0.17, 0.12, 0, 1.93, 0, 0, 0, 0, 8), cyl(0.3, 0.3, 0.03, 0, 1.88, 0, 0, 0, 0, 10));
+    o.wood.push(box(0.14, 0.4, 0.14, -0.1, 0.85, -0.32));
+  },
+  longbow(o) { // grand arc en C (plus haut que l'archer) + carquois
+    man(o);
+    o.wwood.push(arc(1.0, 0.055, 0.02, 1.3, 0.34, 0, 0, -Math.PI / 2, 0.52));
+    o.wood.push(box(0.14, 0.66, 0.14, -0.24, 1.35, 0.12, 0.3, 0, 0));
+    o.dark.push(box(0.32, 0.1, 0.32, 0, 1.92, 0));
+  },
+  musket(o) { // mousquet à l'épaule + turban
+    man(o);
+    o.wsteel.push(cyl(0.035, 0.035, 1.5, 0.78, 1.52, 0.22, 0, 0, -Math.PI / 2 + 0.08, 5));
+    o.wwood.push(box(0.42, 0.11, 0.08, 0.06, 1.47, 0.22));
+    o.bone.push(ball(0.2, 0, 1.94, 0, 1, 0.65, 1));
+  },
+  grenadier(o) { // bras levé + grenade, mitre haute de camp, fusil en bandoulière
+    man(o, 0, false, true);
+    o.dark.push(ball(0.14, -0.02, 2.28, 0.36));
+    o.camp.push(cyl(0.04, 0.18, 0.5, 0.02, 2.1, 0, 0, 0, -0.12));
+    o.wsteel.push(cyl(0.03, 0.03, 1.3, -0.2, 1.2, 0, 0.9, 0, 0, 5));
+  },
+  cuirassier(o) { // cheval + cuirasse, casque à CIMIER de camp, sabre levé
+    horse(o, 1);
+    man(o, 0.95, true);
+    o.steel.push(box(0.4, 0.52, 0.6, 0, 1.84, 0), ball(0.2, 0, 2.72, 0));
+    o.camp.push(box(0.5, 0.14, 0.06, -0.05, 2.92, 0));
+    o.wsteel.push(box(0.06, 0.95, 0.05, 0.32, 2.62, 0.42, 0, 0, -0.5));
+  },
+  knight(o) { // cheval caparaçonné + lance couchée + écu de camp + heaume conique
+    horse(o, 1, true);
+    man(o, 0.95, true);
+    o.steel.push(cone(0.2, 0.42, 0, 2.86, 0));
+    o.wwood.push(cyl(0.04, 0.05, 3.4, 0.95, 2.05, 0.4, 0, 0, -Math.PI / 2 + 0.12, 5));
+    o.wsteel.push(cone(0.07, 0.3, 2.68, 2.26, 0.4, 0, 0, -Math.PI / 2 + 0.12));
+    o.camp.push(cyl(0.34, 0.3, 0.06, 0.05, 1.95, -0.46, Math.PI / 2, 0, 0, 3));
+  },
+  horsearcher(o) { // cheval léger + arc + carquois, bonnet de fourrure
+    horse(o, 0.86);
+    man(o, 0.74, true);
+    o.wwood.push(arc(0.66, 0.05, 0.2, 2.0, 0.38, 0, 0, -Math.PI / 2, 0.55));
+    o.wood.push(box(0.14, 0.6, 0.14, -0.26, 2.05, -0.2, -0.3, 0, 0));
+    o.dark.push(cyl(0.17, 0.2, 0.2, 0, 2.62, 0, 0, 0, 0, 8));
+  },
+  elephant(o) { // gabarit massif : corps, pattes, trompe, défenses, oreilles, TOUR
+    o.grey.push(box(3.0, 1.8, 1.7, 0, 2.5, 0));
+    for (const [x, z] of [[1.05, 0.55], [1.05, -0.55], [-1.05, 0.55], [-1.05, -0.55]]) o.grey.push(cyl(0.38, 0.34, 1.7, x, 0.85, z, 0, 0, 0, 7));
+    o.grey.push(box(1.0, 1.15, 1.05, 1.75, 2.85, 0));
+    o.grey.push(cyl(0.2, 0.11, 1.8, 2.3, 1.7, 0, 0, 0, 0.22, 7));
+    o.grey.push(box(0.12, 1.0, 0.85, 1.42, 2.95, 0.78), box(0.12, 1.0, 0.85, 1.42, 2.95, -0.78));
+    o.grey.push(cyl(0.05, 0.1, 0.6, -1.6, 2.4, 0, 0, 0, 0.5));
+    o.bone.push(cyl(0.035, 0.08, 1.0, 2.55, 2.2, 0.3, 0, 0, -1.15), cyl(0.035, 0.08, 1.0, 2.55, 2.2, -0.3, 0, 0, -1.15));
+    o.camp.push(box(1.7, 0.08, 1.9, -0.2, 3.44, 0)); // tapis de camp
+    o.wood.push(box(1.5, 0.7, 1.5, -0.3, 3.82, 0)); // tour (howdah)
+    for (const [x, z] of [[0.35, 0.65], [0.35, -0.65], [-0.95, 0.65], [-0.95, -0.65]]) o.wood.push(cyl(0.05, 0.05, 0.9, x, 4.6, z, 0, 0, 0, 4));
+    o.camp.push(box(1.8, 0.14, 1.75, -0.3, 5.1, 0)); // dais de camp
+    o.camp.push(box(0.3, 0.55, 0.42, 1.25, 3.75, 0)); // cornac
+    o.skin.push(box(0.24, 0.26, 0.24, 1.25, 4.18, 0));
+  },
+  catapult(o) { // châssis, montants, BRAS + CONTREPOIDS, roues, panneaux de camp
+    o.wood.push(box(2.9, 0.22, 0.22, 0, 0.62, 0.62), box(2.9, 0.22, 0.22, 0, 0.62, -0.62));
+    o.wood.push(box(0.22, 0.22, 1.46, 1.15, 0.62, 0), box(0.22, 0.22, 1.46, -1.15, 0.62, 0));
+    o.wood.push(box(0.22, 1.6, 0.22, 0.25, 1.4, 0.55), box(0.22, 1.6, 0.22, 0.25, 1.4, -0.55));
+    o.dark.push(cyl(0.08, 0.08, 1.3, 0.25, 2.1, 0, Math.PI / 2, 0, 0));
+    o.wwood.push(box(3.5, 0.17, 0.17, 0.25, 2.1, 0, 0, 0, 0.5));
+    o.dark.push(box(0.62, 0.62, 0.72, 1.62, 2.55, 0)); // contrepoids
+    o.dark.push(cyl(0.22, 0.14, 0.22, -1.28, 1.25, 0, 0, 0, 0, 8)); // cuiller
+    wheels(o, [0.95, -0.95], [0.78, -0.78]);
+    o.camp.push(box(1.3, 0.42, 0.05, 0, 0.92, 0.75), box(1.3, 0.42, 0.05, 0, 0.92, -0.75));
+    o.wood.push(cyl(0.03, 0.03, 1.4, -1.15, 1.35, 0.62, 0, 0, 0, 4));
+    o.camp.push(box(0.5, 0.3, 0.03, -0.88, 1.88, 0.62));
+  },
+  ballista(o) { // affût sur roues, fût, ARC HORIZONTAL, carreau, mantelet de camp
+    o.wood.push(box(2.3, 0.2, 0.2, 0, 0.62, 0.45), box(2.3, 0.2, 0.2, 0, 0.62, -0.45));
+    o.wood.push(box(0.26, 0.95, 0.26, 0, 1.05, 0));
+    o.wood.push(box(2.5, 0.18, 0.28, 0.1, 1.58, 0));
+    o.wwood.push(arc(1.15, 0.06, 0.5, 1.62, 0, Math.PI / 2, 0, -Math.PI / 2, 0.35));
+    o.wsteel.push(cyl(0.05, 0.05, 1.9, 0.6, 1.74, 0, 0, 0, -Math.PI / 2, 5));
+    wheels(o, [0.8, -0.8], [0.6, -0.6], 0.42);
+    o.camp.push(box(0.12, 0.8, 1.1, 1.25, 1.0, 0));
+  },
+  cannon(o) {
+    o.dark.push(cyl(0.16, 0.24, 2.2, 0.35, 1.05, 0, 0, 0, -Math.PI / 2 + 0.12, 10));
+    o.wood.push(box(1.7, 0.3, 0.62, -0.35, 0.72, 0));
+    wheels(o, [0.1], [0.55, -0.55], 0.55);
+    o.wood.push(cyl(0.03, 0.03, 1.3, -1.1, 1.3, 0.3, 0, 0, 0, 4));
+    o.camp.push(box(0.5, 0.3, 0.03, -0.84, 1.78, 0.3));
+  },
+};
+const GEO = {};
+const geoOf = (kind) => {
+  if (!GEO[kind]) {
+    const o = newParts();
+    MODELS[kind](o);
+    GEO[kind] = Object.fromEntries(SLOTS.filter((s) => o[s].length).map((s) => [s, merge(o[s])]));
+  }
+  return GEO[kind];
+};
+const stdMat = (color, rough, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+const MATS = {
+  camp: { A: stdMat(new THREE.Color(CAMP.A), 0.75), B: stdMat(new THREE.Color(CAMP.B), 0.75) },
+  dark: stdMat(0x30343b, 0.5, 0.35), skin: stdMat(0x8a7a66, 0.9), hide: stdMat(0x5c4430, 0.85),
+  grey: stdMat(0x928b80, 0.95), bone: stdMat(0xd6cfbf, 0.8), wood: stdMat(0x6b5335, 0.9), steel: stdMat(0x9aa0a8, 0.4, 0.6),
+};
+const matOf = (slot, side) => (slot === "camp" ? MATS.camp[side] : MATS[slot.replace(/^w(?=wood|steel)/, "")]);
+
+/* ÉCUSSONS : pictogramme par silhouette (viewBox 14, traits blancs) —
+   le même tracé sert au fanion 3D (Path2D) et aux icônes du journal. */
+const GLYPH = {
+  pikeman: "M3 12 L11 2 M9 2 L11 2 L11 4",
+  spear: "M7 1.5 V12.5 M5.5 3.5 L7 1.5 L8.5 3.5 M4 8 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0",
+  halberd: "M6 1.5 V12.5 M6 3 H10 V6.5 H6",
+  crossbow: "M2 7 H12 M9.5 2.5 V11.5",
+  longbow: "M5 1.5 Q13 7 5 12.5 M5 1.5 V12.5 M3 7 H10",
+  musket: "M2 10.5 L12 4 M3 12 L5.5 9.5",
+  grenadier: "M7 8.5 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M8.5 6 L10.5 2.5",
+  cuirassier: "M3.5 12 V7 Q7 2 10.5 7 V12 M7 3.5 L11 1.5",
+  knight: "M1.5 12 L12.5 3 M3 6.5 V11 Q5 12.5 7 11 V6.5 Z",
+  horsearcher: "M2 12 H12 M6 2 Q12 6.5 6 11 M6 2 V11",
+  elephant: "M2 11 V6 Q2 3 6 3 H9 Q12.5 3 12.5 7 V12 M5 11 V12.5 M9.5 9 V12.5",
+  catapult: "M1.5 11.5 H12.5 M4 11.5 L10.5 3 M9.5 2 H12 V4.5",
+  ballista: "M2 7 H12.5 M8 2 Q4.5 7 8 12 M10.5 5 L12.5 7 L10.5 9",
+  cannon: "M2 9 L12 5 M4.5 11 m-1.5 0 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0",
+};
+const glyphSvg = (kind, side) =>
+  '<svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="7" fill="' + CAMP[side] + '"/>' +
+  '<path d="' + GLYPH[kind] + '" fill="none" stroke="#f0f3f7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ── Formations : couloirs (z) par camp, mêlée ET choc au centre (les
+   chocs du log se lisent face à face), tireurs puis siège vers les
+   ailes ; bloc ∝ effectif. ─────────────────────────────────────────── */
+const ROLE_ORDER = { melee: 0, shock: 0, shooter: 1, siege: 2 };
 const formations = [];
 for (const [units, side] of [[DUEL.armyA, "A"], [DUEL.armyB, "B"]]) {
   units.forEach((unit, ui) => {
-    formations.push({ id: unit.id, side, count: unit.count, kind: kindOf(unit.id), ui });
+    const kind = kindOf(unit.id), k = KIND[kind];
+    const rows = Math.max(1, Math.round(Math.sqrt(unit.count / k.aspect)));
+    const cols = Math.ceil(unit.count / rows);
+    formations.push({ id: unit.id, side, key: side + ":" + unit.id, count: unit.count, kind, role: roleOf(unit.id), ui, rows, cols, width: cols * k.sz });
   });
 }
-const frontA = -(GAP0 / 2) - GAP / 2;
-const frontB = GAP0 / 2 + GAP / 2;
+const LANE_GAP = 3.2;
+for (const side of ["A", "B"]) {
+  const list = formations.filter((f) => f.side === side).sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.ui - b.ui);
+  let right = null, left = null; // bords occupés (+z / −z)
+  list.forEach((f, i) => {
+    if (i === 0) { f.laneZ = 0; right = f.width / 2; left = -f.width / 2; return; }
+    if (i % 2 === 1) { f.laneZ = right + LANE_GAP + f.width / 2; right = f.laneZ + f.width / 2; }
+    else { f.laneZ = left - LANE_GAP - f.width / 2; left = f.laneZ - f.width / 2; }
+  });
+}
+const soldiers = {};
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _v = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
+const AX_Y = new THREE.Vector3(0, 1, 0), AX_X = new THREE.Vector3(1, 0, 0);
+/* Matrice d'un soldat : debout (e = 0) → couché (e = 1), balancement de marche. */
+function soldierMatrix(f, i, e, bob, out) {
+  const sp = f.spots[i], k = f.k;
+  _q.setFromAxisAngle(AX_Y, sp.ry);
+  if (e > 0) {
+    _q.multiply(_q2.setFromAxisAngle(AX_X, k.tilt * e * sp.fallSide));
+    _q.multiply(_q2.setFromAxisAngle(AX_Y, sp.fallAngle * e * k.twist));
+  }
+  return out.compose(_v.set(sp.x, bob + k.lift * e, sp.z), _q, ONE);
+}
+const shadowGeo = new THREE.CircleGeometry(1, 16);
+shadowGeo.rotateX(-Math.PI / 2);
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false });
 
 function buildFormation(f) {
   const k = KIND[f.kind];
   const face = f.side === "A" ? 1 : -1; // regarde l'ennemi
-  const anchorZ = f.side === "A"
-    ? (f.kind === "pikeman" ? -8 : 12)   // A : lanciers devant, archers derrière
-    : 0;
-  const anchorX = f.side === "A" ? frontA + 10 : frontB - 10;
   const group = new THREE.Group();
-  const campColor = new THREE.Color(CAMP[f.side]);
-  const bodyMat = new THREE.MeshStandardMaterial({ color: campColor, roughness: 0.75 });
-  const armorMat = new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: 0.5, metalness: 0.35 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0x8a7a66, roughness: 0.9 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b5335, roughness: 0.9 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.4, metalness: 0.6 });
-
-  const tall = f.kind === "knight" ? 1.5 : 1;
-  const bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5 * tall, 1.15 * tall, 0.36 * tall), bodyMat, f.count);
-  const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.32, 0.32), f.kind === "knight" ? armorMat : skinMat, f.count);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const pos = new THREE.Vector3();
-  const one = new THREE.Vector3(1, 1, 1);
   const spots = [];
-  const extras = []; // armes/boucliers/arcs (lâchés à la chute)
   for (let i = 0; i < f.count; i++) {
-    const col = i % k.cols, row = Math.floor(i / k.cols);
-    const x = anchorX + face * (row * k.sx * 0.9) + (rng() - 0.5) * 0.24;
-    const z = anchorZ + (col - (k.cols - 1) / 2) * k.sx * face + (rng() - 0.5) * 0.3;
-    spots.push({ x, z, ry: (rng() - 0.5) * 0.24 + (f.side === "A" ? 0 : Math.PI) });
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), spots[i].ry);
-    pos.set(x, 1.15 * tall / 2 + 0.55, z);
-    m.compose(pos, q, one);
-    bodies.setMatrixAt(i, m);
-    pos.set(x, 1.15 * tall + 0.55 + 0.18, z);
-    m.compose(pos, q, one);
-    heads.setMatrixAt(i, m);
-    spots[i].baseY = pos.y;
+    const col = i % f.cols, row = Math.floor(i / f.cols);
+    const x = -face * row * k.sx + (rng() - 0.5) * 0.2 * k.sx;
+    const z = f.laneZ + (col - (f.cols - 1) / 2) * k.sz + (rng() - 0.5) * 0.22 * k.sz;
+    spots.push({ x, z, ry: (rng() - 0.5) * 0.24 + (f.side === "A" ? 0 : Math.PI), fallAngle: (rng() - 0.5) * 0.9, fallSide: rng() < 0.5 ? 1 : -1, walk: rng() * Math.PI * 2 });
   }
-  bodies.castShadow = false; // ombres = ellipses simples au sol (steering)
-  heads.castShadow = false;
-  group.add(bodies, heads);
-  // Ombre : ellipse simple posée au sol sous chaque soldat.
-  const shadowGeo = new THREE.CircleGeometry(0.42 * tall, 14);
-  shadowGeo.rotateX(-Math.PI / 2);
-  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false });
+  const api = { ...f, k, group, spots, face, total: f.count };
+  const geos = geoOf(f.kind);
+  api.slots = Object.entries(geos).map(([slot, geo]) => {
+    const mesh = new THREE.InstancedMesh(geo, matOf(slot, f.side), f.count);
+    mesh.castShadow = false;
+    for (let i = 0; i < f.count; i++) mesh.setMatrixAt(i, soldierMatrix(api, i, 0, 0, _m));
+    group.add(mesh);
+    return { mesh, weapon: slot[0] === "w" };
+  });
+  // Ombre : ellipse au sol sous chaque soldat (étirée pour chevaux/engins).
   const shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, f.count);
   for (let i = 0; i < f.count; i++) {
-    m.makeTranslation(spots[i].x, 0.02, spots[i].z);
-    shadows.setMatrixAt(i, m);
+    const sp = spots[i];
+    _q.setFromAxisAngle(AX_Y, sp.ry);
+    shadows.setMatrixAt(i, _m.compose(_v.set(sp.x, 0.02, sp.z), _q, new THREE.Vector3(k.sh[0], 1, k.sh[1])));
   }
   group.add(shadows);
-  // Phase de marche et angle de chute par soldat (RNG seedé → rejeu identique).
-  f._walk = spots.map(() => rng() * Math.PI * 2);
-  f._fall = spots.map(() => (rng() - 0.5) * 0.9);
 
-  // Arme + bouclier par type.
-  if (f.kind === "pikeman" || f.kind === "knight") {
-    const L = f.kind === "knight" ? 2.9 : 2.4;
-    const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, L, 5), woodMat, f.count);
-    const tips = new THREE.InstancedMesh(new THREE.ConeGeometry(0.09, 0.42, 5), steelMat, f.count);
-    for (let i = 0; i < f.count; i++) {
-      const s = spots[i];
-      const tilt = (rng() - 0.5) * 0.14;
-      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt);
-      q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.ry));
-      pos.set(s.x + Math.sin(s.ry) * 0.34 * face, 0.55 + L / 2, s.z);
-      m.compose(pos, q, one);
-      poles.setMatrixAt(i, m);
-      pos.set(s.x + Math.sin(s.ry) * 0.34 * face + Math.sin(tilt) * L / 2, 0.55 + L + 0.18, s.z);
-      m.compose(pos, q, one);
-      tips.setMatrixAt(i, m);
-    }
-    poles.castShadow = false;
-    group.add(poles, tips);
-    extras.push(poles, tips);
-    const R = f.kind === "knight" ? 0.42 : 0.3;
-    const shields = new THREE.InstancedMesh(new THREE.CylinderGeometry(R, R, 0.06, 12), bodyMat, f.count);
-    for (let i = 0; i < f.count; i++) {
-      const s = spots[i];
-      const q2 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.ry);
-      q2.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
-      pos.set(s.x + Math.cos(s.ry) * 0.36 * face, 0.55 + 0.75 * tall, s.z);
-      m.compose(pos, q2, one);
-      shields.setMatrixAt(i, m);
-    }
-    shields.castShadow = false;
-    group.add(shields);
-    extras.push(shields);
-  } else {
-    // Archer : arc (demi-tore) + carquois fin dans le dos.
-    const bows = new THREE.InstancedMesh(
-      new THREE.TorusGeometry(0.42, 0.045, 5, 10, Math.PI),
-      woodMat,
-      f.count,
-    );
-    for (let i = 0; i < f.count; i++) {
-      const s = spots[i];
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.ry);
-      q.multiply(new THREE.Quaternion().setFromAxisNumber ? q : new THREE.Quaternion());
-      pos.set(s.x + Math.sin(s.ry) * 0.4 * face, 0.55 + 1.05, s.z);
-      m.compose(pos, q, one);
-      bows.setMatrixAt(i, m);
-    }
-    bows.castShadow = false;
-    group.add(bows);
-    extras.push(bows);
-    const quivers = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.7, 0.14), woodMat, f.count);
-    for (let i = 0; i < f.count; i++) {
-      const s = spots[i];
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.ry);
-      pos.set(s.x - Math.sin(s.ry) * 0.3 * face, 0.55 + 0.95, s.z);
-      m.compose(pos, q, one);
-      quivers.setMatrixAt(i, m);
-    }
-    quivers.castShadow = false;
-    group.add(quivers);
-    extras.push(quivers);
-  }
-
-  /* Billboard : hampe + fanion du camp + écusson (forme = type) + barre
-     de vie (canvas régénérable). */
+  /* Billboard : hampe + fanion du camp + ÉCUSSON (pictogramme du type)
+     + barre de vie (canvas régénérable). */
   const cv = document.createElement("canvas");
   cv.width = 256; cv.height = 320;
+  const glyph = new Path2D(GLYPH[f.kind]);
   const draw = (alive, total) => {
     const g = cv.getContext("2d");
     g.clearRect(0, 0, 256, 320);
-    // hampe
     g.strokeStyle = "#c9d1dc";
     g.lineWidth = 7;
-    g.beginPath();
-    g.moveTo(128, 40);
-    g.lineTo(128, 300);
-    g.stroke();
-    // fanion du camp
+    g.beginPath(); g.moveTo(128, 40); g.lineTo(128, 300); g.stroke();
     g.fillStyle = CAMP[f.side];
-    g.beginPath();
-    g.moveTo(128, 44);
-    g.lineTo(224, 62);
-    g.lineTo(128, 92);
-    g.closePath();
-    g.fill();
-    // écusson : forme = type (losange = archers, bouclier = lanciers,
-    // bouclier large = chevaliers), couleur du camp.
+    g.beginPath(); g.moveTo(128, 44); g.lineTo(224, 62); g.lineTo(128, 92); g.closePath(); g.fill();
+    // écusson de camp + pictogramme blanc du type
     g.fillStyle = CAMP[f.side];
     g.strokeStyle = "#f0f3f7";
     g.lineWidth = 5;
     g.beginPath();
-    if (f.kind === "longbow") {
-      g.moveTo(128, 108);
-      g.lineTo(178, 158);
-      g.lineTo(128, 208);
-      g.lineTo(78, 158);
-      g.closePath();
-    } else if (f.kind === "knight") {
-      g.moveTo(84, 112);
-      g.lineTo(172, 112);
-      g.lineTo(172, 168);
-      g.quadraticCurveTo(172, 204, 128, 216);
-      g.quadraticCurveTo(84, 204, 84, 168);
-      g.closePath();
-    } else {
-      g.moveTo(92, 112);
-      g.lineTo(164, 112);
-      g.lineTo(164, 172);
-      g.quadraticCurveTo(164, 202, 128, 212);
-      g.quadraticCurveTo(92, 202, 92, 172);
-      g.closePath();
-    }
-    g.fill();
-    g.stroke();
-    // barre de vie
+    g.moveTo(80, 104); g.lineTo(176, 104); g.lineTo(176, 166);
+    g.quadraticCurveTo(176, 206, 128, 220); g.quadraticCurveTo(80, 206, 80, 166);
+    g.closePath(); g.fill(); g.stroke();
+    g.save();
+    g.translate(128 - 42, 118);
+    g.scale(6, 6);
+    g.lineWidth = 1.5;
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.strokeStyle = "#f0f3f7";
+    g.stroke(glyph);
+    g.restore();
     const w = 150, hpx = 16, x0 = 53, y0 = 252;
     g.fillStyle = "rgba(11,13,18,.8)";
     g.fillRect(x0 - 4, y0 - 4, w + 8, hpx + 8);
@@ -431,99 +635,109 @@ function buildFormation(f) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true, transparent: true }));
-  const cx = anchorX + face * (k.rows * k.sx * 0.9) / 2 * -1 * -1;
-  sprite.position.set(anchorX, 5.6, anchorZ);
+  const cx = spots.reduce((s, p) => s + p.x, 0) / spots.length;
+  sprite.position.set(cx, k.flag, f.laneZ);
   sprite.scale.set(3.4, 4.25, 1);
   group.add(sprite);
   scene.add(group);
-  const api = { ...f, group, spots, sprite, tex, draw, total: f.count, alive: f.count, face, bodies, heads, extras };
-  api._bodiesMesh = () => bodies;
-  api._headsMesh = () => heads;
-  return api;
+  return Object.assign(api, { shadows, sprite, tex, draw });
 }
 const built = formations.map(buildFormation);
-const formOfKind = (kind, side) => built.find((f) => f.kind === kind && f.side === side);
-const sideOfKind = (kind) => (kind === "knight" ? "B" : "A");
+const keyOf = (f) => f.key;
+for (const f of built) soldiers[f.key] = f.spots.map(() => ({ fallT: Infinity }));
+const formOfId = (id, side) => built.find((f) => f.id === id && f.side === side);
+const formOfKey = (key) => built.find((f) => f.key === key);
+const other = (side) => (side === "A" ? "B" : "A");
 
-/* ═══ LECTEUR DE BATAILLE (réveil 8) — l'état de la scène est une FONCTION
-   DU TEMPS t, calculée depuis un calendrier précalculé à partir du log
-   (rien en dur, RNG seedé consommé une seule fois à l'init) : scrub
-   avant/arrière exact, vitesse 0,5×/1×/2×, pas de boucle à la fin. ═══ */
-const KIND_FR = { pikeman: "lanciers", longbow: "archers", knight: "chevaliers" };
+/* ═══ LECTEUR DE BATAILLE — l'état de la scène est une FONCTION DU TEMPS t,
+   calculée depuis un calendrier précalculé à partir du log (rien en dur,
+   RNG seedé consommé une seule fois à l'init) : scrub avant/arrière exact,
+   vitesse 0,5×/1×/2×, pas de boucle à la fin. ═══ */
 const ROUNDS = DUEL.rounds;
+const fem = (id) => !!nameOf(id)[2];
+const nom = (id, side) => nameOf(id)[1] + " de " + side;
+const plural = (n, id) => n + " " + (n > 1 ? nameOf(id)[1] : nameOf(id)[0]) + (n > 1 ? " tombent" : " tombe");
+const article = (id) => (fem(id) ? "aucune" : "aucun");
 
-/* Pertes par round (ordre déterministe des ids, comme la 2D). */
+/* Pertes par round (ordre déterministe des index, par formation). */
 const fallenByRound = [];
 {
   const next = {};
   for (let r = 0; r < ROUNDS.length; r++) {
     const ids = [];
     for (const [key, lost] of Object.entries(ROUNDS[r].losses)) {
-      // v4 : clé « A:id » / « B:id » (v3 : id seul → camp déduit du type)
-      const side = key[1] === ":" ? key[0] : sideOfKind(kindOf(key));
-      const kind = kindOf(key);
-      const nk = side + kind;
-      next[nk] = next[nk] || 0;
-      for (let i = 0; i < lost; i++) ids.push({ kind, side, idx: next[nk]++ });
+      // v4 : clé « A:id » (v3 : id seul → camp de la formation qui le porte)
+      const f = key[1] === ":" ? formOfKey(key) : built.find((x) => x.id === key);
+      if (!f) continue;
+      next[f.key] = next[f.key] || 0;
+      for (let i = 0; i < lost; i++) ids.push({ f, idx: next[f.key]++ });
     }
     fallenByRound.push(ids);
   }
 }
 
-/* État par soldat : instant de chute (Infinity = survit). */
-const soldiers = {};
-for (const f of built) {
-  soldiers[f.id] = f.spots.map((sp, i) => ({ fallT: Infinity, walkPhase: f._walk[i], fallAngle: f._fall[i] }));
-}
-
-/* ── Calendrier v3 (secondes à 1×) : PILOTÉ PAR LES PHASES ET CAUSES DU
-   LOG v3 — approche hors de portée, tir de harcèlement (première frappe),
-   CHOC de cavalerie, mêlée. SEUL le timing est choisi ici ; distances,
-   actes, cibles et pertes viennent du log. seed 42 → ~50 s. ─────────── */
-const KIND_SG = { pikeman: "lancier", longbow: "archer", knight: "chevalier" };
-const LOG_W0 = (DUEL.openingGap || 120000) / 1000;        // ouverture (log)
-/* v4 : POSITIONS PAR STACK. Échelle monde dérivée de l'étendue réelle
-   des positions du log (départ + tous les rounds), centrée sur le
-   terrain : rien en dur sur les valeurs. */
-const keyOf = (f) => f.side + ":" + f.id;
+/* ── Calendrier v5 (secondes à 1×) : un round = MOUVEMENT puis COMBAT
+   (volées, choc, mêlée simultanés comme dans le moteur). La durée d'un
+   round est pondérée par sa NOUVEAUTÉ (première volée d'un type, premier
+   choc, repli…), puis tout est mis à l'échelle pour ~60-90 s au total.
+   SEUL le timing est choisi ici ; positions, actes, cibles, touches et
+   pertes viennent du log. ─────────────────────────────────────────── */
+const LOG_W0 = (DUEL.openingGap || 120000) / 1000;
 const START = DUEL.start || {};
 let xLo = Infinity, xHi = -Infinity;
 for (const v of Object.values(START)) { xLo = Math.min(xLo, v); xHi = Math.max(xHi, v); }
 for (const R of ROUNDS) for (const v of Object.values(R.pos || {})) { xLo = Math.min(xLo, v); xHi = Math.max(xHi, v); }
 if (!isFinite(xLo)) { xLo = 0; xHi = DUEL.openingGap || 120000; }
-const X_MID = (xLo + xHi) / 2000;                          // centre (unités log)
-const KW = Math.min(0.9, 125 / Math.max(40, (xHi - xLo) / 1000)); // monde / unité de log
-const worldD = (distLog) => distLog * KW;
+const X_MID = (xLo + xHi) / 2000;
+const KW = Math.min(0.9, (built.length > 4 ? 105 : 125) / Math.max(40, (xHi - xLo) / 1000)); // v5 : grande bataille un peu plus compacte
 const worldX = (posLog) => (posLog / 1000 - X_MID) * KW;
 const fmtD = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
-const DUR = { idle: 4, approach: 2.2, close: 2.6, volley: 3.6, charge: 3.4, melee: 4, hold: 2.4, fin: 3 };
 const FALL_DUR = 0.9, BAR_TWEEN = 0.3, MISS_STAY = 10;
-const phases = [];
-let acc = 0;
-const addPhase = (p) => { p.t0 = acc; acc += p.ms; p.t1 = acc; phases.push(p); return p; };
-addPhase({ t: "idle", ms: DUR.idle, label: "Ouverture · hors de portée · distance " + fmtD(LOG_W0) });
+const TARGET_TOTAL = 78, IDLE = 3.5, FIN = 3;
 const SHOT = new Set(["tir", "tir-repli", "a-cote"]);
 const grp = (c) => (SHOT.has(c) ? "tir" : c === "choc" || c === "choc-tenu" ? "choc" : "melee");
 const posBefore = (r, key) => (r === 0 ? START[key] : ROUNDS[r - 1].pos[key]);
-for (let r = 0; r < ROUNDS.length; r++) {
-  const R = ROUNDS[r];
-  const acts = R.acts || [];
-  const distNow = R.dist / 1000;
-  const has = (g) => acts.some((a) => grp(a.cause) === g);
-  const head = "Round " + (r + 1) + " · ";
-  const movers = new Set((R.moves || []).filter((m) => m.from !== m.to).map((m) => m.side + ":" + m.id));
-  const stops = (R.moves || []).some((m) => m.kind === "halte" || m.kind === "accule");
-  if (movers.size || stops || R.phase === "approche") {
-    const kiting = (R.moves || []).some((m) => m.kind === "repli");
-    const what = R.phase === "approche" ? "hors de portée, approche" : !movers.size ? "halte, zone de fiabilité" : kiting ? "repli en tirant" : R.phase === "tir" ? "approche sous les tirs" : "dernier élan";
-    addPhase({ t: "close", ms: !movers.size ? 1.4 : R.phase === "contact" ? DUR.close : DUR.approach, movers, round: r, label: head + what + " · distance " + fmtD(distNow) });
+const plan = [];
+{
+  const seen = new Set();
+  for (let r = 0; r < ROUNDS.length; r++) {
+    const R = ROUNDS[r];
+    const acts = R.acts || [];
+    const movers = new Set((R.moves || []).filter((m) => m.from !== m.to).map((m) => m.side + ":" + m.id));
+    const stops = (R.moves || []).some((m) => m.kind === "halte" || m.kind === "accule");
+    let novelty = 0;
+    for (const a of acts) { const tag = grp(a.cause) + a.side + a.src; if (!seen.has(tag)) { seen.add(tag); novelty++; } }
+    for (const m of R.moves || []) if (m.kind !== "avance") { const tag = m.kind + m.side + m.id; if (!seen.has(tag)) { seen.add(tag); novelty++; } }
+    const has = (g) => acts.some((a) => grp(a.cause) === g);
+    const lossN = Object.values(R.losses).reduce((s, x) => s + x, 0);
+    plan.push({
+      r, movers, stops, has,
+      close: movers.size || R.phase === "approche" ? (R.phase === "approche" ? 1.8 : 1.3) : stops ? 0.8 : 0,
+      fight: acts.length ? 1.6 + 0.55 * Math.min(novelty, 4) + (has("choc") ? 1.6 : 0) + 0.06 * Math.min(lossN, 10) : 0,
+    });
   }
-  if (has("tir")) addPhase({ t: "volley", ms: DUR.volley, round: r, label: head + "tir à distance " + fmtD(distNow) });
-  if (has("choc")) addPhase({ t: "charge", ms: DUR.charge, round: r, label: head + "CHOC de cavalerie" });
-  if (has("melee")) addPhase({ t: "melee", ms: DUR.melee, round: r, label: head + "mêlée" });
-  if (R.phase === "contact") addPhase({ t: "hold", ms: DUR.hold, round: r, label: head + "bilan" });
 }
-const finPhase = addPhase({ t: "fin", ms: DUR.fin, label: "Victoire " + DUEL.result.winner });
+const RAW = plan.reduce((s, p) => s + p.close + p.fight, 0) || 1;
+const SCALE_T = Math.min(1.5, Math.max(0.5, (TARGET_TOTAL - IDLE - FIN) / RAW));
+const phases = [];
+let acc = 0;
+const addPhase = (p) => { p.t0 = acc; acc += p.ms; p.t1 = acc; phases.push(p); return p; };
+addPhase({ t: "idle", ms: IDLE, label: "Ouverture · hors de portée · distance " + fmtD(LOG_W0) });
+for (const pl of plan) {
+  const R = ROUNDS[pl.r];
+  const head = "Round " + (pl.r + 1) + " · ";
+  const distNow = fmtD(R.dist / 1000);
+  if (pl.close) {
+    const kiting = (R.moves || []).some((m) => m.kind === "repli");
+    const what = R.phase === "approche" ? "hors de portée, approche" : !pl.movers.size ? "halte, zone de fiabilité" : kiting ? "manœuvre, repli en tirant" : "manœuvre";
+    addPhase({ t: "close", ms: pl.close * SCALE_T, movers: pl.movers, round: pl.r, label: head + what + " · distance " + distNow });
+  }
+  if (pl.fight) {
+    const bits = [pl.has("tir") && "tir", pl.has("choc") && "CHOC", pl.has("melee") && "mêlée"].filter(Boolean).join(" · ");
+    addPhase({ t: pl.has("choc") ? "charge" : pl.has("melee") ? "melee" : "volley", ms: pl.fight * SCALE_T, round: pl.r, label: head + bits + " · distance " + distNow });
+  }
+}
+const finPhase = addPhase({ t: "fin", ms: FIN, label: "Victoire " + DUEL.result.winner });
 const TOTAL = acc;
 
 /* Position (log, fixe ×1000) d'une stack à l'instant t : départ, puis
@@ -539,46 +753,102 @@ function posLogAt(key, t) {
     if (t > p.t0) x = x + (to - x) * ease((t - p.t0) / p.ms);
     break;
   }
-  // rounds sans phase de mouvement : la position du log fait foi
   return x;
 }
-/* Compatibilité des appels existants : le « d » passé partout est
-   désormais l'INSTANT t (chaque formation a sa propre position). */
 const distAt = (t) => t;
-/* Bord avant LOCAL (côté ennemi) : c'est lui qui est posé sur la position
-   du log — la distance entre bords avant = distance du log × KW. */
+/* Bord avant LOCAL (côté ennemi) posé sur la position du log. */
 for (const f of built) f.frontLocal = f.side === "A" ? Math.max(...f.spots.map((s) => s.x)) : Math.min(...f.spots.map((s) => s.x));
 const offsetX = (f, t) => worldX(posLogAt(keyOf(f), t)) - f.frontLocal;
-function setFronts(t) { for (const f of built) f.group.position.x = offsetX(f, t); }
-const spotWorld = (f, i, d, y) => new THREE.Vector3(f.spots[i].x + offsetX(f, d), y, f.spots[i].z);
+function setFronts(t) { for (const f of built) { f.group.position.x = offsetX(f, t); f.group.position.z = offsetZ(f, t); } }
+const spotWorld = (f, i, d, y) => new THREE.Vector3(f.spots[i].x + offsetX(f, d), y, f.spots[i].z + offsetZ(f, d));
 const centroid = (f, d, y) => new THREE.Vector3(
   f.spots.reduce((s, x) => s + x.x, 0) / f.spots.length + offsetX(f, d), y,
-  f.spots.reduce((s, x) => s + x.z, 0) / f.spots.length);
-/* Bord avant d'une formation (côté ennemi), en x monde. */
+  f.spots.reduce((s, x) => s + x.z, 0) / f.spots.length + offsetZ(f, d));
 const frontEdge = (f, d) => f.frontLocal + offsetX(f, d);
+/* Mêlée LISIBLE : au contact, une formation de mêlée/choc glisse
+   latéralement (z — présentation pure, le moteur est 1D) vers le couloir
+   de sa cible du round ; deux mêlées qui se visent se rejoignent à
+   mi-chemin ; plusieurs assaillants d'une même cible se rangent côte à
+   côte. Les x restent EXACTEMENT ceux du log. */
+const zKeys = new Map(built.map((f) => [f, []]));
+{
+  const cur = new Map(built.map((f) => [f, 0]));
+  for (const p of phases) {
+    if (p.round === undefined || p.t === "close") continue;
+    const R = ROUNDS[p.round];
+    const tgtOf = new Map();
+    for (const a of R.acts) {
+      if (grp(a.cause) === "tir" || a.cause === "melee-tireur") continue;
+      const f = formOfId(a.src, a.side), tf = formOfId(a.tgt, other(a.side));
+      if (f && tf && (f.role === "melee" || f.role === "shock") && !tgtOf.has(f)) tgtOf.set(f, tf);
+    }
+    if (!tgtOf.size) continue;
+    const want = new Map();
+    for (const [f, tf] of tgtOf) {
+      const zt = tf.laneZ + cur.get(tf), zf = f.laneZ + cur.get(f);
+      want.set(f, tgtOf.get(tf) === f ? (zt + zf) / 2 : zt);
+    }
+    const byT = new Map();
+    for (const [f, tf] of tgtOf) { if (tgtOf.get(tf) === f) continue; if (!byT.has(tf)) byT.set(tf, []); byT.get(tf).push(f); }
+    for (const [, list] of byT) {
+      if (list.length < 2) continue;
+      const tot = list.reduce((sum, f) => sum + f.width, 0) + LANE_GAP * (list.length - 1);
+      let z = want.get(list[0]) - tot / 2;
+      for (const f of list) { want.set(f, z + f.width / 2); z += f.width + LANE_GAP; }
+    }
+    // glisse pendant la marche du round, sinon au tout début du combat
+    const mv = phases.find((x) => x.t === "close" && x.round === p.round);
+    const t0 = mv ? mv.t0 : p.t0, t1 = mv ? mv.t1 : p.t0 + p.ms * 0.35;
+    for (const [f, z] of want) {
+      const to = z - f.laneZ;
+      if (Math.abs(to - cur.get(f)) < 0.05) continue;
+      zKeys.get(f).push({ t0, t1, from: cur.get(f), to });
+      cur.set(f, to);
+    }
+  }
+}
+function offsetZ(f, t) {
+  let z = 0;
+  for (const k of zKeys.get(f)) {
+    if (t >= k.t1) { z = k.to; continue; }
+    if (t > k.t0) z = k.from + (k.to - k.from) * ease((t - k.t0) / (k.t1 - k.t0));
+    break;
+  }
+  return z;
+}
 
-/* Événements datés : journal, chutes, flèches, éclats. */
-const events = [];   // {t, text, icon, strong}
-const arrowsPlan = []; // {t0, dur, from, to, hit, miss, repli}
-const bursts = [];   // {t0, at, vel[], jit[], n, size, color, shake:[amp,ms], ring}
-const flashes = [];  // {t0, at, scale}
+/* Projectiles par type de tireur : flèche, carreau, balle (traceur),
+   grenade, pierre de catapulte, trait de baliste. */
+const PROJ = {
+  arrow: { shape: "shaft", len: 0.9, thick: 0.022, arc: 6, slow: 1, color: 0xe8dfc8, stay: true },
+  bolt: { shape: "shaft", len: 0.6, thick: 0.03, arc: 3.2, slow: 0.85, color: 0xb9bec6, stay: true },
+  ball: { shape: "shaft", len: 0.55, thick: 0.018, arc: 1.2, slow: 0.6, color: 0xfff2c8, stay: false },
+  grenade: { shape: "sphere", len: 0.15, arc: 4.5, slow: 1, color: 0x30343b, stay: false },
+  stone: { shape: "sphere", len: 0.34, arc: 15, slow: 1.35, color: 0x6e6a62, stay: true },
+  heavy: { shape: "shaft", len: 2.0, thick: 0.06, arc: 2.6, slow: 1, color: 0x9aa0a8, stay: true },
+};
+const projOf = (kind) => ({ crossbow: PROJ.bolt, musket: PROJ.ball, grenadier: PROJ.grenade, catapult: PROJ.stone, cannon: PROJ.stone, ballista: PROJ.heavy }[kind] || PROJ.arrow);
+const REPLI_COLOR = 0xf0b25a; // tir en repli : ambre, trajectoire tendue
+
+/* Événements datés : journal, chutes, projectiles, éclats. */
+const events = [];
+const arrowsPlan = [];
+const bursts = [];
+const flashes = [];
 const logAt = (t, text, icon, strong) => events.push({ t, text, icon, strong: !!strong });
-const fall = (kind, idx, t, side) => {
-  const f = formOfKind(kind, side || sideOfKind(kind));
-  const sd = soldiers[f.id][idx];
-  if (sd.fallT === Infinity) sd.fallT = t;
+const fall = (f, idx, t) => {
+  const sd = soldiers[f.key][idx];
+  if (sd && sd.fallT === Infinity) sd.fallT = t;
 };
 const standingAt = (t) => {
   let a = 0, b = 0;
   for (const f of built) {
-    const n = soldiers[f.id].filter((x) => x.fallT > t).length;
+    const n = soldiers[f.key].filter((x) => x.fallT > t).length;
     if (f.side === "A") a += n; else b += n;
   }
   return { a, b };
 };
-const formOfId = (id, side) => built.find((f) => f.id === id && f.side === side);
-const nom = (id, side) => KIND_FR[kindOf(id)] + " de " + side;
-const plural = (n, kind) => n + " " + (n > 1 ? KIND_FR[kind] : KIND_SG[kind]) + (n > 1 ? " tombent" : " tombe");
+const iconOf = (f) => (f ? f.side + "-" + f.kind : null);
 function makeBurst(t0, at, kind) {
   const strong = kind === "choc";
   const n = strong ? 120 : 36;
@@ -591,17 +861,26 @@ function makeBurst(t0, at, kind) {
   bursts.push({ t0, at, vel, jit, n, size: strong ? 0.8 : 0.45, color: strong ? 0xffc46b : 0xffe9a6, shake: strong ? [7.5, 480] : [1.6, 160], ring: strong });
   flashes.push({ t0, at, scale: strong ? 3.2 : 1.1 });
 }
-/* Pertes du round réparties entre causes au prorata des dégâts reçus. */
+/* Contre réel fort du dataset (dps ciblé ≥ 2 × dps de base), libellé. */
+function counterOf(srcId, tgtId) {
+  const a = UNIT[srcId], d = UNIT[tgtId];
+  if (!a || !d) return null;
+  for (const tag of d.tags) {
+    const v = a.dpsByTag[String(tag)];
+    if (v !== undefined && v >= a.dps * 2) return tag === 25 ? "anti-cavalerie" : "contre";
+  }
+  return null;
+}
+/* Pertes du round réparties entre causes au prorata des dégâts reçus,
+   PAR FORMATION visée. */
 function splitKills(r) {
   const R = ROUNDS[r];
   const out = { tir: [], choc: [], melee: [] };
-  const byKind = {};
-  for (const x of fallenByRound[r]) (byKind[x.side + x.kind] = byKind[x.side + x.kind] || []).push(x);
-  for (let kind of Object.keys(byKind)) {
-    const list = byKind[kind];
-    kind = list[0].kind;
+  const byForm = new Map();
+  for (const x of fallenByRound[r]) { if (!byForm.has(x.f)) byForm.set(x.f, []); byForm.get(x.f).push(x); }
+  for (const [f, list] of byForm) {
     const dm = { tir: 0, choc: 0, melee: 0 };
-    for (const a of R.acts) if (kindOf(a.tgt) === kind && a.side !== list[0].side) dm[grp(a.cause)] += a.dmg;
+    for (const a of R.acts) if (a.tgt === f.id && a.side !== f.side) dm[grp(a.cause)] += a.dmg;
     const tot = dm.tir + dm.choc + dm.melee || 1;
     const nT = Math.round((list.length * dm.tir) / tot);
     const nC = Math.min(list.length - nT, Math.round((list.length * dm.choc) / tot));
@@ -611,191 +890,242 @@ function splitKills(r) {
   }
   return out;
 }
-const firstShot = new Set(), shooterInMelee = new Set();
+const take = (arr, f) => {
+  const got = arr.filter((x) => x.f === f);
+  for (const x of got) arr.splice(arr.indexOf(x), 1);
+  return got;
+};
+const deadText = (dead) => {
+  const byF = new Map();
+  for (const x of dead) byF.set(x.f, (byF.get(x.f) || 0) + 1);
+  const parts = [...byF].map(([f, n]) => n + " " + (n > 1 ? nameOf(f.id)[1] : nameOf(f.id)[0]));
+  if (!parts.length) return "";
+  return " — " + parts.join(", ") + (dead.length > 1 ? " tombent" : " tombe");
+};
+const firstShot = new Set(), shooterInMelee = new Set(), absorbLogged = new Set();
 const haltLogged = new Set(), retreatLogged = new Set(), cornerLogged = new Set(), overrun = new Set();
 const shotTotals = { hits: 0, misses: 0 };
+const bilans = [];
 for (const p of phases) {
   const r = p.round;
   const R = r === undefined ? null : ROUNDS[r];
   const acts = R ? R.acts : [];
-  const kills = R ? splitKills(r) : null;
-  const d = p.t0 + 0.01; // instant (v4 : positions par formation)
-  if (p.t === "idle") logAt(0, "Les armées se font face, hors de portée — distance " + fmtD(LOG_W0));
-  if (p.t === "close" && R.phase === "approche") {
-    logAt(p.t0, "Round " + (r + 1) + " : hors de portée, les armées s'approchent — distance " + fmtD(R.dist / 1000));
+  const T = (q) => p.t0 + q * p.ms;
+  if (p.t === "idle") logAt(0, "Les armées se font face, hors de portée — distance " + fmtD(LOG_W0) + " · A " + built.filter((f) => f.side === "A").length + " types · B " + built.filter((f) => f.side === "B").length + " types");
+  if (p.t === "close" && R.phase === "approche" && r === 0) {
+    logAt(p.t0, "Round 1 : hors de portée, les armées s'approchent — distance " + fmtD(R.dist / 1000));
   }
   if (p.t === "close") {
-    // v4 : halte à la zone de fiabilité, repli en tirant, acculés.
+    // halte à la zone de fiabilité, repli en tirant, acculés (par formation).
     for (const m of R.moves || []) {
       const f = formOfId(m.id, m.side);
       if (!f) continue;
-      const foes = built.filter((x) => x.side !== m.side && R.pos[keyOf(x)] !== undefined && soldiers[x.id].some((sd) => sd.fallT > p.t0));
+      const foes = built.filter((x) => x.side !== m.side && R.pos[keyOf(x)] !== undefined && soldiers[x.key].some((sd) => sd.fallT > p.t0));
       const near = (key, posMap) => foes.reduce((b, x) => { const dd = Math.abs(posMap[keyOf(x)] - posMap[key]); return !b || dd < b.d ? { f: x, d: dd } : b; }, null);
-      const icon = m.side + "-" + f.kind;
+      const icon = iconOf(f);
       if (m.kind === "halte" && !haltLogged.has(keyOf(f))) {
         haltLogged.add(keyOf(f));
         const n = near(keyOf(f), R.pos);
-        logAt(p.t0 + p.ms * 0.8, "Les " + nom(m.id, m.side) + " s'arrêtent à portée " + fmtD(n ? n.d / 1000 : 0) + " — zone de fiabilité", icon, true);
-      } else if (m.kind === "halte") {
-        logAt(p.t0 + p.ms * 0.8, "Les " + nom(m.id, m.side) + " reprennent position — zone de fiabilité", icon);
+        const d = fmtD(n ? n.d / 1000 : 0);
+        if (f.role === "siege") logAt(T(0.8), "Les " + nom(m.id, m.side) + " s'immobilisent à distance " + d + " — " + (fem(m.id) ? "elles" : "ils") + " ne bougeront plus", icon, true);
+        else logAt(T(0.8), "Les " + nom(m.id, m.side) + " s'arrêtent à portée " + d + " — zone de fiabilité", icon, true);
       }
       if (m.kind === "repli" && !retreatLogged.has(keyOf(f))) {
         retreatLogged.add(keyOf(f));
         const prev = {};
         for (const x of built) prev[keyOf(x)] = posBefore(r, keyOf(x));
-        const threats = foes.filter((x) => DUEL.bands && DUEL.bands[x.id] && (DUEL.bands[x.id].role === "melee" || DUEL.bands[x.id].role === "shock"));
+        const threats = foes.filter((x) => x.role === "melee" || x.role === "shock");
         const th = threats.reduce((b, x) => { const dd = Math.abs(prev[keyOf(x)] - prev[keyOf(f)]); return !b || dd < b.d ? { f: x, d: dd } : b; }, null);
-        logAt(p.t0 + 0.2, (th ? "Les " + nom(th.f.id, th.f.side) + " approchent — l" : "L") + "es " + nom(m.id, m.side) + " replient en tirant", icon, true);
+        logAt(T(0.15), (th ? "Les " + nom(th.f.id, th.f.side) + " approchent — l" : "L") + "es " + nom(m.id, m.side) + " replient en tirant", icon, true);
       }
       if (m.kind === "accule" && !cornerLogged.has(keyOf(f))) {
         cornerLogged.add(keyOf(f));
-        logAt(p.t0 + 0.2, "Les " + nom(m.id, m.side) + " sont acculés au bord du champ — plus de repli possible", icon, true);
+        logAt(T(0.15), "Les " + nom(m.id, m.side) + " sont " + (fem(m.id) ? "acculées" : "acculés") + " au bord du champ — plus de repli possible", icon, true);
       }
     }
+    continue;
   }
-  if (p.t === "volley") {
-    for (const a of acts.filter((x) => SHOT.has(x.cause))) {
-      const sf = formOfId(a.src, a.side), tf = formOfId(a.tgt, a.side === "A" ? "B" : "A");
-      if (!sf || !tf) continue;
-      const tk = kindOf(a.tgt);
-      const dead = kills.tir.filter((x) => x.kind === tk && x.side === tf.side);
-      kills.tir = kills.tir.filter((x) => !(x.kind === tk && x.side === tf.side));
-      // EXACTEMENT le log : « hits » flèches qui touchent, « misses » à côté.
-      const nHit = a.hits ?? (a.dmg > 0 ? Math.max(1, dead.length) : 0);
-      const nMiss = a.misses ?? 0;
-      const order = [];
-      for (let i = 0; i < nHit; i++) order.push(true);
-      for (let i = 0; i < nMiss; i++) order.splice(Math.floor(rng() * (order.length + 1)), 0, false);
-      const c = centroid(sf, p.t0, 1.6);
-      const tc = centroid(tf, p.t0, 0.05);
-      const alive = tf.spots.map((_, i) => i).filter((i) => soldiers[tf.id][i].fallT > p.t0 && !dead.some((x) => x.idx === i));
-      let hi = 0;
-      const gap = Math.min(0.09, 2.2 / Math.max(1, order.length));
-      order.forEach((isHit, i) => {
-        const t0 = p.t0 + 0.3 + i * gap;
-        const dur = (a.repli ? 0.95 : 1.3) + rng() * 0.3;
-        const from = new THREE.Vector3(c.x + (rng() - 0.5) * 3, 1.6, c.z + (rng() - 0.5) * 5);
-        let to, hit = null;
-        if (isHit) {
-          if (hi < dead.length) {
-            to = spotWorld(tf, dead[hi].idx, t0 + dur, 1.2);
-            hit = { kind: tk, idx: dead[hi].idx };
-            fall(tk, dead[hi].idx, t0 + dur, tf.side);
-          } else {
-            const idx = alive.length ? alive[Math.floor(rng() * alive.length)] : 0;
-            to = spotWorld(tf, idx, t0 + dur, 1.2);
-            hit = { kind: tk, idx, wound: true };
-          }
-          hi++;
-        } else {
-          // À CÔTÉ : plantée au sol devant / derrière / sur le flanc de la cible.
-          const zone = rng();
-          const tcx = centroid(tf, t0 + dur, 0).x;
-          const dx = zone < 0.45 ? tf.face * (2 + rng() * 5) : zone < 0.8 ? -tf.face * (4 + rng() * 6) : (rng() - 0.5) * 4;
-          const dz = zone < 0.8 ? (rng() - 0.5) * 10 : (rng() < 0.5 ? -1 : 1) * (6 + rng() * 4);
-          to = new THREE.Vector3(tcx + dx, 0.05, tc.z + dz);
-        }
-        arrowsPlan.push({ t0, dur, from, to, hit, miss: !isHit, repli: !!a.repli, arc: a.repli ? 2.6 : 6, rz: (rng() - 0.5) * 0.3 });
-      });
-      shotTotals.hits += nHit;
-      shotTotals.misses += nMiss;
-      const key = a.side;
-      const dist = fmtD((a.dist ?? R.dist) / 1000);
-      const tail = dead.length ? " — " + plural(dead.length, tk) : "";
-      const score = a.hits !== undefined ? " : " + nHit + (nHit > 1 ? " touches" : " touche") + ", " + nMiss + " à côté" : "";
-      const how = a.repli ? " (en repli)" : "";
-      if (!firstShot.has(key)) {
-        firstShot.add(key);
-        logAt(p.t0 + 0.3, "Les " + nom(a.src, a.side) + " tirent à distance " + dist + how + " — première frappe" + score + tail, a.side + "-" + kindOf(a.src), true);
-      } else {
-        logAt(p.t0 + 0.3, "Volée des " + nom(a.src, a.side) + " à distance " + dist + how + score + tail, a.side + "-" + kindOf(a.src));
-      }
+  if (!R) {
+    if (p.t === "fin") {
+      const w = DUEL.result.winner, surv = (DUEL.outcome && DUEL.outcome[w] && DUEL.outcome[w].survivors) || [];
+      const n = surv.reduce((s, u) => s + u.count, 0);
+      const list = surv.map((u) => u.count + " " + (u.count > 1 ? nameOf(u.id)[1] : nameOf(u.id)[0])).join(", ");
+      logAt(p.t0, "Victoire " + w + " (" + DUEL.result.reason + ") en " + DUEL.stats.rounds + " rounds" + (n ? " — " + n + (n > 1 ? " survivants : " : " survivant : ") + list : ""), null, true);
     }
+    continue;
+  }
+  // ── Phase de COMBAT (volées, choc, mêlée du même round) ──
+  const kills = splitKills(r);
+  const d = p.t0 + 0.01;
+  const shots = acts.filter((x) => SHOT.has(x.cause));
+  const agg = { A: { h: 0, m: 0, dead: [], src: [] }, B: { h: 0, m: 0, dead: [], src: [] } };
+  const hitsOn = new Map();
+  shots.forEach((a, ai) => {
+    const sf = formOfId(a.src, a.side), tf = formOfId(a.tgt, other(a.side));
+    if (!sf || !tf) return;
+    const dead = take(kills.tir, tf);
+    // EXACTEMENT le log : « hits » projectiles qui touchent, « misses » à côté.
+    const nHit = a.hits ?? (a.dmg > 0 ? Math.max(1, dead.length) : 0);
+    const nMiss = a.misses ?? 0;
+    hitsOn.set(tf, (hitsOn.get(tf) || 0) + nHit);
+    const order = [];
+    for (let i = 0; i < nHit; i++) order.push(true);
+    for (let i = 0; i < nMiss; i++) order.splice(Math.floor(rng() * (order.length + 1)), 0, false);
+    const pj = projOf(sf.kind);
+    const c = centroid(sf, p.t0, 1.6);
+    const tc = centroid(tf, p.t0, 0.05);
+    const alive = tf.spots.map((_, i) => i).filter((i) => soldiers[tf.key][i].fallT > p.t0 && !dead.some((x) => x.idx === i));
+    let hi = 0;
+    const launch = T(0.04 + (0.22 * ai) / Math.max(1, shots.length - 1));
+    const gap = Math.min(0.08, (0.22 * p.ms) / Math.max(1, order.length));
+    const flight = Math.min(1.35, Math.max(0.55, p.ms * 0.42)) * pj.slow;
+    order.forEach((isHit, i) => {
+      const t0 = launch + i * gap;
+      const dur = (a.repli ? flight * 0.75 : flight) * (0.9 + rng() * 0.2);
+      const from = new THREE.Vector3(c.x + (rng() - 0.5) * 3, sf.kind === "catapult" ? 2.6 : 1.6, c.z + (rng() - 0.5) * Math.min(6, sf.width));
+      let to, hit = null;
+      if (isHit) {
+        const y = tf.kind === "elephant" ? 2.6 : tf.role === "shock" ? 1.8 : 1.2;
+        if (hi < dead.length) {
+          to = spotWorld(tf, dead[hi].idx, t0 + dur, y);
+          hit = { idx: dead[hi].idx };
+          fall(tf, dead[hi].idx, t0 + dur);
+        } else {
+          const idx = alive.length ? alive[Math.floor(rng() * alive.length)] : 0;
+          to = spotWorld(tf, idx, t0 + dur, y);
+          hit = { idx, wound: true };
+        }
+        hi++;
+      } else {
+        // À CÔTÉ : au sol devant / derrière / sur le flanc de la cible.
+        const zone = rng();
+        const tcx = centroid(tf, t0 + dur, 0).x;
+        const dx = zone < 0.45 ? tf.face * (2 + rng() * 5) : zone < 0.8 ? -tf.face * (4 + rng() * 6) : (rng() - 0.5) * 4;
+        const dz = zone < 0.8 ? (rng() - 0.5) * Math.max(8, tf.width) : (rng() < 0.5 ? -1 : 1) * (tf.width / 2 + 2 + rng() * 4);
+        to = new THREE.Vector3(tcx + dx, pj.shape === "sphere" ? pj.len : 0.05, tc.z + dz);
+      }
+      arrowsPlan.push({ t0, dur, from, to, hit, miss: !isHit, repli: !!a.repli, arc: a.repli ? pj.arc * 0.45 : pj.arc, rz: (rng() - 0.5) * 0.3, pj });
+      if (pj === PROJ.stone) flashes.push({ t0: t0 + dur, at: to, scale: isHit ? 1.5 : 0.9 });
+    });
+    shotTotals.hits += nHit;
+    shotTotals.misses += nMiss;
+    const dist = fmtD((a.dist ?? R.dist) / 1000);
+    const score = nHit + (nHit > 1 ? " touches" : " touche") + ", " + nMiss + " à côté";
+    const how = a.repli ? " en repli" : "";
+    if (!firstShot.has(sf.key)) {
+      firstShot.add(sf.key);
+      if (sf.role === "siege") {
+        const many = sf.total > 1;
+        logAt(launch, (many ? "Les " + nom(a.src, a.side) + " bombardent" : (fem(a.src) ? "La " : "Le ") + nameOf(a.src)[0] + " de " + a.side + " bombarde") + " à distance " + dist + " — " + score + deadText(dead), iconOf(sf), true);
+      } else {
+        logAt(launch, "Les " + nom(a.src, a.side) + " tirent à distance " + dist + how + " — première frappe : " + score + deadText(dead), iconOf(sf), true);
+      }
+    } else {
+      const g = agg[a.side];
+      g.h += nHit; g.m += nMiss; g.dead.push(...dead);
+      if (!g.src.includes(sf)) g.src.push(sf);
+    }
+  });
+  for (const side of ["A", "B"]) {
+    const g = agg[side];
+    if (!g.dead.length) continue; // volées sans perte : visibles, non journalisées
+    logAt(T(0.5), "Volées de " + side + " (" + g.src.map((f) => nameOf(f.id)[1]).join(", ") + ") : " + g.h + (g.h > 1 ? " touches, " : " touche, ") + g.m + " à côté" + deadText(g.dead), iconOf(g.src[0]));
+  }
+  // Gros gabarit qui ENCAISSE : ≥ 4 touches dans le round, aucune perte.
+  for (const [tf, h] of hitsOn) {
+    if (h < 4 || absorbLogged.has(tf.key) || fallenByRound[r].some((x) => x.f === tf)) continue;
+    if (tf.kind !== "elephant" && tf.role !== "siege") continue;
+    absorbLogged.add(tf.key);
+    logAt(T(0.62), "Les " + nom(tf.id, tf.side) + " encaissent les volées — " + h + " touches, " + article(tf.id) + " ne tombe", iconOf(tf), true);
   }
   // Débordés : premier coup au contact (mêlée/choc) sur une stack de tireurs.
-  if (p.t === "charge" || p.t === "melee") {
-    for (const a of acts.filter((x) => (p.t === "charge" ? grp(x.cause) === "choc" : x.cause === "melee"))) {
-      const b = DUEL.bands && DUEL.bands[a.tgt];
-      if (!b || (b.role !== "shooter" && b.role !== "siege") || overrun.has(a.side + a.tgt)) continue;
-      overrun.add(a.side + a.tgt);
-      logAt(p.t0 + 0.1, "Débordés ! Les " + nom(a.src, a.side) + " joignent les " + nom(a.tgt, a.side === "A" ? "B" : "A"), a.side + "-" + kindOf(a.src), true);
+  for (const a of acts.filter((x) => grp(x.cause) === "choc" || x.cause === "melee")) {
+    const role = roleOf(a.tgt);
+    if ((role !== "shooter" && role !== "siege") || overrun.has(a.side + a.tgt)) continue;
+    overrun.add(a.side + a.tgt);
+    logAt(T(0.12), "Débordés ! Les " + nom(a.src, a.side) + " joignent les " + nom(a.tgt, other(a.side)), iconOf(formOfId(a.src, a.side)), true);
+  }
+  for (const a of acts.filter((x) => grp(x.cause) === "choc")) {
+    const tf = formOfId(a.tgt, other(a.side));
+    if (!tf) continue;
+    const at = centroid(tf, d, 1.2);
+    at.x = frontEdge(tf, d);
+    const dead = take(kills.choc, tf);
+    dead.forEach((x, j) => fall(tf, x.idx, T(0.14) + j * 0.12));
+    const src = formOfId(a.src, a.side);
+    if (a.cause === "choc") {
+      makeBurst(T(0.08), at, "choc");
+      logAt(T(0.08), "CHOC : les " + nom(a.src, a.side) + " chargent les " + nom(a.tgt, tf.side) + (dead.length ? " — " + plural(dead.length, a.tgt) : ""), iconOf(src), true);
+    } else {
+      makeBurst(T(0.08), at, "melee");
+      logAt(T(0.08), "Les " + nom(a.tgt, tf.side) + " tiennent le choc — la charge des " + nom(a.src, a.side) + " se brise sur les piques", iconOf(tf), true);
     }
   }
-  if (p.t === "charge") {
-    for (const a of acts.filter((x) => grp(x.cause) === "choc")) {
-      const tf = formOfId(a.tgt, a.side === "A" ? "B" : "A");
-      if (!tf) continue;
-      const at = centroid(tf, d, 1.2);
-      at.x = frontEdge(tf, d);
-      const tk = kindOf(a.tgt);
-      const dead = kills.choc.filter((x) => x.kind === tk && x.side === tf.side);
-      kills.choc = kills.choc.filter((x) => !(x.kind === tk && x.side === tf.side));
-      dead.forEach((x, j) => fall(tk, x.idx, p.t0 + 0.25 + j * 0.14, x.side));
-      if (a.cause === "choc") {
-        makeBurst(p.t0 + 0.15, at, "choc");
-        logAt(p.t0 + 0.15, "CHOC : la cavalerie de " + a.side + " frappe les " + nom(a.tgt, a.side === "A" ? "B" : "A") + (dead.length ? " — " + plural(dead.length, tk) : ""), a.side + "-" + kindOf(a.src), true);
-      } else {
-        makeBurst(p.t0 + 0.15, at, "melee");
-        logAt(p.t0 + 0.15, "Les " + nom(a.tgt, a.side === "A" ? "B" : "A") + " tiennent le choc — la charge de " + a.side + " se brise sur les piques", (a.side === "A" ? "B" : "A") + "-" + tk, true);
+  let firstMelee = true;
+  const meleeActs = acts.filter((x) => grp(x.cause) === "melee");
+  meleeActs.forEach((a) => {
+    const tf = formOfId(a.tgt, other(a.side));
+    if (!tf) return;
+    const icon = iconOf(formOfId(a.src, a.side));
+    if (firstMelee && a.cause !== "melee-tireur") {
+      const at = centroid(tf, d, 1.2); at.x = frontEdge(tf, d);
+      makeBurst(T(0.28), at, "melee");
+      firstMelee = false;
+    }
+    if (a.cause === "melee-tireur") {
+      if (!shooterInMelee.has(a.side + a.src)) {
+        shooterInMelee.add(a.side + a.src);
+        logAt(T(0.35), "Au contact, les " + nom(a.src, a.side) + " ne tirent plus — " + (fem(a.src) ? "elles se défendent" : "ils se battent") + " mal en mêlée", icon);
       }
+      return;
     }
-  }
-  if (p.t === "melee") {
+    const dead = take(kills.melee, tf);
+    dead.forEach((x, j) => fall(tf, x.idx, T(0.32 + (0.55 * j) / Math.max(1, dead.length))));
+    if (!dead.length) return;
+    const bs = BAND[a.src], bt = BAND[a.tgt];
     const charged = acts.some((x) => grp(x.cause) === "choc");
-    let first = true;
-    for (const a of acts.filter((x) => grp(x.cause) === "melee")) {
-      const tf = formOfId(a.tgt, a.side === "A" ? "B" : "A");
-      if (!tf) continue;
-      const tk = kindOf(a.tgt);
-      // Un tireur pris au contact (malus) ne s'attribue pas les pertes :
-      // elles reviennent à la mêlée qui frappe la même cible.
-      const dead = a.cause === "melee-tireur" ? [] : kills.melee.filter((x) => x.kind === tk && x.side === tf.side);
-      if (a.cause !== "melee-tireur") kills.melee = kills.melee.filter((x) => !(x.kind === tk && x.side === tf.side));
-      dead.forEach((x, j) => fall(tk, x.idx, p.t0 + 0.4 + j * 0.35, x.side));
-      if (first) { const at = centroid(tf, d, 1.2); at.x = frontEdge(tf, d); makeBurst(p.t0 + 0.3, at, "melee"); first = false; }
-      const icon = a.side + "-" + kindOf(a.src);
-      if (a.cause === "melee-tireur") {
-        if (!shooterInMelee.has(a.src)) {
-          shooterInMelee.add(a.src);
-          logAt(p.t0 + 0.4, "Au contact, les " + nom(a.src, a.side) + " ne tirent plus — ils se battent mal en mêlée", icon);
-        }
-        continue;
-      }
-      if (!dead.length) continue;
-      const bracing = charged && DUEL.bands && DUEL.bands[a.src] && DUEL.bands[a.src].role === "melee" && DUEL.bands[a.tgt] && DUEL.bands[a.tgt].role === "shock";
-      const reach = DUEL.bands && DUEL.bands[a.src] && DUEL.bands[a.tgt];
-      const outreach = reach && DUEL.bands[a.tgt].role !== "shooter" && DUEL.bands[a.tgt].role !== "siege" && Math.abs((R.pos[a.side + ":" + a.src] ?? 0) - (R.pos[(a.side === "A" ? "B" : "A") + ":" + a.tgt] ?? 0)) > DUEL.bands[a.tgt].max;
-      if (outreach) logAt(p.t0 + 0.4, "Les " + nom(a.src, a.side) + " frappent les premiers (allonge " + fmtD(DUEL.bands[a.src].max / 1000) + ") — " + plural(dead.length, tk), icon, true);
-      else if (bracing) logAt(p.t0 + 0.4, "Les " + nom(a.src, a.side) + " tiennent le choc — " + plural(dead.length, tk).replace(/tombent?$/, (m) => (m === "tombe" ? "abattu" : "abattus")), icon, true);
-      else logAt(p.t0 + 0.4, "Mêlée : les " + nom(a.src, a.side) + " frappent — " + plural(dead.length, tk), icon);
-    }
-    // Pertes non attribuées (report de dégâts) : tombent aussi.
-    for (const g of ["tir", "choc", "melee"]) kills[g].forEach((x, j) => fall(x.kind, x.idx, p.t0 + 0.6 + j * 0.3, x.side));
-  }
-  if (p.t === "hold") {
-    const s = standingAt(p.t0);
-    logAt(p.t0, "Bilan round " + (r + 1) + " — A " + s.a + " debout · B " + s.b + " debout");
-  }
-  if (p.t === "fin") logAt(p.t0, "Victoire " + DUEL.result.winner + " (" + DUEL.result.reason + ") en " + DUEL.stats.rounds + " rounds");
+    const ctr = counterOf(a.src, a.tgt);
+    const bracing = charged && bs && bt && bs.role === "melee" && bt.role === "shock";
+    const outreach = bs && bt && bt.role !== "shooter" && bt.role !== "siege" && Math.abs((R.pos[a.side + ":" + a.src] ?? 0) - (R.pos[tf.side + ":" + a.tgt] ?? 0)) > bt.max;
+    if (ctr === "anti-cavalerie") logAt(T(0.34), "Les " + nom(a.src, a.side) + " embrochent les " + nom(a.tgt, tf.side) + " — contre anti-cavalerie : " + plural(dead.length, a.tgt), icon, true);
+    else if (outreach) logAt(T(0.34), "Les " + nom(a.src, a.side) + " frappent les premiers (allonge " + fmtD(bs.max / 1000) + ") — " + plural(dead.length, a.tgt), icon, true);
+    else if (bracing) logAt(T(0.34), "Les " + nom(a.src, a.side) + " tiennent le choc — " + plural(dead.length, a.tgt), icon, true);
+    else logAt(T(0.34), "Mêlée : les " + nom(a.src, a.side) + " frappent les " + nom(a.tgt, tf.side) + (ctr ? " (contre)" : "") + " — " + plural(dead.length, a.tgt), icon);
+  });
+  // Pertes non attribuées (report de dégâts) : tombent aussi.
+  for (const g of ["tir", "choc", "melee"]) kills[g].forEach((x, j) => fall(x.f, x.idx, T(0.6) + j * 0.15));
+  const lossN = fallenByRound[r].length;
+  if (R.phase === "contact" && lossN >= 6) bilans.push({ t: T(0.97), r });
 }
 /* Garde-fou : toute perte du log non encore planifiée tombe en fin de round. */
 for (let r = 0; r < ROUNDS.length; r++) {
-  const end = phases.filter((p) => p.round === r).reduce((m, p) => Math.max(m, p.t1), 0);
-  for (const x of fallenByRound[r]) fall(x.kind, x.idx, end - 0.6, x.side);
+  const ps = phases.filter((p) => p.round === r);
+  const end = ps.reduce((m, p) => Math.max(m, p.t1), 0);
+  const last = ps[ps.length - 1];
+  for (const x of fallenByRound[r]) fall(x.f, x.idx, end - (last ? 0.1 * last.ms : 0.3));
+}
+for (const b of bilans) {
+  const s = standingAt(b.t);
+  logAt(b.t, "Bilan round " + (b.r + 1) + " — A " + s.a + " debout · B " + s.b + " debout");
+}
+/* Formation ANÉANTIE : au dernier soldat tombé (pertes du log). */
+for (const f of built) {
+  const ts = soldiers[f.key].map((x) => x.fallT);
+  if (!ts.every(isFinite)) continue;
+  const t = Math.max(...ts) + 0.25;
+  logAt(Math.min(t, finPhase.t0 - 0.05), (f.total > 1 ? "Les " + nom(f.id, f.side) + " sont " + (fem(f.id) ? "anéanties" : "anéantis") : (fem(f.id) ? "La " : "Le ") + nameOf(f.id)[0] + " de " + f.side + " est " + (fem(f.id) ? "détruite" : "abattu")), iconOf(f), true);
 }
 events.sort((a, b) => a.t - b.t);
 
 /* Point d'action (pour « Suivre l'action », opt-in). */
 function actionAt(t) {
-  const d = distAt(t);
   const p = phases.find((x) => t < x.t1) || finPhase;
   const b = bursts.find((x) => x.t0 >= p.t0 && x.t0 < p.t1);
   if (b) return new THREE.Vector3(b.at.x, 1.5, b.at.z);
-  if (p.t === "volley") {
-    const k = built.find((f) => f.side === "B");
-    if (k) return new THREE.Vector3(frontEdge(k, d) - 6, 1.5, 0);
-  }
-  return new THREE.Vector3(0, 1.5, 2);
+  const live = built.filter((f) => soldiers[f.key].some((x) => x.fallT > t));
+  if (!live.length) return new THREE.Vector3(0, 1.5, 0);
+  const xs = live.map((f) => frontEdge(f, t));
+  return new THREE.Vector3((Math.min(...xs) + Math.max(...xs)) / 2, 1.5, 0);
 }
 
 /* ── Journal (overlay, 4 dernières lignes, UNE ligne par événement) ──── */
@@ -808,13 +1138,7 @@ function journalRow(ev) {
   icon.className = "lab-j-icon";
   if (ev.icon) {
     const side = ev.icon[0] === "B" ? "B" : "A";
-    const k = ev.icon.slice(2);
-    const shape = k === "longbow"
-      ? '<polygon points="7,1 13,7 7,13 1,7"/>'
-      : k === "knight"
-        ? '<path d="M1 2 h12 v6 q0 4 -6 5 q-6 -1 -6 -5 z"/>'
-        : '<path d="M3 2 h8 v6 q0 3 -4 4 q-4 -1 -4 -4 z"/>';
-    icon.innerHTML = '<svg viewBox="0 0 14 14" width="14" height="14" fill="' + CAMP[side] + '" stroke="#f0f3f7" stroke-width="1">' + shape + "</svg>";
+    icon.innerHTML = glyphSvg(ev.icon.slice(2), side);
   }
   const txt = document.createElement("span");
   txt.textContent = fmtT(ev.t) + " · " + ev.text;
@@ -831,54 +1155,50 @@ function renderJournal(t) {
   journal.replaceChildren(...events.slice(Math.max(0, n - 4), n).map(journalRow));
   if (!grew) for (const row of journal.children) row.style.animation = "none";
 }
-
-/* ── Rendu des soldats à l'instant t ─────────────────────────────────── */
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
-const _v = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
-const AX_Y = new THREE.Vector3(0, 1, 0), AX_X = new THREE.Vector3(1, 0, 0);
-for (const f of built) f._extraBase = f.extras.map((mesh) => {
-  const arr = [];
-  for (let i = 0; i < f.count; i++) { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); arr.push(m); }
-  return arr;
-});
-function renderSoldiers(t, movers) {
-  for (const f of built) {
-    // v4 : seule une formation qui bouge marche (avance OU repli : même pas)
-    const walking = !!movers && movers.has(keyOf(f));
-    const tall = f.kind === "knight" ? 1.5 : 1;
-    const standBody = 1.15 * tall / 2 + 0.55, standHead = 1.15 * tall + 0.55 + 0.18;
-    for (let i = 0; i < f.spots.length; i++) {
-      const sd = soldiers[f.id][i];
-      const sp = f.spots[i];
-      const q = Math.min(1, Math.max(0, (t - sd.fallT) / FALL_DUR));
-      const e = 1 - Math.pow(1 - q, 3);
-      const bob = walking && e === 0 ? Math.abs(Math.sin(t * 6.4 + sd.walkPhase)) * 0.12 : 0;
-      _q.setFromAxisAngle(AX_Y, sp.ry);
-      _q.multiply(_q2.setFromAxisAngle(AX_X, (Math.PI / 2 + 0.06) * e));
-      _q.multiply(_q2.setFromAxisAngle(AX_Y, sd.fallAngle * e));
-      _m.compose(_v.set(sp.x, standBody * (1 - e) + 0.22 * e + bob, sp.z + 0.5 * e), _q, ONE);
-      f.bodies.setMatrixAt(i, _m);
-      _m.compose(_v.set(sp.x, standHead * (1 - e) + 0.3 * e + bob, sp.z + 0.5 * e), _q, ONE);
-      f.heads.setMatrixAt(i, _m);
-      // armes : lâchées à mi-chute
-      f.extras.forEach((mesh, k) => {
-        if (e > 0.5) { _m.compose(ZERO, _q.identity(), ZERO); mesh.setMatrixAt(i, _m); }
-        else if (bob) { _m.copy(f._extraBase[k][i]); _m.elements[13] += bob; mesh.setMatrixAt(i, _m); }
-        else mesh.setMatrixAt(i, f._extraBase[k][i]);
-      });
+/* Légende des types (panneau « ? ») : pictogramme + nom + effectif. */
+{
+  const leg = document.querySelector("[data-legend]");
+  if (leg) {
+    for (const f of built) {
+      const row = document.createElement("div");
+      row.className = "lab-leg-row";
+      row.innerHTML = glyphSvg(f.kind, f.side);
+      row.append(" " + f.side + " · " + f.count + " " + (f.count > 1 ? nameOf(f.id)[1] : nameOf(f.id)[0]));
+      leg.append(row);
     }
-    f.bodies.instanceMatrix.needsUpdate = true;
-    f.heads.instanceMatrix.needsUpdate = true;
-    for (const mesh of f.extras) mesh.instanceMatrix.needsUpdate = true;
   }
 }
+
+/* ── Rendu des soldats à l'instant t ─────────────────────────────────── */
+function renderSoldiers(t, movers) {
+  for (const f of built) {
+    // seule une formation qui bouge marche (avance OU repli : même pas)
+    const walking = !!movers && movers.has(keyOf(f));
+    const amp = f.kind === "elephant" ? 0.18 : f.role === "shock" || f.kind === "horsearcher" ? 0.16 : f.role === "siege" ? 0.04 : 0.12;
+    const freq = f.kind === "elephant" ? 3.2 : 6.4;
+    for (let i = 0; i < f.spots.length; i++) {
+      const sd = soldiers[f.key][i];
+      const q = Math.min(1, Math.max(0, (t - sd.fallT) / FALL_DUR));
+      const e = 1 - Math.pow(1 - q, 3);
+      const bob = walking && e === 0 ? Math.abs(Math.sin(t * freq + f.spots[i].walk)) * amp : 0;
+      soldierMatrix(f, i, e, bob, _m);
+      for (const s of f.slots) {
+        // armes : lâchées à mi-chute
+        if (s.weapon && e > 0.5) s.mesh.setMatrixAt(i, _m2.compose(ZERO, _q.identity(), ZERO));
+        else s.mesh.setMatrixAt(i, _m);
+      }
+    }
+    for (const s of f.slots) s.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+const _m2 = new THREE.Matrix4();
 
 /* Barres de vie : se vident en 300 ms (tween déterministe en t). */
 const barShown = new Map();
 function renderBars(t) {
   for (const f of built) {
     let v = 0;
-    for (const sd of soldiers[f.id]) v += 1 - Math.min(1, Math.max(0, (t - sd.fallT) / BAR_TWEEN));
+    for (const sd of soldiers[f.key]) v += 1 - Math.min(1, Math.max(0, (t - sd.fallT) / BAR_TWEEN));
     v = Math.round(v * 10) / 10;
     if (barShown.get(f) === v) continue;
     barShown.set(f, v);
@@ -887,49 +1207,70 @@ function renderBars(t) {
   }
 }
 
-/* Flèches : un mesh par flèche planifiée ; ratées plantées au sol. */
-const arrowMat = new THREE.MeshBasicMaterial({ color: 0xe8dfc8 });
-const arrowRepliMat = new THREE.MeshBasicMaterial({ color: 0xf0b25a }); // tir en repli : ambre, trajectoire tendue
-const arrowGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.9, 4);
+/* Projectiles : DEUX InstancedMesh (traits / sphères), couleur par
+   instance (flèche, carreau, traceur, pierre, trait de baliste ; ambre =
+   tir en repli). Ratés : plantés / posés au sol MISS_STAY s. */
+const shaftGeo = new THREE.CylinderGeometry(1, 1, 1, 4);
+const sphereGeo = new THREE.SphereGeometry(1, 8, 6);
+const projMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const nShaft = arrowsPlan.filter((a) => a.pj.shape === "shaft").length, nSphere = arrowsPlan.length - nShaft;
+const shaftMesh = new THREE.InstancedMesh(shaftGeo, projMat, Math.max(1, nShaft));
+const sphereMesh = new THREE.InstancedMesh(sphereGeo, projMat, Math.max(1, nSphere));
+for (const mesh of [shaftMesh, sphereMesh]) { mesh.setColorAt(0, new THREE.Color(0xffffff)); mesh.count = 0; mesh.frustumCulled = false; scene.add(mesh); }
+const _col = new THREE.Color(), _p = new THREE.Vector3(), _d = new THREE.Vector3(), _sc = new THREE.Vector3();
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), Y_UP = new THREE.Vector3(0, 1, 0);
 for (const a of arrowsPlan) {
-  a.mesh = new THREE.Mesh(arrowGeo, a.repli ? arrowRepliMat : arrowMat);
-  a.mesh.visible = false;
-  scene.add(a.mesh);
+  // matrice « au sol » (raté) précalculée
+  const pj = a.pj;
+  if (pj.shape === "shaft") {
+    _qa.setFromEuler(new THREE.Euler(Math.PI / 2 - 0.08, 0, a.rz));
+    a.groundM = new THREE.Matrix4().compose(a.to, _qa, _sc.set(pj.thick, pj.len, pj.thick));
+  } else a.groundM = new THREE.Matrix4().compose(a.to, _qa.identity(), _sc.set(pj.len, pj.len, pj.len));
+  a.visible = false;
 }
-const _p = new THREE.Vector3(), _d = new THREE.Vector3();
 function renderArrows(t) {
+  let ns = 0, np = 0;
   for (const a of arrowsPlan) {
     const q = (t - a.t0) / a.dur;
-    // touche : disparaît à l'impact ; à côté : reste plantée MISS_STAY s
-    if (q < 0 || (q >= 1 && a.hit) || t - a.t0 - a.dur > MISS_STAY) { a.mesh.visible = false; continue; }
-    a.mesh.visible = true;
-    if (q >= 1) {
-      a.mesh.position.copy(a.to);
-      a.mesh.rotation.set(Math.PI / 2 - 0.08, 0, a.rz);
-      continue;
+    a.visible = false;
+    if (q < 0 || (q >= 1 && (a.hit || !a.pj.stay)) || t - a.t0 - a.dur > MISS_STAY) continue;
+    a.visible = true;
+    const pj = a.pj, shaft = pj.shape === "shaft";
+    const mesh = shaft ? shaftMesh : sphereMesh;
+    const n = shaft ? ns++ : np++;
+    if (q >= 1) mesh.setMatrixAt(n, a.groundM);
+    else {
+      _p.copy(a.from).lerp(a.to, q);
+      _p.y += Math.sin(Math.PI * q) * a.arc;
+      if (shaft) {
+        _d.copy(a.to).sub(a.from);
+        _d.y += Math.cos(Math.PI * q) * a.arc * Math.PI;
+        _qb.setFromUnitVectors(Y_UP, _d.normalize());
+        mesh.setMatrixAt(n, _m.compose(_p, _qb, _sc.set(pj.thick, pj.len, pj.thick)));
+      } else mesh.setMatrixAt(n, _m.compose(_p, _qa.identity(), _sc.set(pj.len, pj.len, pj.len)));
     }
-    _p.copy(a.from).lerp(a.to, q);
-    _p.y += Math.sin(Math.PI * q) * a.arc;
-    a.mesh.position.copy(_p);
-    // tangente de la parabole
-    _d.copy(a.to).sub(a.from);
-    _d.y += Math.cos(Math.PI * q) * a.arc * Math.PI;
-    a.mesh.lookAt(_p.clone().add(_d));
-    a.mesh.rotateX(Math.PI / 2);
+    mesh.setColorAt(n, _col.setHex(a.repli ? REPLI_COLOR : pj.color));
   }
+  shaftMesh.count = ns; sphereMesh.count = np;
+  shaftMesh.instanceMatrix.needsUpdate = true; sphereMesh.instanceMatrix.needsUpdate = true;
+  if (shaftMesh.instanceColor) shaftMesh.instanceColor.needsUpdate = true;
+  if (sphereMesh.instanceColor) sphereMesh.instanceColor.needsUpdate = true;
 }
 
-/* Éclats (particules analytiques) + flash. */
+/* Éclats (particules analytiques, 3 gerbes simultanées max) + onde de choc. */
 const PART_N = 120; // max (choc) ; mêlée ordinaire : 36
-const partGeo = new THREE.BufferGeometry();
-const partPos = new Float32Array(PART_N * 3);
-partGeo.setAttribute("position", new THREE.BufferAttribute(partPos, 3));
-const partMat = new THREE.PointsMaterial({ color: 0xffe9a6, size: 0.55, transparent: true, opacity: 0, depthWrite: false });
-const particles = new THREE.Points(partGeo, partMat);
-particles.visible = false;
-scene.add(particles);
 const PART_LIFE = 0.7;
-/* Onde de choc au sol (CHOC de cavalerie uniquement). */
+const partPool = [0, 1, 2].map(() => {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(PART_N * 3);
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color: 0xffe9a6, size: 0.55, transparent: true, opacity: 0, depthWrite: false });
+  const pts = new THREE.Points(geo, mat);
+  pts.visible = false;
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return { geo, pos, mat, pts };
+});
 const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
 const ringGeo = new THREE.RingGeometry(0.85, 1.25, 48);
 ringGeo.rotateX(-Math.PI / 2);
@@ -939,7 +1280,6 @@ scene.add(shockRing);
 const RING_LIFE = 0.8;
 function renderParticles(t) {
   const life = (x) => (x.ring ? PART_LIFE * 1.4 : PART_LIFE);
-  const b = bursts.find((x) => t >= x.t0 && t < x.t0 + life(x));
   const rb = bursts.find((x) => x.ring && t >= x.t0 && t < x.t0 + RING_LIFE);
   if (rb) {
     const q = (t - rb.t0) / RING_LIFE;
@@ -949,21 +1289,25 @@ function renderParticles(t) {
     ringMat.opacity = 0.75 * (1 - q);
     shockRing.visible = true;
   } else shockRing.visible = false;
-  if (!b) { particles.visible = false; return; }
-  const s = t - b.t0;
-  partGeo.setDrawRange(0, b.n);
-  partMat.size = b.size;
-  partMat.color.setHex(b.color);
-  for (let i = 0; i < b.n; i++) {
-    partPos[i * 3] = b.at.x + b.jit[i][0] + b.vel[i].x * s;
-    partPos[i * 3 + 1] = Math.max(0.05, b.at.y + 0.4 + b.vel[i].y * s - 11 * s * s);
-    partPos[i * 3 + 2] = b.at.z + b.jit[i][1] + b.vel[i].z * s;
-  }
-  partGeo.attributes.position.needsUpdate = true;
-  partMat.opacity = Math.max(0, 1 - s / life(b));
-  particles.visible = true;
+  const active = bursts.filter((x) => t >= x.t0 && t < x.t0 + life(x)).slice(-partPool.length);
+  partPool.forEach((P, k) => {
+    const b = active[k];
+    if (!b) { P.pts.visible = false; return; }
+    const s = t - b.t0;
+    P.geo.setDrawRange(0, b.n);
+    P.mat.size = b.size;
+    P.mat.color.setHex(b.color);
+    for (let i = 0; i < b.n; i++) {
+      P.pos[i * 3] = b.at.x + b.jit[i][0] + b.vel[i].x * s;
+      P.pos[i * 3 + 1] = Math.max(0.05, b.at.y + 0.4 + b.vel[i].y * s - 11 * s * s);
+      P.pos[i * 3 + 2] = b.at.z + b.jit[i][1] + b.vel[i].z * s;
+    }
+    P.geo.attributes.position.needsUpdate = true;
+    P.mat.opacity = Math.max(0, 1 - s / life(b));
+    P.pts.visible = true;
+  });
 }
-/* Flash : disque à dégradé radial (pas de carré de sprite nu). */
+/* Flash : disque à dégradé radial — 4 simultanés max (impacts récents). */
 const flashTex = (() => {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
@@ -978,21 +1322,27 @@ const flashTex = (() => {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 })();
-const flashMat = new THREE.SpriteMaterial({ map: flashTex, color: 0xfff2c8, transparent: true, opacity: 0, depthWrite: false });
-const flash = new THREE.Sprite(flashMat);
-flash.visible = false;
-scene.add(flash);
+const flashPool = [0, 1, 2, 3].map(() => {
+  const mat = new THREE.SpriteMaterial({ map: flashTex, color: 0xfff2c8, transparent: true, opacity: 0, depthWrite: false });
+  const s = new THREE.Sprite(mat);
+  s.visible = false;
+  scene.add(s);
+  return { s, mat };
+});
 const FLASH_LIFE = 0.35;
-const flashList = () => flashes.concat(arrowsPlan.filter((a) => a.hit && !a.hit.wound).map((a) => ({ t0: a.t0 + a.dur, at: a.to, scale: 0.5 })));
-const allFlashes = flashList();
+const allFlashes = flashes.concat(arrowsPlan.filter((a) => a.hit && !a.hit.wound).map((a) => ({ t0: a.t0 + a.dur, at: a.to, scale: 0.5 }))).sort((a, b) => a.t0 - b.t0);
 function renderFlash(t) {
-  let f = null;
-  for (const x of allFlashes) if (t >= x.t0 && t < x.t0 + FLASH_LIFE && (!f || x.t0 > f.t0)) f = x;
-  if (!f) { flash.visible = false; return; }
-  flash.position.set(f.at.x, f.at.y + 0.8, f.at.z);
-  flash.scale.set(2.4 * f.scale, 2.4 * f.scale, 1);
-  flashMat.opacity = 1 - (t - f.t0) / FLASH_LIFE;
-  flash.visible = true;
+  const live = [];
+  for (const x of allFlashes) { if (x.t0 > t) break; if (t < x.t0 + FLASH_LIFE) live.push(x); }
+  const show = live.slice(-flashPool.length);
+  flashPool.forEach((F, k) => {
+    const f = show[k];
+    if (!f) { F.s.visible = false; return; }
+    F.s.position.set(f.at.x, f.at.y + 0.8, f.at.z);
+    F.s.scale.set(2.4 * f.scale, 2.4 * f.scale, 1);
+    F.mat.opacity = 1 - (t - f.t0) / FLASH_LIFE;
+    F.s.visible = true;
+  });
 }
 
 /* ── Compteurs / statut / bandeau ─────────────────────────────────────── */
@@ -1025,9 +1375,9 @@ function renderVictory(t) {
     if (won) banner.setAttribute("open", ""); else banner.removeAttribute("open");
   }
   for (const f of built) {
-    const alive = soldiers[f.id].some((x) => x.fallT === Infinity);
+    const alive = soldiers[f.key].some((x) => x.fallT === Infinity);
     const k = won && alive ? Math.min(1, (t - finPhase.t0) / 1.2) : 0;
-    f.sprite.position.y = 5.6 + (1 - Math.pow(1 - k, 3)) * 0.8;
+    f.sprite.position.y = f.k.flag + (1 - Math.pow(1 - k, 3)) * 0.8;
   }
 }
 
@@ -1050,7 +1400,7 @@ function renderAt(t) {
 }
 
 /* ── CAMÉRA orbitale libre (souris + tactile + clavier, inertie douce) ── */
-const home = { theta: 0.62, phi: 0.78, radius: 118, target: new THREE.Vector3(-3, 3, 7) };
+const home = { theta: 0.62, phi: 0.8, radius: 104, target: new THREE.Vector3(-6, 2, 2) };
 const cloneView = (v) => ({ theta: v.theta, phi: v.phi, radius: v.radius, target: v.target.clone() });
 const orb = cloneView(home);   // vue affichée
 const goal = cloneView(home);  // vue visée (gestes) — orb la rejoint en douceur
@@ -1059,7 +1409,7 @@ let followAction = false; // OPT-IN : seul le bouton l'active
 let recentring = null; // {t0, from}
 let shake = null;
 const clampPhi = (p) => Math.min(1.35, Math.max(0.22, p));
-const clampRadius = (r) => Math.min(150, Math.max(10, r));
+const clampRadius = (r) => Math.min(240, Math.max(10, r));
 const LIM_X = TERRAIN_W / 2 - 10, LIM_Z = TERRAIN_D / 2 - 10;
 function clampTarget(v) {
   v.x = Math.max(-LIM_X, Math.min(LIM_X, v.x));
@@ -1132,7 +1482,9 @@ function syncFollowBtn() {
 }
 /* Tout geste caméra : le suivi s'arrête IMMÉDIATEMENT et ne revient
    jamais seul (seul le bouton le réactive) ; le recentrage est annulé. */
+let camTouched = false; // un geste caméra fige la vue : le recadrage auto ne l'écrase plus
 const userGesture = () => {
+  camTouched = true;
   if (followAction) { followAction = false; syncFollowBtn(); }
   if (recentring) { recentring = null; Object.assign(goal, cloneView(orb)); }
 };
@@ -1302,14 +1654,14 @@ if (!REDUCED && DUEL.bands) {
     const range = band.min > 0
       ? "portée " + rr(band.min) + "–" + rr(band.max) + (band.relHi > band.relLo ? " · fiabilité ~" + rr(band.relLo) + "–" + rr(band.relHi) : "")
       : "allonge " + fmtD(band.max / 1000);
-    arcOf.set(f, { g, text: KIND_FR[f.kind] + " de " + f.side + " · " + role + " · " + range });
+    arcOf.set(f, { g, text: nameOf(f.id)[1] + " de " + f.side + " · " + role + " · " + range });
   }
 }
 let hovered = null;
 const tip = document.querySelector("[data-tip]");
 function renderArcs(d) {
   for (const [f, a] of arcOf) {
-    a.g.visible = f === hovered && soldiers[f.id].some((x) => x.fallT > simT);
+    a.g.visible = f === hovered && soldiers[f.key].some((x) => x.fallT > simT);
     if (!a.g.visible) continue;
     a.g.position.set(frontEdge(f, d), 0, centroid(f, d, 0).z);
   }
@@ -1325,11 +1677,11 @@ function pickFormation(clientX, clientY) {
   const d = distAt(simT);
   let best = null, bestD = Infinity;
   for (const f of built) {
-    const up = f.spots.filter((_, i) => soldiers[f.id][i].fallT > simT);
+    const up = f.spots.filter((_, i) => soldiers[f.key][i].fallT > simT);
     if (!up.length) continue;
-    const ox = offsetX(f, d), M = 1.6;
+    const ox = offsetX(f, d), oz = offsetZ(f, d), M = 1.6;
     const x0 = Math.min(...up.map((s) => s.x)) + ox - M, x1 = Math.max(...up.map((s) => s.x)) + ox + M;
-    const z0 = Math.min(...up.map((s) => s.z)) - M, z1 = Math.max(...up.map((s) => s.z)) + M;
+    const z0 = Math.min(...up.map((s) => s.z)) + oz - M, z1 = Math.max(...up.map((s) => s.z)) + oz + M;
     if (hit.x < x0 || hit.x > x1 || hit.z < z0 || hit.z > z1) continue;
     const dd = Math.hypot(hit.x - (x0 + x1) / 2, hit.z - (z0 + z1) / 2);
     if (dd < bestD) { best = f; bestD = dd; }
@@ -1394,11 +1746,58 @@ syncFollowBtn();
 syncPauseBtn();
 
 /* ── Boucle : rendu + fps ────────────────────────────────────────────── */
+/* v5 : CADRAGE AUTO de la vue d'accueil (« Recentrer ») — l'emprise de
+   toute la bataille (étendue des positions du log × couloirs) tient dans
+   l'écran, marges UI comprises, quel que soit le format (bureau, mobile
+   portrait). Mêmes angles que v4, seul le rayon/centre s'adapte. */
+function fitHome() {
+  // emprise réelle : pour chaque formation, sa plage de positions du log
+  // (départ + tous les rounds) × son couloir — pas de coins vides.
+  const pts = [];
+  for (const f of built) {
+    const k = keyOf(f);
+    const xs = [START[k] ?? 0, ...ROUNDS.map((R) => R.pos[k]).filter((v) => v !== undefined)].map(worldX);
+    const depth = Math.max(...f.spots.map((sp) => Math.abs(sp.x - f.frontLocal))) + 1;
+    const zA = Math.min(...f.spots.map((sp) => sp.z)) - 1, zB = Math.max(...f.spots.map((sp) => sp.z)) + 1;
+    for (const x of [Math.min(...xs) - f.face * depth, Math.max(...xs) - f.face * depth, Math.min(...xs), Math.max(...xs)]) {
+      for (const z of [zA, zB]) for (const y of [0, f.k.flag]) pts.push(new THREE.Vector3(x, y, z));
+    }
+  }
+  const bx = pts.map((p) => p.x), bz = pts.map((p) => p.z);
+  const c0 = new THREE.Vector3((Math.min(...bx) + Math.max(...bx)) / 2, 2, (Math.min(...bz) + Math.max(...bz)) / 2);
+  // portrait (mobile) : l'axe de la bataille passe à la verticale de l'écran
+  const portrait = camera.aspect < 0.85;
+  home.theta = portrait ? 1.32 : 0.55;
+  home.phi = portrait ? 0.86 : 0.74;
+  // plus petit rayon qui cadre tout, cible glissée vers la caméra (dl) pour
+  // équilibrer haut / bas de l'écran (perspective)
+  const sp = Math.sin(home.phi), cp = Math.cos(home.phi), v = new THREE.Vector3(), t = new THREE.Vector3();
+  const toCam = new THREE.Vector3(Math.sin(home.theta), 0, Math.cos(home.theta));
+  let best = null;
+  for (let r = 40; r <= 240 && !best; r += 2) {
+    for (let dl = -40; dl <= 40 && !best; dl += 4) {
+      t.copy(c0).addScaledVector(toCam, dl);
+      camera.position.set(Math.sin(home.theta) * sp, cp, Math.cos(home.theta) * sp).multiplyScalar(r).add(t);
+      camera.lookAt(t);
+      camera.updateMatrixWorld();
+      if (pts.every((c) => { v.copy(c).project(camera); return Math.abs(v.x) < 0.96 && v.y > -0.8 && v.y < 0.84; })) best = { r, target: t.clone() };
+    }
+  }
+  home.radius = best ? best.r : 240;
+  home.target.copy(best ? best.target : c0);
+  // la brume lointaine recule avec la vue (n'atteint jamais les armées)
+  scene.fog.near = Math.max(200, home.radius + 70);
+  scene.fog.far = scene.fog.near + 220;
+  camera.far = Math.max(400, scene.fog.far);
+  camera.updateProjectionMatrix();
+  if (!camTouched) { Object.assign(orb, cloneView(home)); Object.assign(goal, cloneView(home)); }
+}
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  fitHome();
 }
 window.addEventListener("resize", resize);
 resize();
@@ -1425,6 +1824,13 @@ function loop(now) {
   frames++;
   if (now - fpsT0 >= 1000) {
     window.__fps = Math.round((frames * 1000) / (now - fpsT0));
+    slowSecs = window.__fps < 28 ? slowSecs + 1 : 0;
+    if (slowSecs >= 2 && pixelRatio > PR_MIN && !document.hidden) {
+      pixelRatio = Math.max(PR_MIN, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      resize();
+      slowSecs = 0;
+    }
     frames = 0;
     fpsT0 = now;
   }
@@ -1432,25 +1838,38 @@ function loop(now) {
 seek(0);
 /* Sonde d'état pour les vérifications drive. */
 window.__lab = {
-  seek, total: TOTAL, view: () => ({ orb: cloneView(orb), goal: cloneView(goal), followAction }),
+  seek, total: TOTAL, view: () => ({ orb: cloneView(orb), goal: cloneView(goal), home: cloneView(home), followAction }),
   phases: phases.map((p) => ({ t: p.t, t0: p.t0, t1: p.t1, label: p.label })),
   events: events.map((e) => ({ t: e.t, text: e.text, strong: e.strong })),
   bursts: bursts.map((b) => ({ t0: b.t0, n: b.n, shake: b.shake, ring: b.ring })),
   screenOf: (kind, side) => {
-    const f = built.find((x) => x.kind === kind && x.side === side);
+    const f = built.find((x) => (base(x.id) === kind || x.kind === kind) && x.side === side);
     const v = centroid(f, distAt(simT), 0.8).project(camera);
     const rect = dom.getBoundingClientRect();
     return [Math.round(rect.left + (v.x + 1) / 2 * rect.width), Math.round(rect.top + (1 - v.y) / 2 * rect.height)];
   },
-  pick: (x, y) => { const f = pickFormation(x, y); return f ? f.kind + f.side : null; },
+  pick: (x, y) => { const f = pickFormation(x, y); return f ? base(f.id) + f.side : null; },
   arcCount: () => arcOf.size,
-  arcVisible: () => [...arcOf].filter(([, a]) => a.g.visible).map(([f]) => f.kind + f.side),
-  arcText: (kind, side) => { const f = built.find((x) => x.kind === kind && x.side === side); return arcOf.get(f)?.text ?? null; },
+  /* v5 : sondes de vérification (caméra posée sur une formation, coût GPU) */
+  look: (name, side, radius = 22, theta = 0.9, phi = 0.95) => {
+    camTouched = true;
+    const f = built.find((x) => (base(x.id) === name || x.kind === name) && x.side === side);
+    if (!f) return false;
+    recentring = null; followAction = false;
+    const c = centroid(f, simT, 1.5);
+    Object.assign(goal, { theta, phi, radius, target: c.clone() });
+    Object.assign(orb, cloneView(goal));
+    return true;
+  },
+  perf: () => ({ pixelRatio, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, projectiles: arrowsPlan.length }),
+  formations: () => built.map((f) => ({ key: f.key, kind: f.kind, name: nameOf(f.id)[1], laneZ: Math.round(f.laneZ * 10) / 10, total: f.total, alive: soldiers[f.key].filter((x) => x.fallT > simT).length })),
+  arcVisible: () => [...arcOf].filter(([, a]) => a.g.visible).map(([f]) => base(f.id) + f.side),
+  arcText: (kind, side) => { const f = built.find((x) => (base(x.id) === kind || x.kind === kind) && x.side === side); return arcOf.get(f)?.text ?? null; },
   /* v4 : positions (unités de log) à simT, et positions du log par round */
   posLog: () => Object.fromEntries(built.map((f) => [keyOf(f), Math.round(posLogAt(keyOf(f), simT))])),
   roundEnd: (r) => phases.filter((p) => p.round === r).reduce((m, p) => Math.max(m, p.t1), 0),
   arrows: () => ({ planHit: arrowsPlan.filter((a) => !a.miss).length, planMiss: arrowsPlan.filter((a) => a.miss).length, ...shotTotals,
-    grounded: arrowsPlan.filter((a) => a.miss && a.mesh.visible && simT >= a.t0 + a.dur).length }),
+    grounded: arrowsPlan.filter((a) => a.miss && a.visible && simT >= a.t0 + a.dur).length }),
 };
 window.__sceneinfo = () => {
   const ndc = built.map((f) => {
@@ -1466,11 +1885,11 @@ window.__sceneinfo = () => {
     A: counterA.textContent,
     B: counterB.textContent,
     standingA: s.a, standingB: s.b,
-    byForm: built.map((f) => f.kind + ":" + soldiers[f.id].filter((x) => x.fallT > simT).length),
+    byForm: built.map((f) => f.side + ":" + base(f.id) + ":" + soldiers[f.key].filter((x) => x.fallT > simT).length),
     phase: (phases.find((x) => simT < x.t1) || finPhase).t,
     simT: Math.round(simT * 10) / 10,
     total: TOTAL,
-    arrowsVisible: arrowsPlan.filter((a) => a.mesh.visible).length,
+    arrowsVisible: arrowsPlan.filter((a) => a.visible).length,
     fallen: Object.values(soldiers).flat().filter((x) => x.fallT <= simT).length,
     banner: banner.hasAttribute("open"),
     followAction,
@@ -1506,7 +1925,10 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:ui-monospac
 .lab-help{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));width:34px;height:32px;padding:0;font-size:14px;z-index:10}
 .lab-help-panel{position:fixed;bottom:calc(54px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));display:none;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,#0d1117 90%,transparent);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#c9d1dc;font-size:11px;line-height:1.8;z-index:10}
 .lab-help-panel[open]{display:block}
-@media (max-width:520px){.lab-status{display:none}.lab-journal{top:calc(14px + env(safe-area-inset-top))!important}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}.lab-controls{gap:6px}.lab-controls button{padding-left:9px!important;padding-right:9px!important}.lab-scrub{bottom:calc(96px + env(safe-area-inset-bottom))}}
+.lab-legend{display:grid;grid-template-columns:repeat(2,auto);gap:2px 14px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
+.lab-leg-row{display:flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.5}
+.lab-j-icon svg,.lab-leg-row svg{display:block;flex:none}
+@media (max-width:520px){.lab-journal .lab-j-row:nth-last-child(n+4){display:none}.lab-status{display:none}.lab-journal{top:calc(14px + env(safe-area-inset-top))!important}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}.lab-controls{gap:6px}.lab-controls button{padding-left:9px!important;padding-right:9px!important}.lab-scrub{bottom:calc(96px + env(safe-area-inset-bottom))}}
 .lab-journal{position:fixed;top:calc(58px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;z-index:10;max-width:min(400px,calc(100vw - 32px - 170px))}
 .lab-j-strong{border-color:rgba(255,196,107,.65)!important;background:rgba(46,28,8,.88)!important;color:#ffe3b0!important}
 .lab-tip{position:fixed;left:0;top:0;z-index:12;pointer-events:none;padding:5px 9px;border-radius:6px;background:rgba(8,10,14,.85);border:1px solid rgba(255,255,255,.16);color:#f0f3f7;font-size:11px;white-space:nowrap}
@@ -1524,7 +1946,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Battle Lab — champ de bataille 3D</title>
+<title>Battle Lab — grande bataille 3D</title>
 <style>${CSS}</style>
 </head>
 <body>
@@ -1532,8 +1954,8 @@ const html = `<!doctype html>
 <div class="lab-ui lab-journal" data-journal aria-live="polite"></div>
 <div class="lab-ui lab-status" data-status>Ouverture · hors de portée</div>
 <div class="lab-ui lab-count" data-counts>
-  <span class="pill"><span class="dot" style="background:${CAMP_A}"></span><span data-count-a>A : 24 debout</span></span>
-  <span class="pill"><span class="dot" style="background:${CAMP_B}"></span><span data-count-b>B : 8 debout</span></span>
+  <span class="pill"><span class="dot" style="background:${CAMP_A}"></span><span data-count-a>A : ${COUNT_A} debout</span></span>
+  <span class="pill"><span class="dot" style="background:${CAMP_B}"></span><span data-count-b>B : ${COUNT_B} debout</span></span>
 </div>
 <div class="lab-ui lab-controls" data-controls>
   <button data-replay type="button">Rejouer</button>
@@ -1554,13 +1976,14 @@ const html = `<!doctype html>
   Zoom vers le curseur ; déplacer : clic droit (ou Maj) + glisser / deux doigts<br>
   Clavier : flèches, ZQSD / WASD ; E monte, A (AZERTY) / Q (QWERTY) descend<br>
   « Suivre l'action » (désactivé par défaut) : tout geste le coupe.<br>
-  Survol d'une formation : sa bande de portée au sol (trait = max, tireté = min).
+  Survol d'une formation : sa bande de portée au sol (trait = max, tireté = min, pointillé = zone de fiabilité).
+  <div class="lab-legend" data-legend aria-label="Types engagés"></div>
 </div>
 <div class="lab-banner" data-banner><span></span></div>
 <div class="lab-ui lab-tip" data-tip hidden></div>
 <script id="three-src" type="text/plain">${THREE_SRC}</script>
 <script type="module">
-${SCENE.replace("__DUEL__", JSON.stringify(DUEL)).replace("__CA__", JSON.stringify(CAMP_A)).replace("__CB__", JSON.stringify(CAMP_B))}
+${SCENE.replace("__UNITS__", JSON.stringify(UNITS_INFO)).replace("__DUEL__", JSON.stringify(DUEL)).replace("__CA__", JSON.stringify(CAMP_A)).replace("__CB__", JSON.stringify(CAMP_B))}
 </script>
 </body>
 </html>
