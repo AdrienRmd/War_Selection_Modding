@@ -1,21 +1,20 @@
-/** Validation des entrées (F3/A3) — bornes strictes, zéro dépendance.
- *  Côté serveur, `simulate` rejette tout ce que cette fonction rejette :
- *  aucune soumission invalide ne peut être scorée. */
+/** Validation des entrées (F3/A3) — bornes strictes, zéro dépendance,
+ *  partagées par toutes les versions de règles (mêmes bornes v1/v2). */
 import {
   MAX_BUDGET,
   MAX_COUNT_PER_STACK,
   MAX_STACKS_PER_ARMY,
   MAX_TOTAL_UNITS,
-  RULES_VERSION,
-} from "./rules.ts";
+} from "./v2/rules.ts";
 import { getUnit } from "./roster.ts";
+import { isSupportedRulesVersion } from "./versions.ts";
 import type { ArmyInput } from "./types.ts";
 import { SimError } from "./types.ts";
 
 export function validateRulesVersion(rulesVersion: string): void {
-  if (rulesVersion !== RULES_VERSION) {
+  if (!isSupportedRulesVersion(rulesVersion)) {
     throw new SimError(
-      `rulesVersion ${rulesVersion} non supportée (active : ${RULES_VERSION})`,
+      `rulesVersion ${rulesVersion} non supportée (actives : 1, 2)`,
       "unsupported-rules-version",
     );
   }
@@ -32,9 +31,8 @@ export function validateBudget(budget: number | null | undefined): number | null
   return budget;
 }
 
-/** Valide une armée : ids connus du roster, counts entiers positifs,
- *  pas de doublon, bornes de taille, budget supply respecté (F3).
- *  Retourne le coût supply total (entier). */
+/** Valide une armée : ids connus, counts entiers positifs, pas de doublon,
+ *  bornes de taille, budget supply respecté (F3). Retourne le coût total. */
 export function validateArmy(army: ArmyInput, budget: number | null): number {
   if (!army || !Array.isArray(army.units) || army.units.length === 0) {
     throw new SimError("armée vide ou malformée", "empty-army");

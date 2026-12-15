@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getUnit,
-  RULES_VERSION,
+  RULES_VERSION_V1 as RULES_VERSION,
   simulate,
   type SimLog,
 } from "@ws/sim";

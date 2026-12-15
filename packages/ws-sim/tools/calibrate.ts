@@ -21,7 +21,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fnv1a32, getUnit, RULES_VERSION, simulate } from "../src/index";
+import { fnv1a32, getUnit, RULES_VERSION_V2, simulate } from "../src/index";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 /** DB D1 locale (état miniflare) — retrouvée dynamiquement (fichier > 1 Mo
@@ -146,7 +146,7 @@ async function main() {
   }
 
   const lines: string[] = [];
-  lines.push(`# Calibrage moteur v0 — rules v${RULES_VERSION} (T5)`);
+  lines.push(`# Calibrage moteur v0 — rules v${RULES_VERSION_V2} (T5)`);
   lines.push("");
   lines.push(`- Source : télémétrie locale replay_player_games (duels solo classé, 2 joueurs, ${cases.length} cas).`);
   lines.push(`- Méthode : composition de combat du dernier âge produit, roster ws-sim, budget = max supply des deux armées, seed = fnv1a32(code).`);
@@ -165,7 +165,7 @@ async function main() {
       seed,
       armyA: { units: c.armyW.units },
       armyB: { units: c.armyL.units },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V2,
       budgetSupply: budget,
     });
     const predictedWinnerIsObserved = log.result.winner === "A";
@@ -196,7 +196,7 @@ async function main() {
 
   const outDir = path.join(ROOT, "tools", "output");
   await mkdir(outDir, { recursive: true });
-  const outFile = path.join(outDir, `calibration-rules-v${RULES_VERSION}.md`);
+  const outFile = path.join(outDir, `calibration-rules-v${RULES_VERSION_V2}.md`);
   await writeFile(outFile, lines.join("\n") + "\n");
   console.log(lines.join("\n"));
   console.log(`\n→ ${outFile}`);

@@ -36,9 +36,9 @@ import {
   ROUND_SECONDS,
   SCALE,
 } from "./rules.ts";
-import { mulberry32 } from "./rng.ts";
-import { getUnit } from "./roster.ts";
-import { validateArmy, validateBudget, validateRulesVersion } from "./validate.ts";
+import { mulberry32 } from "../rng.ts";
+import { getUnit } from "../roster.ts";
+import { validateArmy, validateBudget, validateRulesVersion } from "../validate.ts";
 import type {
   ArmyInput,
   RoundAction,
@@ -47,8 +47,8 @@ import type {
   SimLog,
   SimulateInput,
   UnitSpec,
-} from "./types.ts";
-import { SimError } from "./types.ts";
+} from "../types.ts";
+import { SimError } from "../types.ts";
 
 interface Stack {
   readonly spec: UnitSpec;
@@ -144,7 +144,7 @@ function outcomeOf(stacks: Stack[]): SideOutcome {
 /** SIMULATE — API publique (T1). Déterministe octet près : même seed +
  *  mêmes entrées + même rulesVersion → même log, sur Node comme dans le
  *  bundle client (golden tests T4). */
-export function simulate(input: SimulateInput): SimLog {
+export function simulateV1(input: SimulateInput): SimLog {
   validateRulesVersion(input.rulesVersion);
   if (!Number.isInteger(input.seed) || input.seed < 0) {
     throw new SimError("seed invalide (entier ≥ 0)", "invalid-count");

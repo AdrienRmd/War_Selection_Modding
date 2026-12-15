@@ -58,7 +58,7 @@ describe("golden tests — déterminisme cross-exécution", () => {
         expect(log.rulesVersion).toBe("1");
       } else if (c.days) {
         const hash = createHash("sha256")
-          .update(JSON.stringify(c.days.map((d) => dailyChallenge(d))))
+          .update(JSON.stringify(c.days.map((d) => dailyChallenge(d, golden.rulesVersion))))
           .digest("hex");
         expect(hash).toBe(c.sha256);
       } else {

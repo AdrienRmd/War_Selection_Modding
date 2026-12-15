@@ -12,22 +12,34 @@ describe("contrat d'API @ws/sim (T1)", () => {
   it("surface publique minimale et stable", () => {
     expect(Object.keys(api).sort()).toEqual(
       [
+        "ACTIVE_RULES_VERSION",
         "ARMOR_FLOOR_PCT",
+        "CHARGE_K",
+        "DATASET_SNAPSHOT",
         "DISPERSION_MAX",
         "DISPERSION_MIN",
-        "DAILY_PILOT_AGE",
+        "DAILY_PILOT_AGE_V1",
+        "DAILY_PILOT_AGE_V2",
+        "FRONT_LIMIT",
         "INITIAL_GAP",
+        "LEGACY_RULES_VERSION",
         "MAX_BUDGET",
         "MAX_COUNT_PER_STACK",
         "MAX_ROUNDS",
         "MAX_STACKS_PER_ARMY",
         "MAX_TOTAL_UNITS",
         "RANGED_THRESHOLD",
+        "ROLE_TARGETS",
         "ROUND_SECONDS",
-        "RULES_VERSION",
+        "RULES_VERSION_V1",
+        "RULES_VERSION_V2",
         "SCALE",
+        "SUPPORTED_RULES_VERSIONS",
+        "STRONG_COUNTER_RATIO",
         "SimError",
         "dailyChallenge",
+        "dailyChallengeV1",
+        "dailyChallengeV2",
         "fnv1a32",
         "getUnit",
         "idsOfAge",
@@ -36,6 +48,8 @@ describe("contrat d'API @ws/sim (T1)", () => {
         "rosterAges",
         "rosterMeta",
         "simulate",
+        "simulateV1",
+        "simulateV2",
         "validateArmy",
         "validateBudget",
         "validateRulesVersion",
@@ -43,8 +57,13 @@ describe("contrat d'API @ws/sim (T1)", () => {
     );
   });
 
-  it("RULES_VERSION = \"1\" (T3)", () => {
-    expect(api.RULES_VERSION).toBe("1");
+  it("versions de règles : v1 gelée + v2 active, dispatch unique", () => {
+    expect(api.RULES_VERSION_V1).toBe("1");
+    expect(api.RULES_VERSION_V2).toBe("2");
+    expect(api.ACTIVE_RULES_VERSION).toBe("2");
+    expect(api.SUPPORTED_RULES_VERSIONS).toEqual(["1", "2"]);
+    // Snapshot du dataset : détecteur de divergence (8 hex).
+    expect(api.DATASET_SNAPSHOT).toMatch(/^[0-9a-f]{8}$/);
   });
 
   it("zéro dépendance runtime (package.json sans dependencies)", () => {
@@ -66,7 +85,7 @@ describe("contrat d'API @ws/sim (T1)", () => {
     // Contract runtime : le même code s'exécute en Node pur (le Worker
     // exécutera le même bundle) — preuve par sous-processus.
     const script = `
-      import { simulate, RULES_VERSION } from ${JSON.stringify(
+      import { simulate, RULES_VERSION_V1 as RULES_VERSION } from ${JSON.stringify(
         path.join(
           fileURLToPath(new URL(".", import.meta.url)),
           "../../packages/ws-sim/src/index.ts",
@@ -95,7 +114,7 @@ describe("contrat d'API @ws/sim (T1)", () => {
         seed: i,
         armyA: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
         armyB: { units: [{ id: "WarSelection/2/e/archer", count: 30 }] },
-        rulesVersion: api.RULES_VERSION,
+        rulesVersion: api.ACTIVE_RULES_VERSION,
       });
     }
     const perCallMs = Number(process.hrtime.bigint() - start) / 1e6 / 100;

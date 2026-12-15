@@ -1,7 +1,7 @@
 /** Validation des entrées (F3/A3) — bornes strictes partagées client et
  *  serveur : aucune soumission invalide ne peut scorer. */
 import { describe, expect, it } from "vitest";
-import { RULES_VERSION, simulate, SimError, validateArmy } from "@ws/sim";
+import { RULES_VERSION_V1 as RULES_VERSION, simulate, SimError, validateArmy } from "@ws/sim";
 
 const army = (units: Array<{ id: string; count: number }>) => ({ units });
 const SW = "WarSelection/2/e/swordman";

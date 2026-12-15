@@ -1,31 +1,22 @@
-/** Défi quotidien déterministe (F1) — dérivable, pas de table D1 :
- *  seed = fnv1a32(dateUTC | rulesVersion | sel), tout le reste (budget,
- *  armée adverse) est tiré du PRNG du seed dans un ordre figé. Deux
- *  clients différents, même jour UTC → même défi, octet près.
- *
- *  v0 : âge pilote fixé à 2 (bronze — le vivier recommandé par le
- *  cadrage §7), pool = unités de combat de l'âge 2 toutes nations, sans
- *  contrainte optionnelle (F1 complet en R2 avec la heatmap T6 en appui). */
-import { RULES_VERSION } from "./rules.ts";
-import { fnv1a32, mulberry32 } from "./rng.ts";
-import { getUnit, idsOfAge } from "./roster.ts";
-import type { DailyChallenge } from "./types.ts";
+/** Défi quotidien v2 (F1) — dérivable, déterministe, même jour → même défi.
+ *  Sel distinct de v1 (le défi change avec les règles) ; porte la version.
+ *  v0.5 : âge pilote 2 (bronze), pool = unités de combat de l'âge, bornes
+ *  identiques v1 ; contraintes optionnelles et rotation viennent en R2. */
+import { RULES_VERSION_V2 } from "./rules.ts";
+import { fnv1a32, mulberry32 } from "../rng.ts";
+import { getUnit, idsOfAge } from "../roster.ts";
+import type { DailyChallenge } from "../types.ts";
 
-/** Sel de dérivation — tout changement = bump de rulesVersion (T3). */
-const DAILY_SALT = "battle-lab/daily/v1";
+/** Sel de dérivation v2 — tout changement = bump de rulesVersion (T3). */
+const DAILY_SALT = "battle-lab/daily/v2";
 
-/** Âge pilote v0 (bronze). */
-export const DAILY_PILOT_AGE = 2;
+/** Âge pilote v2 (bronze). */
+export const DAILY_PILOT_AGE_V2 = 2;
 
-/** Bornes du budget supply du défi (entiers). */
 const BUDGET_MIN = 60;
 const BUDGET_MAX = 120;
-
-/** Nombre de stacks de l'armée adverse (2 à 4). */
 const ENEMY_STACKS_MIN = 2;
 const ENEMY_STACKS_MAX = 4;
-
-/** Nombre max d'unités par stack adverse. */
 const ENEMY_STACK_MAX_COUNT = 30;
 
 function assertDateUTC(dateUTC: string): void {
@@ -34,13 +25,12 @@ function assertDateUTC(dateUTC: string): void {
   }
 }
 
-/** Défi du jour — dérivable client comme serveur avec le même code (A2). */
-export function dailyChallenge(
+export function dailyChallengeV2(
   dateUTC: string,
-  rulesVersion: string = RULES_VERSION,
+  rulesVersion: string = RULES_VERSION_V2,
 ): DailyChallenge {
   assertDateUTC(dateUTC);
-  if (rulesVersion !== RULES_VERSION) {
+  if (rulesVersion !== RULES_VERSION_V2) {
     throw new Error(`rulesVersion non supportée : ${rulesVersion}`);
   }
   const seed = fnv1a32(`${dateUTC}|${rulesVersion}|${DAILY_SALT}`);
@@ -48,7 +38,7 @@ export function dailyChallenge(
 
   // Ordre de consommation figé (contrat de dérivation) :
   // 1. budget, 2. nombre de stacks, 3. pour chaque stack : unité + count.
-  const pool = idsOfAge(DAILY_PILOT_AGE);
+  const pool = idsOfAge(DAILY_PILOT_AGE_V2);
   const supplyBudget = BUDGET_MIN + (rng.next() % (BUDGET_MAX - BUDGET_MIN + 1));
   const stackCount =
     ENEMY_STACKS_MIN + (rng.next() % (ENEMY_STACKS_MAX - ENEMY_STACKS_MIN + 1));
@@ -57,7 +47,6 @@ export function dailyChallenge(
   let spent = 0;
   const used = new Set<string>();
   for (let i = 0; i < stackCount; i++) {
-    // Unité non encore prise (sinon on avance déterministement).
     let id = pool[rng.next() % pool.length];
     let guard = 0;
     while (used.has(id) && guard < pool.length) {
@@ -68,10 +57,7 @@ export function dailyChallenge(
     used.add(id);
     const spec = getUnit(id);
     if (!spec) break;
-    const maxByBudget = Math.max(
-      1,
-      Math.floor((supplyBudget - spent) / spec.supply),
-    );
+    const maxByBudget = Math.max(1, Math.floor((supplyBudget - spent) / spec.supply));
     const maxCount = Math.min(maxByBudget, ENEMY_STACK_MAX_COUNT);
     if (maxCount < 1) break;
     const count = 1 + (rng.next() % maxCount);
@@ -83,7 +69,7 @@ export function dailyChallenge(
     rulesVersion,
     dateUTC,
     seed,
-    age: DAILY_PILOT_AGE,
+    age: DAILY_PILOT_AGE_V2,
     supplyBudget,
     pool,
     enemy,

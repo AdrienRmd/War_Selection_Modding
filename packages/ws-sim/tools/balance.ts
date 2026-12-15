@@ -12,7 +12,7 @@ import {
   getUnit,
   mulberry32,
   roster,
-  RULES_VERSION,
+  RULES_VERSION_V2,
   simulate,
   type UnitClass,
 } from "../src/index";
@@ -91,7 +91,7 @@ async function main() {
       seed: rng.next(),
       armyA: { units: A },
       armyB: { units: B },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V2,
       budgetSupply: BUDGET,
     });
     if (log.result.winner === "draw") {
@@ -127,7 +127,7 @@ async function main() {
 
   const pct = (n: number, d: number) => (d === 0 ? "—" : `${Math.round((100 * n) / d)} %`);
   const lines: string[] = [];
-  lines.push(`# Équilibrage Battle Lab — rules v${RULES_VERSION}`);
+  lines.push(`# Équilibrage Battle Lab — rules v${RULES_VERSION_V2}`);
   lines.push("");
   lines.push(`- Matchs : ${NB_MATCHES} (seed ${SEED}, budget supply ${BUDGET}, pool âges 2-3 : ${pool.length} unités)`);
   lines.push(`- Égalités : ${draws} — rounds moyens : ${(roundsTotal / NB_MATCHES).toFixed(1)}`);
@@ -177,7 +177,7 @@ async function main() {
 
   const outDir = path.join(ROOT, "tools", "output");
   await mkdir(outDir, { recursive: true });
-  const outFile = path.join(outDir, `balance-rules-v${RULES_VERSION}.md`);
+  const outFile = path.join(outDir, `balance-rules-v${RULES_VERSION_V2}.md`);
   await writeFile(outFile, lines.join("\n") + "\n");
   console.log(lines.join("\n"));
   console.log(`\n→ ${outFile}`);

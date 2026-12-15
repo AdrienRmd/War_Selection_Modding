@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { simulate, dailyChallenge, RULES_VERSION, type SimulateInput } from "../src/index";
+import { simulate, dailyChallenge, RULES_VERSION_V1, type SimulateInput } from "../src/index";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -18,7 +18,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 42,
       armyA: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
       armyB: { units: [{ id: "WarSelection/2/e/archer", count: 30 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -27,7 +27,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 42,
       armyA: { units: [{ id: "WarSelection/2/e/archer", count: 30 }] },
       armyB: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -36,7 +36,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 7,
       armyA: { units: [{ id: "WarSelection/3/ew/pikeman", count: 20 }] },
       armyB: { units: [{ id: "WarSelection/2/e/horseman", count: 10 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -45,7 +45,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 13,
       armyA: { units: [{ id: "WarSelection/2/e/horseman", count: 12 }] },
       armyB: { units: [{ id: "WarSelection/2/e/archer", count: 24 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -54,7 +54,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 99,
       armyA: { units: [{ id: "WarSelection/1/slinger", count: 25 }] },
       armyB: { units: [{ id: "WarSelection/1/warrior", count: 25 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -73,7 +73,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
           { id: "WarSelection/2/e/lance_knight", count: 10 },
         ],
       },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -82,7 +82,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 555,
       armyA: { units: [{ id: "WarSelection/3/ee/ram", count: 10 }] },
       armyB: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -91,7 +91,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 777,
       armyA: { units: [{ id: "WarSelection/3/ee/catapult", count: 8 }] },
       armyB: { units: [{ id: "WarSelection/3/ee/crossbow", count: 20 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -100,7 +100,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 1,
       armyA: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
       armyB: { units: [{ id: "WarSelection/2/e/swordman", count: 30 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -109,7 +109,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 2,
       armyA: { units: [{ id: "WarSelection/2/e/horseman", count: 15 }] },
       armyB: { units: [{ id: "WarSelection/2/e/horseman", count: 15 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -118,7 +118,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 3,
       armyA: { units: [{ id: "WarSelection/3/ew/pikeman", count: 20 }] },
       armyB: { units: [{ id: "WarSelection/3/ew/pikeman", count: 20 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -139,7 +139,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
           { id: "WarSelection/3/ee/catapult", count: 4 },
         ],
       },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -156,7 +156,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
         units: [{ id: "WarSelection/2/a/lance_knight_heavy", count: 15 }],
       },
       budgetSupply: 30,
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -165,7 +165,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 616,
       armyA: { units: [{ id: "WarSelection/2/a/archer_light", count: 30 }] },
       armyB: { units: [{ id: "WarSelection/2/a/archer_heavy", count: 15 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -174,7 +174,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 617,
       armyA: { units: [{ id: "WarSelection/2/e/legioneer", count: 24 }] },
       armyB: { units: [{ id: "WarSelection/2/e/axeman", count: 24 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -183,7 +183,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 618,
       armyA: { units: [{ id: "WarSelection/2/e/lance_knight_heavy", count: 12 }] },
       armyB: { units: [{ id: "WarSelection/2/e/legioneer", count: 24 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -192,7 +192,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 1917,
       armyA: { units: [{ id: "WarSelection/4/chn/soldier", count: 30 }] },
       armyB: { units: [{ id: "WarSelection/4/it/howitzer", count: 8 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -201,7 +201,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 1944,
       armyA: { units: [{ id: "WarSelection/5/soldier", count: 30 }] },
       armyB: { units: [{ id: "WarSelection/4/pl/tank_light", count: 6 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -210,7 +210,7 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 8,
       armyA: { units: [{ id: "WarSelection/1/maceman", count: 20 }] },
       armyB: { units: [{ id: "WarSelection/1/warrior", count: 25 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
   {
@@ -219,13 +219,13 @@ const CASES: Array<{ name: string; input: SimulateInput }> = [
       seed: 121,
       armyA: { units: [{ id: "WarSelection/3/aw/ballista", count: 10 }] },
       armyB: { units: [{ id: "WarSelection/3/aw/mamluk", count: 15 }] },
-      rulesVersion: RULES_VERSION,
+      rulesVersion: RULES_VERSION_V1,
     },
   },
 ];
 
 async function main() {
-  const golden = { rulesVersion: RULES_VERSION, generatedAt: new Date().toISOString(), cases: [] as unknown[] };
+  const golden = { rulesVersion: RULES_VERSION_V1, generatedAt: new Date().toISOString(), cases: [] as unknown[] };
   for (const c of CASES) {
     const log = simulate(c.input);
     const json = JSON.stringify(log);
@@ -256,7 +256,7 @@ async function main() {
     path.join(ROOT, "src", "data", "golden.json"),
     JSON.stringify(golden, null, 2) + "\n",
   );
-  console.log(`golden.json régénéré : ${CASES.length + 1} cas, rulesVersion ${RULES_VERSION}`);
+  console.log(`golden.json régénéré : ${CASES.length + 1} cas, rulesVersion ${RULES_VERSION_V1}`);
 }
 
 main().catch((err) => {

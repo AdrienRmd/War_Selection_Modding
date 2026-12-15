@@ -10,7 +10,7 @@
  *  — jamais silencieusement (T4/T6). */
 
 /** Version active des règles. Portée par chaque log et chaque soumission. */
-export const RULES_VERSION = "1";
+export const RULES_VERSION_V1 = "1";
 
 /** Échelle de virgule fixe (×1000). */
 export const SCALE = 1000;

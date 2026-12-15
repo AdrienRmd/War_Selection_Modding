@@ -1,7 +1,13 @@
 /** Défi quotidien déterministe (F1) — même jour → même défi pour tous,
  *  jour suivant → défi différent, tout est dérivable (pas de table D1). */
 import { describe, expect, it } from "vitest";
-import { dailyChallenge, getUnit, RULES_VERSION } from "@ws/sim";
+import {
+  ACTIVE_RULES_VERSION,
+  dailyChallenge,
+  getUnit,
+  RULES_VERSION_V1,
+  RULES_VERSION_V2,
+} from "@ws/sim";
 
 describe("dailyChallenge (F1)", () => {
   it("deux appels, même jour → même défi (deep equal)", () => {
@@ -58,11 +64,15 @@ describe("dailyChallenge (F1)", () => {
   it("date ou rulesVersion invalide → erreur explicite", () => {
     expect(() => dailyChallenge("15/12/2026")).toThrowError(/dateUTC/);
     expect(() => dailyChallenge("2026-12-15", "0")).toThrowError(/rulesVersion/);
+    expect(() => dailyChallenge("2026-12-15", "3")).toThrowError(/rulesVersion/);
   });
 
   it("porte la rulesVersion et la date (T3 : traçabilité)", () => {
     const ch = dailyChallenge("2026-12-15");
-    expect(ch.rulesVersion).toBe(RULES_VERSION);
+    expect(ch.rulesVersion).toBe(ACTIVE_RULES_VERSION);
+    // Dispatch par version : les deux versions dérivent le même jour.
+    expect(dailyChallenge("2026-12-15", RULES_VERSION_V1).rulesVersion).toBe("1");
+    expect(dailyChallenge("2026-12-15", RULES_VERSION_V2).rulesVersion).toBe("2");
     expect(ch.dateUTC).toBe("2026-12-15");
   });
 });

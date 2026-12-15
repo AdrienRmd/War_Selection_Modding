@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { roster, RULES_VERSION, simulate, type SimLog } from "@ws/sim";
+import { roster, RULES_VERSION_V1 as RULES_VERSION, simulate, type SimLog } from "@ws/sim";
 
 const duel = (
   seed: number,
@@ -99,12 +99,19 @@ describe("pureté arithmétique (T2)", () => {
       fileURLToPath(new URL(".", import.meta.url)),
       "../../packages/ws-sim/src",
     );
-    const files = readdirSync(srcDir).filter(
-      (f) => f.endsWith(".ts") && !f.endsWith(".test.ts"),
-    );
+    const walk = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p2 = path.join(dir, e.name);
+        if (e.isDirectory()) out.push(...walk(p2));
+        else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts")) out.push(p2);
+      }
+      return out;
+    };
+    const files = walk(srcDir);
     expect(files.length).toBeGreaterThanOrEqual(7);
     for (const f of files) {
-      const src = readFileSync(path.join(srcDir, f), "utf8");
+      const src = readFileSync(f, "utf8");
       // Appels interdits — la parenthèse distingue l'appel de la mention
       // documentaire (le contrat "jamais Math.random" est écrit en commentaire).
       expect(src.includes("Math.random("), `${f} : Math.random interdit`).toBe(false);

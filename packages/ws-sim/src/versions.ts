@@ -1,0 +1,34 @@
+/** Versions de règles (T3) — UN SEUL point de dispatch, zéro if dispersé.
+ *
+ *  v1 ("1") : GELÉE — moteur d'origine (src/v1/), plus jamais modifiée.
+ *  v2 ("2") : moteur structurel R0.5 — front de mêlée limité, distance 1D,
+ *  charge dérivée de la vitesse, ciblage par rôle (revue Claude 15/12).
+ *  Les défis/duels sont ÉPINGLÉS à leur version : un duel v1 rejoué après
+ *  le bump v2 donne le résultat d'origine (aucune divergence silencieuse).
+ *
+ *  SNAPSHOT DU DATASET : chaque log v2 porte le hash (fnv1a32) du roster
+ *  embarqué — si le dataset du jeu change (patch), le hash change et tout
+ *  recalcul v2 diverge de façon DÉTECTABLE → bump de version obligatoire.
+ *  Le hash est un détecteur de divergence, pas une sécurité. */
+import { fnv1a32 } from "./rng.ts";
+import { UNITS } from "./data/units.ts";
+import { RULES_VERSION_V1 } from "./v1/rules.ts";
+import { RULES_VERSION_V2 } from "./v2/rules.ts";
+
+/** Versions actives (les N dernières — bornées). */
+export const SUPPORTED_RULES_VERSIONS: readonly string[] = ["1", "2"];
+
+/** Version ACTIVE (défaut des nouvelles soumissions, défi du jour). */
+export const ACTIVE_RULES_VERSION = RULES_VERSION_V2;
+
+/** Version gelée d'origine ( rejouable à l'identique). */
+export const LEGACY_RULES_VERSION = RULES_VERSION_V1;
+
+/** Snapshot du dataset embarqué (hash fnv1a32 du roster, hex 8). */
+export const DATASET_SNAPSHOT: string = fnv1a32(JSON.stringify(UNITS))
+  .toString(16)
+  .padStart(8, "0");
+
+export function isSupportedRulesVersion(version: string): boolean {
+  return SUPPORTED_RULES_VERSIONS.includes(version);
+}
