@@ -51,19 +51,19 @@ const PIKEMEN = [];
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
     // piquiers = front (x local vers +x, le centre du champ)
-    PIKEMEN.push({ id: `A-pi-${r * COLS + c}`, x: 9 + c * 10.5, y: -30 + r * 30, front: r });
+    PIKEMEN.push({ id: `A-pi-${r * COLS + c}`, x: 10 + c * 12, y: -32 + r * 32, front: r });
   }
 }
 const ARCHERS = [];
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
-    ARCHERS.push({ id: `A-ar-${r * COLS + c}`, x: -38 + c * 12, y: -30 + r * 30, front: r });
+    ARCHERS.push({ id: `A-ar-${r * COLS + c}`, x: -42 + c * 14, y: -32 + r * 32, front: r });
   }
 }
 const KNIGHTS = [];
 for (let r = 0; r < 2; r++) {
   for (let c = 0; c < COLS; c++) {
-    KNIGHTS.push({ id: `B-kn-${r * COLS + c}`, x: -30 + c * 15, y: -30 + r * 60, front: r });
+    KNIGHTS.push({ id: `B-kn-${r * COLS + c}`, x: -36 + c * 16, y: -34 + r * 64, front: r });
   }
 }
 const ALL_TOKENS = [
@@ -162,15 +162,7 @@ function mountain(cx, cy, baseW, height, snow) {
   return out.join("");
 }
 
-/** Colline : prisme bas octogonal qui cadre la scène. */
-function hill(cx, cy, r, h) {
-  const ring = [];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    ring.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8]);
-  }
-  return S(k.extrude(ring, 0, h, P, { convex: true, bevel: 0.8 }), { tone: "lo" });
-}
+
 
 function terrain() {
   const out = [];
@@ -180,13 +172,6 @@ function terrain() {
   out.push(mountain(6, -80, 84, 60, true));
   out.push(mountain(58, -90, 56, 72, true));
   out.push(mountain(104, -76, 66, 54, false));
-  // Collines latérales qui CADRENT la scène (avant-plan discret).
-  out.push(...byDepth([
-    [-148, 44, 15, 6],
-    [148, 40, 16, 6],
-    [-158, -4, 13, 4],
-    [158, -2, 13, 5],
-  ]).map(([x, y, r, h]) => hill(x, y, r, h)));
   // Plaine centrale : le champ où se joue la bataille (sombrée, discrète).
   out.push(S(k.slabOf(PLAIN, -1.5, 1.5, P, 10, 0.6), { tone: "lo" }));
   return out.join("");
@@ -194,23 +179,36 @@ function terrain() {
 
 /* ── TROUPES (scope .lab-army-a / .lab-army-b : palettes de camp) ───────── */
 
-/** Piquier : corps moyen + pique oblique marquée (pointe grande). */
+/** Piquier : FIGURINE — socle + jambes + torse (CAMP) + tête + bouclier
+ *  sur le flanc + pique tenue (pointe marquée). ~8 solides. */
 function pikemanUpright(x, y) {
   const out = [];
-  out.push(S(k.slabOf({ x: x - 3.5, y: y - 3.5, w: 7, d: 7, r: 1 }, 0, 20, P, 3, 0.5), { tone: "hi", crease: "lo" }));
-  const bodyTop = 20;
-  const lean = 0.7;
-  const from = [x + 3.5, y - 2, bodyTop]; // bord du top : sur le contour
-  const tip = [x + 17, y - 2, bodyTop + 15];
-  out.push(L(k.segment(from, [x + 6, y - 2, bodyTop + 1.2], P), { tone: "lo" }));
-  out.push(L(k.segment([x + 6, y - 2, bodyTop + 1.2], tip, P), { tone: "lo" }));
+  // socle
+  out.push(S(k.slabOf({ x: x - 5.5, y: y - 4, w: 11, d: 8, r: 1.2 }, 0, 1.2, P, 3, 0.3), { tone: "hi", crease: "lo" }));
+  // pièces neutres (jambes, tête, bouclier, arme) : tons neutres du kit.
+  out.push(`<g class="lab-neutral">`);
+  out.push(S(k.slabOf({ x: x - 3, y: y - 2.6, w: 6, d: 5.2, r: 0.8 }, 1.2, 6, P, 2, 0.3), { tone: "mid", crease: "lo" }));
+  out.push(S(k.slabOf({ x: x - 2.2, y: y - 2.2, w: 4.4, d: 4.4, r: 0.7 }, 19.4, 4.2, P, 2, 0.3), { tone: "hi", crease: "lo" }));
+  // bouclier : disque vertical sur le flanc avant.
+  const shZ = 10;
+  const shc = at([x + 3.6, y, shZ]);
+  out.push(`<path d="${k.sideRing([x + 3.6, y, shZ], 4.2, "y", P)}" fill="var(--anatomy-top)" stroke="var(--anatomy-lo)" stroke-width="0.6"/>`);
+  out.push(`<circle cx="${shc[0].toFixed(1)}" cy="${shc[1].toFixed(1)}" r="1.1" fill="var(--anatomy-mid)" stroke="none"/>`);
+  out.push(`</g>`);
+  // pique : segments AVANT le torse (départ caché par son fill).
+  const from = [x + 2, y - 2, 19.4];
+  const tip = [x + 17, y - 2, 32];
+  out.push(L(k.segment(from, [x + 7, y - 2, 20.6], P), { tone: "lo" }));
+  out.push(L(k.segment([x + 7, y - 2, 20.6], tip, P), { tone: "lo" }));
+  // torse : couleur de CAMP (dessiné APRÈS la pique).
+  out.push(S(k.slabOf({ x: x - 3.5, y: y - 3, w: 7, d: 6, r: 0.9 }, 7.2, 12.2, P, 3, 0.4), { tone: "hi", crease: "lo" }));
   out.push(
     S(
       k.extrude(
         [
-          [tip[0] - 2, tip[1] - 1.6],
+          [tip[0] - 2, tip[1] - 1.5],
           [tip[0] + 3.4, tip[1]],
-          [tip[0] - 2, tip[1] + 1.6],
+          [tip[0] - 2, tip[1] + 1.5],
         ],
         tip[2] - 1.4,
         3.4,
@@ -222,57 +220,98 @@ function pikemanUpright(x, y) {
   return out.join("");
 }
 
-/** Archer : prisme fin + ARC TENU VERTICAL (arc partiel face au spectateur,
- *  corde tendue entre les pointes — jamais un disque posé). */
+/** Archer : FIGURINE — socle + corps fin (CAMP) + tête + arc tenu
+ *  vertical + carquois dans le dos. ~7 solides. */
 function archerUpright(x, y) {
   const out = [];
-  out.push(S(k.slabOf({ x: x - 2.6, y: y - 2.6, w: 5.2, d: 5.2, r: 0.8 }, 0, 14, P, 2, 0.4), { tone: "hi", crease: "lo" }));
-  const arcZ = 15.4;
+  out.push(S(k.slabOf({ x: x - 4.5, y: y - 3.5, w: 9, d: 7, r: 1 }, 0, 1.2, P, 3, 0.3), { tone: "hi", crease: "lo" }));
+  // torse : CAMP, nettement plus fin que le piquier.
+  out.push(S(k.slabOf({ x: x - 2.4, y: y - 2.4, w: 4.8, d: 4.8, r: 0.7 }, 1.2, 10, P, 2, 0.3), { tone: "hi", crease: "lo" }));
+  out.push(`<g class="lab-neutral">`);
+  // tête + carquois (oblique dans le dos) : tons neutres.
+  out.push(S(k.slabOf({ x: x - 2, y: y - 2, w: 4, d: 4, r: 0.6 }, 11, 3.8, P, 2, 0.3), { tone: "hi", crease: "lo" }));
+  out.push(
+    S(
+      k.extrude(
+        [
+          [x - 4.6, y - 1.6],
+          [x - 2.2, y - 2.4],
+          [x - 2.2, y - 0.6],
+        ],
+        6,
+        9,
+        P,
+      ),
+      { tone: "mid", crease: "lo" },
+    ),
+  );
+  out.push(D([at([x - 3.8, y - 1.4, 15.4])], { size: 0.7, tone: "lo" }));
+  out.push(`</g>`);
+  // arc tenu vertical (face au spectateur) + corde.
+  const arcZ = 12.4;
   const ax = x + 3.4;
   const top = at([ax, y, arcZ + 5.6]);
   const bot = at([ax, y, arcZ - 5.6]);
   const belly = at([ax + 4.8, y, arcZ]);
-  // L'arc : quart-ellipse du bas au ventre au haut (face au spectateur).
   const arcD =
     "M" + bot[0].toFixed(1) + " " + bot[1].toFixed(1) +
     " Q" + belly[0].toFixed(1) + " " + ((belly[1] + bot[1]) / 2).toFixed(1) +
     " " + belly[0].toFixed(1) + " " + belly[1].toFixed(1) +
     " Q" + belly[0].toFixed(1) + " " + ((belly[1] + top[1]) / 2).toFixed(1) +
     " " + top[0].toFixed(1) + " " + top[1].toFixed(1);
-  out.push(`<path class="iso-line" data-tone="mid" style="stroke-width:1.2" d="${arcD}"/>`);
-  // La corde : tendue entre les deux pointes de l'arc.
-  out.push(L(k.rise([ax, y], arcZ - 5.6, arcZ + 5.6, P), { tone: "lo" }));
+  out.push(`<g class="lab-neutral"><path class="iso-line" data-tone="mid" style="stroke-width:1.2" d="${arcD}"/></g>`);
+  out.push(`<g class="lab-neutral">${L(k.rise([ax, y], arcZ - 5.6, arcZ + 5.6, P), { tone: "lo" })}</g>`);
   return out.join("");
 }
 
-/** Chevalier : NETTEMENT PLUS LARGE ET HAUT + cimier + fanion de tête. */
+/** Chevalier : FIGURINE — socle + CHEVAL (corps, encolure, tête, 4
+ *  pattes) + CAVALIER (torse CAMP, tête, lance). ~10 solides. */
 function knightUpright(x, y, hasFlag, team) {
   const out = [];
-  out.push(S(k.slabOf({ x: x - 6.5, y: y - 5, w: 13, d: 10, r: 1.6 }, 0, 1.8, P, 4, 0.4), { tone: "hi", crease: "lo" }));
-  if (hasFlag) {
-    const mastX = x + 6.2;
-    out.push(L(k.rise([mastX, y], 1.8, 33, P), { tone: "mid" }));
+  // socle
+  out.push(S(k.slabOf({ x: x - 7.5, y: y - 5, w: 15, d: 10, r: 1.6 }, 0, 1.4, P, 4, 0.4), { tone: "hi", crease: "lo" }));
+  out.push(`<g class="lab-neutral">`);
+  // 4 pattes suggérées.
+  for (const [lx, ly] of [[-5.5, -3.5], [4.5, -3.5], [-5.5, 3], [4.5, 3]]) {
+    out.push(S(k.slabOf({ x: x + lx - 1, y: y + ly - 1, w: 2.2, d: 2.2, r: 0.5 }, 1.4, 7, P, 2), { tone: "mid", crease: "lo" }));
   }
-  out.push(S(k.slabOf({ x: x - 6.2, y: y - 4.5, w: 12.4, d: 9, r: 1.2 }, 1.8, 24, P, 4, 0.6), { tone: "hi", crease: "lo" }));
+  // queue : DERRIÈRE le corps (dessinée avant lui : le départ est caché).
+  out.push(L(k.rise([x - 6.2, y], 1.4, 12, P), { tone: "lo" }));
+  // corps du cheval + encolure + tête.
+  out.push(S(k.slabOf({ x: x - 6.5, y: y - 3.8, w: 13, d: 7.6, r: 1.2 }, 7.5, 8.5, P, 3, 0.5), { tone: "mid", crease: "lo" }));
+  out.push(S(k.slabOf({ x: x + 5, y: y - 2.4, w: 4.4, d: 4.8, r: 0.8 }, 8, 8, P, 2, 0.4), { tone: "mid", crease: "lo" }));
+  out.push(S(k.slabOf({ x: x + 6.6, y: y - 1.8, w: 3.6, d: 3.6, r: 0.6 }, 15, 3.6, P, 2, 0.3), { tone: "hi", crease: "lo" }));
+  out.push(`</g>`);
+  // lance du cavalier : segments AVANT le torse (départ caché par son fill).
+  const from = [x - 1.5, y - 2, 20];
+  const tip = [x - 16, y - 2, 30];
+  out.push(L(k.segment(from, [x - 6.5, y - 2, 21.5], P), { tone: "lo" }));
+  out.push(L(k.segment([x - 6.5, y - 2, 21.5], tip, P), { tone: "lo" }));
+  // cavalier : torse couleur de CAMP (après la lance) + tête neutre.
+  out.push(S(k.slabOf({ x: x - 2.6, y: y - 2.4, w: 5.2, d: 4.8, r: 0.8 }, 16, 6.5, P, 2, 0.4), { tone: "hi", crease: "lo" }));
+  out.push(`<g class="lab-neutral">`);
+  out.push(S(k.slabOf({ x: x - 1.9, y: y - 1.9, w: 3.8, d: 3.8, r: 0.6 }, 22.5, 3.6, P, 2, 0.3), { tone: "hi", crease: "lo" }));
+  out.push(`</g>`);
   out.push(
     S(
       k.extrude(
         [
-          [x - 2.2, y - 2],
-          [x + 3.2, y],
-          [x - 2.2, y + 2],
+          [tip[0] - 2, tip[1] - 1.5],
+          [tip[0] - 3.4, tip[1]],
+          [tip[0] - 2, tip[1] + 1.5],
         ],
-        24.8,
-        5.4,
+        tip[2] - 1.4,
+        3.2,
         P,
       ),
       { tone: "hi", crease: "lo" },
     ),
   );
   if (hasFlag) {
-    const mastX = x + 6.2;
+    const mastX = x + 7.2;
+    out.push(L(k.rise([mastX, y], 1.4, 31, P), { tone: "mid" }));
     out.push(
-      `<path d="${k.extrude([[mastX - 0.5, y - 2.6], [mastX + 8, y - 1.3], [mastX - 0.5, y + 1.3]], 27, 6, P).fill}" fill="${team === "A" ? CYAN : RED}" stroke="none"/>`,
+      `<path d="${k.extrude([[mastX - 0.5, y - 2], [mastX + 6.5, y - 1], [mastX - 0.5, y + 1]], 25.5, 5.5, P).fill}" fill="${team === "A" ? CYAN : RED}" stroke="none"/>`,
     );
   }
   return out.join("");
@@ -470,7 +509,7 @@ function spawnArrow(fromW, toW, tone, opts) {
   body.setAttribute("stroke-dasharray", len);
   body.setAttribute("stroke-dashoffset", len);
   if (o.lance) { body.style.strokeWidth = "1.1"; trail.style.strokeWidth = "2"; trail.style.opacity = ".22"; }
-  arrows.push({ body, trail, head, len, t0: performance.now(), toW, dur: o.lance ? 340 : FLIGHT_MS, lance: !!o.lance });
+  arrows.push({ body, trail, head, len, t0: performance.now(), toW, dur: o.lance ? 340 : FLIGHT_MS, lance: !!o.lance, targetId: o.targetId || null });
 }
 function stepArrows(now) {
   for (let i = arrows.length - 1; i >= 0; i--) {
@@ -487,6 +526,10 @@ function stepArrows(now) {
     a.head.setAttribute("transform", "translate(" + p.x.toFixed(1) + " " + p.y.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")");
     if (q >= 1) {
       impactFlash(a.toW, false); // éclat à CHAQUE touche
+      if (a.targetId) {
+        const g = svg.querySelector('[data-token="' + a.targetId + '"]');
+        if (g && g.dataset.fallen !== "1") lunges.push({ id: a.targetId, t0: now, amp: 3.4, dur: 300 });
+      }
       a.head.remove(); a.body.remove(); a.trail.remove();
       arrows.splice(i, 1);
     }
@@ -514,10 +557,11 @@ function volleyLances() {
 function stepLunges(now) {
   for (let i = lunges.length - 1; i >= 0; i--) {
     const l = lunges[i];
-    const q = Math.min(1, (now - l.t0) / 340);
+    const dur = l.dur || 340;
+    const q = Math.min(1, (now - l.t0) / dur);
     const g = svg.querySelector('[data-token="' + l.id + '"]');
     if (!g || g.dataset.fallen === "1") { lunges.splice(i, 1); continue; }
-    const dx = Math.sin(Math.PI * q) * 7;
+    const dx = Math.sin(Math.PI * q) * (l.amp || 7);
     g.style.transform = q < 1 ? "translate(" + dx.toFixed(1) + "px 0)" : "";
     if (q >= 1) { g.style.transform = ""; lunges.splice(i, 1); }
   }
@@ -534,10 +578,11 @@ function volleyFrom(kind) {
   const baseIdx = Math.floor(rng() * targetIds.length);
   for (let i = 0; i < count; i++) {
     const shooter = TOKEN_POS[shooterIds[Math.floor(rng() * shooterIds.length)]];
-    const target = TOKEN_POS[targetIds[Math.max(0, Math.min(targetIds.length - 1, baseIdx + i - 1))]];
+    const targetId = targetIds[Math.max(0, Math.min(targetIds.length - 1, baseIdx + i - 1))];
+    const target = TOKEN_POS[targetId];
     const from = [shooter[0] + 8.2, shooter[1], ARC_Z];
     const to = [target[0] - 6 * (kind === "A" ? 1 : -1), target[1] + (i - 1) * 4, 9];
-    setTimeout(() => { if (!still.matches) spawnArrow(from, to, "mid"); }, i * STAGGER_MS);
+    setTimeout(() => { if (!still.matches) spawnArrow(from, to, "mid", { targetId }); }, i * STAGGER_MS);
   }
 }
 
@@ -684,7 +729,7 @@ function staticArcs() {
     const s = TOKEN_POS[shooters[Math.floor(rng() * shooters.length)]];
     const t = TOKEN_POS[targets[Math.floor(rng() * targets.length)]];
     const from = at([s[0] + 8.2, s[1], ARC_Z]);
-    const to = at([t[0] - 6, t[1], 9]);
+    const to = at([t[0] - 9, t[1], 2.5]); // sur la plaque couchée
     const d = bezierD(from, to, 56);
     const gEl = document.createElementNS("http://www.w3.org/2000/svg", "g");
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -693,8 +738,7 @@ function staticArcs() {
     path.setAttribute("data-tone", "lit");
     path.setAttribute("style", "stroke-width:1.2;stroke-dasharray:3 5;opacity:.8");
     gEl.appendChild(path);
-    gEl.insertAdjacentHTML("beforeend", dotsSvg([[from[0], from[1]]], { size: 1.4, tone: "lit" }));
-    gEl.insertAdjacentHTML("beforeend", dotsSvg([[to[0], to[1]]], { size: 1.4, tone: "lit" }));
+    // Aucun point décoratif statique : l'arc pointillé relie tireur et cible.
     volley.appendChild(gEl);
   }
 }
@@ -843,6 +887,11 @@ const LAB_CSS = `
   --anatomy-shade-2:color-mix(in srgb,${RED} 34%,#07090c);
   --anatomy-shade-3:color-mix(in srgb,${RED} 42%,#07090c);
   --anatomy-hi:#f0f3f7;--anatomy-lo:color-mix(in srgb,${RED} 55%,#07090c);--anatomy-faint:color-mix(in srgb,${RED} 40%,#07090c);
+}
+.lab-neutral{
+  --anatomy-paper:#0d1117;--anatomy-face:#141a23;--anatomy-top:#1b2330;
+  --anatomy-shade-0:#0d1117;--anatomy-shade-1:#141a23;--anatomy-shade-2:#1b2330;--anatomy-shade-3:color-mix(in srgb,#1b2330 84%,#f0f3f7);
+  --anatomy-hi:#f0f3f7;--anatomy-mid:#c9d1dc;--anatomy-lo:#8b96a5;--anatomy-faint:#6b7686;
 }
 .lab-full{position:fixed;inset:0;display:grid;place-items:center;background:#07090c;overflow:hidden}
 .lab-full::before{content:"";position:absolute;inset:0;background:radial-gradient(58% 46% at 50% 50%,rgba(20,26,35,.6),rgba(7,9,12,0) 72%);pointer-events:none}
