@@ -30,6 +30,7 @@ export const statsFr: Shape<typeof statsEn> = {
   perGame: "par partie",
   leftGameUnit: "des joueurs quittent avant la fin",
   leftGameOneIn: "≈ 1 joueur sur {n} part avant la fin",
+  leftGameYear: "Départs avant la fin cette année : {n} ({pct})",
   related: "Statistiques de la saison — modes populaires, top unités",
   homeLead: "Vous cherchez les chiffres globaux (replays, joueurs, classement) ?",
   homeLink: "stats War Selection",

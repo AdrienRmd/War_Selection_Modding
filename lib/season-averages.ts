@@ -25,6 +25,20 @@ export const STATS_CATEGORIES: readonly StatsCategory[] = ["all", "big", "solo"]
 export const isStatsCategory = (v: unknown): v is StatsCategory =>
   v === "all" || v === "big" || v === "solo";
 
+/** Compteur annuel des départs avant la fin (page /stats, 15/12/2026) :
+ *  le MÊME total que la 5e carte « Départs avant la fin » de l'accueil —
+ *  SUM(left_game) sur les participations démarrées depuis le 1er janvier
+ *  UTC, fenêtre qui bascule toute seule chaque 1er janvier (aucun cron,
+ *  aucun reset). Indépendant du mois et du mode filtrés sur /stats. */
+export interface LeftGamesYear {
+  /** SUM(left_game) depuis le 1er janvier. */
+  total: number;
+  /** Participations de l'année (dénominateur de la part). */
+  participations: number;
+  /** total / participations, 0..1. */
+  pct: number;
+}
+
 /** Saison demandée si connue, sinon la plus récente (repli de /players). */
 export function pickSeason(seasons: readonly string[], requested: string | undefined): string {
   return requested && seasons.includes(requested) ? requested : seasons[0];
@@ -98,8 +112,16 @@ export function matchDurationSql(category: StatsCategory): string {
 ) WHERE d > 0`;
 }
 
-/** Ligne brute (union des deux requêtes) ; tout peut être NULL. */
+/** Ligne brute d'un agrégat SQL ; tout peut être NULL. */
 export type AveragesRaw = Partial<Record<string, number | null>>;
+
+/** Compteur annuel des départs : lecture bornée au 1er janvier UTC
+ *  (paramètre lié = borne ISO, même garde que lib/home-live.ts), une
+ *  seule ligne d'agrégat. */
+export function leftGamesYearSql(): string {
+  return `SELECT COALESCE(SUM(left_game), 0) AS left_games, COUNT(*) AS games
+FROM replay_player_games WHERE started_at >= ?`;
+}
 
 /** Échantillon minimal (parties mesurées) pour publier une moyenne : en
  *  dessous, la vue affiche « trop peu de données » au lieu d'un chiffre
@@ -134,6 +156,9 @@ export interface SeasonAverages {
   /** Joueurs distincts. */
   players: number;
   metrics: MetricAverage[];
+  /** Compteur annuel des départs avant la fin (null = année vide ou
+   *  lecture absente : la note n'est pas affichée). */
+  leftGamesYear: LeftGamesYear | null;
 }
 
 /** Entier ≥ 0 sûr (NULL, NaN, négatif → 0). */
@@ -171,12 +196,15 @@ function metric(
   };
 }
 
-/** Modèle de vue depuis les deux lignes d'agrégat (pure, testée). */
+/** Modèle de vue depuis les lignes d'agrégat (pure, testée). Le 5e
+ *  paramètre (optionnel, mission 15/12) alimente le compteur annuel des
+ *  départs : lignes `{left_games, games}` de leftGamesYearSql. */
 export function buildSeasonAverages(
   season: string,
   category: StatsCategory,
   participation: AveragesRaw | null,
   duration: AveragesRaw | null,
+  leftYear?: AveragesRaw | null,
 ): SeasonAverages {
   const p = participation ?? {};
   const d = duration ?? {};
@@ -187,6 +215,12 @@ export function buildSeasonAverages(
     byKey.set(key, metric(key, p[`${key}_avg`], p[`${key}_n`], rows, key === "eliminations" ? 100 : 1));
   byKey.set("kills", metric("kills", p.kills_avg, p.kills_n, rows));
   byKey.set("duration", metric("duration", d.duration_avg, d.duration_n, matches));
+  // Compteur annuel des départs (défensif, même règle que metric) :
+  // année vide → null (rien à afficher) ; incohérence (départs >
+  // participations) → total borné au dénominateur.
+  const yearGames = n0(leftYear?.games);
+  const yearTotal = Math.min(n0(leftYear?.left_games), yearGames);
+  const leftGamesYear = yearGames > 0 ? { total: yearTotal, participations: yearGames, pct: yearTotal / yearGames } : null;
   return {
     season,
     category,
@@ -194,5 +228,6 @@ export function buildSeasonAverages(
     matches,
     players: n0(p.players),
     metrics: AVERAGE_METRICS.map((k) => byKey.get(k)!),
+    leftGamesYear,
   };
 }

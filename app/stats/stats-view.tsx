@@ -15,6 +15,7 @@ import {
   METRIC_GROUPS,
   STATS_CATEGORIES,
   type AverageMetricKey,
+  type LeftGamesYear,
   type MetricAverage,
   type SeasonAverages,
   type StatsCategory,
@@ -91,7 +92,20 @@ const METRIC_ICONS: Record<AverageMetricKey, string> = {
  *  avant ») — mesuré : ≈ 15 % des participations. */
 const LEFT_GAME_HIGHLIGHT = 0.1;
 
-function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t: T }) {
+function MetricCard({
+  metric,
+  f,
+  t,
+  leftYear,
+}: {
+  metric: MetricAverage;
+  f: Formatters;
+  t: T;
+  /** Compteur annuel des départs (mission 15/12) — fourni uniquement
+   *  pour la carte leftGame : total de l'année civile en cours, même
+   *  chiffre que la carte de l'accueil, reset chaque 1er janvier. */
+  leftYear?: LeftGamesYear | null;
+}) {
   const perMatch = metric.key === "duration";
   const isLeftGame = metric.key === "leftGame";
   const pct = f.pct(metric.coverage);
@@ -109,6 +123,13 @@ function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t:
   const oneIn =
     isLeftGame && metric.state === "ok" && metric.value !== null && metric.value >= LEFT_GAME_HIGHLIGHT
       ? t("stats.leftGameOneIn", { n: String(Math.max(2, Math.round(1 / metric.value))) })
+      : null;
+  // Total annuel des départs (mission 15/12) : affiché quelle que soit la
+  // couverture du mois consulté — c'est un compteur live de l'année civile,
+  // pas une moyenne du mois filtré. null = année vide → note masquée.
+  const yearNote =
+    isLeftGame && leftYear
+      ? t("stats.leftGameYear", { n: f.int(leftYear.total), pct: f.pct(leftYear.pct) })
       : null;
   return (
     <li
@@ -152,6 +173,10 @@ function MetricCard({ metric, f, t }: { metric: MetricAverage; f: Formatters; t:
           </p>
         </>
       )}
+      {/* Compteur annuel des départs (mission 15/12) : même total que la
+          5e carte de l'accueil, affiché quel que soit l'état du mois
+          consulté — c'est un compteur de l'année civile, pas du filtre. */}
+      {yearNote ? <p className="st-card-note">{yearNote}</p> : null}
       {/* Audit 11/12 : jauge de couverture affichée SEULEMENT sous 95 % —
           périmètre complet = barre pleine systématique, bruit visuel ; le
           texte de couverture reste toujours affiché. */}
@@ -432,7 +457,15 @@ export function StatsView({ seasons, season, category, averages, communities }: 
               <ul className="st-grid" role="list">
                 {group.metrics.map((key) => {
                   const metric = byKey.get(key);
-                  return metric ? <MetricCard key={key} metric={metric} f={f} t={t} /> : null;
+                  return metric ? (
+                    <MetricCard
+                      key={key}
+                      metric={metric}
+                      f={f}
+                      t={t}
+                      leftYear={metric.key === "leftGame" ? averages.leftGamesYear : undefined}
+                    />
+                  ) : null;
                 })}
               </ul>
             </section>

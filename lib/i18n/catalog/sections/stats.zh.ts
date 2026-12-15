@@ -30,6 +30,7 @@ export const statsZh: Shape<typeof statsEn> = {
   perGame: "每局",
   leftGameUnit: "的玩家在对局结束前退出",
   leftGameOneIn: "≈ 每 {n} 名玩家中 1 名提前退出",
+  leftGameYear: "今年提前退场：{n}（{pct}）",
   related: "赛期统计 —— 流行模式与高产单位",
   homeLead: "想看回放、玩家和排行榜的总体数据？",
   homeLink: "War Selection 数据统计",

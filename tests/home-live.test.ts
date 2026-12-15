@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 
 // Stub D1 minimal (lecture seule) : chaque requête renvoie les lignes de
 // `rows` selon un motif SQL ; `fail` simule une panne D1.
 const { state, envStub } = vi.hoisted(() => {
 const state: { fail: boolean; sql: string[]; binds: Array<{ sql: string; args: unknown[] }> } = { fail: false, sql: [], binds: [] };
 // Mini-table `replay_player_games` : la requête « joueurs » est évaluée
-// réellement sur (player_name, started_at) avec la borne liée.
+// réellement sur (player_name, started_at) avec la borne liée ; les
+// départs (left_game) suivent la même mini-table.
 const rpg = [
-  { player_name: "old2025", started_at: "2025-12-31T23:59:59.000Z" },
-  { player_name: "kaktus", started_at: "2025-06-01T10:00:00.000Z" },
-  { player_name: "kaktus", started_at: "2026-01-01T00:00:00.000Z" },
-  { player_name: "zwierzak40", started_at: "2026-05-21T21:03:34.000Z" },
-  { player_name: "zwierzak40", started_at: "2026-12-05T19:00:00.000Z" },
+  { player_name: "old2025", started_at: "2025-12-31T23:59:59.000Z", left_game: 1 },
+  { player_name: "kaktus", started_at: "2025-06-01T10:00:00.000Z", left_game: 1 },
+  { player_name: "kaktus", started_at: "2026-01-01T00:00:00.000Z", left_game: 0 },
+  { player_name: "zwierzak40", started_at: "2026-05-21T21:03:34.000Z", left_game: 1 },
+  { player_name: "zwierzak40", started_at: "2026-12-05T19:00:00.000Z", left_game: 1 },
 ];
 const rowsFor = (sql: string, args: unknown[]): Record<string, unknown>[] => {
   if (sql.includes("FROM replays r")) return [
@@ -27,6 +30,13 @@ const rowsFor = (sql: string, args: unknown[]): Record<string, unknown>[] => {
   if (sql.includes("COUNT(DISTINCT player_name) AS recent")) {
     const from = String(args[0] ?? "");
     return [{ recent: new Set(rpg.filter((r) => r.started_at >= from).map((r) => r.player_name)).size }];
+  }
+  // Départs avant la fin (mission 15/12) : SUM(left_game) bornée par la
+  // valeur liée (année civile ou fenêtre 24 h) — même évaluation réelle.
+  if (sql.includes("AS left_games") || sql.includes("AS left_recent")) {
+    const from = String(args[0] ?? "");
+    const left = rpg.filter((r) => r.started_at >= from).reduce((s, r) => s + (r.left_game ?? 0), 0);
+    return [{ left_games: left, left_recent: left }];
   }
   if (sql.includes("COUNT(*) AS games")) return [{ games: 96630 }];
   if (sql.includes("SUM(duration_s)")) return [{ secs: 7443 * 3600 + 1200 }];
@@ -67,6 +77,8 @@ vi.mock("cloudflare:workers", () => ({ env: envStub }));
 import { homeLeaders, homeRecentMatches, homeStats, modeOf, summarizeMatch, yearStartIso } from "@/lib/home-live";
 import { formatDuration, regionKey, relativeTime } from "@/components/home/format";
 import { translateKey } from "@/lib/i18n/catalog";
+import { HomeStatsSection } from "@/components/home/home-sections";
+import { LocaleProvider } from "@/components/i18n";
 
 describe("home-live — fonctions pures (refonte M4)", () => {
   it("modeOf mappe les clés de mode du jeu", () => {
@@ -103,11 +115,12 @@ describe("home-live — fonctions pures (refonte M4)", () => {
 });
 
 describe("home-live — lecteurs D1 (stub, lecture seule)", () => {
-  it("homeStats agrège replays, joueurs, participations, heures et 24 h", async () => {
+  it("homeStats agrège replays, joueurs, participations, heures, départs et 24 h", async () => {
     state.fail = false;
     const now = Date.parse("2026-12-09T22:55:00Z");
     // 2026 : kaktus + zwierzak40 (old2025 et la partie 2025 de kaktus exclues).
-    expect(await homeStats(now)).toEqual({ replays: 7189, last24h: 41, players: 2, playersLast24h: 0, playerGames: 96630, hours: 7443 });
+    // Départs 2026 : zwierzak40 × 2 (kaktus 01-01 = 0, jamais compté comme départ).
+    expect(await homeStats(now)).toEqual({ replays: 7189, last24h: 41, players: 2, playersLast24h: 0, playerGames: 96630, hours: 7443, leftGames: 2, leftGamesLast24h: 0 });
   });
 
   it("homeStats : joueurs filtrés depuis le 1er janvier UTC de l'année de now, participations tout-venant", async () => {
@@ -149,6 +162,39 @@ describe("home-live — lecteurs D1 (stub, lecture seule)", () => {
     expect(jan!.playersLast24h).toBeLessThanOrEqual(jan!.players);
   });
 
+  it("homeStats : départs avant la fin annuels + 24 h (bornés au 1er janvier, une par joueur et par partie)", async () => {
+    state.fail = false;
+    state.binds = [];
+    // 2026 : zwierzak40 × 2 (05-21 et 12-05) ; kaktus 01-01 = 0 ; les
+    // départs 2025 (old2025, kaktus) restent hors du compteur annuel.
+    const s = await homeStats(Date.parse("2026-12-09T22:55:00Z"));
+    expect(s?.leftGames).toBe(2);
+    expect(s?.leftGamesLast24h).toBe(0);
+    const year = state.binds.find((b) => b.sql.includes("AS left_games"));
+    expect(year?.sql).toMatch(
+      /COALESCE\(SUM\(left_game\), 0\) AS left_games FROM replay_player_games WHERE started_at >= \?/,
+    );
+    expect(year?.args).toEqual(["2026-01-01T00:00:00.000Z"]);
+    // Fenêtre 24 h contenant la partie du 12-05 19:00 → 1 départ.
+    state.binds = [];
+    const day = await homeStats(Date.parse("2026-12-06T08:00:00Z"));
+    expect(day?.leftGamesLast24h).toBe(1);
+    const recent = state.binds.find((b) => b.sql.includes("AS left_recent"));
+    expect(recent?.sql).toMatch(
+      /COALESCE\(SUM\(left_game\), 0\) AS left_recent FROM replay_player_games WHERE started_at >= \?/,
+    );
+    expect(recent?.args).toEqual(["2026-12-05T08:00:00.000Z"]);
+    expect(day!.leftGamesLast24h).toBeLessThanOrEqual(day!.leftGames);
+    // Bascule d'année : le 1er janvier 2027 la fenêtre repart à zéro toute
+    // seule (aucun cron, aucun reset) — les départs 2026 ne fuient pas.
+    state.binds = [];
+    const jan = await homeStats(Date.parse("2027-01-01T00:30:00Z"));
+    expect(jan?.leftGames).toBe(0);
+    expect(jan?.leftGamesLast24h).toBe(0);
+    expect(state.binds.find((b) => b.sql.includes("AS left_games"))?.args).toEqual(["2027-01-01T00:00:00.000Z"]);
+    expect(state.binds.find((b) => b.sql.includes("AS left_recent"))?.args).toEqual(["2027-01-01T00:00:00.000Z"]);
+  });
+
   it("homeRecentMatches résume chaque replay, digest manquant toléré", async () => {
     const list = await homeRecentMatches(12);
     expect(list).toHaveLength(2);
@@ -171,6 +217,45 @@ describe("home-live — lecteurs D1 (stub, lecture seule)", () => {
     expect(await homeRecentMatches()).toBeNull();
     expect(await homeLeaders()).toBeNull();
     state.fail = false;
+  });
+});
+
+describe("HomeStatsSection — rendu (5e carte, mission 15/12)", () => {
+  const render = (locale: "en" | "fr", stats: Awaited<ReturnType<typeof homeStats>>) =>
+    renderToString(
+      createElement(
+        LocaleProvider as (p: { initial: "en" | "fr" }) => ReturnType<typeof LocaleProvider>,
+        { initial: locale },
+        createElement(HomeStatsSection, { stats }),
+      ),
+    ).replace(/[\u00a0\u202f]/g, " ");
+
+  it("carte « Départs avant la fin » : libellé, hint annuel, delta 24 h, même gabarit", async () => {
+    state.fail = false;
+    // now = 2026-12-06T08:00Z : 1 départ dans la fenêtre 24 h (12-05 19:00).
+    const stats = await homeStats(Date.parse("2026-12-06T08:00:00Z"));
+    const fr = render("fr", stats);
+    expect(fr).toContain("Départs avant la fin");
+    expect(fr).toContain("départs comptés depuis le 1er janvier, une par joueur et par partie");
+    expect(fr).toContain("+1 ces dernières 24 h");
+    // Valeur du compteur annuel rendue par Counter (animation d’entrée).
+    expect(fr).toMatch(/home-stat-value[^>]*>[\s\S]*?2</);
+    // 5 cartes au même gabarit (dt + valeur + hint), grille existante.
+    expect(fr.match(/class="home-stat-label"/g)).toHaveLength(5);
+    expect(fr).toContain("Joueurs suivis cette année");
+    const en = render("en", stats);
+    expect(en).toContain("Early departures");
+    expect(en).toContain("departures since January 1, one per player per match");
+    expect(en).toContain("+1 in the last 24 h");
+  });
+
+  it("delta masqué quand aucun départ récent ; indisponibilité inchangée", async () => {
+    state.fail = false;
+    const stats = await homeStats(Date.parse("2026-12-09T22:55:00Z"));
+    const fr = render("fr", stats);
+    expect(fr).toContain("Départs avant la fin");
+    expect(fr).not.toContain("+0 ces dernières 24 h");
+    expect(render("fr", null)).toContain("Les compteurs sont momentanément indisponibles.");
   });
 });
 
@@ -209,11 +294,24 @@ describe("home format", () => {
       "home.stats.hintPlayers",
       "home.stats.hintPlayerGames",
       "home.stats.hintHours",
+      "home.stats.hintLeftGames",
       "home.stats.playersLast24h",
     ] as const;
     for (const l of ["en", "fr", "zh"] as const) for (const k of keys) expect(translateKey(l, k)).not.toBe(k);
     expect(translateKey("fr", "home.stats.hintPlayers")).toBe("joueurs distincts vus depuis le 1er janvier");
     expect(translateKey("en", "home.stats.playersLast24h", { n: "12" })).toBe("12 active in the last 24 h");
     expect(translateKey("fr", "home.stats.playersLast24h", { n: "12" })).toBe("12 actifs ces dernières 24 h");
+    // 5e carte (mission 15/12) : libellé, hint et delta dans les 3 langues.
+    expect(translateKey("fr", "home.stats.leftGames")).toBe("Départs avant la fin");
+    expect(translateKey("en", "home.stats.leftGames")).toBe("Early departures");
+    expect(translateKey("fr", "home.stats.hintLeftGames")).toBe(
+      "départs comptés depuis le 1er janvier, une par joueur et par partie",
+    );
+    expect(translateKey("en", "home.stats.hintLeftGames")).toBe(
+      "departures since January 1, one per player per match",
+    );
+    // Delta 24 h : même gabarit que les replays (+N ces dernières 24 h).
+    expect(translateKey("en", "home.stats.last24h", { n: "75" })).toBe("+75 in the last 24 h");
+    expect(translateKey("fr", "home.stats.last24h", { n: "75" })).toBe("+75 ces dernières 24 h");
   });
 });

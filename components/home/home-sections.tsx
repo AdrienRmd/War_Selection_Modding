@@ -31,7 +31,7 @@ function SectionHead({ id, eyebrow, title, action }: { id: string; eyebrow: stri
 /* Compteurs vivants                                                   */
 /* ------------------------------------------------------------------ */
 
-const STAT_KEYS = ["replays", "players", "playerGames", "hours"] as const;
+const STAT_KEYS = ["replays", "players", "playerGames", "hours", "leftGames"] as const;
 
 /** Micro-légende de chaque compteur (clés littérales → typage CatalogKey). */
 const STAT_HINT_KEYS = {
@@ -39,6 +39,7 @@ const STAT_HINT_KEYS = {
   players: "home.stats.hintPlayers",
   playerGames: "home.stats.hintPlayerGames",
   hours: "home.stats.hintHours",
+  leftGames: "home.stats.hintLeftGames",
 } as const;
 
 export function HomeStatsSection({ stats }: { stats: HomeStats | null }) {
@@ -69,6 +70,16 @@ export function HomeStatsSection({ stats }: { stats: HomeStats | null }) {
                 <dd className="home-stat-delta ds-num">
                   {t("home.stats.playersLast24h", {
                     n: new Intl.NumberFormat(LOCALE_TAG[locale]).format(stats.playersLast24h),
+                  })}
+                </dd>
+              )}
+              {/* 5e carte (mission 15/12) : départs avant la fin, même gabarit
+                  et même libellé de delta « +N ces dernières 24 h » que les
+                  replays — fenêtre bornée au 1er janvier côté serveur. */}
+              {key === "leftGames" && stats.leftGamesLast24h > 0 && (
+                <dd className="home-stat-delta ds-num">
+                  {t("home.stats.last24h", {
+                    n: new Intl.NumberFormat(LOCALE_TAG[locale]).format(stats.leftGamesLast24h),
                   })}
                 </dd>
               )}

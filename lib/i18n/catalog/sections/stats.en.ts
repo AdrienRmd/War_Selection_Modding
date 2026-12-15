@@ -28,6 +28,7 @@ export const statsEn = {
   perGame: "per game",
   leftGameUnit: "of players leave before the end",
   leftGameOneIn: "≈ 1 player in {n} leaves early",
+  leftGameYear: "Early departures this year: {n} ({pct})",
   related: "Season statistics — popular modes, top units",
   homeLead: "Looking for overall replay, player and leaderboard numbers?",
   homeLink: "War Selection stats",

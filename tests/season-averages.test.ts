@@ -22,6 +22,7 @@ import {
   averageState,
   buildSeasonAverages,
   isStatsCategory,
+  leftGamesYearSql,
   matchDurationSql,
   participationAveragesSql,
   pickSeason,
@@ -225,6 +226,24 @@ describe("seasonAverages — agrégat SQL (D1 réel)", () => {
     expect(metricOf(a, "unitsBuilt")).toMatchObject({ value: 50, state: "ok" });
   });
 
+  it("compteur annuel des départs : SUM(left_game) depuis le 1er janvier, même borne que l'accueil", async () => {
+    seedDecember();
+    // Toutes les lignes seedées démarrent le 2026-12-01 UTC : 18
+    // participations cette année-là, 2 départs (Bob × 2) — quel que soit le
+    // mode/mois filtré, le compteur ne change pas (fenêtre annuelle).
+    const big = (await seasonAverages("2026-12", "big", Date.parse("2026-12-09T22:55:00Z")))!;
+    expect(big.leftGamesYear).toEqual({ total: 2, participations: 18, pct: 2 / 18 });
+    resetSeasonAveragesCacheForTests();
+    const solo = (await seasonAverages("2026-12", "solo", Date.parse("2026-12-09T22:55:00Z")))!;
+    expect(solo.leftGamesYear).toEqual({ total: 2, participations: 18, pct: 2 / 18 });
+    // Bascule d'année : le 1er janvier 2027 la fenêtre repart à zéro toute
+    // seule (année vide → null, note masquée) — les départs 2026 ne fuient pas.
+    resetSeasonAveragesCacheForTests();
+    const next = (await seasonAverages("2026-12", "big", Date.parse("2027-01-01T00:30:00Z")))!;
+    expect(next.leftGamesYear).toBeNull();
+    expect(next.participations).toBe(16);
+  });
+
   it("saison vide → zéro participation, toutes les métriques none", async () => {
     const a = (await seasonAverages("2030-01", "all"))!;
     expect(a.participations).toBe(0);
@@ -242,12 +261,15 @@ describe("seasonAverages — agrégat SQL (D1 réel)", () => {
     await expect(seasonAverages("2026-12", "all")).resolves.toBeNull();
   });
 
-  it("deux requêtes d'agrégat, liaisons saison (+ mode), mémoïsées", async () => {
+  it("trois requêtes d'agrégat, liaisons saison (+ mode) et année, mémoïsées", async () => {
     seedDecember();
-    await seasonAverages("2026-12", "big");
-    await seasonAverages("2026-12", "big");
-    expect(prepared).toHaveLength(2);
-    expect(prepared.every((sql) => /AVG\(/.test(sql))).toBe(true);
+    await seasonAverages("2026-12", "big", Date.parse("2026-12-09T22:55:00Z"));
+    await seasonAverages("2026-12", "big", Date.parse("2026-12-09T23:00:00Z"));
+    expect(prepared).toHaveLength(3);
+    expect(prepared.filter((sql) => /AVG\(/.test(sql))).toHaveLength(2);
+    expect(prepared[2]).toBe(leftGamesYearSql());
+    expect(leftGamesYearSql()).toMatch(/COALESCE\(SUM\(left_game\), 0\) AS left_games, COUNT\(\*\) AS games/);
+    expect(leftGamesYearSql()).toMatch(/FROM replay_player_games WHERE started_at >= \?$/);
     expect(participationAveragesSql("all")).toMatch(/WHERE season = \?$/);
     expect(participationAveragesSql("big")).toContain("WHERE season = ? AND category = ?");
     expect(matchDurationSql("solo")).toContain("GROUP BY code");
@@ -263,8 +285,24 @@ describe("pures", () => {
   it("buildSeasonAverages : lignes nulles, incohérence mesurées > total bornée", () => {
     const empty = buildSeasonAverages("2026-12", "all", null, null);
     expect(empty.participations).toBe(0);
+    expect(empty.leftGamesYear).toBeNull();
     const odd = buildSeasonAverages("2026-12", "all", { rows_n: 10, unitsBuilt_avg: 3, unitsBuilt_n: 50 }, null);
     expect(metricOf(odd, "unitsBuilt")).toMatchObject({ measured: 10, coverage: 1, value: 3 });
+  });
+  it("buildSeasonAverages : compteur annuel des départs (5e paramètre optionnel)", () => {
+    // Absent / année vide → null (note masquée).
+    expect(buildSeasonAverages("2026-12", "all", { rows_n: 5 }, null).leftGamesYear).toBeNull();
+    expect(
+      buildSeasonAverages("2026-12", "all", { rows_n: 5 }, null, { left_games: 3, games: 0 }).leftGamesYear,
+    ).toBeNull();
+    // Valeurs cohérentes → total, dénominateur et part.
+    expect(buildSeasonAverages("2026-12", "all", { rows_n: 5 }, null, { left_games: 3, games: 20 })).toMatchObject({
+      leftGamesYear: { total: 3, participations: 20, pct: 0.15 },
+    });
+    // Incohérence (départs > participations) → total borné au dénominateur.
+    expect(
+      buildSeasonAverages("2026-12", "all", { rows_n: 5 }, null, { left_games: 99, games: 20 }).leftGamesYear,
+    ).toEqual({ total: 20, participations: 20, pct: 1 });
   });
   it("pickSeason / isStatsCategory : validation des paramètres GET", () => {
     expect(pickSeason(["2026-12", "2026-11"], "2026-11")).toBe("2026-11");
@@ -365,6 +403,30 @@ describe("StatsView — rendu", () => {
     expect(zh).toContain("2026年12月");
     expect(zh).toContain("训练部队");
     for (const html of [fr, zh]) expect(html).not.toMatch(/stats\.(metrics|coverage|modes|groups)\./);
+  });
+
+  it("compteur annuel des départs : note sous la carte moyenne, même quand le mois n'est pas mesuré", async () => {
+    seedDecember();
+    const averages = await seasonAverages("2026-12", "big", Date.parse("2026-12-09T22:55:00Z"));
+    // 2 départs / 18 participations seedées en 2026 → 11 %.
+    const en = render("en", { seasons, season: "2026-12", category: "big", averages });
+    expect(en).toContain("Early departures this year: 2 (11%)");
+    const fr = render("fr", { seasons, season: "2026-12", category: "big", averages });
+    expect(fr).toContain("Départs avant la fin cette année : 2 (11 %)");
+    const zh = render("zh", { seasons, season: "2026-12", category: "big", averages });
+    expect(zh).toContain("今年提前退场：2（11%）");
+    // Mode solo : le mois n'a mesuré aucun départ (state none) mais la note
+    // annuelle reste affichée — c'est un compteur de l'année, pas du filtre.
+    const solo = await seasonAverages("2026-12", "solo", Date.parse("2026-12-09T22:55:00Z"));
+    const soloHtml = render("en", { seasons, season: "2026-12", category: "solo", averages: solo });
+    expect(soloHtml).toMatch(/data-metric="leftGame" data-state="none"/);
+    expect(soloHtml).toContain("Early departures this year: 2 (11%)");
+    // Année vide (fenêtre 2027) → note masquée, la carte reste intacte.
+    resetSeasonAveragesCacheForTests();
+    const none = await seasonAverages("2026-12", "big", Date.parse("2027-01-01T00:30:00Z"));
+    const hidden = render("en", { seasons, season: "2026-12", category: "big", averages: none });
+    expect(hidden).not.toContain("this year:");
+    expect(hidden).toContain("≈ 1 player in 6 leaves early");
   });
 
   it("états : échantillon trop faible / non mesuré", async () => {

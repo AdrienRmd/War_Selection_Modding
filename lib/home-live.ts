@@ -2,7 +2,8 @@
  *  Trois agrégats bornés (aucun scan de `data` hors des N derniers replays) :
  *    - compteurs : replays récoltés, joueurs distincts de l'année civile
  *      en cours (depuis le 1er janvier UTC), participations (tout-venant),
- *      heures de combat, replays des dernières 24 h ;
+ *      heures de combat, replays des dernières 24 h, départs avant la fin
+ *      de l'année civile en cours (et des dernières 24 h, mission 15/12) ;
  *    - derniers replays publiés (cartes + arcs du hero 3D) ;
  *    - tête du classement de la saison courante (teaser).
  *  Toute erreur D1 → null : la section concernée affiche son état
@@ -19,6 +20,14 @@ export interface HomeStats {
   /** Joueurs distincts vus ces dernières 24 h (fenêtre bornée au
    *  1er janvier : sous-ensemble de `players`). */
   playersLast24h: number;
+  /** Départs avant la fin (`left_game` = 1) depuis le 1er janvier UTC de
+   *  l'année de `now` — même borne que `players` : la fenêtre bascule
+   *  toute seule chaque 1er janvier (aucun cron, aucun reset à écrire).
+   *  Une par joueur et par partie (une participation). */
+  leftGames: number;
+  /** Départs des dernières 24 h — même garde `recentFrom` que
+   *  `playersLast24h` : sous-ensemble de `leftGames`. */
+  leftGamesLast24h: number;
 }
 
 export type HomeMode = "ranked1" | "ranked2" | "team" | "custom";
@@ -104,7 +113,11 @@ export function yearStartIso(now: number): string {
 
 /** Compteurs de l'accueil. `players` = joueurs distincts depuis le
  *  1er janvier UTC de l'année de `now` ; les autres compteurs sont
- *  tout-venant (sauf `last24h` et `playersLast24h`). `playersLast24h` =
+ *  tout-venant (sauf `last24h`, `playersLast24h` et les départs).
+ *  `leftGames` = départs avant la fin sur la même fenêtre annuelle que
+ *  `players` (reset automatique chaque 1er janvier) ; `leftGamesLast24h`
+ *  utilise la même borne `recentFrom` que `playersLast24h`.
+ *  `playersLast24h` =
  *  joueurs distincts dont une partie a démarré dans les 24 h précédant
  *  `now` — borne ISO liée (comparaison lexicale avec `started_at`, PAS
  *  `datetime('now', …)` dont le format « AAAA-MM-JJ HH:MM:SS » fausserait
@@ -116,7 +129,7 @@ export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
     const since = new Date(now - 24 * 3600 * 1000).toISOString();
     const yearStart = yearStartIso(now);
     const recentFrom = since > yearStart ? since : yearStart;
-    const [a, b, c, d, e] = await db.batch<Row>([
+    const [a, b, c, d, e, f, g] = await db.batch<Row>([
       db
         .prepare(
           "SELECT COUNT(*) AS replays, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS last24h FROM replays WHERE status = 'published'",
@@ -130,12 +143,23 @@ export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
       db
         .prepare("SELECT COUNT(DISTINCT player_name) AS recent FROM replay_player_games WHERE started_at >= ?")
         .bind(recentFrom),
+      // Départs avant la fin (mission 15/12) : SUM(left_game) bornée au
+      // 1er janvier (compteur annuel) puis à la fenêtre 24 h — même garde
+      // `recentFrom`, la valeur reste un sous-ensemble du compteur annuel.
+      db
+        .prepare("SELECT COALESCE(SUM(left_game), 0) AS left_games FROM replay_player_games WHERE started_at >= ?")
+        .bind(yearStart),
+      db
+        .prepare("SELECT COALESCE(SUM(left_game), 0) AS left_recent FROM replay_player_games WHERE started_at >= ?")
+        .bind(recentFrom),
     ]);
     const ra = a?.results?.[0] ?? {};
     const rb = b?.results?.[0] ?? {};
     const rc = c?.results?.[0] ?? {};
     const rd = d?.results?.[0] ?? {};
     const re = e?.results?.[0] ?? {};
+    const rf = f?.results?.[0] ?? {};
+    const rg = g?.results?.[0] ?? {};
     return {
       replays: n(ra.replays),
       last24h: n(ra.last24h),
@@ -143,6 +167,8 @@ export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
       playersLast24h: n(re.recent),
       playerGames: n(rc.games),
       hours: Math.round(n(rd.secs) / 3600),
+      leftGames: n(rf.left_games),
+      leftGamesLast24h: n(rg.left_recent),
     };
   } catch {
     return null;
