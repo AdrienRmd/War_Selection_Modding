@@ -9,7 +9,7 @@
  *    en brume sombre (fog), lumière chaude rasante + ombres douces.
  *  - Caméra orbitale maison : rotation/zoom/pan souris ET tactile,
  *    limites (jamais sous le sol), damping doux, Recentrer (600 ms),
- *    « Suivre l'action » par défaut (désactivé au premier geste),
+ *    « Suivre l'action » opt-in (bouton ; tout geste le coupe),
  *    tremblement de choc (hook camShake, au-dessus de la vue).
  *  - Armées : chaque unité du moteur = une FORMATION de soldats low-poly
  *    (InstancedMesh), fanion/écusson/barre de vie en billboard (canvas).
@@ -60,16 +60,17 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap; // r187 : PCFSoft retiré
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.55; // journée nuageuse : image moyenne ~40-50 % de gris
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-const MIST = new THREE.Color("#0b0d12");
+const MIST = new THREE.Color("#8f8b80"); // ciel couvert (journée nuageuse)
 scene.background = MIST;
-scene.fog = new THREE.Fog(MIST, 55, 210);
+scene.fog = new THREE.Fog(MIST, 200, 420); // lointaine : n'atteint jamais les armées
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
 
 /* ── Lumière chaude et rasante + ombres douces ────────────────────────── */
-const sun = new THREE.DirectionalLight(0xffd9a6, 2.1);
+const sun = new THREE.DirectionalLight(0xffd9a6, 2.0);
 sun.position.set(-42, 26, 30);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -77,9 +78,9 @@ sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
 sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
 sun.shadow.camera.far = 160;
 sun.shadow.bias = -0.0008;
+sun.shadow.radius = 4; // ombres douces
 scene.add(sun);
-scene.add(new THREE.HemisphereLight(0x30363f, 0x1a140c, 0.55));
-scene.add(new THREE.AmbientLight(0x23262c, 0.6));
+scene.add(new THREE.HemisphereLight(0xd8cdb0, 0x6b5a3c, 1.0));
 
 /* ── TERRAIN : texture procédurale (canvas), relief léger ────────────── */
 function noise2(x, y, seed) {
@@ -106,9 +107,10 @@ function terrainTexture() {
       const n = vnoise(wx, wy, 3) * 0.55 + vnoise(wx * 2.7, wy * 2.7, 7) * 0.3 + vnoise(wx * 8, wy * 8, 11) * 0.15;
       const distCenter = Math.hypot((px / w - 0.5) * 2.4, (py / h - 0.5) * 1.7);
       const battle = Math.max(0, 1 - distCenter * 1.1); // zone piétinée : plus brune
-      const r = 46 + n * 34 + battle * 22;
-      const gg = 52 + n * 40 - battle * 16;
-      const b = 30 + n * 18 - battle * 8;
+      // Albédo relevé au réveil 8 (même teinte brun-vert, ~×2 plus clair).
+      const r = 104 + n * 52 + battle * 30;
+      const gg = 112 + n * 58 - battle * 22;
+      const b = 70 + n * 30 - battle * 12;
       g.fillStyle = "rgb(" + (r | 0) + "," + (gg | 0) + "," + (b | 0) + ")";
       g.fillRect(px, py, 4, 4);
     }
@@ -120,7 +122,7 @@ function terrainTexture() {
     g.save();
     g.translate(ex, ey);
     g.rotate(rng() * Math.PI);
-    g.fillStyle = "rgba(30,24,16," + (0.12 + rng() * 0.16).toFixed(2) + ")";
+    g.fillStyle = "rgba(58,46,30," + (0.12 + rng() * 0.16).toFixed(2) + ")";
     g.beginPath();
     g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     g.fill();
@@ -156,7 +158,7 @@ scene.add(ground);
 {
   const bladeGeo = new THREE.ConeGeometry(0.09, 0.6, 4);
   bladeGeo.translate(0, 0.3, 0);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x4a5c33, roughness: 1 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }); // teinte = couleur d'instance
   const COUNT = 1800;
   const grass = new THREE.InstancedMesh(bladeGeo, mat, COUNT);
   const m = new THREE.Matrix4();
@@ -172,7 +174,7 @@ scene.add(ground);
     m.scale(new THREE.Vector3(s, s * (0.8 + rng() * 0.7), s));
     m.setPosition(x, 0, z);
     grass.setMatrixAt(i, m);
-    col.setHSL(0.24 + rng() * 0.05, 0.32 + rng() * 0.2, 0.2 + rng() * 0.14);
+    col.setHSL(0.24 + rng() * 0.05, 0.32 + rng() * 0.2, 0.3 + rng() * 0.14);
     grass.setColorAt(i, col);
   }
   grass.instanceMatrix.needsUpdate = true;
@@ -261,6 +263,7 @@ function buildFormation(f) {
   const pos = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
   const spots = [];
+  const extras = []; // armes/boucliers/arcs (lâchés à la chute)
   for (let i = 0; i < f.count; i++) {
     const col = i % k.cols, row = Math.floor(i / k.cols);
     const x = anchorX + face * (row * k.sx * 0.9) + (rng() - 0.5) * 0.24;
@@ -311,6 +314,7 @@ function buildFormation(f) {
     }
     poles.castShadow = false;
     group.add(poles, tips);
+    extras.push(poles, tips);
     const R = f.kind === "knight" ? 0.42 : 0.3;
     const shields = new THREE.InstancedMesh(new THREE.CylinderGeometry(R, R, 0.06, 12), bodyMat, f.count);
     for (let i = 0; i < f.count; i++) {
@@ -323,6 +327,7 @@ function buildFormation(f) {
     }
     shields.castShadow = false;
     group.add(shields);
+    extras.push(shields);
   } else {
     // Archer : arc (demi-tore) + carquois fin dans le dos.
     const bows = new THREE.InstancedMesh(
@@ -340,6 +345,7 @@ function buildFormation(f) {
     }
     bows.castShadow = false;
     group.add(bows);
+    extras.push(bows);
     const quivers = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.7, 0.14), woodMat, f.count);
     for (let i = 0; i < f.count; i++) {
       const s = spots[i];
@@ -350,6 +356,7 @@ function buildFormation(f) {
     }
     quivers.castShadow = false;
     group.add(quivers);
+    extras.push(quivers);
   }
 
   /* Billboard : hampe + fanion du camp + écusson (forme = type) + barre
@@ -419,268 +426,451 @@ function buildFormation(f) {
   sprite.scale.set(3.4, 4.25, 1);
   group.add(sprite);
   scene.add(group);
-  const api = { ...f, group, spots, sprite, tex, draw, total: f.count, alive: f.count, face, bodies, heads };
+  const api = { ...f, group, spots, sprite, tex, draw, total: f.count, alive: f.count, face, bodies, heads, extras };
   api._bodiesMesh = () => bodies;
   api._headsMesh = () => heads;
   return api;
 }
 const built = formations.map(buildFormation);
 
-/* ═══ LECTEUR DE BATAILLE : timeline pilotée par le log (rien en dur) ═══ */
+/* ═══ LECTEUR DE BATAILLE (réveil 8) — l'état de la scène est une FONCTION
+   DU TEMPS t, calculée depuis un calendrier précalculé à partir du log
+   (rien en dur, RNG seedé consommé une seule fois à l'init) : scrub
+   avant/arrière exact, vitesse 0,5×/1×/2×, pas de boucle à la fin. ═══ */
 const KIND_FR = { pikeman: "lanciers", longbow: "archers", knight: "chevaliers" };
 const ROUNDS = DUEL.rounds;
 
-/* Journal d'événements (overlay haut-gauche, 4 dernières lignes). */
+/* Pertes par round (ordre déterministe des ids, comme la 2D). */
+const fallenByRound = [];
+{
+  const next = { pikeman: 0, longbow: 0, knight: 0 };
+  for (let r = 0; r < ROUNDS.length; r++) {
+    const ids = [];
+    for (const [id, lost] of Object.entries(ROUNDS[r].losses)) {
+      const kind = kindOf(id);
+      for (let i = 0; i < lost; i++) ids.push({ kind, idx: next[kind]++ });
+    }
+    fallenByRound.push(ids);
+  }
+}
+const formOfKind = (kind, side) => built.find((f) => f.kind === kind && f.side === side);
+const sideOfKind = (kind) => (kind === "knight" ? "B" : "A");
+
+/* État par soldat : instant de chute (Infinity = survit). */
+const soldiers = {};
+for (const f of built) {
+  soldiers[f.id] = f.spots.map((sp, i) => ({ fallT: Infinity, walkPhase: f._walk[i], fallAngle: f._fall[i] }));
+}
+
+/* ── Calendrier (secondes à 1×) : SEUL le timing change, les états
+   viennent du log. seed 42 → ~54 s. ─────────────────────────────────── */
+const DUR = { idle: 5, close: 7, charge: 3, volley: 5, losses: 4, hold: 3, fin: 3 };
+const FALL_DUR = 0.9, BAR_TWEEN = 0.3;
+const GAP0D = GAP0;
+const phases = [];
+let acc = 0;
+const addPhase = (p) => { p.t0 = acc; acc += p.ms; p.t1 = acc; phases.push(p); return p; };
+addPhase({ t: "idle", ms: DUR.idle, label: "Ouverture · distance " + GAP0D });
+for (let r = 0; r < ROUNDS.length; r++) {
+  const distPrev = r === 0 ? GAP0D : ROUNDS[r - 1].dist / 1000;
+  const distNow = ROUNDS[r].dist / 1000;
+  if (distNow !== distPrev) {
+    addPhase({ t: "close", ms: DUR.close, from: distPrev, to: distNow, round: r, label: "Round " + (r + 1) + " · approche" });
+    addPhase({ t: "charge", ms: DUR.charge, round: r, label: "Round " + (r + 1) + " · la charge" });
+  }
+  addPhase({ t: "volley", ms: DUR.volley, round: r, label: "Round " + (r + 1) + " · volée" });
+  addPhase({ t: "losses", ms: DUR.losses, round: r, label: "Round " + (r + 1) + " · mêlée" });
+  addPhase({ t: "hold", ms: DUR.hold, round: r, label: "Round " + (r + 1) + " · bilan" });
+}
+const finPhase = addPhase({ t: "fin", ms: DUR.fin, label: "Victoire " + DUEL.result.winner });
+const TOTAL = acc;
+
+/* Distance entre fronts à l'instant t (0 = contact). */
+function distAt(t) {
+  let d = GAP0D;
+  for (const p of phases) {
+    if (p.t !== "close") continue;
+    if (t >= p.t1) { d = p.to; continue; }
+    if (t > p.t0) { const q = (t - p.t0) / p.ms; d = p.from + (p.to - p.from) * q * q; }
+    break;
+  }
+  return d;
+}
+/* Positions construites autour des ancres ; décalage par camp pour que
+   distance 0 = fronts au CONTACT (≈ 8 u), distance 120 = ouverture. */
+const CONTACT_SHIFT = GAP0 / 2 - 10;
+const offsetX = (f, d) => (f.side === "A" ? CONTACT_SHIFT - d / 2 : -CONTACT_SHIFT + d / 2);
+function setFronts(d) { for (const f of built) f.group.position.x = offsetX(f, d); }
+const spotWorld = (f, i, d, y) => new THREE.Vector3(f.spots[i].x + offsetX(f, d), y, f.spots[i].z);
+
+/* Événements datés : journal, chutes, flèches, éclats. */
+const events = [];   // {t, text, icon}
+const arrowsPlan = []; // {t0, dur, from, to, hit}
+const bursts = [];   // {t0, at, vel[]}
+const flashes = [];  // {t0, at, scale}
+const logAt = (t, text, icon) => events.push({ t, text, icon });
+const fall = (kind, idx, t) => {
+  const f = formOfKind(kind, sideOfKind(kind));
+  const sd = soldiers[f.id][idx];
+  if (sd.fallT === Infinity) sd.fallT = t;
+};
+const standingAt = (t) => {
+  let a = 0, b = 0;
+  for (const f of built) {
+    const n = soldiers[f.id].filter((x) => x.fallT > t).length;
+    if (f.side === "A") a += n; else b += n;
+  }
+  return { a, b };
+};
+for (const p of phases) {
+  const r = p.round;
+  if (p.t === "idle") logAt(0, "Les armées se font face — distance " + GAP0D);
+  if (p.t === "charge") {
+    const at = new THREE.Vector3(0, 1.2, 0);
+    const vel = [];
+    for (let i = 0; i < 48; i++) vel.push(new THREE.Vector3((rng() - 0.5) * 7, 4 + rng() * 6, (rng() - 0.5) * 7));
+    const jit = [];
+    for (let i = 0; i < 48; i++) jit.push([(rng() - 0.5) * 2.4, (rng() - 0.5) * 2.4]);
+    bursts.push({ t0: p.t0, at, vel, jit });
+    flashes.push({ t0: p.t0, at, scale: 1.6 });
+    logAt(p.t0, "Round " + (r + 1) + " : la charge", r === 0 ? "A-pikeman" : "B-knight");
+  }
+  if (p.t === "volley") {
+    const knights = formOfKind("knight", "B");
+    const archers = formOfKind("longbow", "A");
+    const acts = ROUNDS[r].acts || [];
+    const dmgOf = (src) => acts.filter((a) => a.src.includes(src)).reduce((s, a) => s + a.dmg, 0);
+    const knDead = fallenByRound[r].filter((x) => x.kind === "knight");
+    const d = distAt(p.t0);
+    if (archers && knights) {
+      const share = dmgOf("longbow") / Math.max(1, dmgOf("longbow") + dmgOf("pikeman"));
+      const arrowKills = knDead.length ? Math.min(knDead.length, Math.max(1, Math.round(knDead.length * share))) : 0;
+      const n = 8 + Math.floor(rng() * 8); // 8-15 flèches (spec)
+      const cx = archers.spots.reduce((s, x) => s + x.x, 0) / archers.spots.length + offsetX(archers, d);
+      const cz = archers.spots.reduce((s, x) => s + x.z, 0) / archers.spots.length;
+      const kx = knights.spots.reduce((s, x) => s + x.x, 0) / knights.spots.length + offsetX(knights, d);
+      for (let i = 0; i < n; i++) {
+        const t0 = p.t0 + 0.3 + i * 0.09;
+        const dur = 1.3 + rng() * 0.3;
+        const from = new THREE.Vector3(cx + (rng() - 0.5) * 3, 1.6, cz + (rng() - 0.5) * 5);
+        let to, hit = null;
+        if (i < arrowKills) {
+          const k = knDead[i];
+          to = spotWorld(knights, k.idx, d, 1.2);
+          hit = { kind: "knight", idx: k.idx };
+          fall("knight", k.idx, t0 + dur);
+        } else {
+          to = new THREE.Vector3(kx + knights.face * -(1 + rng() * 6), 0.05, (rng() - 0.5) * 12);
+        }
+        arrowsPlan.push({ t0, dur, from, to, hit, rz: (rng() - 0.5) * 0.3 });
+      }
+      logAt(p.t0 + 0.3, "Vos archers ouvrent le feu", "A-longbow");
+    }
+    const arDead = fallenByRound[r].filter((x) => x.kind === "longbow");
+    if (arDead.length) {
+      const tA = p.t0 + 2.6;
+      arDead.forEach((x, j) => fall("longbow", x.idx, tA + j * 0.25));
+      logAt(tA, "Les chevaliers enfoncent la ligne — " + arDead.length + " archers tombent", "B-knight");
+    }
+  }
+  if (p.t === "losses") {
+    const rest = fallenByRound[r].filter((x) => soldiers[formOfKind(x.kind, sideOfKind(x.kind)).id][x.idx].fallT === Infinity);
+    rest.forEach((x, j) => fall(x.kind, x.idx, p.t0 + 0.4 + j * 0.35));
+    const kn = rest.filter((x) => x.kind === "knight").length;
+    if (kn) logAt(p.t0 + 0.4, "Les lanciers abattent " + kn + " chevalier" + (kn > 1 ? "s" : ""), "A-pikeman");
+    const other = rest.length - kn;
+    if (other) logAt(p.t0 + 0.4, "Mêlée : " + other + " pertes de plus pour A", "B-knight");
+  }
+  if (p.t === "hold") {
+    const s = standingAt(p.t0);
+    logAt(p.t0, "Round " + (r + 1) + " — A " + s.a + " debout · B " + s.b + " debout");
+  }
+  if (p.t === "fin") logAt(p.t0, "Victoire " + DUEL.result.winner + " (" + DUEL.result.reason + ") en " + DUEL.stats.rounds + " rounds");
+}
+events.sort((a, b) => a.t - b.t);
+
+/* Point d'action (pour « Suivre l'action », opt-in). */
+function actionAt(t) {
+  const d = distAt(t);
+  const p = phases.find((x) => t < x.t1) || finPhase;
+  if (p.t === "volley") {
+    const k = formOfKind("knight", "B");
+    if (k) return new THREE.Vector3(k.spots[0].x + offsetX(k, d) - 6, 1.5, 0);
+  }
+  return new THREE.Vector3(0, 1.5, 2);
+}
+
+/* ── Journal (overlay, 4 dernières lignes, UNE ligne par événement) ──── */
 const journal = document.querySelector("[data-journal]");
-let jourT0 = null;
-function logEvent(text, iconKind) {
-  const t = jourT0 === null ? 0 : (simTime() - jourT0);
-  const mm = 0, ss = Math.max(0, Math.floor(t));
+const fmtT = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+function journalRow(ev) {
   const row = document.createElement("div");
   row.className = "lab-j-row";
   const icon = document.createElement("span");
   icon.className = "lab-j-icon";
-  const side = iconKind && iconKind[0] === "B" ? "B" : "A";
-  if (iconKind) {
-    const k = iconKind.slice(2);
+  if (ev.icon) {
+    const side = ev.icon[0] === "B" ? "B" : "A";
+    const k = ev.icon.slice(2);
     const shape = k === "longbow"
       ? '<polygon points="7,1 13,7 7,13 1,7"/>'
       : k === "knight"
         ? '<path d="M1 2 h12 v6 q0 4 -6 5 q-6 -1 -6 -5 z"/>'
         : '<path d="M3 2 h8 v6 q0 3 -4 4 q-4 -1 -4 -4 z"/>';
-    icon.innerHTML = '<svg viewBox="0 0 14 14" width="14" height="14" fill="' + (side === "A" ? CAMP.A : CAMP.B) + '" stroke="#f0f3f7" stroke-width="1">' + shape + "</svg>";
+    icon.innerHTML = '<svg viewBox="0 0 14 14" width="14" height="14" fill="' + CAMP[side] + '" stroke="#f0f3f7" stroke-width="1">' + shape + "</svg>";
   }
   const txt = document.createElement("span");
-  txt.textContent = "0:" + String(ss).padStart(2, "0") + " · " + text;
-  row.appendChild(icon);
-  row.appendChild(txt);
-  journal.appendChild(row);
-  while (journal.children.length > 4) journal.removeChild(journal.firstChild);
+  txt.textContent = fmtT(ev.t) + " · " + ev.text;
+  row.append(icon, txt);
+  return row;
+}
+let journalShown = -1;
+function renderJournal(t) {
+  let n = 0;
+  while (n < events.length && events[n].t <= t) n++;
+  if (n === journalShown) return;
+  const grew = n === journalShown + 1;
+  journalShown = n;
+  journal.replaceChildren(...events.slice(Math.max(0, n - 4), n).map(journalRow));
+  if (!grew) for (const row of journal.children) row.style.animation = "none";
 }
 
-/* Pertes par round (ordre déterministe des ids, comme la 2D). */
-const fallenByRound = [];
-{
-  let pi = 0, ar = 0, kn = 0;
-  const order = {};
+/* ── Rendu des soldats à l'instant t ─────────────────────────────────── */
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _v = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
+const AX_Y = new THREE.Vector3(0, 1, 0), AX_X = new THREE.Vector3(1, 0, 0);
+for (const f of built) f._extraBase = f.extras.map((mesh) => {
+  const arr = [];
+  for (let i = 0; i < f.count; i++) { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); arr.push(m); }
+  return arr;
+});
+function renderSoldiers(t, walking) {
   for (const f of built) {
-    order[f.kind] = (order[f.kind] || []).concat(built.filter((x) => x.kind === f.kind && x.side === f.side).map((x) => x.id));
-  }
-  const list = { pikeman: order.pikeman || [], longbow: order.longbow || [], knight: order.knight || [] };
-  for (let r = 0; r < ROUNDS.length; r++) {
-    const ids = [];
-    for (const [id, lost] of Object.entries(ROUNDS[r].losses)) {
-      const kind = kindOf(id);
-      for (let i = 0; i < lost; i++) {
-        list[kind][kind === "pikeman" ? pi++ : kind === "longbow" ? ar++ : kn++];
-        ids.push({ kind, idx: (kind === "pikeman" ? pi : kind === "longbow" ? ar : kn) - 1 });
-      }
+    const tall = f.kind === "knight" ? 1.5 : 1;
+    const standBody = 1.15 * tall / 2 + 0.55, standHead = 1.15 * tall + 0.55 + 0.18;
+    for (let i = 0; i < f.spots.length; i++) {
+      const sd = soldiers[f.id][i];
+      const sp = f.spots[i];
+      const q = Math.min(1, Math.max(0, (t - sd.fallT) / FALL_DUR));
+      const e = 1 - Math.pow(1 - q, 3);
+      const bob = walking && e === 0 ? Math.abs(Math.sin(t * 6.4 + sd.walkPhase)) * 0.12 : 0;
+      _q.setFromAxisAngle(AX_Y, sp.ry);
+      _q.multiply(_q2.setFromAxisAngle(AX_X, (Math.PI / 2 + 0.06) * e));
+      _q.multiply(_q2.setFromAxisAngle(AX_Y, sd.fallAngle * e));
+      _m.compose(_v.set(sp.x, standBody * (1 - e) + 0.22 * e + bob, sp.z + 0.5 * e), _q, ONE);
+      f.bodies.setMatrixAt(i, _m);
+      _m.compose(_v.set(sp.x, standHead * (1 - e) + 0.3 * e + bob, sp.z + 0.5 * e), _q, ONE);
+      f.heads.setMatrixAt(i, _m);
+      // armes : lâchées à mi-chute
+      f.extras.forEach((mesh, k) => {
+        if (e > 0.5) { _m.compose(ZERO, _q.identity(), ZERO); mesh.setMatrixAt(i, _m); }
+        else if (bob) { _m.copy(f._extraBase[k][i]); _m.elements[13] += bob; mesh.setMatrixAt(i, _m); }
+        else mesh.setMatrixAt(i, f._extraBase[k][i]);
+      });
     }
-    fallenByRound.push(ids);
+    f.bodies.instanceMatrix.needsUpdate = true;
+    f.heads.instanceMatrix.needsUpdate = true;
+    for (const mesh of f.extras) mesh.instanceMatrix.needsUpdate = true;
   }
 }
-const formOf = (id) => built.find((f) => f.id === id);
-const formOfKind = (kind, side) => built.find((f) => f.kind === kind && f.side === side);
 
-/* État par soldat : debout / en chute / couché. */
-const soldiers = {};
-for (const f of built) {
-  soldiers[f.id] = f.spots.map((sp, i) => ({ up: true, falling: null, spotIdx: i, walkPhase: f._walk[i], fallAngle: f._fall[i] }));
+/* Barres de vie : se vident en 300 ms (tween déterministe en t). */
+const barShown = new Map();
+function renderBars(t) {
+  for (const f of built) {
+    let v = 0;
+    for (const sd of soldiers[f.id]) v += 1 - Math.min(1, Math.max(0, (t - sd.fallT) / BAR_TWEEN));
+    v = Math.round(v * 10) / 10;
+    if (barShown.get(f) === v) continue;
+    barShown.set(f, v);
+    f.draw(v, f.total);
+    f.tex.needsUpdate = true;
+  }
 }
 
-/* Flèches paraboliques (pool à la volée, ratées plantées au sol). */
+/* Flèches : un mesh par flèche planifiée ; ratées plantées au sol. */
 const arrowMat = new THREE.MeshBasicMaterial({ color: 0xe8dfc8 });
 const arrowGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.9, 4);
-const arrows3d = [];
-function fireVolley(fromF, toF, count, hitIds) {
-  const from = fromF.group.position.clone().add(new THREE.Vector3(fromF.face * 2, 1.4, 0));
-  for (let i = 0; i < count; i++) {
-    const targetIdx = i < hitIds.length ? soldiers[toF.id].findIndex((s) => s.up && !s.falling) : -1;
-    const to = targetIdx >= 0
-      ? new THREE.Vector3(toF.spots[targetIdx].x, 0.9, toF.spots[targetIdx].z).add(toF.group.position)
-      : new THREE.Vector3(toF.group.position.x + toF.face * -2, 0.03, (rng() - 0.5) * 10).setY(0.05);
-    const mesh = new THREE.Mesh(arrowGeo, arrowMat);
-    mesh.position.copy(from);
-    scene.add(mesh);
-    arrows3d.push({
-      mesh, from, to,
-      t0: simTime() + i * 0.065,
-      dur: 0.62 + rng() * 0.16,
-      hit: targetIdx >= 0 ? { form: toF, idx: targetIdx } : null,
-      planted: targetIdx < 0,
-    });
-  }
+for (const a of arrowsPlan) {
+  a.mesh = new THREE.Mesh(arrowGeo, arrowMat);
+  a.mesh.visible = false;
+  scene.add(a.mesh);
 }
-function stepArrows() {
-  for (let i = arrows3d.length - 1; i >= 0; i--) {
-    const a = arrows3d[i];
-    const t = (simTime() - a.t0) / a.dur;
-    if (t < 0) continue;
-    if (t >= 1) {
-      if (a.hit) {
-        flashAt(a.to, 0.5);
-        startFall(a.hit.form, a.hit.idx);
-        scene.remove(a.mesh);
-        arrows3d.splice(i, 1);
-      } else {
-        a.mesh.position.copy(a.to);
-        a.mesh.rotation.set(Math.PI / 2 - 0.08, rng() * 0, (rng() - 0.5) * 0.3);
-        arrows3d.splice(i, 1); // plantée : reste au sol
-      }
+const _p = new THREE.Vector3(), _d = new THREE.Vector3();
+function renderArrows(t) {
+  for (const a of arrowsPlan) {
+    const q = (t - a.t0) / a.dur;
+    if (q < 0 || (q >= 1 && a.hit)) { a.mesh.visible = false; continue; }
+    a.mesh.visible = true;
+    if (q >= 1) {
+      a.mesh.position.copy(a.to);
+      a.mesh.rotation.set(Math.PI / 2 - 0.08, 0, a.rz);
       continue;
     }
-    const p = a.from.clone().lerp(a.to, t);
-    p.y += Math.sin(Math.PI * t) * 6;
-    a.mesh.position.copy(p);
-    const d = a.to.clone().sub(a.from);
-    a.mesh.lookAt(p.clone().add(d));
+    _p.copy(a.from).lerp(a.to, q);
+    _p.y += Math.sin(Math.PI * q) * 6;
+    a.mesh.position.copy(_p);
+    // tangente de la parabole
+    _d.copy(a.to).sub(a.from);
+    _d.y += Math.cos(Math.PI * q) * 6 * Math.PI;
+    a.mesh.lookAt(_p.clone().add(_d));
     a.mesh.rotateX(Math.PI / 2);
   }
 }
 
-/* Éclats de particules au contact (jaune/blanc, ~0,4 s). */
+/* Éclats (particules analytiques) + flash. */
 const PART_N = 48;
 const partGeo = new THREE.BufferGeometry();
 const partPos = new Float32Array(PART_N * 3);
-const partVel = [];
 partGeo.setAttribute("position", new THREE.BufferAttribute(partPos, 3));
 const partMat = new THREE.PointsMaterial({ color: 0xffe9a6, size: 0.55, transparent: true, opacity: 0, depthWrite: false });
 const particles = new THREE.Points(partGeo, partMat);
 particles.visible = false;
 scene.add(particles);
-let partT0 = -10;
-function burst(at) {
+const PART_LIFE = 0.7;
+function renderParticles(t) {
+  const b = bursts.find((x) => t >= x.t0 && t < x.t0 + PART_LIFE);
+  if (!b) { particles.visible = false; return; }
+  const s = t - b.t0;
   for (let i = 0; i < PART_N; i++) {
-    partPos[i * 3] = at.x + (rng() - 0.5) * 2.4;
-    partPos[i * 3 + 1] = at.y + 0.4;
-    partPos[i * 3 + 2] = at.z + (rng() - 0.5) * 2.4;
-    if (!partVel[i]) partVel[i] = new THREE.Vector3();
-    partVel[i].set((rng() - 0.5) * 7, 4 + rng() * 6, (rng() - 0.5) * 7);
+    partPos[i * 3] = b.at.x + b.jit[i][0] + b.vel[i].x * s;
+    partPos[i * 3 + 1] = Math.max(0.05, b.at.y + 0.4 + b.vel[i].y * s - 11 * s * s);
+    partPos[i * 3 + 2] = b.at.z + b.jit[i][1] + b.vel[i].z * s;
   }
   partGeo.attributes.position.needsUpdate = true;
-  partT0 = simTime();
+  partMat.opacity = Math.max(0, 1 - s / PART_LIFE);
   particles.visible = true;
-  camShake(3.6, 200);
-}
-function stepParticles() {
-  const t = simTime() - partT0;
-  if (t > 0.5 || t < 0) { particles.visible = false; return; }
-  for (let i = 0; i < PART_N; i++) {
-    partPos[i * 3 + 1] += partVel[i].y * 0.016;
-    partVel[i].y -= 22 * 0.016;
-    partPos[i * 3] += partVel[i].x * 0.016;
-    partPos[i * 3 + 2] += partVel[i].z * 0.016;
-    if (partPos[i * 3 + 1] < 0.05) partPos[i * 3 + 1] = 0.05;
-  }
-  partGeo.attributes.position.needsUpdate = true;
-  partMat.opacity = Math.max(0, 1 - t * 2.2);
 }
 const flashMat = new THREE.SpriteMaterial({ color: 0xfff2c8, transparent: true, opacity: 0, depthWrite: false });
 const flash = new THREE.Sprite(flashMat);
-flash.scale.set(2.4, 2.4, 1);
 flash.visible = false;
 scene.add(flash);
-let flashT0 = -10;
-function flashAt(at, scale) {
-  flash.position.set(at.x, at.y + 0.8, at.z);
-  flash.scale.set(2.4 * (scale || 1), 2.4 * (scale || 1), 1);
+const FLASH_LIFE = 0.35;
+const flashList = () => flashes.concat(arrowsPlan.filter((a) => a.hit).map((a) => ({ t0: a.t0 + a.dur, at: a.to, scale: 0.5 })));
+const allFlashes = flashList();
+function renderFlash(t) {
+  let f = null;
+  for (const x of allFlashes) if (t >= x.t0 && t < x.t0 + FLASH_LIFE && (!f || x.t0 > f.t0)) f = x;
+  if (!f) { flash.visible = false; return; }
+  flash.position.set(f.at.x, f.at.y + 0.8, f.at.z);
+  flash.scale.set(2.4 * f.scale, 2.4 * f.scale, 1);
+  flashMat.opacity = 1 - (t - f.t0) / FLASH_LIFE;
   flash.visible = true;
-  flashT0 = simTime();
-}
-function stepFlash() {
-  const t = simTime() - flashT0;
-  if (t > 0.3 || t < 0) { flash.visible = false; return; }
-  flashMat.opacity = 1 - t / 0.3;
 }
 
-/* Chute d'un soldat (couché, plus sombre, rotation seedée — RESTE au sol). */
-function startFall(f, idx) {
-  const s = soldiers[f.id][idx];
-  if (!s.up || s.falling) return;
-  s.falling = simTime();
-}
-function stepFalls(f) {
-  const arr = soldiers[f.id];
-  let dirty = false;
-  const tall = f.kind === "knight" ? 1.5 : 1;
-  for (let i = 0; i < arr.length; i++) {
-    const s = arr[i];
-    if (!s.falling) continue;
-    const t = Math.min(1, (simTime() - s.falling) / 0.45);
-    const e = 1 - Math.pow(1 - t, 3);
-    const sp = f.spots[i];
-    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sp.ry);
-    const lay = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2 * e + 0.06 * e);
-    q.multiply(lay);
-    const q2 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.fallAngle * e);
-    q.multiply(q2);
-    const m = new THREE.Matrix4();
-    const pos = new THREE.Vector3(sp.x, (0.55 + 0.6 * tall) * (1 - e * 0.86) + 0.12, sp.z + e * 0.5);
-    m.compose(pos, q, new THREE.Vector3(1, 1, 1));
-    f._bodiesMesh().setMatrixAt(i, m);
-    m.compose(new THREE.Vector3(sp.x, (0.55 + 0.6 * tall) * (1 - e * 0.86) + 0.3, sp.z + e * 0.5), q, new THREE.Vector3(1, 1, 1));
-    f._headsMesh().setMatrixAt(i, m);
-    dirty = true;
-    if (t >= 1) { s.up = false; s.falling = null; }
-  }
-  if (dirty) {
-    f._bodiesMesh().instanceMatrix.needsUpdate = true;
-    f._headsMesh().instanceMatrix.needsUpdate = true;
-  }
-}
-
-
-/* ── Journal des positions initiales exactes du log ──────────────────── */
+/* ── Compteurs / statut / bandeau ─────────────────────────────────────── */
 const countA = DUEL.armyA.reduce((s, u) => s + u.count, 0);
 const countB = DUEL.armyB.reduce((s, u) => s + u.count, 0);
 const counterA = document.querySelector("[data-count-a]");
 const counterB = document.querySelector("[data-count-b]");
 const status = document.querySelector("[data-status]");
+const banner = document.querySelector("[data-banner]");
+const bannerText = banner.querySelector("span");
+bannerText.textContent = "Victoire " + DUEL.result.winner;
+let lastCounters = "";
 const setCounters = (a, b) => {
+  const key = a + "/" + b;
+  if (key === lastCounters) return;
+  lastCounters = key;
   counterA.textContent = "A : " + a + " debout";
   counterB.textContent = "B : " + b + " debout";
 };
 setCounters(countA, countB);
-status.textContent = "Ouverture · distance " + GAP0 + " · règles v" + DUEL.rulesVersion + " · seed " + DUEL.seed;
+let lastStatus = "";
+function renderStatus(t) {
+  const p = phases.find((x) => t < x.t1) || finPhase;
+  const s = p.label + " · règles v" + DUEL.rulesVersion + " · seed " + DUEL.seed;
+  if (s !== lastStatus) { status.textContent = s; lastStatus = s; }
+}
+function renderVictory(t) {
+  const won = t >= finPhase.t0;
+  if (won !== banner.hasAttribute("open")) {
+    if (won) banner.setAttribute("open", ""); else banner.removeAttribute("open");
+  }
+  for (const f of built) {
+    const alive = soldiers[f.id].some((x) => x.fallT === Infinity);
+    const k = won && alive ? Math.min(1, (t - finPhase.t0) / 1.2) : 0;
+    f.sprite.position.y = 5.6 + (1 - Math.pow(1 - k, 3)) * 0.8;
+  }
+}
 
-/* ── CAMÉRA orbitale maison (souris + tactile, damping, limites) ──────── */
+/* Rendu complet de l'état à t (utilisé à chaque frame ET au scrub). */
+function renderAt(t) {
+  const d = distAt(t);
+  setFronts(d);
+  const p = phases.find((x) => t < x.t1);
+  renderSoldiers(t, !!p && p.t === "close");
+  renderBars(t);
+  renderArrows(t);
+  renderParticles(t);
+  renderFlash(t);
+  renderJournal(t);
+  renderStatus(t);
+  renderVictory(t);
+  const s = standingAt(t);
+  setCounters(s.a, s.b);
+}
+
+/* ── CAMÉRA orbitale libre (souris + tactile + clavier, inertie douce) ── */
 const home = { theta: 0.62, phi: 0.78, radius: 118, target: new THREE.Vector3(-3, 3, 7) };
-const orb = { ...home, target: home.target.clone() };
-let velTheta = 0, velPhi = 0, velRadius = 0;
-let followAction = true;
-let actionPoint = new THREE.Vector3(0, 1.5, 0); // point de contact (moteur)
-let recentring = null; // {t0, from, to}
-let shake = null; // {t0, amp, dur} — tremblement AU-DESSUS de la vue
+const cloneView = (v) => ({ theta: v.theta, phi: v.phi, radius: v.radius, target: v.target.clone() });
+const orb = cloneView(home);   // vue affichée
+const goal = cloneView(home);  // vue visée (gestes) — orb la rejoint en douceur
+let velTheta = 0, velPhi = 0;
+let followAction = false; // OPT-IN : seul le bouton l'active
+let recentring = null; // {t0, from}
+let shake = null;
 const clampPhi = (p) => Math.min(1.35, Math.max(0.22, p));
-const clampRadius = (r) => Math.min(130, Math.max(16, r));
+const clampRadius = (r) => Math.min(150, Math.max(10, r));
+const LIM_X = TERRAIN_W / 2 - 10, LIM_Z = TERRAIN_D / 2 - 10;
+function clampTarget(v) {
+  v.x = Math.max(-LIM_X, Math.min(LIM_X, v.x));
+  v.z = Math.max(-LIM_Z, Math.min(LIM_Z, v.z));
+  v.y = Math.max(0.5, Math.min(30, v.y));
+  return v;
+}
+const keys = new Set();
+const groundRight = (th) => new THREE.Vector3(Math.cos(th), 0, -Math.sin(th));
+const groundFwd = (th) => new THREE.Vector3(-Math.sin(th), 0, -Math.cos(th));
 
-function applyCamera(dt) {
+function applyCamera(dt, t) {
   if (recentring) {
-    const q = Math.min(1, (performance.now() - recentcing.t0) / 600);
+    const q = Math.min(1, (performance.now() - recentring.t0) / 600);
     const e = 1 - Math.pow(1 - q, 3);
-    orb.theta = recentcing.from.theta + (recentcing.to.theta - recentcing.from.theta) * e;
-    orb.phi = recentcing.from.phi + (recentcing.to.phi - recentcing.from.phi) * e;
-    orb.radius = recentcing.from.radius + (recentcing.to.radius - recentcing.from.radius) * e;
-    orb.target.lerpVectors(recentcing.from.target, recentcing.to.target, e);
+    const a = recentring.from;
+    orb.theta = a.theta + (home.theta - a.theta) * e;
+    orb.phi = a.phi + (home.phi - a.phi) * e;
+    orb.radius = a.radius + (home.radius - a.radius) * e;
+    orb.target.lerpVectors(a.target, home.target, e);
+    Object.assign(goal, cloneView(orb));
     if (q >= 1) recentring = null;
   } else {
-    // damping doux
-    orb.theta += velTheta * dt;
-    orb.phi = clampPhi(orb.phi + velPhi * dt);
-    orb.radius = clampRadius(orb.radius * (1 + velRadius * dt));
-    velTheta *= Math.pow(0.0025, dt);
-    velPhi *= Math.pow(0.0025, dt);
-    velRadius *= Math.pow(0.002, dt);
-    if (followAction) {
-      orb.target.lerp(actionPoint, Math.min(1, dt * 2.2));
+    // fling de rotation (inertie)
+    goal.theta += velTheta * dt;
+    goal.phi = clampPhi(goal.phi + velPhi * dt);
+    const decay = Math.pow(0.02, dt);
+    velTheta *= decay; velPhi *= decay;
+    // clavier : déplacement continu (vitesse ∝ distance)
+    if (keys.size) {
+      const sp = goal.radius * 0.55 * dt;
+      const r = groundRight(goal.theta), f = groundFwd(goal.theta);
+      if (keys.has("KeyA") || keys.has("ArrowLeft")) goal.target.addScaledVector(r, -sp);
+      if (keys.has("KeyD") || keys.has("ArrowRight")) goal.target.addScaledVector(r, sp);
+      if (keys.has("KeyW") || keys.has("ArrowUp")) goal.target.addScaledVector(f, sp);
+      if (keys.has("KeyS") || keys.has("ArrowDown")) goal.target.addScaledVector(f, -sp);
+      if (keys.has("KeyE") || keys.has("PageUp")) goal.target.y += sp * 0.6;
+      if (keys.has("KeyQ") || keys.has("PageDown")) goal.target.y -= sp * 0.6;
     }
+    if (followAction) goal.target.lerp(actionAt(t), Math.min(1, dt * 1.5));
+    clampTarget(goal.target);
+    const k = 1 - Math.exp(-dt * 9);
+    orb.theta += (goal.theta - orb.theta) * k;
+    orb.phi += (goal.phi - orb.phi) * k;
+    orb.radius += (goal.radius - orb.radius) * k;
+    orb.target.lerp(goal.target, k);
   }
   const sp = Math.sin(orb.phi), cp = Math.cos(orb.phi);
-  const off = new THREE.Vector3(Math.sin(orb.theta) * sp, cp, Math.cos(orb.theta) * sp).multiplyScalar(orb.radius);
-  const look = orb.target.clone().add(off);
-  // Le sol n'est jamais traversé.
-  look.y = Math.max(2.2, look.y);
-  camera.position.copy(look);
+  camera.position.set(Math.sin(orb.theta) * sp, cp, Math.cos(orb.theta) * sp).multiplyScalar(orb.radius).add(orb.target);
+  camera.position.y = Math.max(2.2, camera.position.y); // jamais sous le sol
   camera.lookAt(orb.target);
   if (shake) {
     const q = (performance.now() - shake.t0) / shake.dur;
@@ -693,63 +883,104 @@ function applyCamera(dt) {
   }
 }
 window.camShake = (amp, dur) => { shake = { t0: performance.now(), amp: amp || 3.4, dur: dur || 200 }; };
-window.setActionPoint = (p) => { actionPoint.set(p[0], p[1] + 1.5, p[2]); };
 
-/* Pointer : rotation (gauche), pan (droit), zoom (molette) ; tactile. */
 const dom = renderer.domElement;
-let drag = null;
+let btnFollow = null;
+function syncFollowBtn() {
+  if (!btnFollow) return;
+  btnFollow.setAttribute("aria-pressed", String(followAction));
+  btnFollow.classList.toggle("lab-on", followAction);
+}
+/* Tout geste caméra : le suivi s'arrête IMMÉDIATEMENT et ne revient
+   jamais seul (seul le bouton le réactive) ; le recentrage est annulé. */
 const userGesture = () => {
-  if (followAction) {
-    followAction = false;
-    syncFollowBtn();
-  }
-  recentring = null;
+  if (followAction) { followAction = false; syncFollowBtn(); }
+  if (recentring) { recentring = null; Object.assign(goal, cloneView(orb)); }
 };
+const ray = new THREE.Raycaster();
+const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+/* Zoom vers un point écran : homothétie centrée sur le point du sol visé
+   (le point sous le curseur reste sous le curseur). */
+function zoomAt(clientX, clientY, factor) {
+  const before = goal.radius;
+  goal.radius = clampRadius(goal.radius * factor);
+  const s = goal.radius / before;
+  if (s === 1) return;
+  const rect = dom.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -(((clientY - rect.top) / rect.height) * 2 - 1)), camera);
+  const hit = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(GROUND, hit)) return;
+  hit.x = Math.max(-LIM_X, Math.min(LIM_X, hit.x));
+  hit.z = Math.max(-LIM_Z, Math.min(LIM_Z, hit.z));
+  goal.target.sub(hit).multiplyScalar(s).add(hit);
+  clampTarget(goal.target);
+}
+function panBy(dx, dy) {
+  const scale = goal.radius * 0.0016;
+  goal.target.addScaledVector(groundRight(goal.theta), -dx * scale).addScaledVector(groundFwd(goal.theta), dy * scale);
+  clampTarget(goal.target);
+}
+
+let drag = null;
 dom.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch") return; // tactile géré à part
   userGesture();
-  drag = { x: e.clientX, y: e.clientY, btn: e.button };
+  velTheta = velPhi = 0;
+  drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.button === 1 || e.shiftKey, tm: performance.now(), vx: 0, vy: 0 };
   dom.setPointerCapture(e.pointerId);
 });
 dom.addEventListener("pointermove", (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  drag.x = e.clientX; drag.y = e.clientY;
-  if (drag.btn === 2 || drag.pan) {
-    // déplacement latéral du target
-    const scale = orb.radius * 0.0016;
-    const right = new THREE.Vector3(Math.cos(orb.theta), 0, -Math.sin(orb.theta));
-    const fwd = new THREE.Vector3(-Math.sin(orb.theta), 0, -Math.cos(orb.theta));
-    orb.target.addScaledVector(right, -dx * scale).addScaledVector(fwd, dy * scale);
-    orb.target.x = Math.max(-70, Math.min(70, orb.target.x));
-    orb.target.z = Math.max(-50, Math.min(50, orb.target.z));
-  } else {
-    velTheta = -dx * 0.0034;
-    velPhi = -dy * 0.0032;
-    orb.theta += velTheta * 0.9;
-    orb.phi = clampPhi(orb.phi + velPhi * 0.9);
+  const now = performance.now();
+  const el = Math.max(8, now - drag.tm);
+  drag.x = e.clientX; drag.y = e.clientY; drag.tm = now;
+  if (drag.pan) panBy(dx, dy);
+  else {
+    goal.theta -= dx * 0.0034;
+    goal.phi = clampPhi(goal.phi - dy * 0.0032);
+    drag.vx = (-dx * 0.0034) / (el / 1000);
+    drag.vy = (-dy * 0.0032) / (el / 1000);
   }
 });
-dom.addEventListener("pointerup", () => { drag = null; });
+dom.addEventListener("pointerup", () => {
+  if (drag && !drag.pan && performance.now() - drag.tm < 90) {
+    velTheta = Math.max(-3, Math.min(3, drag.vx * 0.35));
+    velPhi = Math.max(-2, Math.min(2, drag.vy * 0.35));
+  }
+  drag = null;
+});
 dom.addEventListener("contextmenu", (e) => e.preventDefault());
 dom.addEventListener("wheel", (e) => {
   e.preventDefault();
   userGesture();
-  orb.radius = clampRadius(orb.radius * (1 + e.deltaY * 0.0011));
+  zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.0011));
 }, { passive: false });
 
-/* Tactile : 1 doigt = tourner ; 2 doigts = pincer (zoom) + déplacer. */
+/* Clavier (touches PHYSIQUES via e.code : WASD QWERTY = ZQSD AZERTY) ;
+   E monte, A (AZERTY) / Q (QWERTY) descend ; flèches ; PageUp/PageDown. */
+const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown"]);
+window.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!MOVE_KEYS.has(e.code)) return;
+  e.preventDefault();
+  userGesture();
+  keys.add(e.code);
+});
+window.addEventListener("keyup", (e) => keys.delete(e.code));
+window.addEventListener("blur", () => keys.clear());
+
+/* Tactile : 1 doigt = tourner ; 2 doigts = pincer (zoom vers les doigts) + déplacer. */
 let touch = null;
 dom.addEventListener("touchstart", (e) => {
   userGesture();
   if (e.touches.length === 1) {
     touch = { mode: "rot", x: e.touches[0].clientX, y: e.touches[0].clientY };
-  } else if (e.touches.length === 2) {
+  } else if (e.touches.length >= 2) {
     const [a, b] = e.touches;
-    touch = {
-      mode: "pan",
-      x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2,
-      d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
-    };
+    touch = { mode: "pan", x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) };
   }
 }, { passive: true });
 dom.addEventListener("touchmove", (e) => {
@@ -757,262 +988,52 @@ dom.addEventListener("touchmove", (e) => {
   e.preventDefault();
   if (touch.mode === "rot" && e.touches.length === 1) {
     const t = e.touches[0];
-    velTheta = -(t.clientX - touch.x) * 0.0034;
-    velPhi = -(t.clientY - touch.y) * 0.0032;
-    orb.theta += velTheta * 0.9;
-    orb.phi = clampPhi(orb.phi + velPhi * 0.9);
+    goal.theta -= (t.clientX - touch.x) * 0.0034;
+    goal.phi = clampPhi(goal.phi - (t.clientY - touch.y) * 0.0032);
     touch.x = t.clientX; touch.y = t.clientY;
-  } else if (touch.mode === "pan" && e.touches.length === 2) {
+  } else if (touch.mode === "pan" && e.touches.length >= 2) {
     const [a, b] = e.touches;
     const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
     const cx = (a.clientX + b.clientX) / 2, cy = (a.clientY + b.clientY) / 2;
-    orb.radius = clampRadius(orb.radius * (touch.d / Math.max(1, d)));
-    const scale = orb.radius * 0.0016;
-    const right = new THREE.Vector3(Math.cos(orb.theta), 0, -Math.sin(orb.theta));
-    const fwd = new THREE.Vector3(-Math.sin(orb.theta), 0, -Math.cos(orb.theta));
-    orb.target.addScaledVector(right, -(cx - touch.x) * scale).addScaledVector(fwd, (cy - touch.y) * scale);
+    panBy(cx - touch.x, cy - touch.y);
+    zoomAt(cx, cy, touch.d / Math.max(1, d));
     touch.d = d; touch.x = cx; touch.y = cy;
   }
 }, { passive: false });
-dom.addEventListener("touchend", () => { touch = null; });
+dom.addEventListener("touchend", (e) => { touch = e.touches.length ? null : null; });
 
-
-/* ═══ Timeline (phases du log) : idle → charge → volée → pertes → hold ═══ */
-let simT = 0;                 // temps de simulation (figé en pause)
-let playT0 = performance.now(); // epoch réel du début de lecture
-let pausedAt = null;
-let phaseIdx = 0, phaseT0 = 0, playing = true;
-function simTime() { return simT; }
-const IDLE_MS = 1400, CLOSE_MS = 950, VOLLEY_MS = 820, LOSSES_MS = 640, HOLD_MS = 360;
-const GAP0D = 120;
-const phases = [];
-phases.push({ t: "idle", ms: IDLE_MS, enter: () => {
-  setFrontsReal(120);
-  logEvent("Les armées se font face — distance " + GAP0D);
-}});
-for (let r = 0; r < ROUNDS.length; r++) {
-  const distPrev = r === 0 ? GAP0D : ROUNDS[r - 1].dist / 1000;
-  const distNow = ROUNDS[r].dist / 1000;
-  if (distNow !== distPrev) {
-    phases.push({ t: "close", ms: CLOSE_MS, from: distPrev, to: distNow, round: r });
-    phases.push({ t: "hold", ms: HOLD_MS, enter: () => {
-      const contact = new THREE.Vector3(0, 1.2, 0);
-      burst(contact);
-      flashAt(contact, 1.6);
-      setActionPoint([0, 0, 0]);
-      logEvent("Round " + (r + 1) + " : la charge", (r === 0 ? "A-pikeman" : "B-knight"));
-    } });
-  }
-  phases.push({ t: "volley", ms: VOLLEY_MS, round: r, drawn: false });
-  phases.push({ t: "losses", ms: LOSSES_MS, round: r });
-  phases.push({ t: "hold", ms: HOLD_MS, enter: () => {
-    const a = countAlive();
-    logEvent("Round " + (r + 1) + " — A " + a.a + " debout · B " + a.b + " debout");
-  } });
-}
-phases.push({ t: "fin", ms: 1600, enter: () => victory() });
-
-/* Positions construites au CONTACT (home) ; l'ouverture décale de ±dist/2. */
-for (const f of built) f._homeX = f.group.position.x;
-function setFrontsReal(dist) {
-  const dx = dist / 2;
-  for (const f of built) f.group.position.x = f._homeX + (f.side === "A" ? -dx : dx);
-}
-
-function countAlive() {
-  let a = 0, b = 0;
-  for (const f of built) {
-    const n = soldiers[f.id].filter((x) => x.up).length;
-    if (f.side === "A") a += n; else b += n;
-  }
-  return { a, b };
-}
-function aliveOfForm(f) { return soldiers[f.id].filter((x) => x.up || x.falling).length; }
-
-/* Volées du round : acts RANGED (side A : archers → cible), pertes de la
-   cible réparties sur les flèches touchantes (chiffres du moteur). */
-function playRoundVolleys(r) {
-  const knights = built.find((x) => x.side === "B");
-  const archers = built.find((x) => x.side === "A" && x.kind === "longbow");
-  const lostKn = ROUNDS[r].losses["WarSelection/3/ee/knight"] || 0;
-  const lostAr = ROUNDS[r].losses["WarSelection/3/ew/longbow"] || 0;
-  if (archers && knights) {
-    const n = 8 + Math.floor(rng() * 8); // 8-15 flèches (spec)
-    fireVolley(archers, knights, n, new Array(Math.min(lostKn, n)).fill(0));
-    logEvent("Vos archers ouvrent le feu", "A-longbow");
-  }
-  if (lostAr > 0) {
-    // Riposte de mêlée : les pertes d'archers tombent pendant le round.
-    setTimeout(() => {
-      const fA = formOfKind("longbow", "A");
-      for (const f of fallenByRound[r].filter((x) => x.kind === "longbow")) {
-        startFall(fA, f.idx);
-      }
-      logEvent("Les chevaliers enfoncent la ligne — " + lostAr + " archers tombent", "B-knight");
-    }, 300);
-  }
-}
-
-/* Barre de vie : se vide en 300 ms (tween du alive affiché). */
-const bars = built.map((f) => ({ f, shown: f.total }));
-function stepBars() {
-  for (const b of bars) {
-    const target = aliveOfForm(b.f);
-    if (b.shown !== target) {
-      b.shown += Math.sign(target - b.shown) * Math.max(0.05, Math.abs(target - b.shown) * 0.12);
-      if (Math.abs(b.shown - target) < 0.05) b.shown = target;
-      b.f.draw(Math.max(0, Math.round(b.shown * 10) / 10), b.f.total);
-      b.f.tex.needsUpdate = true;
-    }
-  }
-}
-
-/* Bob de marche (phase par soldat, RNG seedé) pendant les déplacements. */
-function stepWalk(walking) {
-  if (!walking) return;
-  const t = simTime();
-  for (const f of built) {
-    let dirty = false;
-    const tall = f.kind === "knight" ? 1.5 : 1;
-    for (let i = 0; i < f.spots.length; i++) {
-      const s = soldiers[f.id][i];
-      if (!s.up) continue;
-      const bob = Math.abs(Math.sin(t * 6.4 + s.walkPhase)) * 0.12;
-      const sp = f.spots[i];
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sp.ry);
-      const m = new THREE.Matrix4();
-      m.compose(new THREE.Vector3(sp.x, 1.15 * tall / 2 + 0.55 + bob, sp.z), q, new THREE.Vector3(1, 1, 1));
-      f._bodiesMesh().setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(sp.x, 1.15 * tall + 0.55 + 0.18 + bob, sp.z), q, new THREE.Vector3(1, 1, 1));
-      f._headsMesh().setMatrixAt(i, m);
-      dirty = true;
-    }
-    if (dirty) {
-      f._bodiesMesh().instanceMatrix.needsUpdate = true;
-      f._headsMesh().instanceMatrix.needsUpdate = true;
-    }
-  }
-}
-
-/* Victoire : fanions levés + bandeau. */
-const banner = document.querySelector("[data-banner]");
-function victory() {
-  logEvent("Victoire " + DUEL.result.winner + " (" + DUEL.result.reason + ") en " + DUEL.stats.rounds + " rounds");
-  banner.textContent = "Victoire " + DUEL.result.winner;
-  banner.setAttribute("open", "");
-  for (const f of built) {
-    if (aliveOfForm(f) > 0) f._raise = simTime();
-  }
-  const a = countAlive();
-  setCounters(a.a, a.b);
-}
-function stepRaise() {
-  for (const f of built) {
-    if (f._raise === undefined) continue;
-    const t = simTime() - f._raise;
-    f.sprite.position.y = 5.6 + Math.min(1, t) * 0.8 + Math.sin(t * 5) * 0.06;
-  }
-}
-
-/* Avance de la timeline : TEMPS ABSOLU (indépendant du fps, figé en
-   pause par décalage de l'epoch). */
-function stepTimeline() {
-  simT = (performance.now() - playT0) / 1000;
-  const p = phases[phaseIdx];
-  if (playing && p) {
-  const q = Math.min(1, (simT - phaseT0) / (p.ms / 1000));
-  if (p.t === "close") {
-    const e = q * q;
-    const d = p.from + (p.to - p.from) * e;
-    setFrontsReal(d);
-    stepWalk(true);
-  }
-  if (p.t === "volley" && !p.drawn) {
-    p.drawn = true;
-    playRoundVolleys(p.round);
-  }
-  if (p.t === "losses" && !p.started) {
-    p.started = true;
-    // Pertes de mêlée restantes (les touchées par flèches sont déjà tombées).
-    for (const fall of fallenByRound[p.round]) {
-      const f = formOfKind(fall.kind, fall.kind === "knight" ? "B" : "A");
-      const sd = soldiers[f.id] && soldiers[f.id][fall.idx];
-      if (sd && sd.up) startFall(f, fall.idx);
-    }
-  }
-    if (simT - phaseT0 >= p.ms / 1000) {
-      phaseIdx++;
-      phaseT0 = simT;
-      if (phases[phaseIdx] && phases[phaseIdx].enter) phases[phaseIdx].enter();
-      if (!phases[phaseIdx]) playing = false;
-    }
-  }
-  stepArrows();
-  stepParticles();
-  stepFlash();
-  stepBars();
-  stepRaise();
-  for (const f of built) stepFalls(f);
-  const a = countAlive();
-  setCounters(a.a, a.b);
-}
-
-/* ── Boutons ─────────────────────────────────────────────────────────── */
+/* ═══ Lecture : temps de simulation, vitesse, pause, scrub ═══ */
+let simT = 0;
+let speedFactor = 1;
 let paused = false;
 const btnPause = document.querySelector("[data-pause]");
 const btnReplay = document.querySelector("[data-replay]");
 const btnCenter = document.querySelector("[data-center]");
-const btnFollow = document.querySelector("[data-follow]");
+btnFollow = document.querySelector("[data-follow]");
 const btnHelp = document.querySelector("[data-help]");
 const helpPanel = document.querySelector("[data-help-panel]");
-function syncFollowBtn() {
-  if (btnFollow) {
-    btnFollow.setAttribute("aria-pressed", String(followAction));
-    btnFollow.classList.toggle("lab-on", followAction);
-  }
+const scrub = document.querySelector("[data-scrub]");
+const speedSel = document.querySelector("[data-speed]");
+scrub.max = TOTAL.toFixed(1);
+const timeOut = document.querySelector("[data-time]");
+function syncScrubUI() {
+  scrub.value = simT.toFixed(1);
+  if (timeOut) timeOut.textContent = fmtT(simT) + " / " + fmtT(TOTAL);
 }
-btnPause.addEventListener("click", () => {
-  paused = !paused; // fige la SIMULATION ; la caméra reste libre (damping actif)
-  if (paused) pausedAt = performance.now();
-  else if (pausedAt !== null) { playT0 += performance.now() - pausedAt; pausedAt = null; }
+const syncPauseBtn = () => {
   btnPause.setAttribute("aria-pressed", String(paused));
   btnPause.textContent = paused ? "Reprendre" : "Pause";
-});
-btnReplay.addEventListener("click", () => {
-  // Relance depuis le début SANS réinitialiser la caméra (spec).
-  for (const a of arrows3d) scene.remove(a.mesh);
-  arrows3d.length = 0;
-  for (const id of Object.keys(soldiers)) for (const sd of soldiers[id]) { sd.up = true; sd.falling = null; }
-  for (const f of built) {
-    f._raise = undefined;
-    f.sprite.position.y = 5.6;
-    f.draw(f.total, f.total); f.tex.needsUpdate = true;
-    // matrices de base (debout)
-    const tall = f.kind === "knight" ? 1.5 : 1;
-    for (let i = 0; i < f.spots.length; i++) {
-      const sp = f.spots[i];
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sp.ry);
-      const m = new THREE.Matrix4();
-      m.compose(new THREE.Vector3(sp.x, 1.15 * tall / 2 + 0.55, sp.z), q, new THREE.Vector3(1, 1, 1));
-      f._bodiesMesh().setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(sp.x, 1.15 * tall + 0.55 + 0.18, sp.z), q, new THREE.Vector3(1, 1, 1));
-      f._headsMesh().setMatrixAt(i, m);
-    }
-    f._bodiesMesh().instanceMatrix.needsUpdate = true;
-    f._headsMesh().instanceMatrix.needsUpdate = true;
-    for (const b of bars) if (b.f === f) b.shown = f.total;
-  }
-  for (const p of phases) { p.drawn = false; p.started = false; }
-  banner.removeAttribute("open");
-  journal.innerHTML = "";
-  simT = 0; playT0 = performance.now(); pausedAt = null; phaseIdx = 0; phaseT0 = 0; playing = true; jourT0 = 0;
-  setFrontsReal(120);
-  setCounters(countA, countB);
-  status.textContent = "Ouverture · distance " + GAP0 + " · règles v" + DUEL.rulesVersion + " · seed " + DUEL.seed;
-});
-btnCenter.addEventListener("click", () => {
-  recentring = { t0: performance.now(), from: { theta: orb.theta, phi: orb.phi, radius: orb.radius, target: orb.target.clone() }, to: home };
-});
+};
+function seek(t) {
+  simT = Math.max(0, Math.min(TOTAL, t));
+  renderAt(simT);
+  syncScrubUI();
+}
+scrub.addEventListener("input", () => seek(parseFloat(scrub.value) || 0));
+speedSel.addEventListener("change", () => { speedFactor = parseFloat(speedSel.value) || 1; });
+btnPause.addEventListener("click", () => { paused = !paused; syncPauseBtn(); });
+btnReplay.addEventListener("click", () => { paused = false; syncPauseBtn(); seek(0); });
+btnCenter.addEventListener("click", () => { recentring = { t0: performance.now(), from: cloneView(orb) }; velTheta = velPhi = 0; });
 btnFollow.addEventListener("click", () => { followAction = !followAction; syncFollowBtn(); });
 btnHelp.addEventListener("click", () => {
   const open = helpPanel.hasAttribute("open");
@@ -1020,6 +1041,7 @@ btnHelp.addEventListener("click", () => {
   btnHelp.setAttribute("aria-expanded", String(!open));
 });
 syncFollowBtn();
+syncPauseBtn();
 
 /* ── Boucle : rendu + fps ────────────────────────────────────────────── */
 function resize() {
@@ -1034,34 +1056,19 @@ let frames = 0, fpsT0 = performance.now();
 window.__fps = 0;
 let lastT = performance.now();
 function loop(now) {
-  phases[0].enter();
-jourT0 = 0;
-/* Sonde d'état pour les vérifications drive (cadrage NDC + scène). */
-window.__sceneinfo = () => {
-  const ndc = built.map((f) => {
-    const v = f.group.position.clone();
-    v.y = 1.5;
-    v.project(camera);
-    return [f.id.slice(-8), Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100];
-  });
-  return JSON.stringify({
-    ndc,
-    scene: scene.children.map((c) => c.type + (c.isInstancedMesh ? ":inst" : "") + (c.isSprite ? ":sprite" : "") + (c.isPoints ? ":points" : "")),
-    journal: document.querySelectorAll(".lab-j-row").length,
-    A: document.querySelector("[data-count-a]").textContent,
-    B: document.querySelector("[data-count-b]").textContent,
-    phase: phases[phaseIdx] ? phases[phaseIdx].t + ":" + phaseIdx : "fin",
-    simT: Math.round(simT * 10) / 10,
-    arrows: arrows3d.length,
-    fallen: Object.values(soldiers).flat().filter((x) => !x.up).length,
-    falling: Object.values(soldiers).flat().filter((x) => x.falling).length,
-  });
-};
-requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - lastT) / 1000);
+  requestAnimationFrame(loop);
+  const real = (now - lastT) / 1000;
   lastT = now;
-  applyCamera(dt); // caméra TOUJOURS libre (pause incluse)
-  if (!paused) stepTimeline();
+  const dt = Math.min(0.05, real); // caméra
+  if (!paused && simT < TOTAL) {
+    const prev = simT;
+    // horloge murale (≤ 0,25 s/frame) : durée réelle indépendante des fps
+    simT = Math.min(TOTAL, simT + Math.min(0.25, real) * speedFactor); // PAS de boucle : figé à la fin
+    for (const b of bursts) if (prev < b.t0 && simT >= b.t0) window.camShake(3.6, 200);
+    renderAt(simT);
+    syncScrubUI();
+  }
+  applyCamera(dt, simT); // caméra TOUJOURS libre (pause/fin incluses)
   renderer.render(scene, camera);
   frames++;
   if (now - fpsT0 >= 1000) {
@@ -1070,9 +1077,9 @@ requestAnimationFrame(loop);
     fpsT0 = now;
   }
 }
-phases[0].enter();
-jourT0 = 0;
-/* Sonde d'état pour les vérifications drive (cadrage NDC + scène). */
+seek(0);
+/* Sonde d'état pour les vérifications drive. */
+window.__lab = { seek, total: TOTAL, view: () => ({ orb: cloneView(orb), goal: cloneView(goal), followAction }) };
 window.__sceneinfo = () => {
   const ndc = built.map((f) => {
     const v = f.group.position.clone();
@@ -1080,17 +1087,21 @@ window.__sceneinfo = () => {
     v.project(camera);
     return [f.id.slice(-8), Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100];
   });
+  const s = standingAt(simT);
   return JSON.stringify({
     ndc,
-    scene: scene.children.map((c) => c.type + (c.isInstancedMesh ? ":inst" : "") + (c.isSprite ? ":sprite" : "") + (c.isPoints ? ":points" : "")),
-    journal: document.querySelectorAll(".lab-j-row").length,
-    A: document.querySelector("[data-count-a]").textContent,
-    B: document.querySelector("[data-count-b]").textContent,
-    phase: phases[phaseIdx] ? phases[phaseIdx].t + ":" + phaseIdx : "fin",
+    journal: [...document.querySelectorAll(".lab-j-row")].map((r) => r.textContent),
+    A: counterA.textContent,
+    B: counterB.textContent,
+    standingA: s.a, standingB: s.b,
+    byForm: built.map((f) => f.kind + ":" + soldiers[f.id].filter((x) => x.fallT > simT).length),
+    phase: (phases.find((x) => simT < x.t1) || finPhase).t,
     simT: Math.round(simT * 10) / 10,
-    arrows: arrows3d.length,
-    fallen: Object.values(soldiers).flat().filter((x) => !x.up).length,
-    falling: Object.values(soldiers).flat().filter((x) => x.falling).length,
+    total: TOTAL,
+    arrowsVisible: arrowsPlan.filter((a) => a.mesh.visible).length,
+    fallen: Object.values(soldiers).flat().filter((x) => x.fallT <= simT).length,
+    banner: banner.hasAttribute("open"),
+    followAction,
   });
 };
 requestAnimationFrame(loop);
@@ -1103,11 +1114,15 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:ui-monospac
 .stage{position:fixed;inset:0}
 .stage canvas{display:block;touch-action:none}
 .lab-ui{position:fixed;z-index:10;color:#c9d1dc;font-size:12px;letter-spacing:.03em}
-.lab-count{top:calc(14px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));text-align:right;display:flex;flex-direction:column;gap:6px}
-.lab-count .pill{display:inline-block;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,#0d1117 82%,transparent);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);white-space:nowrap}
+.lab-count{top:calc(14px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:5px;padding:9px 12px;border-radius:10px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);color:#fff;max-width:calc(100vw - 32px)}
+.lab-count .pill{display:block;white-space:nowrap;font-size:12px;line-height:1.3}
+@media (max-width:420px){.lab-count{padding:7px 9px}.lab-count .pill{font-size:11px}}
+.lab-scrub{position:fixed;bottom:calc(58px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));z-index:10;display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:8px;background:rgba(8,10,14,.62);backdrop-filter:blur(6px);color:#fff;font-size:11px}
+.lab-scrub input{flex:1;min-width:0;accent-color:#fbbf24}.lab-scrub output{flex:none;font-variant-numeric:tabular-nums;min-width:9ch;text-align:right}
+.lab-controls select{font:500 12px/1 inherit;color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:7px 6px;backdrop-filter:blur(6px)}
 .lab-count .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:baseline}
-.lab-status{top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));padding:8px 12px;border-radius:8px;background:color-mix(in srgb,#0d1117 82%,transparent);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px)}
-.lab-controls{bottom:calc(14px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));display:flex;gap:8px}
+.lab-status{top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));padding:8px 12px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;max-width:calc(100vw - 230px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-controls{bottom:calc(14px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(60px + env(safe-area-inset-right));display:flex;flex-wrap:wrap;gap:8px}
 .lab-controls button,.lab-help{
   font:500 12px/1 inherit;color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);
   border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:8px 14px;cursor:pointer;letter-spacing:.04em;
@@ -1119,14 +1134,14 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:ui-monospac
 .lab-help{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));width:34px;height:32px;padding:0;font-size:14px;z-index:10}
 .lab-help-panel{position:fixed;bottom:calc(54px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));display:none;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,#0d1117 90%,transparent);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#c9d1dc;font-size:11px;line-height:1.8;z-index:10}
 .lab-help-panel[open]{display:block}
-@media (max-width:520px){.lab-status{display:none}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}}
-.lab-journal{position:fixed;top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;z-index:10;max-width:min(64vw,380px)}
-.lab-j-row{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:8px;background:color-mix(in srgb,#0d1117 84%,transparent);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);color:#c9d1dc;font:500 11px/1.3 inherit;letter-spacing:.02em;animation:lab-fade .5s ease-out}
+@media (max-width:520px){.lab-status{display:none}.lab-journal{top:calc(14px + env(safe-area-inset-top))!important}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}.lab-controls{gap:6px}.lab-controls button{padding-left:9px!important;padding-right:9px!important}.lab-scrub{bottom:calc(96px + env(safe-area-inset-bottom))}}
+.lab-journal{position:fixed;top:calc(58px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;z-index:10;max-width:min(400px,calc(100vw - 32px - 170px))}
+.lab-j-row{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;font:500 11px/1.35 inherit;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6);animation:lab-fade .5s ease-out}
 .lab-j-icon{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;flex:none}
 @keyframes lab-fade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .lab-banner{position:fixed;inset:0;display:none;place-items:center;z-index:20;pointer-events:none}
 .lab-banner[open]{display:grid}
-.lab-banner span{padding:18px 34px;border-radius:12px;background:color-mix(in srgb,#0d1117 88%,transparent);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(8px);color:#f0f3f7;font:600 clamp(20px,4vw,34px)/1 inherit;letter-spacing:.18em;text-transform:uppercase;animation:lab-fade .8s ease-out}
+.lab-banner span{padding:18px 34px;border-radius:12px;background:rgba(8,10,14,.72);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);font:600 clamp(20px,4vw,34px)/1 inherit;letter-spacing:.18em;text-transform:uppercase;animation:lab-fade .8s ease-out}
 `;
 
 const html = `<!doctype html>
@@ -1141,7 +1156,7 @@ const html = `<!doctype html>
 <div class="stage" id="stage"></div>
 <div class="lab-ui lab-journal" data-journal aria-live="polite"></div>
 <div class="lab-ui lab-status" data-status>Ouverture · distance 120</div>
-<div class="lab-ui lab-count">
+<div class="lab-ui lab-count" data-counts>
   <span class="pill"><span class="dot" style="background:${CAMP_A}"></span><span data-count-a>A : 24 debout</span></span>
   <span class="pill"><span class="dot" style="background:${CAMP_B}"></span><span data-count-b>B : 8 debout</span></span>
 </div>
@@ -1149,14 +1164,21 @@ const html = `<!doctype html>
   <button data-replay type="button">Rejouer</button>
   <button data-pause type="button" aria-pressed="false">Pause</button>
   <button data-center type="button">Recentrer</button>
-  <button data-follow type="button" class="lab-on" aria-pressed="true">Suivre l'action</button>
+  <button data-follow type="button" aria-pressed="false">Suivre l'action</button>
+  <select data-speed aria-label="Vitesse">
+    <option value="0.5">0,5×</option>
+    <option value="1" selected>1×</option>
+    <option value="2">2×</option>
+  </select>
 </div>
+<div class="lab-scrub"><input data-scrub type="range" min="0" max="60" value="0" step="0.1" aria-label="Progression de la bataille"><output data-time>0:00 / 0:00</output></div>
 <button class="lab-help" data-help type="button" aria-expanded="false" aria-label="Commandes caméra">?</button>
 <div class="lab-help-panel" data-help-panel>
   Caméra — tourner : glisser (clic gauche / 1 doigt)<br>
   Zoom : molette / pincer deux doigts<br>
-  Déplacer : clic droit / deux doigts<br>
-  « Suivre l'action » recadre la bataille ; tout geste reprend la main.
+  Zoom vers le curseur ; déplacer : clic droit (ou Maj) + glisser / deux doigts<br>
+  Clavier : flèches, ZQSD / WASD ; E monte, A (AZERTY) / Q (QWERTY) descend<br>
+  « Suivre l'action » (désactivé par défaut) : tout geste le coupe.
 </div>
 <div class="lab-banner" data-banner><span></span></div>
 <script id="three-src" type="text/plain">${THREE_SRC}</script>
