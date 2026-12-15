@@ -51,19 +51,19 @@ const PIKEMEN = [];
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
     // piquiers = front (x local vers +x, le centre du champ)
-    PIKEMEN.push({ id: `A-pi-${r * COLS + c}`, x: 7 + c * 9.5, y: -28 + r * 28, front: r });
+    PIKEMEN.push({ id: `A-pi-${r * COLS + c}`, x: 9 + c * 10.5, y: -30 + r * 30, front: r });
   }
 }
 const ARCHERS = [];
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
-    ARCHERS.push({ id: `A-ar-${r * COLS + c}`, x: -30 + c * 9.5, y: -28 + r * 28, front: r });
+    ARCHERS.push({ id: `A-ar-${r * COLS + c}`, x: -38 + c * 12, y: -30 + r * 30, front: r });
   }
 }
 const KNIGHTS = [];
 for (let r = 0; r < 2; r++) {
   for (let c = 0; c < COLS; c++) {
-    KNIGHTS.push({ id: `B-kn-${r * COLS + c}`, x: -24 + c * 13, y: -27 + r * 54, front: r });
+    KNIGHTS.push({ id: `B-kn-${r * COLS + c}`, x: -30 + c * 15, y: -30 + r * 60, front: r });
   }
 }
 const ALL_TOKENS = [
@@ -94,16 +94,21 @@ const A_HOME = frontA(GAP0); // -67
 const B_HOME = frontB(GAP0); // +67
 const P = k.fitProjection(
   [
-    [A_HOME - 44, -52, 0],
-    [B_HOME + 44, 52, 0],
-    [A_HOME - 20, -30, 44],
-    [B_HOME + 20, 30, 44],
-    // les montagnes cadre le haut, débordent volontiers
+    // Ouverture COMPLÈTE : les 4 coins du losange iso (chaque camp entier,
+    // y compris piques/fanions) — le cadrage large tient tout (v300).
+    [A_HOME - 155, -60, 0],
+    [A_HOME - 155, 60, 0],
+    [B_HOME + 155, -60, 0],
+    [B_HOME + 155, 60, 0],
+    [A_HOME - 70, -54, 48],
+    [A_HOME - 70, 54, 48],
+    [B_HOME + 72, -54, 48],
+    [B_HOME + 72, 54, 48],
     [0, -84, 74],
   ],
   WIDTH,
   HEIGHT,
-  { pad: 14, azimuth: 45, elevation: 30 },
+  { pad: 16, azimuth: 45, elevation: 30 },
 );
 
 const at = (point) => k.iso(point, P);
@@ -177,10 +182,10 @@ function terrain() {
   out.push(mountain(104, -76, 66, 54, false));
   // Collines latérales qui CADRENT la scène (avant-plan discret).
   out.push(...byDepth([
-    [-124, 34, 24, 13],
-    [124, 30, 26, 11],
-    [-136, -6, 20, 8],
-    [136, -4, 19, 9],
+    [-148, 44, 15, 6],
+    [148, 40, 16, 6],
+    [-158, -4, 13, 4],
+    [158, -2, 13, 5],
   ]).map(([x, y, r, h]) => hill(x, y, r, h)));
   // Plaine centrale : le champ où se joue la bataille (sombrée, discrète).
   out.push(S(k.slabOf(PLAIN, -1.5, 1.5, P, 10, 0.6), { tone: "lo" }));
@@ -217,13 +222,26 @@ function pikemanUpright(x, y) {
   return out.join("");
 }
 
-/** Archer : PRISME NETTEMENT PLUS FIN + arc en C + corde. */
+/** Archer : prisme fin + ARC TENU VERTICAL (arc partiel face au spectateur,
+ *  corde tendue entre les pointes — jamais un disque posé). */
 function archerUpright(x, y) {
   const out = [];
   out.push(S(k.slabOf({ x: x - 2.6, y: y - 2.6, w: 5.2, d: 5.2, r: 0.8 }, 0, 14, P, 2, 0.4), { tone: "hi", crease: "lo" }));
   const arcZ = 15.4;
-  out.push(L(k.sideRing([x + 4, y, arcZ], 6, "y", P), { tone: "mid" }));
-  out.push(L(k.rise([x + 4, y], arcZ - 6, arcZ + 6, P), { tone: "lo" }));
+  const ax = x + 3.4;
+  const top = at([ax, y, arcZ + 5.6]);
+  const bot = at([ax, y, arcZ - 5.6]);
+  const belly = at([ax + 4.8, y, arcZ]);
+  // L'arc : quart-ellipse du bas au ventre au haut (face au spectateur).
+  const arcD =
+    "M" + bot[0].toFixed(1) + " " + bot[1].toFixed(1) +
+    " Q" + belly[0].toFixed(1) + " " + ((belly[1] + bot[1]) / 2).toFixed(1) +
+    " " + belly[0].toFixed(1) + " " + belly[1].toFixed(1) +
+    " Q" + belly[0].toFixed(1) + " " + ((belly[1] + top[1]) / 2).toFixed(1) +
+    " " + top[0].toFixed(1) + " " + top[1].toFixed(1);
+  out.push(`<path class="iso-line" data-tone="mid" style="stroke-width:1.2" d="${arcD}"/>`);
+  // La corde : tendue entre les deux pointes de l'arc.
+  out.push(L(k.rise([ax, y], arcZ - 5.6, arcZ + 5.6, P), { tone: "lo" }));
   return out.join("");
 }
 
@@ -315,10 +333,12 @@ const svg = k.figureSvg({
   label:
     "Un champ de bataille vu en perspective : montagnes enneigées en fond, collines qui cadrent la scène, plaine sombre où deux armées s'affrontent — les piquiers et archers en cyan à gauche, les chevaliers en rouge à droite. Les flèches volent en arcs groupés, les pièces tombent, les deux fronts se rejoignent au contact sans jamais se toucher, et un éclat marque chaque impact.",
   body: [
-    `<g class="lab-terrain">${terrain()}</g>`,
+    `<g data-view>`,
+    `<g class="lab-terrain" data-terrain>${terrain()}</g>`,
     `<g class="lab-army lab-army-a" data-part="front-a">${army("A")}</g>`,
     `<g class="lab-army lab-army-b" data-part="front-b">${army("B")}</g>`,
     `<g data-layer="volley"></g>`,
+    `</g>`,
   ],
 });
 
@@ -329,7 +349,7 @@ for (const tok of ALL_TOKENS) {
   const anchor = tok.side === "A" ? frontA(0) - 38 : frontB(0) + 38;
   TOKEN_POS[tok.id] = [tok.side === "A" ? anchor + tok.x : anchor - tok.x, tok.y, 0];
 }
-const ARC_Z = 15.4;
+const ARC_Z = 15.4; // ventre de l'arc : la flèche part de là (x+3.4+4.8)
 const startAlive = aliveAfter(0);
 const readout0 = `Ouverture · distance ${GAP0} · A ${startAlive.pikeman}+${startAlive.archer} debout · B ${startAlive.knight} debout`;
 
@@ -340,11 +360,14 @@ const DUEL = ${JSON.stringify(DUEL)};
 const P = ${JSON.stringify(P)};
 const GAP0 = ${GAP0}, GAP = ${GAP}, ARC_Z = ${ARC_Z}, LONG_RANGE = ${LONG_RANGE};
 const TOKEN_POS = ${JSON.stringify(TOKEN_POS)};
+const WIDTHVB = 640, HEIGHTVB = 400;
 const IDLE_MS = 1400, CLOSE_MS = 950, VOLLEY_MS = 800, LOSSES_MS = 640, HOLD_MS = 340;
 const FLIGHT_MS = 700, STAGGER_MS = 30, MAX_ARROWS = 6, APPROACH_EVERY = 1300, APEX_CAP = 84;
 const at = (p) => iso(p, P);
 const stage = document.querySelector(".iso-stage");
 const svg = stage.querySelector("svg");
+const view = svg.querySelector("[data-view]");
+const terrainG = svg.querySelector("[data-terrain]");
 const fronts = { A: svg.querySelector('[data-part="front-a"]'), B: svg.querySelector('[data-part="front-b"]') };
 const volley = svg.querySelector('[data-layer="volley"]');
 const readout = document.querySelector("[data-readout-text]");
@@ -417,13 +440,16 @@ function bezierD(a, b, lift) {
     " Q" + mx.toFixed(1) + " " + (my - lift).toFixed(1) +
     " " + b[0].toFixed(1) + " " + b[1].toFixed(1);
 }
-function spawnArrow(fromW, toW, tone) {
+function spawnArrow(fromW, toW, tone, opts) {
+  const o = opts || {};
   if (arrows.length >= MAX_ARROWS) return;
   const from = at(fromW), to = at(toW);
   const dist = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  const lift = Math.min(APEX_CAP, dist * 0.35);
+  const lift = o.lance ? 0 : Math.min(APEX_CAP, dist * 0.35);
   const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-  const d = bezierD(from, to, lift);
+  const d = o.lance
+    ? "M" + from[0].toFixed(1) + " " + from[1].toFixed(1) + "L" + to[0].toFixed(1) + " " + to[1].toFixed(1)
+    : bezierD(from, to, lift);
   const body = document.createElementNS("http://www.w3.org/2000/svg", "path");
   body.setAttribute("d", d);
   body.setAttribute("class", "iso-line");
@@ -435,20 +461,21 @@ function spawnArrow(fromW, toW, tone) {
   trail.setAttribute("data-tone", tone);
   trail.setAttribute("style", "stroke-width:3.2;opacity:.3");
   const head = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  head.setAttribute("d", "M0 -3.4 L5.8 0 L0 3.4 Z");
+  head.setAttribute("d", o.lance ? "M0 -2.2 L4.2 0 L0 2.2 Z" : "M0 -3.4 L5.8 0 L0 3.4 Z");
   head.setAttribute("style", "fill:var(--anatomy-lit)");
   g.appendChild(trail); g.appendChild(body); g.appendChild(head);
-  g.insertAdjacentHTML("beforeend", dotsSvg([[from[0], from[1]]], { size: 1.7, tone: "mid" }));
+  if (!o.lance) g.insertAdjacentHTML("beforeend", dotsSvg([[from[0], from[1]]], { size: 1.7, tone: "mid" }));
   volley.appendChild(g);
   const len = body.getTotalLength();
   body.setAttribute("stroke-dasharray", len);
   body.setAttribute("stroke-dashoffset", len);
-  arrows.push({ body, trail, head, len, t0: performance.now(), toW });
+  if (o.lance) { body.style.strokeWidth = "1.1"; trail.style.strokeWidth = "2"; trail.style.opacity = ".22"; }
+  arrows.push({ body, trail, head, len, t0: performance.now(), toW, dur: o.lance ? 340 : FLIGHT_MS, lance: !!o.lance });
 }
 function stepArrows(now) {
   for (let i = arrows.length - 1; i >= 0; i--) {
     const a = arrows[i];
-    const q = Math.min(1, (now - a.t0) / FLIGHT_MS);
+    const q = Math.min(1, (now - a.t0) / a.dur);
     const ease = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
     const atLen = a.len * ease;
     a.body.setAttribute("stroke-dashoffset", String(a.len - atLen));
@@ -465,7 +492,37 @@ function stepArrows(now) {
     }
   }
 }
-/** Salve GROUPÉE : cible de base RNG + voisins adjacents (même zone). */
+/** Salve de LANCES au contact : jets droits groupés du front piquier,
+ *  + lunge bref des piquiers de tête (pas en avant, retour ease-out). */
+const lunges = [];
+function volleyLances() {
+  const pikemen = Object.keys(TOKEN_POS).filter((id) => id.startsWith("A-pi-"));
+  const knights = Object.keys(TOKEN_POS).filter((id) => id.startsWith("B-kn-"));
+  const baseIdx = Math.floor(rng() * knights.length);
+  for (let i = 0; i < 4; i++) {
+    const shooter = TOKEN_POS[pikemen[Math.floor(rng() * pikemen.length)]];
+    const target = TOKEN_POS[knights[Math.max(0, Math.min(knights.length - 1, baseIdx + i - 1))]];
+    const from = [shooter[0] + 9, shooter[1], 20];
+    const to = [target[0] - 7, target[1] + (i - 1) * 4, 10];
+    setTimeout(() => { if (!still.matches) spawnArrow(from, to, "lo", { lance: true }); }, i * 45);
+  }
+  for (const id of pikemen.slice(0, 4)) {
+    const g = svg.querySelector('[data-token="' + id + '"]');
+    if (g && g.dataset.fallen !== "1") lunges.push({ id, t0: performance.now() });
+  }
+}
+function stepLunges(now) {
+  for (let i = lunges.length - 1; i >= 0; i--) {
+    const l = lunges[i];
+    const q = Math.min(1, (now - l.t0) / 340);
+    const g = svg.querySelector('[data-token="' + l.id + '"]');
+    if (!g || g.dataset.fallen === "1") { lunges.splice(i, 1); continue; }
+    const dx = Math.sin(Math.PI * q) * 7;
+    g.style.transform = q < 1 ? "translate(" + dx.toFixed(1) + "px 0)" : "";
+    if (q >= 1) { g.style.transform = ""; lunges.splice(i, 1); }
+  }
+}
+/** Salve GROUPÉE de flèches : cible de base RNG + voisins adjacents. */
 function volleyFrom(kind) {
   const shooterIds = kind === "A"
     ? Object.keys(TOKEN_POS).filter((id) => id.startsWith("A-ar-"))
@@ -478,7 +535,7 @@ function volleyFrom(kind) {
   for (let i = 0; i < count; i++) {
     const shooter = TOKEN_POS[shooterIds[Math.floor(rng() * shooterIds.length)]];
     const target = TOKEN_POS[targetIds[Math.max(0, Math.min(targetIds.length - 1, baseIdx + i - 1))]];
-    const from = [shooter[0] + 4, shooter[1], ARC_Z + 6];
+    const from = [shooter[0] + 8.2, shooter[1], ARC_Z];
     const to = [target[0] - 6 * (kind === "A" ? 1 : -1), target[1] + (i - 1) * 4, 9];
     setTimeout(() => { if (!still.matches) spawnArrow(from, to, "mid"); }, i * STAGGER_MS);
   }
@@ -523,8 +580,29 @@ for (let r = 0; r < ROUNDS.length; r++) {
   plan.push({ t: "hold", ms: HOLD_MS, enter: () => say(readoutOf(r + 1)) });
 }
 function chargeImpact() {
-  // Éclat de charge au point de contact (entre les fronts).
+  // Éclat de charge au point de contact + salve de lances (les piquiers
+  // frappent à l'impact — lunge inclus).
   impactFlash([0, 0, 26], true);
+  volleyLances();
+}
+/* Cadrage dynamique : vue large à l'ouverture, zoom serré sur la mêlée au
+ * contact — recadrage au changement de round, interpolation EASED (pas de
+ * saut). userView (clic sur une armée) prend la priorité ; dblclick reset. */
+const CENTER = at([0, 4, 12]);
+const viewOf = (r) => {
+  if (r === 0) return { s: 1, cx: WIDTHVB / 2, cy: HEIGHTVB / 2 };
+  return { s: 1.52, cx: CENTER[0], cy: CENTER[1] };
+};
+let viewCur = viewOf(0), viewTarget = viewOf(0), userView = null, viewT0 = 0;
+function setViewTarget(v) { viewTarget = v; viewT0 = performance.now(); }
+function applyView(now) {
+  const q = Math.min(1, (now - viewT0) / 650);
+  const ease = 1 - Math.pow(1 - q, 3);
+  const s = viewCur.s + (viewTarget.s - viewCur.s) * ease;
+  const cx = viewCur.cx + (viewTarget.cx - viewCur.cx) * ease;
+  const cy = viewCur.cy + (viewTarget.cy - viewCur.cy) * ease;
+  viewCur = { s, cx, cy };
+  view.setAttribute("transform", "translate(" + (cx * (1 - s)).toFixed(2) + " " + (cy * (1 - s)).toFixed(2) + ") scale(" + s.toFixed(4) + ")");
 }
 let idx = 0, phaseT0 = 0, playing = true, frame = 0, last = 0, visible = false, paused = false;
 let lastApproach = 0;
@@ -540,7 +618,7 @@ function applyPhase(p, now) {
       volleyFrom("A");
     }
   } else if (p.t === "volley") {
-    if (!p.drawn) { p.drawn = true; if (!still.matches) { volleyFrom("A"); volleyFrom("B"); } }
+    if (!p.drawn) { p.drawn = true; if (!still.matches) { volleyFrom("A"); volleyFrom("B"); volleyLances(); } }
   } else if (p.t === "losses") {
     if (!p.started) {
       p.started = true; setFallen(p.ids);
@@ -570,16 +648,24 @@ function tick(now) {
       applyPhase(p, now);
       if (now - phaseT0 >= p.ms) {
         idx++;
-        if (plan[idx]) enterPhase(plan[idx]);
+        if (plan[idx]) {
+          enterPhase(plan[idx]);
+          if (!userView) setViewTarget(viewOf(idx < 1 ? 0 : 1));
+        }
         else { playing = false; say(readoutOf(ROUNDS.length)); }
       }
     }
   }
-  if (!still.matches) stepArrows(now);
-  frame = visible && (playing || arrows.length) ? requestAnimationFrame(tick) : 0;
+  if (!still.matches) { stepArrows(now); stepLunges(now); }
+  applyView(now);
+  const viewMoving = now - viewT0 < 750 || Math.abs(viewCur.s - viewTarget.s) > 0.002;
+  frame = visible && (playing || arrows.length || lunges.length || viewMoving) ? requestAnimationFrame(tick) : 0;
 }
 function restart() {
   idx = 0; playing = true; paused = false; last = 0; lastApproach = 0;
+  userView = null; viewCur = viewOf(0); setViewTarget(viewOf(0));
+  for (const l of lunges) { const g = svg.querySelector('[data-token="' + l.id + '"]'); if (g) g.style.transform = ""; }
+  lunges.length = 0;
   uprightAll(); setFronts(GAP0); say(readoutOf(0));
   for (const p of plan) { p.drawn = false; p.started = false; }
   volley.innerHTML = "";
@@ -597,7 +683,7 @@ function staticArcs() {
   for (let i = 0; i < Math.min(5, shooters.length); i++) {
     const s = TOKEN_POS[shooters[Math.floor(rng() * shooters.length)]];
     const t = TOKEN_POS[targets[Math.floor(rng() * targets.length)]];
-    const from = at([s[0] + 4, s[1], ARC_Z + 6]);
+    const from = at([s[0] + 8.2, s[1], ARC_Z]);
     const to = at([t[0] - 6, t[1], 9]);
     const d = bezierD(from, to, 56);
     const gEl = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -641,6 +727,67 @@ if (btnHelp && legend) btnHelp.addEventListener("click", () => {
   const open = legend.hasAttribute("open");
   if (open) legend.removeAttribute("open"); else legend.setAttribute("open", "");
   btnHelp.setAttribute("aria-expanded", String(!open));
+});
+
+/* ═══ Interactions souris ═══ */
+const tip = document.querySelector("[data-tip]");
+const KIND_NAME = { pikeman: "Piquier", archer: "Archer", knight: "Chevalier" };
+const kindOf = (id) => (id.startsWith("A-pi-") ? "pikeman" : id.startsWith("A-ar-") ? "archer" : "knight");
+const sideOf = (id) => (id.startsWith("A-") ? "A" : "B");
+const aliveNow = (kind) => aliveAfter(Math.min(ROUNDS.length, Math.max(0, Math.round(idx / 3))))[kind];
+function tipShow(text, ev) {
+  if (!tip) return;
+  tip.textContent = text;
+  tip.setAttribute("open", "");
+  const pad = 14;
+  tip.style.left = Math.min(window.innerWidth - 180, (ev ? ev.clientX : 40) + pad) + "px";
+  tip.style.top = Math.max(10, (ev ? ev.clientY : 40) - 34) + "px";
+}
+function tipHide() { if (tip) tip.removeAttribute("open"); }
+/* (a) hover sur une pièce : surbrillance + pastille info. */
+svg.querySelectorAll("[data-token]").forEach((g) => {
+  g.addEventListener("pointerenter", (ev) => {
+    g.classList.add("lab-hover");
+    const id = g.dataset.token;
+    const fallen = g.dataset.fallen === "1";
+    const kind = kindOf(id);
+    tipShow(
+      KIND_NAME[kind] + " · camp " + sideOf(id) + " · " + (fallen ? "tombé" : "debout"),
+      ev,
+    );
+    run();
+  });
+  g.addEventListener("pointerleave", () => { g.classList.remove("lab-hover"); tipHide(); });
+});
+/* (b) hover légende : surbrillance du type correspondant. */
+document.querySelectorAll(".lab-chip[data-kind]").forEach((chip) => {
+  const kind = chip.dataset.kind;
+  chip.addEventListener("pointerenter", () => {
+    svg.querySelectorAll("[data-token]").forEach((g) => {
+      if (kindOf(g.dataset.token) === kind) g.classList.add("lab-hover");
+    });
+  });
+  chip.addEventListener("pointerleave", () => {
+    svg.querySelectorAll("[data-token]").forEach((g) => g.classList.remove("lab-hover"));
+  });
+});
+/* (c) clic sur une armée → recadrage sur elle ; dblclick → vue d'ensemble. */
+const armyCenter = (side) => {
+  const ids = Object.keys(TOKEN_POS).filter((id) => sideOf(id) === side);
+  let x = 0, y = 0;
+  for (const id of ids) { x += TOKEN_POS[id][0]; y += TOKEN_POS[id][1]; }
+  return at([x / ids.length, y / ids.length, 8]);
+};
+fronts.A.addEventListener("click", () => { userView = { s: 1.55, cx: armyCenter("A")[0], cy: armyCenter("A")[1] }; setViewTarget(userView); run(); });
+fronts.B.addEventListener("click", () => { userView = { s: 1.55, cx: armyCenter("B")[0], cy: armyCenter("B")[1] }; setViewTarget(userView); run(); });
+stage.addEventListener("dblclick", () => { userView = null; setViewTarget(viewOf(idx < 1 ? 0 : 1)); run(); });
+/* (d) parallaxe subtile du terrain (≤ 5 px, désactivée en reduced-motion). */
+window.addEventListener("pointermove", (ev) => {
+  if (still.matches || !terrainG) return;
+  const fx = ev.clientX / window.innerWidth - 0.5;
+  const fy = ev.clientY / window.innerHeight - 0.5;
+  terrainG.style.transition = "transform .3s ease-out";
+  terrainG.style.transform = "translate(" + (-fx * 10).toFixed(1) + "px," + (-fy * 6).toFixed(1) + "px)";
 });
 new IntersectionObserver((entries) => {
   visible = entries[entries.length - 1].isIntersecting;
@@ -703,12 +850,23 @@ const LAB_CSS = `
 .iso-stage svg{width:100%;height:100%;display:block}
 .lab-readout{
   position:absolute;top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));
-  max-width:min(46vw,420px);padding:10px 14px;border-radius:10px;
+  max-width:min(72vw,560px);padding:12px 16px;border-radius:10px;
   background:color-mix(in srgb,#0d1117 82%,transparent);border:1px solid rgba(255,255,255,.14);
-  backdrop-filter:blur(6px);font:500 12px/1.5 var(--anatomy-mono);color:#c9d1dc;letter-spacing:.03em;
+  backdrop-filter:blur(6px);font:500 12px/1.6 var(--anatomy-mono);color:#c9d1dc;letter-spacing:.03em;
 }
-.lab-readout .lab-title{display:block;font:600 11px/1 var(--anatomy-mono);color:#8b96a5;letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px}
+.lab-readout .lab-title{display:block;font:600 12px/1 var(--anatomy-mono);color:#f0f3f7;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.lab-readout .lab-sub{display:block;font:500 10px/1 var(--anatomy-mono);color:#6b7686;letter-spacing:.1em;margin-bottom:8px}
 .lab-readout .lab-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:baseline}
+.lab-tip{
+  position:fixed;display:none;z-index:10;padding:7px 11px;border-radius:8px;
+  background:color-mix(in srgb,#0d1117 92%,transparent);border:1px solid rgba(255,255,255,.18);
+  font:500 11px/1.4 var(--anatomy-mono);color:#c9d1dc;letter-spacing:.03em;pointer-events:none;backdrop-filter:blur(5px);
+}
+.lab-tip[open]{display:block}
+[data-token]{cursor:pointer}
+[data-token].lab-hover{filter:brightness(1.45) drop-shadow(0 0 3px rgba(255,255,255,.25))}
+.lab-chip[data-kind]{cursor:pointer}
+.iso-stage svg{overflow:hidden}
 .lab-controls{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));display:flex;gap:8px}
 .lab-controls button,.lab-help{
   font:500 12px/1 var(--anatomy-mono);color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);
@@ -748,19 +906,21 @@ const body = `
 <div class="iso lab-full">
   <div class="iso-stage" role="timer" tabindex="0">${svg}</div>
   <div class="lab-readout">
-    <span class="lab-title">Battle Lab · duel seed 42 · règles v2</span>
-    <span><span class="lab-dot" style="background:${CYAN}"></span>A <span class="lab-dot" style="background:${RED};margin-left:6px"></span>B — <span data-readout-text>${readout0}</span></span>
+    <span class="lab-title">Battle Lab</span>
+    <span class="lab-sub">règles v2 · seed 42</span>
+    <span><span class="lab-dot" style="background:${CYAN}"></span>A <span class="lab-dot" style="background:${RED};margin-left:6px"></span>B <span data-readout-text>${readout0}</span></span>
   </div>
+  <div class="lab-tip" data-tip></div>
   <div class="lab-controls" data-controls>
     <button data-replay type="button">Rejouer</button>
     <button data-pause type="button" aria-pressed="false">Pause</button>
   </div>
   <button class="lab-help" data-help type="button" aria-expanded="false" aria-label="Légende des pièces">?</button>
   <div class="lab-legend" data-legend>
-    <span class="lab-chip">${chipSvg("pikeman")}Piquier</span>
-    <span class="lab-chip">${chipSvg("archer")}Archer</span>
-    <span class="lab-chip">${chipSvg("knight")}Chevalier</span>
-    <span class="lab-chip">${chipSvg("arrow")}Tir</span>
+    <span class="lab-chip" data-kind="pikeman">${chipSvg("pikeman")}Piquier</span>
+    <span class="lab-chip" data-kind="archer">${chipSvg("archer")}Archer</span>
+    <span class="lab-chip" data-kind="knight">${chipSvg("knight")}Chevalier</span>
+    <span class="lab-chip" data-kind="arrow">${chipSvg("arrow")}Tir</span>
   </div>
 </div>
 <style>${LAB_CSS}</style>
