@@ -166,7 +166,6 @@ export const methodologyFr: Shape<typeof methodologyEn> = {
     replays: "Replays récoltés : replays publiés depuis le début (+ ceux ajoutés ces dernières 24 h).",
     players: "Joueurs suivis cette année : pseudos distincts vus en partie depuis le 1er janvier (UTC).",
     games: "Parties joueur analysées : une par joueur et par partie.",
-    hours: "Heures de combat : durée totale des parties archivées ÷ 3 600, arrondie.",
   },
   limits: {
     title: "Données manquantes",

@@ -483,14 +483,14 @@ export function XpSection() {
   );
 }
 
-/** Compteurs de l'accueil : grille de quatre définitions courtes. */
+/** Compteurs de l'accueil : grille de trois définitions courtes (les
+ *  départs avant la fin, 4e carte, relèvent du hint de la carte). */
 export function CountersSection() {
   const t = useT();
   const items: CatalogKey[] = [
     "methodology.counters.replays",
     "methodology.counters.players",
     "methodology.counters.games",
-    "methodology.counters.hours",
   ];
   return (
     <Section id="counters" part="ladder" heading="methodology.counters.title">

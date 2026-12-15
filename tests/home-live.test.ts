@@ -39,7 +39,6 @@ const rowsFor = (sql: string, args: unknown[]): Record<string, unknown>[] => {
     return [{ left_games: left, left_recent: left }];
   }
   if (sql.includes("COUNT(*) AS games")) return [{ games: 96630 }];
-  if (sql.includes("SUM(duration_s)")) return [{ secs: 7443 * 3600 + 1200 }];
   if (sql.includes("MAX(season)")) return [{ s: "2026-12" }];
   if (sql.includes("FROM player_stats")) return [{ player_name: "zwierzak40", points: 31, games: 9, wins: 7 }];
   return [];
@@ -115,12 +114,12 @@ describe("home-live — fonctions pures (refonte M4)", () => {
 });
 
 describe("home-live — lecteurs D1 (stub, lecture seule)", () => {
-  it("homeStats agrège replays, joueurs, participations, heures, départs et 24 h", async () => {
+  it("homeStats agrège replays, joueurs, participations, départs et 24 h", async () => {
     state.fail = false;
     const now = Date.parse("2026-12-09T22:55:00Z");
     // 2026 : kaktus + zwierzak40 (old2025 et la partie 2025 de kaktus exclues).
     // Départs 2026 : zwierzak40 × 2 (kaktus 01-01 = 0, jamais compté comme départ).
-    expect(await homeStats(now)).toEqual({ replays: 7189, last24h: 41, players: 2, playersLast24h: 0, playerGames: 96630, hours: 7443, leftGames: 2, leftGamesLast24h: 0 });
+    expect(await homeStats(now)).toEqual({ replays: 7189, last24h: 41, players: 2, playersLast24h: 0, playerGames: 96630, leftGames: 2, leftGamesLast24h: 0 });
   });
 
   it("homeStats : joueurs filtrés depuis le 1er janvier UTC de l'année de now, participations tout-venant", async () => {
@@ -220,7 +219,7 @@ describe("home-live — lecteurs D1 (stub, lecture seule)", () => {
   });
 });
 
-describe("HomeStatsSection — rendu (5e carte, mission 15/12)", () => {
+describe("HomeStatsSection — rendu (4 cartes, retrait « Heures de combat »)", () => {
   const render = (locale: "en" | "fr", stats: Awaited<ReturnType<typeof homeStats>>) =>
     renderToString(
       createElement(
@@ -240,13 +239,21 @@ describe("HomeStatsSection — rendu (5e carte, mission 15/12)", () => {
     expect(fr).toContain("+1 ces dernières 24 h");
     // Valeur du compteur annuel rendue par Counter (animation d’entrée).
     expect(fr).toMatch(/home-stat-value[^>]*>[\s\S]*?2</);
-    // 5 cartes au même gabarit (dt + valeur + hint), grille existante.
-    expect(fr.match(/class="home-stat-label"/g)).toHaveLength(5);
+    // 4 cartes au même gabarit (dt + valeur + hint) — grille 4 colonnes
+    // rétablie, plus de 5e carte orpheline (retrait « heures de combat »).
+    // Les 4 libellés attendus, dans l'ordre de STAT_KEYS.
+    expect(fr).toContain("Replays récoltés");
     expect(fr).toContain("Joueurs suivis cette année");
+    expect(fr).toContain("Parties joueur analysées");
+    expect(fr).toContain("Départs avant la fin");
+    expect(fr.match(/class="home-stat-label"/g)).toHaveLength(4);
+    // Plus aucune trace de la carte retirée, dans aucune langue servie.
+    expect(fr).not.toContain("Heures de combat");
     const en = render("en", stats);
     expect(en).toContain("Early departures");
     expect(en).toContain("departures since January 1, one per player per match");
     expect(en).toContain("+1 in the last 24 h");
+    expect(en).not.toContain("Hours of battle");
   });
 
   it("delta masqué quand aucun départ récent ; indisponibilité inchangée", async () => {
@@ -293,7 +300,6 @@ describe("home format", () => {
       "home.stats.hintReplays",
       "home.stats.hintPlayers",
       "home.stats.hintPlayerGames",
-      "home.stats.hintHours",
       "home.stats.hintLeftGames",
       "home.stats.playersLast24h",
     ] as const;

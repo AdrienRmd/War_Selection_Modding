@@ -169,7 +169,6 @@ export const methodologyEn = {
     replays: "Replays harvested: published replays, all time (+ those added in the last 24 h).",
     players: "Players tracked this year: distinct nicknames seen in games since 1 January (UTC).",
     games: "Player-games analysed: one per player and per game.",
-    hours: "Hours of combat: total duration of archived games ÷ 3,600, rounded.",
   },
   limits: {
     title: "Missing data",

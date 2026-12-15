@@ -31,14 +31,13 @@ function SectionHead({ id, eyebrow, title, action }: { id: string; eyebrow: stri
 /* Compteurs vivants                                                   */
 /* ------------------------------------------------------------------ */
 
-const STAT_KEYS = ["replays", "players", "playerGames", "hours", "leftGames"] as const;
+const STAT_KEYS = ["replays", "players", "playerGames", "leftGames"] as const;
 
 /** Micro-légende de chaque compteur (clés littérales → typage CatalogKey). */
 const STAT_HINT_KEYS = {
   replays: "home.stats.hintReplays",
   players: "home.stats.hintPlayers",
   playerGames: "home.stats.hintPlayerGames",
-  hours: "home.stats.hintHours",
   leftGames: "home.stats.hintLeftGames",
 } as const;
 
@@ -73,9 +72,9 @@ export function HomeStatsSection({ stats }: { stats: HomeStats | null }) {
                   })}
                 </dd>
               )}
-              {/* 5e carte (mission 15/12) : départs avant la fin, même gabarit
-                  et même libellé de delta « +N ces dernières 24 h » que les
-                  replays — fenêtre bornée au 1er janvier côté serveur. */}
+              {/* Départs avant la fin (mission 15/12, 4e carte) : même
+                  gabarit et même libellé de delta « +N ces dernières 24 h » que
+                  les replays — fenêtre bornée au 1er janvier côté serveur. */}
               {key === "leftGames" && stats.leftGamesLast24h > 0 && (
                 <dd className="home-stat-delta ds-num">
                   {t("home.stats.last24h", {

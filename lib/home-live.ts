@@ -2,7 +2,7 @@
  *  Trois agrégats bornés (aucun scan de `data` hors des N derniers replays) :
  *    - compteurs : replays récoltés, joueurs distincts de l'année civile
  *      en cours (depuis le 1er janvier UTC), participations (tout-venant),
- *      heures de combat, replays des dernières 24 h, départs avant la fin
+ *      replays des dernières 24 h, départs avant la fin
  *      de l'année civile en cours (et des dernières 24 h, mission 15/12) ;
  *    - derniers replays publiés (cartes + arcs du hero 3D) ;
  *    - tête du classement de la saison courante (teaser).
@@ -15,7 +15,6 @@ export interface HomeStats {
   replays: number;
   players: number;
   playerGames: number;
-  hours: number;
   last24h: number;
   /** Joueurs distincts vus ces dernières 24 h (fenêtre bornée au
    *  1er janvier : sous-ensemble de `players`). */
@@ -129,7 +128,7 @@ export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
     const since = new Date(now - 24 * 3600 * 1000).toISOString();
     const yearStart = yearStartIso(now);
     const recentFrom = since > yearStart ? since : yearStart;
-    const [a, b, c, d, e, f, g] = await db.batch<Row>([
+    const [a, b, c, d, e, f] = await db.batch<Row>([
       db
         .prepare(
           "SELECT COUNT(*) AS replays, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS last24h FROM replays WHERE status = 'published'",
@@ -139,7 +138,6 @@ export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
         .prepare("SELECT COUNT(DISTINCT player_name) AS players FROM replay_player_games WHERE started_at >= ?")
         .bind(yearStart),
       db.prepare("SELECT COUNT(*) AS games FROM replay_player_games"),
-      db.prepare("SELECT COALESCE(SUM(duration_s), 0) AS secs FROM replay_results"),
       db
         .prepare("SELECT COUNT(DISTINCT player_name) AS recent FROM replay_player_games WHERE started_at >= ?")
         .bind(recentFrom),
@@ -159,16 +157,14 @@ export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
     const rd = d?.results?.[0] ?? {};
     const re = e?.results?.[0] ?? {};
     const rf = f?.results?.[0] ?? {};
-    const rg = g?.results?.[0] ?? {};
     return {
       replays: n(ra.replays),
       last24h: n(ra.last24h),
       players: n(rb.players),
-      playersLast24h: n(re.recent),
+      playersLast24h: n(rd.recent),
       playerGames: n(rc.games),
-      hours: Math.round(n(rd.secs) / 3600),
-      leftGames: n(rf.left_games),
-      leftGamesLast24h: n(rg.left_recent),
+      leftGames: n(re.left_games),
+      leftGamesLast24h: n(rf.left_recent),
     };
   } catch {
     return null;

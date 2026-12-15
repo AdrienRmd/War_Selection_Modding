@@ -156,7 +156,6 @@ export const methodologyZh: Shape<typeof methodologyEn> = {
     replays: "已收录回放：历来已公开的回放（+ 最近 24 小时新增）。",
     players: "今年追踪的玩家：自 1 月 1 日（UTC）以来在对局中出现的不同昵称数。",
     games: "已分析的玩家对局：每位玩家每局计一次。",
-    hours: "战斗时长：已存档对局总时长 ÷ 3600，四舍五入。",
   },
   limits: {
     title: "缺失数据",
