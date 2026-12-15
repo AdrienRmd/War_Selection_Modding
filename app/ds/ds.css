@@ -316,6 +316,20 @@ nav.atlas-nav {
   margin-top: var(--ds-space-3);
   font-size: 11px;
 }
+/* Badge BÊTA (Laboratoire de bataille) : filet ambre existant, sobre. */
+.atlas-beta {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: var(--ds-radius-xs);
+  border: 1px solid var(--ds-amber-line);
+  color: var(--ds-amber-400);
+  font-family: var(--ds-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-caps);
+  line-height: 1.4;
+}
 .atlas-live-dot {
   width: 7px;
   height: 7px;
@@ -486,9 +500,22 @@ nav.atlas-nav {
   }
 }
 
+/* 16/12/2026 — entrée « Labo de bataille · BÊTA » : le sous-titre de la
+   marque (redondant avec la barre utilitaire « WAR SELECTION · MAPS & MODS »)
+   est masqué à toutes les largeurs pour tenir le budget FR (mesuré 1100,
+   1180, 1280, 1440 px : ≥ 34 px de marge avant « Se connecter »). */
+.atlas-shell-wordmark small {
+  display: none;
+}
+.atlas-lab-short {
+  display: none;
+}
 @media (max-width: 1380px) {
-  .atlas-shell-wordmark small {
+  .atlas-lab-long {
     display: none;
+  }
+  .atlas-lab-short {
+    display: inline;
   }
 }
 @media (max-width: 1279px) {

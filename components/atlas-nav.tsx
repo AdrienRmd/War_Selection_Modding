@@ -9,7 +9,8 @@ import Link from "@/components/site-link";
 
 /** Navigation principale (refonte M0, 05/12/2026).
  *  Ordre imposé : WS ATLAS · REPLAY (pilule ambre, en premier) · Archives ·
- *  Leaderboard · Créateurs · Mods · Live (ex-« Steam », chemin /steam conservé).
+ *  Leaderboard · Créateurs · Mods · Live (ex-« Steam », chemin /steam conservé)
+ *  · Labo de bataille (BÊTA, 16/12/2026).
  *  ≥ 1100 px : barre en ligne + menus déroulants (HeaderMenu, a11y clavier
  *  existante). < 1100 px : pilule + bouton Menu → panneau déroulant à plat. */
 
@@ -31,9 +32,16 @@ const MODS: NavItem[] = [
   { href: "/mods", k: "nav.modLibrary" },
   { href: "/workbench", k: "nav.workbench" },
 ];
-const LEADERBOARD: NavItem = { href: "/players", k: "nav.leaderboard", also: ["/season-statistics", "/player"] };
+const LEADERBOARD: NavItem = {
+  href: "/players",
+  k: "nav.leaderboard",
+  also: ["/season-statistics", "/player"],
+};
 const CREATORS: NavItem = { href: "/createurs", k: "nav.creators" };
 const LIVE: NavItem = { href: "/steam", k: "nav.live" };
+/** Laboratoire de bataille (BÊTA) : page autonome statique (public/lab),
+ *  hors routeur — lien natif, badge BÊTA sobre (palette ambre existante). */
+const BATTLE_LAB: NavItem = { href: "/lab/battle-table", k: "nav.battleLab", also: ["/lab"] };
 
 export function AtlasNav() {
   const t = useT();
@@ -61,7 +69,9 @@ export function AtlasNav() {
   }, [open]);
 
   const isActive = (item: Pick<NavItem, "href" | "also">) =>
-    [item.href, ...(item.also ?? [])].some((h) => path === h || path.startsWith(h + "/") || path.startsWith(h + "?"));
+    [item.href, ...(item.also ?? [])].some(
+      (h) => path === h || path.startsWith(h + "/") || path.startsWith(h + "?"),
+    );
   const current = (item: Pick<NavItem, "href" | "also">) => (isActive(item) ? "page" : undefined);
   const replayActive = isActive({ href: "/replay" });
 
@@ -71,16 +81,44 @@ export function AtlasNav() {
       {t(item.k)}
     </Link>
   );
+  const labLink = (className: string, short: boolean) => (
+    <Link
+      href={BATTLE_LAB.href}
+      className={className + " atlas-nav-lab"}
+      aria-current={current(BATTLE_LAB)}
+      title={t("nav.battleLab") + " · " + t("nav.beta")}
+    >
+      {short ? (
+        <>
+          <span className="atlas-lab-long">{t("nav.battleLabShort")}</span>
+          <span className="atlas-lab-short">{t("nav.battleLabTiny")}</span>
+        </>
+      ) : (
+        t("nav.battleLab")
+      )}
+      <span className="atlas-beta">{t("nav.beta")}</span>
+    </Link>
+  );
   const menuItems = (items: NavItem[]) =>
     items.map((i) => (
-      <Link key={i.href} role="menuitem" className="nav-menu-item" href={i.href} aria-current={current(i)}>
+      <Link
+        key={i.href}
+        role="menuitem"
+        className="nav-menu-item"
+        href={i.href}
+        aria-current={current(i)}
+      >
         {t(i.k)}
       </Link>
     ));
 
   return (
     <nav className="atlas-nav" aria-label={t("nav.main")}>
-      <Link href="/replay" className="atlas-replay-pill" aria-current={replayActive ? "page" : undefined}>
+      <Link
+        href="/replay"
+        className="atlas-replay-pill"
+        aria-current={replayActive ? "page" : undefined}
+      >
         <span className="atlas-replay-pill-glow" aria-hidden="true" />
         <span className="atlas-replay-pill-full">{t("nav.replayPill")}</span>
         <span className="atlas-replay-pill-short">{t("nav.replay")}</span>
@@ -104,6 +142,7 @@ export function AtlasNav() {
           {menuItems(MODS)}
         </HeaderMenu>
         {link(LIVE)}
+        {labLink("atlas-nav-link", true)}
       </div>
 
       <button
@@ -124,6 +163,7 @@ export function AtlasNav() {
         {link(LEADERBOARD, "atlas-nav-sheet-link")}
         {link(CREATORS, "atlas-nav-sheet-link")}
         {link(LIVE, "atlas-nav-sheet-link")}
+        {labLink("atlas-nav-sheet-link", false)}
         <p className="atlas-nav-sheet-title">{t("nav.mods")}</p>
         {MODS.map((i) => link(i, "atlas-nav-sheet-link"))}
       </div>

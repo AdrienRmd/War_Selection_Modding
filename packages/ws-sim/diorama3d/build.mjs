@@ -1,4 +1,11 @@
-/** v4 « précision & tirailleurs » : chaque formation suit SA position du
+/** LABORATOIRE DE BATAILLE (BÊTA, 16/12/2026) — page publique du site :
+ *  en-tête + retour stats, composeur d'armées (catalogue du dataset,
+ *  effectifs, budget, placement latéral, presets, seed), simulation v4 DANS
+ *  le navigateur (moteur inliné via lab/entry.ts), lien de partage (hash),
+ *  inspection d'une formation au clic (fiche + état au round affiché),
+ *  bilan de fin par escouade + courbe d'effectifs, raccourcis clavier.
+ *
+ *  v4 « précision & tirailleurs » : chaque formation suit SA position du
  *  log (pos par stack, interpolée entre rounds) — les archers tiennent leur
  *  distance de fiabilité et reculent en tirant (même marche, sens inverse) ;
  *  volées = exactement `hits` flèches qui touchent + `misses` flèches à
@@ -51,22 +58,65 @@ const THREE_SRC = readFileSync("/tmp/three.bundle.min.mjs", "utf8");
 const CAMP_A = "#3b6fd4";
 const CAMP_B = "#c8374a";
 
-/* v5 : fiches dataset (contres par tag) des SEULES unités du duel, lues
-   dans le roster généré (src/data/units.ts, ligne « export const UNITS »). */
+/* Laboratoire de bataille (BÊTA) : moteur v4 TEL QUEL + roster + briques
+   page (lab/battle-lab.ts : lien de partage, bilan, état vivant, presets),
+   bundlés par esbuild et inlinés comme Three — la page re-simule dans le
+   navigateur la composition du hash d'URL (déterministe : même lien, même
+   bataille). */
+execFileSync(
+  "npx",
+  ["esbuild", join(HERE, "..", "lab", "entry.ts"), "--bundle", "--minify", "--format=esm", "--outfile=/tmp/ws-lab-engine.min.mjs"],
+  { stdio: "pipe" },
+);
+const ENGINE_SRC = readFileSync("/tmp/ws-lab-engine.min.mjs", "utf8");
+
+/* Noms FR officiels (index du site, lib/units-index.json), nation et
+   libellés de tags, pour les SEULES unités du roster de simulation. */
 const UNITS_SRC = readFileSync(join(HERE, "..", "src", "data", "units.ts"), "utf8").split("\n").find((l) => l.startsWith("export const UNITS"));
 const ALL_UNITS = JSON.parse(UNITS_SRC.slice(UNITS_SRC.indexOf("["), UNITS_SRC.lastIndexOf("]") + 1));
-const DUEL_IDS = new Set([...DUEL.armyA, ...DUEL.armyB].map((u) => u.id));
-const UNITS_INFO = Object.fromEntries(ALL_UNITS.filter((u) => DUEL_IDS.has(u.id)).map((u) => [u.id, { cls: u.cls, dps: u.dps, dpsByTag: u.dpsByTag, tags: u.tags, supply: u.supply }]));
+const INDEX = JSON.parse(readFileSync(join(HERE, "..", "..", "..", "lib", "units-index.json"), "utf8"));
+const byIndexId = new Map(INDEX.units.map((u) => [u.id, u]));
+const CATALOG = {};
+for (const u of ALL_UNITS) {
+  const k = u.id.replace(/^WarSelection\//, "");
+  const e = byIndexId.get(k) || byIndexId.get(k.replace(/\/(elevation|wheels)$/, ""));
+  CATALOG[u.id] = [((e && e.names.fr) || k.split("/").pop()).trim(), ((INDEX.nations[u.nation] || {}).fr || "").trim()];
+}
+const TAGS_FR = {};
+for (const t of new Set(ALL_UNITS.flatMap((u) => u.tags))) {
+  const e = INDEX.tags["<*unitTag#" + t + ">"];
+  if (e && e.fr) TAGS_FR[t] = e.fr;
+}
 const COUNT_A = DUEL.armyA.reduce((s, u) => s + u.count, 0);
 const COUNT_B = DUEL.armyB.reduce((s, u) => s + u.count, 0);
 
 /* ═══ La scène (module : blob-import de three, puis tout en code) ═══ */
 const SCENE = String.raw`
-const src = document.getElementById("three-src").textContent;
-const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
-const THREE = await import(url);
+const blobImport = (id) => import(URL.createObjectURL(new Blob([document.getElementById(id).textContent], { type: "text/javascript" })));
+const [THREE, ENGINE] = await Promise.all([blobImport("three-src"), blobImport("engine-src")]);
 
-const DUEL = __DUEL__;
+/* ═══ LABORATOIRE DE BATAILLE : quelle bataille jouer ? ═══
+   Hash d'URL valide (lien de partage / composeur) → simulateV4 dans le
+   navigateur (moteur v4 inchangé, déterministe) ; sinon le duel embarqué
+   (grande bataille v5, seed 18). */
+const DEFAULT_DUEL = __DUEL__;
+const CATALOG = __CATALOG__; // id → [nom FR officiel, nation]
+const TAGS_FR = __TAGS__;
+const UNIT = Object.fromEntries(ENGINE.roster.map((u) => [u.id, u])); // fiches dataset (×1000)
+const SUPPLY = (id) => (UNIT[id] ? UNIT[id].supply : undefined);
+const roleOfUnit = (id) => (UNIT[id] ? ENGINE.rangeBandV4(UNIT[id]).role : "melee");
+const linked = ENGINE.decodeLab(location.hash, SUPPLY);
+let DUEL = DEFAULT_DUEL, LAB_ERROR = linked.ok ? null : linked.error, FROM_LINK = false;
+if (linked.ok) {
+  try { DUEL = ENGINE.simulateV4(ENGINE.toSimInput(linked.lab, ENGINE.RULES_VERSION_V4)); FROM_LINK = true; }
+  catch (e) { LAB_ERROR = "simulation impossible : " + (e && e.message ? e.message : e); }
+}
+/* Placement latéral (ordre des couloirs, haut → bas) : celui du lien, sinon
+   le placement auto (mêlée/choc au centre, tireurs, siège aux ailes). */
+const PLACEMENT = FROM_LINK
+  ? linked.lab
+  : { ...ENGINE.labOfLog(DUEL), A: ENGINE.autoPlacement(DUEL.armyA, roleOfUnit), B: ENGINE.autoPlacement(DUEL.armyB, roleOfUnit) };
+const CURRENT_HASH = ENGINE.encodeLab(PLACEMENT);
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CAMP = { A: __CA__, B: __CB__ };
 const GAP0 = 120, GAP = 14;
@@ -250,7 +300,6 @@ scene.add(ground);
 /* ═══ v5 « GRANDE BATAILLE » : chaque unité du moteur = une formation de
    soldats ; SILHOUETTE PAR TYPE (géométries fusionnées par matériau →
    une poignée d'InstancedMesh par formation, une matrice par soldat). ═══ */
-const UNIT = __UNITS__; // fiches dataset des unités du duel (contres par tag)
 const BAND = DUEL.bands || {};
 const base = (id) => id.split("/").pop();
 const roleOf = (id) => (BAND[id] || {}).role || "melee";
@@ -260,7 +309,8 @@ function kindOf(id) {
   if (/oglan|mounted_archer|mounted_crossbow|dragoon/.test(s)) return "horsearcher";
   if (/catapult|onager/.test(s)) return "catapult";
   if (/ballista|springald/.test(s)) return "ballista";
-  if (/cannon|bombard|rocket/.test(s)) return "cannon";
+  if (/cannon|bombard|rocket|tank|semovente|howitzer|mortar|mortus|big_bertha|grenadetrower/.test(s)) return "cannon";
+  if (/camel_machinegun/.test(s)) return "horsearcher";
   if (/pike/.test(b)) return "pikeman";
   if (/azap|yari|asigaru/.test(b)) return "spear";
   if (/crossbow|chokonu/.test(b)) return "crossbow";
@@ -271,6 +321,8 @@ function kindOf(id) {
   if (/halberd|janissary|landsknecht|morgenstern|pernatch|militia|samurai|mace|warrior/.test(b)) return "halberd";
   if (/bow|archer|sling/.test(b)) return "longbow";
   const u = UNIT[id];
+  if (u && u.age >= 4) return u.cls === "cavalry" ? "cuirassier" : u.cls === "siege" && !/faust/.test(s) ? "cannon" : "musket"; // âges 4-5 : fusils
+  if (/ram/.test(b)) return "catapult";
   return u ? ({ cavalry: "knight", siege: "catapult", ranged: "longbow" }[u.cls] || "halberd") : "halberd";
 }
 /* Noms FR (singulier, pluriel, féminin) — par unité, sinon par silhouette. */
@@ -290,7 +342,27 @@ const KIND_NAMES = {
   horsearcher: ["archer monté", "archers montés"], elephant: ["éléphant", "éléphants"], catapult: ["catapulte", "catapultes", 1],
   ballista: ["baliste", "balistes", 1], cannon: ["canon", "canons"],
 };
-const nameOf = (id) => NAMES[base(id)] || KIND_NAMES[kindOf(id)];
+/* Sinon : nom FR officiel du dataset (minuscule en phrase), pluriel par mot
+   (sauf après une préposition), féminin pour quelques engins. */
+const PREP = new Set(["à", "de", "des", "du", "d'", "en", "la", "au"]);
+const plWord = (w) => (/[sxz]$/i.test(w) ? w : w.replace(/al$/, "aux").replace(/([^x])$/, "$1s"));
+function catalogName(id) {
+  const c = CATALOG[id];
+  if (!c) return null;
+  const sg = /^.[a-zà-ÿ]/.test(c[0]) ? c[0].charAt(0).toLowerCase() + c[0].slice(1) : c[0]; // sigles (BM-13) intacts
+  const words = sg.split(" ");
+  // pluriel : 1er mot, puis adjectifs en minuscule (pas les noms propres,
+  // sigles ni mots après une préposition) ; composés : parties de ≥ 4 lettres
+  const afterPrep = (i) => words.slice(0, i).some((x) => PREP.has(x.toLowerCase()) || /^d'/.test(x));
+  const plural = (w, i) =>
+    PREP.has(w.toLowerCase()) || /^d'/.test(w) || (i > 0 && (afterPrep(i) || !/^[a-zà-ÿ]/.test(w) || /^(longue|portée)$/.test(w))) || /[\d.]/.test(w)
+      ? w
+      : w.split("-").map((x) => (x.length >= 4 ? plWord(x) : x)).join("-");
+  const pl = words.map(plural).join(" ");
+  return [sg, pl, /^(catapulte|baliste|bombarde|espringale|artillerie|grosse|tankette|faux)/.test(sg) ? 1 : 0];
+}
+const nameOf = (id) => NAMES[base(id)] || catalogName(id) || KIND_NAMES[kindOf(id)];
+const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /* Gabarit par silhouette : espacement (x = profondeur, z = largeur),
    rapport largeur/profondeur du bloc, ombre, chute, hauteur du fanion. */
@@ -540,14 +612,15 @@ for (const [units, side] of [[DUEL.armyA, "A"], [DUEL.armyB, "B"]]) {
   });
 }
 const LANE_GAP = 3.2;
+/* Couloirs (z) : ordre du PLACEMENT (composeur / lien), du haut (−z, loin de
+   la caméra d'accueil) vers le bas (+z), centrés. Présentation pure : le
+   moteur v4 est 1D, toutes les stacks d'un camp partent de la même ligne. */
 for (const side of ["A", "B"]) {
-  const list = formations.filter((f) => f.side === side).sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.ui - b.ui);
-  let right = null, left = null; // bords occupés (+z / −z)
-  list.forEach((f, i) => {
-    if (i === 0) { f.laneZ = 0; right = f.width / 2; left = -f.width / 2; return; }
-    if (i % 2 === 1) { f.laneZ = right + LANE_GAP + f.width / 2; right = f.laneZ + f.width / 2; }
-    else { f.laneZ = left - LANE_GAP - f.width / 2; left = f.laneZ - f.width / 2; }
-  });
+  const order = PLACEMENT[side].map((u) => u.id);
+  const list = formations.filter((f) => f.side === side).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const tot = list.reduce((s2, f) => s2 + f.width, 0) + LANE_GAP * Math.max(0, list.length - 1);
+  let z = -tot / 2;
+  for (const f of list) { f.laneZ = z + f.width / 2; z += f.width + LANE_GAP; }
 }
 const soldiers = {};
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
@@ -737,7 +810,8 @@ for (const pl of plan) {
     addPhase({ t: pl.has("choc") ? "charge" : pl.has("melee") ? "melee" : "volley", ms: pl.fight * SCALE_T, round: pl.r, label: head + bits + " · distance " + distNow });
   }
 }
-const finPhase = addPhase({ t: "fin", ms: FIN, label: "Victoire " + DUEL.result.winner });
+const VERDICT = DUEL.result.winner === "draw" ? "Match nul" : "Victoire " + DUEL.result.winner;
+const finPhase = addPhase({ t: "fin", ms: FIN, label: VERDICT });
 const TOTAL = acc;
 
 /* Position (log, fixe ×1000) d'une stack à l'instant t : départ, puis
@@ -950,7 +1024,7 @@ for (const p of phases) {
       const w = DUEL.result.winner, surv = (DUEL.outcome && DUEL.outcome[w] && DUEL.outcome[w].survivors) || [];
       const n = surv.reduce((s, u) => s + u.count, 0);
       const list = surv.map((u) => u.count + " " + (u.count > 1 ? nameOf(u.id)[1] : nameOf(u.id)[0])).join(", ");
-      logAt(p.t0, "Victoire " + w + " (" + DUEL.result.reason + ") en " + DUEL.stats.rounds + " rounds" + (n ? " — " + n + (n > 1 ? " survivants : " : " survivant : ") + list : ""), null, true);
+      logAt(p.t0, VERDICT + " (" + (DUEL.result.reason === "timeout" ? "temps écoulé" : DUEL.result.reason) + ") en " + DUEL.stats.rounds + " rounds" + (n ? " — " + n + (n > 1 ? " survivants : " : " survivant : ") + list : ""), null, true);
     }
     continue;
   }
@@ -1353,7 +1427,7 @@ const counterB = document.querySelector("[data-count-b]");
 const status = document.querySelector("[data-status]");
 const banner = document.querySelector("[data-banner]");
 const bannerText = banner.querySelector("span");
-bannerText.textContent = "Victoire " + DUEL.result.winner;
+bannerText.textContent = VERDICT;
 let lastCounters = "";
 const setCounters = (a, b) => {
   const key = a + "/" + b;
@@ -1394,6 +1468,7 @@ function renderAt(t) {
   renderJournal(t);
   renderStatus(t);
   renderVictory(t);
+  labRender(t);
   renderArcs(d);
   const s = standingAt(t);
   setCounters(s.a, s.b);
@@ -1550,7 +1625,7 @@ dom.addEventListener("wheel", (e) => {
 
 /* Clavier (touches PHYSIQUES via e.code : WASD QWERTY = ZQSD AZERTY) ;
    E monte, A (AZERTY) / Q (QWERTY) descend ; flèches ; PageUp/PageDown. */
-const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown"]);
+const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "PageUp", "PageDown"]); // ←/→ : scrub (raccourcis du labo)
 window.addEventListener("keydown", (e) => {
   const tag = e.target && e.target.tagName;
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
@@ -1658,10 +1733,11 @@ if (!REDUCED && DUEL.bands) {
   }
 }
 let hovered = null;
+let selected = null; // formation inspectée (clic / tap)
 const tip = document.querySelector("[data-tip]");
 function renderArcs(d) {
   for (const [f, a] of arcOf) {
-    a.g.visible = f === hovered && soldiers[f.key].some((x) => x.fallT > simT);
+    a.g.visible = (f === hovered || f === selected) && soldiers[f.key].some((x) => x.fallT > simT);
     if (!a.g.visible) continue;
     a.g.position.set(frontEdge(f, d), 0, centroid(f, d, 0).z);
   }
@@ -1835,6 +1911,480 @@ function loop(now) {
     fpsT0 = now;
   }
 }
+/* ═══ LABORATOIRE DE BATAILLE (BÊTA) — inspection d'unité, bilan de fin
+   par escouade, composeur d'armées, partage, raccourcis. Tout est lu du
+   log v4 (aucune règle ici) ; agrégats = lab/battle-lab.ts (testés). ═══ */
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmtInt = (v) => Math.round(v).toLocaleString("fr-FR");
+const kv = (v) => fmtD(v / 1000); // valeur ×1000 → affichage (1 décimale)
+const CLS_FR = { melee: "mêlée", ranged: "tir", cavalry: "cavalerie", siege: "siège" };
+const ROLE_FR = { melee: "mêlée", shock: "cavalerie de choc", shooter: "tireur", siege: "siège" };
+const MOVE_FR = { avance: "avance", halte: "halte en zone de fiabilité", repli: "repli en tirant", accule: "acculée au bord du champ" };
+const ACT_FR = { tir: "tire", "tir-repli": "tire en reculant", "a-cote": "tire, tout à côté", choc: "charge (choc)", "choc-tenu": "charge brisée sur les piques", melee: "en mêlée", "melee-tireur": "se défend au contact" };
+const GENERIC_TAGS = new Set([0, 4, 10, 31, 32]); // libellés techniques non parlants
+const FIELD_TAGS = new Set(ENGINE.roster.flatMap((u) => u.tags)); // contres utiles sur ce champ (pas « Bâtiment »)
+const roleText = (u, band) => (band.role === "shock" ? "cavalerie de choc" : u.cls === "cavalry" ? "cavalerie, " + ROLE_FR[band.role] : u.cls === "siege" && band.role !== "siege" ? "siège, " + ROLE_FR[band.role] : CLS_FR[u.cls]);
+const unitName = (id, n) => cap(n === 1 ? nameOf(id)[0] : nameOf(id)[1]);
+const nationOf = (id) => (CATALOG[id] ? CATALOG[id][1] : "");
+/* Contres du dataset, lisibles : « Cavalier 20 (×2,6) ». */
+function countersText(u) {
+  const out = [];
+  for (const [tag, v] of Object.entries(u.dpsByTag || {})) {
+    if (!(v > u.dps) || !FIELD_TAGS.has(+tag)) continue;
+    out.push((TAGS_FR[tag] || "tag " + tag) + " " + kv(v) + " (×" + fmtD(v / Math.max(1, u.dps)) + ")");
+  }
+  return out.join(" · ");
+}
+function rangeText(id) {
+  const b = ENGINE.rangeBandV4(UNIT[id]);
+  if (b.role === "melee" || b.role === "shock") return "allonge " + kv(b.max);
+  return "portée " + kv(b.min) + "–" + kv(b.max) + " · fiabilité " + kv(b.relLo) + "–" + kv(b.relHi);
+}
+
+/* Rounds joués à l'instant t (fin de la dernière phase de chaque round). */
+const roundEnds = [];
+{
+  let m = 0;
+  for (let r = 0; r < ROUNDS.length; r++) {
+    m = Math.max(m, phases.filter((p) => p.round === r).reduce((x, p) => Math.max(x, p.t1), 0));
+    roundEnds.push(m);
+  }
+}
+const roundsDoneAt = (t) => { let n = 0; while (n < roundEnds.length && roundEnds[n] <= t) n++; return n; };
+const REPORT = ENGINE.squadReport(DUEL);
+const repOf = new Map(REPORT.map((r) => [r.key, r]));
+
+/* ── INSPECTION : clic / tap sur une formation → panneau haut droite
+   (mobile : feuille repliable en bas). Stat VIVANTE : état après le
+   dernier round joué à l'instant affiché. ───────────────────────────── */
+const inspect = document.querySelector("[data-inspect]");
+const inspectBody = inspect.querySelector("[data-inspect-body]");
+const inspectHead = inspect.querySelector("[data-inspect-head]");
+let inspectKey = "";
+function select(f) {
+  selected = f || null;
+  inspectKey = "";
+  inspect.classList.remove("lab-collapsed");
+  renderInspect(simT);
+  renderArcs(distAt(simT));
+}
+function bar(v, max, color) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (100 * v) / max)) : 0;
+  return '<span class="lab-bar"><span style="width:' + pct.toFixed(1) + "%;background:" + color + '"></span></span>';
+}
+function renderInspect(t) {
+  if (!selected) { if (!inspect.hidden) inspect.hidden = true; inspectKey = ""; return; }
+  const f = selected, u = UNIT[f.id];
+  const done = roundsDoneAt(t);
+  const standing = soldiers[f.key].filter((x) => x.fallT > t).length;
+  const key = f.key + "|" + done + "|" + standing;
+  if (key === inspectKey && !inspect.hidden) return;
+  inspectKey = key;
+  const st = ENGINE.stackStateAt(DUEL, f.key, done, u.hp);
+  const band = ENGINE.rangeBandV4(u);
+  const tags = u.tags.filter((x) => !GENERIC_TAGS.has(x) && TAGS_FR[x]).map((x) => TAGS_FR[x]);
+  let state;
+  if (st.alive <= 0) state = "anéantie au round " + (repOf.get(f.key) || {}).wipedAt;
+  else if (done === 0) state = "en position · à " + kv(st.nearest || 0) + " de l'ennemi";
+  else {
+    const bits = [st.move ? MOVE_FR[st.move] || st.move : "tient sa position", st.act ? ACT_FR[st.act] || st.act : null].filter(Boolean);
+    state = bits.join(" · ") + (st.nearest !== null ? " · à " + kv(st.nearest) + " de l'ennemi" : "");
+  }
+  const rep = repOf.get(f.key);
+  inspectHead.innerHTML = glyphSvg(f.kind, f.side) + '<span class="lab-in-title">' + esc(unitName(f.id, 2)) + ' <span class="lab-muted">· camp ' + f.side + "</span></span>";
+  const rows = [
+    ["Fiche", "âge " + u.age + " · " + esc(nationOf(f.id)) + " · " + roleText(u, band)],
+    ["Effectif", standing + " / " + f.total + " debout" + bar(standing, f.total, CAMP[f.side])],
+    ["PV", fmtInt(st.hp / 1000) + " / " + fmtInt(st.hpMax / 1000) + ' <span class="lab-muted">(' + kv(u.hp) + " par soldat)</span>" + bar(st.hp, st.hpMax, "#f0f3f7")],
+    ["Armure", kv(u.armor) + " · vitesse " + kv(u.speed) + " · supply " + u.supply],
+    ["Portée", rangeText(f.id)],
+    ["Dégâts/s", kv(u.dps) + (countersText(u) ? ' <span class="lab-muted">· contre</span> ' + esc(countersText(u)) : "")],
+    ["Tags", tags.length ? esc(tags.join(", ")) : "—"],
+    [done ? "Round " + done : "Départ", esc(state)],
+  ];
+  if (rep && done > 0) {
+    const sh = rep.shots ? " · précision " + Math.round((100 * rep.hits) / rep.shots) + " %" : "";
+    rows.push(["Bataille", "infligés " + fmtInt(rep.dealt / 1000) + " · reçus " + fmtInt(rep.taken / 1000) + sh + ' <span class="lab-muted">(total final)</span>']);
+  }
+  inspectBody.innerHTML = rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("");
+  inspect.hidden = false;
+}
+inspect.querySelector("[data-inspect-close]").addEventListener("click", () => select(null));
+inspectHead.addEventListener("click", () => { if (matchMedia("(max-width: 640px)").matches) inspect.classList.toggle("lab-collapsed"); });
+/* Clic / tap court sans glisser = sélection ; à vide = fermeture. */
+let downAt = null;
+dom.addEventListener("pointerdown", (e) => { downAt = e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
+dom.addEventListener("pointerup", (e) => {
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), quick = performance.now() - downAt.t < 450;
+  downAt = null;
+  if (moved > 6 || !quick || e.button !== 0) return;
+  select(pickFormation(e.clientX, e.clientY));
+});
+
+/* ── BILAN DE FIN par escouade (à côté du bandeau de victoire) ─────── */
+const report = document.querySelector("[data-report]");
+const btnReport = document.querySelector("[data-report-btn]");
+let reportDismissed = false;
+{
+  const SERIES = ENGINE.aliveSeries(DUEL);
+  const maxDealt = Math.max(1, ...REPORT.map((r) => r.dealt));
+  const W = 300, H = 74, n = SERIES.A.length - 1 || 1, top = Math.max(SERIES.A[0], SERIES.B[0]) || 1;
+  const line = (arr) => arr.map((v, i) => (4 + (i * (W - 8)) / n).toFixed(1) + "," + (H - 14 - (v * (H - 22)) / top).toFixed(1)).join(" ");
+  const chart =
+    '<svg class="lab-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Soldats debout par round : A ' + SERIES.A[0] + " → " + SERIES.A[n] + ", B " + SERIES.B[0] + " → " + SERIES.B[n] + '">' +
+    '<line x1="4" y1="' + (H - 14) + '" x2="' + (W - 4) + '" y2="' + (H - 14) + '" stroke="rgba(255,255,255,.22)"/>' +
+    '<polyline fill="none" stroke="' + CAMP.A + '" stroke-width="2" points="' + line(SERIES.A) + '"/>' +
+    '<polyline fill="none" stroke="' + CAMP.B + '" stroke-width="2" points="' + line(SERIES.B) + '"/>' +
+    '<text x="4" y="' + (H - 2) + '">départ</text><text x="' + (W - 4) + '" y="' + (H - 2) + '" text-anchor="end">round ' + n + "</text>" +
+    '<text x="4" y="9">A ' + SERIES.A[0] + " · B " + SERIES.B[0] + '</text><text x="' + (W - 4) + '" y="9" text-anchor="end">A ' + SERIES.A[n] + " · B " + SERIES.B[n] + "</text></svg>";
+  const table = (side) => {
+    const rows = REPORT.filter((r) => r.side === side).map((r) => {
+      const f = formOfKey(r.key);
+      const prec = r.shots ? Math.round((100 * r.hits) / r.shots) + " %" : "—";
+      const held = r.meanDist !== null ? "~" + kv(r.meanDist) : "contact";
+      const tip =
+        unitName(r.id, 2) + " de " + side + " : " + (r.count - r.lost) + " / " + r.count + " debout" +
+        (r.wipedAt ? " · anéantie au round " + r.wipedAt : "") +
+        " · infligés " + fmtInt(r.dealt / 1000) + (r.dealtShot && r.dealtShot < r.dealt ? " (dont tir " + fmtInt(r.dealtShot / 1000) + ")" : "") +
+        " · reçus " + fmtInt(r.taken / 1000) +
+        (r.shots ? " · " + r.hits + " touches / " + r.shots + " jets" + (r.meanDist !== null ? " · tirs de " + kv(r.minDist) + " à " + kv(r.maxDist) : "") : "");
+      return '<tr data-key="' + esc(r.key) + '" title="' + esc(tip) + '"' + (r.lost >= r.count ? ' class="lab-wiped"' : "") + ">" +
+        '<th scope="row">' + (f ? glyphSvg(f.kind, side) : "") + "<span>" + esc(unitName(r.id, r.count)) + "</span></th>" +
+        '<td class="lab-num">' + fmtInt(r.dealt / 1000) + bar(r.dealt, maxDealt, CAMP[side]) + "</td>" +
+        '<td class="lab-num">' + fmtInt(r.taken / 1000) + "</td>" +
+        '<td class="lab-num lab-loss">−' + r.lost + '<span class="lab-muted">/' + r.count + "</span></td>" +
+        '<td class="lab-num lab-opt">' + prec + "</td>" +
+        '<td class="lab-num lab-opt">' + held + "</td></tr>";
+    }).join("");
+    return '<table class="lab-rep-t"><caption><span class="dot" style="background:' + CAMP[side] + '"></span>Camp ' + side + "</caption>" +
+      '<thead><tr><th scope="col">Escouade</th><th scope="col">Infligés</th><th scope="col">Reçus</th><th scope="col">Pertes</th><th scope="col" class="lab-opt">Précision</th><th scope="col" class="lab-opt" title="distance moyenne de tir">Portée tenue</th></tr></thead><tbody>' + rows + "</tbody></table>";
+  };
+  report.querySelector("[data-report-body]").innerHTML =
+    '<div class="lab-rep-top"><p class="lab-muted">Dégâts en PV (toutes causes) · précision = touches / jets · portée tenue = distance moyenne de tir · survol d\'une ligne : détail et formation surlignée.</p>' + chart + "</div>" +
+    '<div class="lab-rep-grid">' + table("A") + table("B") + "</div>";
+  report.addEventListener("pointerover", (e) => {
+    const tr = e.target.closest && e.target.closest("tr[data-key]");
+    const f = tr ? formOfKey(tr.getAttribute("data-key")) : null;
+    if (f !== hovered) { hovered = f; renderArcs(distAt(simT)); }
+  });
+  report.addEventListener("pointerleave", () => { hovered = null; renderArcs(distAt(simT)); });
+  report.querySelector("[data-report-close]").addEventListener("click", () => { reportDismissed = true; renderReport(simT); btnReport.focus(); });
+  btnReport.addEventListener("click", () => { reportDismissed = !reportDismissed; renderReport(simT); });
+}
+function renderReport(t) {
+  const end = t >= finPhase.t0;
+  const show = end && !reportDismissed;
+  if (report.hidden === show) report.hidden = !show;
+  if (btnReport.hidden === end) btnReport.hidden = !end;
+  btnReport.setAttribute("aria-pressed", String(show));
+  banner.classList.toggle("lab-with-report", show);
+  document.body.classList.toggle("lab-reporting", show);
+}
+function labRender(t) {
+  renderInspect(t);
+  renderReport(t);
+}
+
+/* ── COMPOSEUR D'ARMÉES : préparation AVANT la bataille ───────────────── */
+const compose = document.querySelector("[data-compose]");
+const $c = (sel) => compose.querySelector(sel);
+const catList = $c("[data-cat-list]"), catCard = $c("[data-cat-card]"), catSearch = $c("[data-cat-search]");
+const catAge = $c("[data-cat-age]"), catCls = $c("[data-cat-cls]");
+const seedIn = $c("[data-seed]"), budgetIn = $c("[data-budget]"), cError = $c("[data-c-error]");
+const fieldEl = $c("[data-field]");
+const LIM = ENGINE.LAB_LIMITS;
+let draft = null, resumeAfterCompose = false, lastFocus = null;
+const cloneLab = (lab) => ({ seed: lab.seed, budget: lab.budget, A: lab.A.map((u) => ({ id: u.id, count: u.count })), B: lab.B.map((u) => ({ id: u.id, count: u.count })) });
+const ROSTER = ENGINE.roster.slice().sort((a, b) => a.age - b.age || a.cls.localeCompare(b.cls) || unitName(a.id, 1).localeCompare(unitName(b.id, 1), "fr"));
+const supplyOfList = (list) => ENGINE.supplyOf(list, SUPPLY);
+const soldiersOf = (list) => list.reduce((s2, u) => s2 + u.count, 0);
+/* Homonymes du dataset (« Cavalier », « Lancier »…) : nation entre parenthèses. */
+const nameCount = new Map();
+for (const u of ROSTER) nameCount.set(unitName(u.id, 1), (nameCount.get(unitName(u.id, 1)) || 0) + 1);
+const catName = (id) => unitName(id, 1) + (nameCount.get(unitName(id, 1)) > 1 && nationOf(id) ? " (" + nationOf(id) + ")" : "");
+for (const a of [...new Set(ROSTER.map((u) => u.age))]) catAge.append(new Option("Âge " + a, String(a)));
+for (const [k, v] of Object.entries(CLS_FR)) catCls.append(new Option(cap(v), k));
+
+function unitCard(u) {
+  return "<strong>" + esc(unitName(u.id, 1)) + '</strong> <span class="lab-muted">· âge ' + u.age + " · " + esc(nationOf(u.id)) + " · " + CLS_FR[u.cls] + "</span><br>" +
+    "PV " + kv(u.hp) + " · armure " + kv(u.armor) + " · vitesse " + kv(u.speed) + " · supply " + u.supply + "<br>" +
+    rangeText(u.id) + " · dégâts/s " + kv(u.dps) + (countersText(u) ? " · contre " + esc(countersText(u)) : "");
+}
+function renderCatalog() {
+  const q = catSearch.value.trim().toLowerCase(), age = catAge.value, cls = catCls.value;
+  const items = ROSTER.filter((u) =>
+    (!age || String(u.age) === age) && (!cls || u.cls === cls) &&
+    (!q || (unitName(u.id, 1) + " " + nationOf(u.id) + " " + u.id + " " + CLS_FR[u.cls]).toLowerCase().includes(q)));
+  catList.innerHTML = items.map((u) => {
+    const inA = draft.A.some((x) => x.id === u.id), inB = draft.B.some((x) => x.id === u.id);
+    const fullA = draft.A.length >= LIM.maxStacks, fullB = draft.B.length >= LIM.maxStacks;
+    return '<li data-id="' + esc(u.id) + '" tabindex="-1">' +
+      '<button type="button" class="lab-add" data-add="A"' + (inA || fullA ? " disabled" : "") + ' aria-label="Ajouter ' + esc(unitName(u.id, 1)) + ' au camp A">+A</button>' +
+      '<span class="lab-cat-name">' + glyphSvg(kindOf(u.id), "A").replace(CAMP.A, "#3a4352") + "<span>" + esc(catName(u.id)) + '</span><span class="lab-muted">' + u.age + " · " + CLS_FR[u.cls] + " · " + u.supply + " sup.</span></span>" +
+      '<button type="button" class="lab-add lab-add-b" data-add="B"' + (inB || fullB ? " disabled" : "") + ' aria-label="Ajouter ' + esc(unitName(u.id, 1)) + ' au camp B">+B</button></li>';
+  }).join("") || '<li class="lab-muted">Aucune unité.</li>';
+}
+const showCard = (id) => { if (UNIT[id]) catCard.innerHTML = unitCard(UNIT[id]); };
+catList.addEventListener("pointerover", (e) => { const li = e.target.closest("li[data-id]"); if (li) showCard(li.getAttribute("data-id")); });
+catList.addEventListener("focusin", (e) => { const li = e.target.closest("li[data-id]"); if (li) showCard(li.getAttribute("data-id")); });
+catList.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-add]");
+  if (!b) return;
+  const id = b.closest("li").getAttribute("data-id"), side = b.getAttribute("data-add");
+  if (draft[side].some((x) => x.id === id) || draft[side].length >= LIM.maxStacks) return;
+  draft[side].push({ id, count: Math.max(1, Math.min(20, Math.round(12 / Math.max(1, UNIT[id].supply)))) });
+  renderCompose();
+});
+for (const el of [catSearch, catAge, catCls]) el.addEventListener("input", renderCatalog);
+
+/* Camps : effectif, ordre (placement), retrait. */
+function renderSide(side) {
+  const box = $c('[data-army="' + side + '"]');
+  const list = draft[side];
+  const sup = supplyOfList(list), n = soldiersOf(list);
+  const over = draft.budget !== null && sup > draft.budget;
+  box.querySelector("[data-army-sum]").innerHTML =
+    '<span class="' + (over ? "lab-warn" : "") + '">supply ' + sup + (draft.budget !== null ? " / " + draft.budget : "") + "</span> · " + n + " soldat" + (n > 1 ? "s" : "") + " · " + list.length + "/" + LIM.maxStacks + " escouades";
+  box.querySelector("[data-army-list]").innerHTML = list.map((u, i) =>
+    '<li data-i="' + i + '">' + glyphSvg(kindOf(u.id), side) +
+    '<span class="lab-army-name" title="' + esc(nationOf(u.id)) + '">' + esc(unitName(u.id, u.count)) + "</span>" +
+    '<span class="lab-step"><button type="button" data-step="-1" aria-label="Retirer un soldat">−</button>' +
+    '<input type="number" inputmode="numeric" min="1" max="' + LIM.maxCount + '" value="' + u.count + '" aria-label="Effectif ' + esc(unitName(u.id, 2)) + '" data-count>' +
+    '<button type="button" data-step="1" aria-label="Ajouter un soldat">+</button></span>' +
+    '<span class="lab-muted lab-sup">' + UNIT[u.id].supply * u.count + "</span>" +
+    '<button type="button" data-move="-1" aria-label="Monter (couloir)"' + (i === 0 ? " disabled" : "") + ">▲</button>" +
+    '<button type="button" data-move="1" aria-label="Descendre (couloir)"' + (i === list.length - 1 ? " disabled" : "") + ">▼</button>" +
+    '<button type="button" data-del aria-label="Retirer l\'escouade">×</button></li>').join("") ||
+    '<li class="lab-muted">Ajoutez des unités depuis le catalogue.</li>';
+}
+function onArmy(e) {
+  const side = e.currentTarget.getAttribute("data-army");
+  const li = e.target.closest("li[data-i]");
+  if (!li) return;
+  const i = +li.getAttribute("data-i"), list = draft[side];
+  const b = e.target.closest("button");
+  if (e.type === "click" && b) {
+    if (b.hasAttribute("data-step")) list[i].count = Math.max(1, Math.min(LIM.maxCount, list[i].count + +b.getAttribute("data-step")));
+    else if (b.hasAttribute("data-move")) { const j = i + +b.getAttribute("data-move"); if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]]; }
+    else if (b.hasAttribute("data-del")) list.splice(i, 1);
+    else return;
+    renderCompose();
+    const again = $c('[data-army="' + side + '"] li[data-i="' + Math.min(i, list.length - 1) + '"] [' + [...b.attributes].find((a) => a.name.startsWith("data-")).name + "]");
+    if (again && !again.disabled) again.focus();
+  } else if (e.type === "change" && e.target.hasAttribute("data-count")) {
+    const v = parseInt(e.target.value, 10);
+    list[i].count = Math.max(1, Math.min(LIM.maxCount, Number.isFinite(v) ? v : 1));
+    renderCompose();
+  }
+}
+for (const side of ["A", "B"]) {
+  const box = $c('[data-army="' + side + '"]');
+  box.addEventListener("click", onArmy);
+  box.addEventListener("change", onArmy);
+}
+
+/* Placement (vue de dessus) : un bloc par escouade, hauteur ∝ largeur de
+   la formation ; glisser verticalement (ou ↑/↓ au clavier) = changer de
+   couloir. A à gauche, B à droite, comme sur le champ. */
+const blockW = (u) => { const k = KIND[kindOf(u.id)]; const rows = Math.max(1, Math.round(Math.sqrt(u.count / k.aspect))); return Math.ceil(u.count / rows) * k.sz; };
+function renderField() {
+  const H = fieldEl.clientHeight || 220, PAD = 8, GAPPX = 6;
+  const tot = (list) => list.reduce((s2, u) => s2 + blockW(u), 0);
+  const scale = Math.min(6, ...["A", "B"].map((s2) => (H - 2 * PAD - GAPPX * Math.max(0, draft[s2].length - 1)) / Math.max(1, tot(draft[s2]))));
+  let html = '<div class="lab-field-mid" aria-hidden="true"></div>';
+  for (const side of ["A", "B"]) {
+    const list = draft[side];
+    const hs = list.map((u) => Math.max(18, blockW(u) * scale));
+    const sum = hs.reduce((a, b) => a + b, 0) + GAPPX * Math.max(0, list.length - 1);
+    let y = Math.max(PAD, (H - sum) / 2);
+    list.forEach((u, i) => {
+      html += '<div class="lab-blk lab-blk-' + side + '" tabindex="0" role="button" data-side="' + side + '" data-i="' + i + '" style="top:' + y.toFixed(0) + "px;height:" + hs[i].toFixed(0) + 'px" aria-label="' + esc(unitName(u.id, u.count)) + ", couloir " + (i + 1) + " sur " + list.length + ' (↑/↓ pour déplacer)">' + glyphSvg(kindOf(u.id), side) + "<span>" + u.count + " " + esc(unitName(u.id, u.count)) + "</span></div>";
+      y += hs[i] + GAPPX;
+    });
+  }
+  fieldEl.innerHTML = html;
+}
+let fieldDrag = null;
+fieldEl.addEventListener("pointerdown", (e) => {
+  const blk = e.target.closest(".lab-blk");
+  if (!blk) return;
+  e.preventDefault();
+  blk.setPointerCapture(e.pointerId);
+  fieldDrag = { blk, side: blk.getAttribute("data-side"), i: +blk.getAttribute("data-i"), y0: e.clientY };
+  blk.classList.add("lab-dragging");
+});
+fieldEl.addEventListener("pointermove", (e) => {
+  if (!fieldDrag) return;
+  fieldDrag.blk.style.transform = "translateY(" + (e.clientY - fieldDrag.y0) + "px)";
+});
+const endFieldDrag = (e) => {
+  if (!fieldDrag) return;
+  const { blk, side, i } = fieldDrag;
+  fieldDrag = null;
+  const r = blk.getBoundingClientRect(), cy = r.top + r.height / 2;
+  const others = [...fieldEl.querySelectorAll('.lab-blk[data-side="' + side + '"]')].filter((x) => x !== blk);
+  let j = 0;
+  for (const o of others) { const q = o.getBoundingClientRect(); if (cy > q.top + q.height / 2) j++; }
+  const list = draft[side];
+  const [m] = list.splice(i, 1);
+  list.splice(j, 0, m);
+  renderCompose();
+  const again = fieldEl.querySelector('.lab-blk[data-side="' + side + '"][data-i="' + j + '"]');
+  if (again && e.type === "pointerup") again.focus({ preventScroll: true });
+};
+fieldEl.addEventListener("pointerup", endFieldDrag);
+fieldEl.addEventListener("pointercancel", endFieldDrag);
+fieldEl.addEventListener("keydown", (e) => {
+  const blk = e.target.closest(".lab-blk");
+  if (!blk || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+  e.preventDefault();
+  const side = blk.getAttribute("data-side"), i = +blk.getAttribute("data-i"), j = i + (e.key === "ArrowUp" ? -1 : 1), list = draft[side];
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  renderCompose();
+  fieldEl.querySelector('.lab-blk[data-side="' + side + '"][data-i="' + j + '"]').focus();
+});
+
+/* Scénarios. */
+const presetBox = $c("[data-presets]");
+function loadPreset(key) {
+  if (key === "vide") draft = { seed: draft.seed, budget: 80, A: [], B: [] };
+  else {
+    const p = ENGINE.LAB_PRESETS.find((x) => x.key === key);
+    if (!p) return;
+    draft = cloneLab(p.lab);
+    draft.A = ENGINE.autoPlacement(draft.A, roleOfUnit);
+    draft.B = ENGINE.autoPlacement(draft.B, roleOfUnit);
+  }
+  cError.textContent = "";
+  renderCompose();
+}
+presetBox.innerHTML = ENGINE.LAB_PRESETS.map((p) => '<button type="button" data-preset="' + p.key + '" title="' + esc(p.blurb) + '">' + esc(p.name) + "</button>").join("") +
+  '<button type="button" data-preset="vide" title="Deux camps vides, budget 80">Vide</button>';
+presetBox.addEventListener("click", (e) => { const b = e.target.closest("[data-preset]"); if (b) loadPreset(b.getAttribute("data-preset")); });
+
+function readKnobs() {
+  const sd = parseInt(seedIn.value, 10);
+  draft.seed = Number.isFinite(sd) && sd >= 0 ? Math.min(LIM.maxSeed, sd) : 0;
+  const bv = budgetIn.value.trim();
+  draft.budget = bv === "" ? null : Math.max(1, Math.min(LIM.maxBudget, parseInt(bv, 10) || 1));
+}
+seedIn.addEventListener("change", () => { readKnobs(); renderCompose(); });
+budgetIn.addEventListener("change", () => { readKnobs(); renderCompose(); });
+$c("[data-seed-rand]").addEventListener("click", () => { draft.seed = Math.floor(Math.random() * 100000); renderCompose(); });
+$c("[data-budget-even]").addEventListener("click", () => {
+  draft.budget = Math.max(1, supplyOfList(draft.A), supplyOfList(draft.B));
+  renderCompose();
+});
+
+function renderCompose() {
+  seedIn.value = String(draft.seed);
+  budgetIn.value = draft.budget === null ? "" : String(draft.budget);
+  renderSide("A");
+  renderSide("B");
+  renderCatalog();
+  renderField();
+  const sa = supplyOfList(draft.A), sb = supplyOfList(draft.B);
+  const gap = Math.max(sa, sb) ? Math.round((100 * Math.abs(sa - sb)) / Math.max(sa, sb)) : 0;
+  $c("[data-balance]").innerHTML = "Supply A " + sa + " · B " + sb + (gap > 8 ? ' · <span class="lab-warn">écart ' + gap + " %</span>" : gap ? " · écart " + gap + " %" : " · équilibré");
+  const p = ENGINE.LAB_PRESETS.find((x) => ENGINE.sameBattle(x.lab, draft));
+  for (const b of presetBox.querySelectorAll("[data-preset]")) b.setAttribute("aria-pressed", String(!!p && b.getAttribute("data-preset") === p.key));
+  $c("[data-preset-blurb]").textContent = p ? p.blurb : "Composition libre.";
+  const err = ENGINE.checkLab(draft, SUPPLY);
+  $c("[data-c-launch]").disabled = !!err;
+  if (!cError.dataset.sticky) cError.textContent = err || "";
+}
+function openCompose(lab, why) {
+  draft = cloneLab(lab || PLACEMENT);
+  lastFocus = document.activeElement;
+  resumeAfterCompose = !paused && simT < TOTAL;
+  paused = true; syncPauseBtn();
+  compose.hidden = false;
+  document.body.classList.add("lab-composing");
+  cError.dataset.sticky = why ? "1" : "";
+  renderCompose();
+  if (why) cError.textContent = why;
+  $c("[data-c-launch]").focus({ preventScroll: true });
+}
+function closeCompose(resume) {
+  compose.hidden = true;
+  document.body.classList.remove("lab-composing");
+  if (resume && resumeAfterCompose) { paused = false; syncPauseBtn(); }
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+const shareUrl = (hash) => location.origin + location.pathname + hash;
+async function copyLink(hash, out) {
+  const url = shareUrl(hash);
+  try { await navigator.clipboard.writeText(url); out.textContent = "Lien copié."; }
+  catch { out.textContent = url; }
+  setTimeout(() => { if (out.textContent === "Lien copié.") out.textContent = ""; }, 2500);
+}
+$c("[data-c-copy]").addEventListener("click", () => {
+  readKnobs();
+  const err = ENGINE.checkLab(draft, SUPPLY);
+  if (err) { cError.textContent = err; return; }
+  copyLink(ENGINE.encodeLab(draft), $c("[data-c-info]"));
+});
+$c("[data-c-close]").addEventListener("click", () => closeCompose(true));
+compose.addEventListener("click", (e) => { if (e.target === compose) closeCompose(true); });
+$c("[data-c-launch]").addEventListener("click", () => {
+  readKnobs();
+  cError.dataset.sticky = "";
+  const err = ENGINE.checkLab(draft, SUPPLY);
+  if (err) { cError.textContent = err; return; }
+  const h = ENGINE.encodeLab(draft);
+  if (h === CURRENT_HASH) { // même bataille, même placement : on rejoue sans recharger
+    closeCompose(false);
+    reportDismissed = false; select(null);
+    paused = false; syncPauseBtn(); seek(0);
+    return;
+  }
+  $c("[data-c-launch]").textContent = "Simulation…";
+  location.hash = h.slice(1); // → hashchange → rechargement (re-simulation v4 dans la page)
+});
+window.addEventListener("hashchange", () => location.reload());
+window.addEventListener("resize", () => { if (!compose.hidden) renderField(); });
+
+/* Boutons de la bataille : composer, partager. */
+document.querySelector("[data-open-compose]").addEventListener("click", () => openCompose(PLACEMENT));
+const shareOut = document.querySelector("[data-share-out]");
+document.querySelector("[data-share]").addEventListener("click", () => copyLink(CURRENT_HASH, shareOut));
+
+/* ── Raccourcis : espace = pause, ←/→ = ±5 s, R = rejouer, Échap = fermer ── */
+window.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target && e.target.tagName;
+  if (e.key === "Escape") {
+    if (!compose.hidden) closeCompose(true);
+    else if (selected) select(null);
+    else if (helpPanel.hasAttribute("open")) btnHelp.click();
+    return;
+  }
+  if (!compose.hidden || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (e.code === "Space") {
+    if (tag === "BUTTON") return; // le bouton focalisé s'active déjà
+    e.preventDefault();
+    btnPause.click();
+  } else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+    e.preventDefault();
+    seek(simT + (e.code === "ArrowLeft" ? -5 : 5));
+  } else if (e.code === "KeyR") {
+    btnReplay.click();
+  }
+});
+/* Vitesse conservée d'une visite à l'autre. */
+try {
+  const sp = localStorage.getItem("ws-lab-speed");
+  if (sp && [...speedSel.options].some((o) => o.value === sp)) { speedSel.value = sp; speedFactor = parseFloat(sp); }
+  speedSel.addEventListener("change", () => { try { localStorage.setItem("ws-lab-speed", speedSel.value); } catch { /* stockage indisponible */ } });
+} catch { /* stockage indisponible */ }
+btnReplay.addEventListener("click", () => { reportDismissed = false; });
+
+/* Lancement : sans lien de partage, la page s'ouvre sur le composeur (la
+   grande bataille par défaut chargée, scène figée derrière). */
+if (!FROM_LINK) openCompose(PLACEMENT, LAB_ERROR ? "Lien de partage non lu : " + LAB_ERROR : null);
+
 seek(0);
 /* Sonde d'état pour les vérifications drive. */
 window.__lab = {
@@ -1850,6 +2400,15 @@ window.__lab = {
   },
   pick: (x, y) => { const f = pickFormation(x, y); return f ? base(f.id) + f.side : null; },
   arcCount: () => arcOf.size,
+  /* Labo BÊTA : sélection / inspection, bilan, composeur */
+  select: (kind, side) => { const f = built.find((x) => (base(x.id) === kind || x.kind === kind) && x.side === side); select(f); return !!f; },
+  selected: () => (selected ? selected.key : null),
+  inspectText: () => (inspect.hidden ? null : inspect.innerText),
+  report: () => ENGINE.squadReport(DUEL),
+  reportOpen: () => !report.hidden,
+  composeOpen: () => !compose.hidden,
+  hash: CURRENT_HASH, fromLink: FROM_LINK, seed: DUEL.seed, winner: DUEL.result.winner, rounds: DUEL.rounds.length,
+  duelJson: () => JSON.stringify(DUEL),
   /* v5 : sondes de vérification (caméra posée sur une formation, coût GPU) */
   look: (name, side, radius = 22, theta = 0.9, phi = 0.95) => {
     camTouched = true;
@@ -1901,7 +2460,8 @@ requestAnimationFrame(loop);
 /* ═══ Page HTML (autonome, charte sombre, boutons discrets) ═══ */
 const CSS = `
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;background:#07090c;overflow:hidden;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root{--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+html,body{height:100%;background:#07090c;overflow:hidden;font-family:var(--mono)}
 .stage{position:fixed;inset:0}
 .stage canvas{display:block;touch-action:none}
 .lab-ui{position:fixed;z-index:10;color:#c9d1dc;font-size:12px;letter-spacing:.03em}
@@ -1910,12 +2470,12 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:ui-monospac
 @media (max-width:420px){.lab-count{padding:7px 9px}.lab-count .pill{font-size:11px}}
 .lab-scrub{position:fixed;bottom:calc(58px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));z-index:10;display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:8px;background:rgba(8,10,14,.62);backdrop-filter:blur(6px);color:#fff;font-size:11px}
 .lab-scrub input{flex:1;min-width:0;accent-color:#fbbf24}.lab-scrub output{flex:none;font-variant-numeric:tabular-nums;min-width:9ch;text-align:right}
-.lab-controls select{font:500 12px/1 inherit;color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:7px 6px;backdrop-filter:blur(6px)}
+.lab-controls select{font:500 12px/1 var(--mono);color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:7px 6px;backdrop-filter:blur(6px)}
 .lab-count .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:baseline}
-.lab-status{top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));padding:8px 12px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;max-width:calc(100vw - 230px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-status{top:calc(56px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));padding:8px 12px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;max-width:calc(100vw - 230px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lab-controls{bottom:calc(14px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(60px + env(safe-area-inset-right));display:flex;flex-wrap:wrap;gap:8px}
 .lab-controls button,.lab-help{
-  font:500 12px/1 inherit;color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);
+  font:500 12px/1 var(--mono);color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);
   border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:8px 14px;cursor:pointer;letter-spacing:.04em;
   backdrop-filter:blur(6px);
 }
@@ -1928,17 +2488,163 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:ui-monospac
 .lab-legend{display:grid;grid-template-columns:repeat(2,auto);gap:2px 14px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
 .lab-leg-row{display:flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.5}
 .lab-j-icon svg,.lab-leg-row svg{display:block;flex:none}
-@media (max-width:520px){.lab-journal .lab-j-row:nth-last-child(n+4){display:none}.lab-status{display:none}.lab-journal{top:calc(14px + env(safe-area-inset-top))!important}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}.lab-controls{gap:6px}.lab-controls button{padding-left:9px!important;padding-right:9px!important}.lab-scrub{bottom:calc(96px + env(safe-area-inset-bottom))}}
-.lab-journal{position:fixed;top:calc(58px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;z-index:10;max-width:min(400px,calc(100vw - 32px - 170px))}
+@media (max-width:520px){.lab-journal .lab-j-row:nth-last-child(n+4){display:none}.lab-status{display:none}.lab-journal{top:calc(56px + env(safe-area-inset-top))!important}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}.lab-controls{gap:6px}.lab-controls button{padding-left:9px!important;padding-right:9px!important}.lab-scrub{bottom:calc(96px + env(safe-area-inset-bottom))}}
+.lab-journal{position:fixed;top:calc(100px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;z-index:10;max-width:min(400px,calc(100vw - 32px - 170px))}
 .lab-j-strong{border-color:rgba(255,196,107,.65)!important;background:rgba(46,28,8,.88)!important;color:#ffe3b0!important}
 .lab-tip{position:fixed;left:0;top:0;z-index:12;pointer-events:none;padding:5px 9px;border-radius:6px;background:rgba(8,10,14,.85);border:1px solid rgba(255,255,255,.16);color:#f0f3f7;font-size:11px;white-space:nowrap}
 .lab-tip[hidden]{display:none}
-.lab-j-row{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;font:500 11px/1.35 inherit;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6);animation:lab-fade .5s ease-out}
+.lab-j-row{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;font:500 11px/1.35 var(--mono);letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6);animation:lab-fade .5s ease-out}
 .lab-j-icon{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;flex:none}
 @keyframes lab-fade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .lab-banner{position:fixed;inset:0;display:none;place-items:center;z-index:20;pointer-events:none}
 .lab-banner[open]{display:grid}
-.lab-banner span{padding:18px 34px;border-radius:12px;background:rgba(8,10,14,.72);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);font:600 clamp(20px,4vw,34px)/1 inherit;letter-spacing:.18em;text-transform:uppercase;animation:lab-fade .8s ease-out}
+.lab-banner>span{padding:18px 34px;border-radius:12px;background:rgba(8,10,14,.72);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);font:600 clamp(20px,4vw,34px)/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;animation:lab-fade .8s ease-out}
+`;
+
+const CSS_LAB = String.raw`
+/* ═══ Laboratoire de bataille (BÊTA) — palette WS ATLAS existante ═══ */
+.lab-brand{top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);max-width:calc(100vw - 200px);white-space:nowrap}
+.lab-brand h1{font:600 13px/1.2 var(--mono);color:#f0f3f7;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
+.lab-back{color:#8b96a5;text-decoration:none;font-size:11px;letter-spacing:.06em;padding-right:10px;border-right:1px solid rgba(255,255,255,.14)}
+.lab-back:hover{color:#f0f3f7}
+.lab-back:focus-visible,.lab-x:focus-visible,.lab-compose button:focus-visible,.lab-compose input:focus-visible,.lab-compose select:focus-visible,.lab-blk:focus-visible,.lab-controls select:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+.lab-beta{display:inline-block;padding:2px 6px;border-radius:4px;border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);color:#fbbf24;font:600 10px/1.2 var(--mono);letter-spacing:.12em;vertical-align:middle}
+.lab-beta-txt{color:#fbbf24;font-weight:600;letter-spacing:.1em}
+.lab-muted{color:#8b96a5}
+.lab-warn{color:#fbbf24}
+.lab-x{flex:none;width:28px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:#141a23;color:#c9d1dc;font:500 16px/1 var(--mono);cursor:pointer}
+.lab-x:hover{background:#1b2330;color:#f0f3f7}
+.lab-controls button.lab-primary,.lab-compose .lab-primary{border-color:color-mix(in srgb,#f59e0b 55%,transparent);color:#fbbf24}
+.lab-share-out{align-self:center;color:#8b96a5;font-size:11px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-bar{display:block;height:3px;margin-top:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.lab-bar>span{display:block;height:100%;opacity:.85}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+/* Inspection (haut droite ; mobile : feuille repliable en bas) */
+.lab-inspect{top:calc(84px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 220px);overflow:auto;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#0d1117 92%,transparent);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);color:#c9d1dc;font-size:11.5px;line-height:1.45}
+.lab-inspect[hidden]{display:none}
+.lab-in-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.lab-in-head{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.lab-in-head svg{flex:none;width:18px;height:18px}
+.lab-in-title{font-weight:600;color:#f0f3f7;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-in-body{display:grid;grid-template-columns:auto 1fr;gap:5px 10px}
+.lab-in-body dt{color:#8b96a5}
+.lab-in-body dd{color:#f0f3f7;min-width:0}
+@media (max-width:640px){
+  .lab-inspect{top:auto;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));width:auto;max-height:46vh}
+  .lab-in-head{cursor:pointer}
+  .lab-inspect.lab-collapsed .lab-in-body{display:none}
+  .lab-inspect.lab-collapsed .lab-in-bar{margin-bottom:0}
+  body.lab-reporting .lab-inspect{display:none}
+}
+/* Bilan de fin (sous le bandeau de victoire) */
+.lab-banner{grid-template-rows:auto;align-content:center;justify-items:center;gap:14px}
+.lab-banner.lab-with-report{align-content:start;padding-top:calc(60px + env(safe-area-inset-top))}
+.lab-report{pointer-events:auto;width:min(1120px,calc(100vw - 32px));max-height:calc(100vh - 240px);overflow:auto;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#0d1117 94%,transparent);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);color:#c9d1dc;font-size:11.5px;animation:lab-fade .6s ease-out}
+.lab-report[hidden]{display:none}
+.lab-rep-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.lab-rep-head h2{font:600 13px/1.2 var(--mono);color:#f0f3f7;letter-spacing:.06em;text-transform:uppercase}
+.lab-rep-top{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.lab-rep-top p{flex:1 1 260px;font-size:11px;line-height:1.5}
+.lab-chart{flex:none;width:300px;max-width:100%;height:auto}
+.lab-chart text{fill:#8b96a5;font:10px ui-monospace,monospace}
+.lab-rep-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.lab-rep-grid>table{min-width:0}
+body.lab-reporting .lab-journal{display:none}
+.lab-rep-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.lab-rep-t caption{text-align:left;color:#f0f3f7;font-weight:600;padding:2px 0 6px}
+.lab-rep-t th,.lab-rep-t td{padding:4px 6px;border-top:1px solid rgba(255,255,255,.08);text-align:left;font-weight:400;vertical-align:top}
+.lab-rep-t thead th{color:#8b96a5;font-size:10.5px;border-top:0;white-space:nowrap}
+.lab-rep-t tbody th{display:flex;align-items:center;gap:6px;color:#f0f3f7;white-space:nowrap}
+.lab-rep-t tbody th svg{flex:none}
+.lab-rep-t tbody tr:hover{background:rgba(255,255,255,.04)}
+.lab-num{text-align:right!important;white-space:nowrap}
+.lab-loss .lab-muted{font-size:10px}
+.lab-wiped th span{color:#8b96a5;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.3)}
+@media (max-width:1040px){.lab-rep-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.lab-opt{display:none}.lab-report{max-height:calc(100vh - 225px)}.lab-banner.lab-with-report{padding-top:calc(50px + env(safe-area-inset-top))}.lab-banner.lab-with-report>span{font-size:18px;padding:10px 18px}}
+/* Composeur */
+.lab-compose{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(7,9,12,.55);backdrop-filter:blur(2px)}
+.lab-compose[hidden]{display:none}
+.lab-c-panel{display:flex;flex-direction:column;width:min(1180px,100%);max-height:calc(100vh - 32px);border-radius:14px;background:color-mix(in srgb,#0d1117 96%,transparent);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 60px rgba(0,0,0,.55);color:#c9d1dc;font-size:12px;overflow:hidden}
+.lab-c-head{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;padding:14px 16px 8px}
+.lab-c-head h2{font:600 16px/1.3 var(--mono);color:#f0f3f7;letter-spacing:.04em}
+.lab-c-head p{margin-top:4px;font-size:11.5px;line-height:1.5;max-width:80ch}
+.lab-c-presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.lab-c-presets p{flex-basis:100%;font-size:11px}
+.lab-c-label{color:#8b96a5;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.lab-chips{display:flex;flex-wrap:wrap;gap:6px}
+.lab-compose button{font:500 12px/1 var(--mono);color:#c9d1dc;background:#141a23;border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:7px 11px;cursor:pointer}
+.lab-compose button:hover:not(:disabled){background:#1b2330;color:#f0f3f7}
+.lab-compose button:disabled{opacity:.38;cursor:default}
+.lab-chips button[aria-pressed="true"]{border-color:#fbbf24;color:#fbbf24}
+.lab-compose input,.lab-compose select{font:500 12px/1 var(--mono);color:#f0f3f7;background:#07090c;border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:7px 8px;min-width:0}
+.lab-c-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(280px,.95fr);grid-template-areas:"a b cat" "place place cat";grid-template-rows:auto 1fr;gap:12px;padding:12px 16px}
+.lab-c-grid h3{font:600 12px/1.3 var(--mono);color:#f0f3f7;letter-spacing:.06em;margin-bottom:4px;display:flex;align-items:center}
+.lab-c-grid h3 .lab-muted{font-weight:400;margin-left:6px;letter-spacing:0}
+.lab-c-army[data-army="A"]{grid-area:a}.lab-c-army[data-army="B"]{grid-area:b}.lab-c-place{grid-area:place}.lab-c-cat{grid-area:cat;display:flex;flex-direction:column;min-height:0}
+.lab-c-army,.lab-c-place,.lab-c-cat{padding:10px;border-radius:10px;background:#0b0f15;border:1px solid rgba(255,255,255,.08)}
+.lab-army-list{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.lab-army-list li{display:flex;align-items:center;gap:5px;min-height:30px}
+.lab-army-list li svg{flex:none}
+.lab-army-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f0f3f7}
+.lab-army-list button{padding:5px 7px!important;font-size:11px!important;min-width:26px}
+.lab-step{display:inline-flex;align-items:center;gap:2px}
+.lab-step input{width:46px;text-align:center;padding:5px 2px!important;-moz-appearance:textfield}
+.lab-step input::-webkit-inner-spin-button{appearance:none}
+.lab-sup{width:3.2ch;text-align:right;font-size:11px}
+.lab-field{position:relative;height:220px;margin-top:6px;border-radius:8px;background:linear-gradient(90deg,rgba(59,111,212,.06),transparent 45%,transparent 55%,rgba(200,55,74,.06)),#0e1218;border:1px solid rgba(255,255,255,.08);overflow:hidden;touch-action:none}
+.lab-field-mid{position:absolute;left:50%;top:8px;bottom:8px;border-left:1px dashed rgba(255,255,255,.14)}
+.lab-blk{position:absolute;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:5px;font-size:11px;color:#f0f3f7;cursor:grab;user-select:none;overflow:hidden;white-space:nowrap;touch-action:none}
+.lab-blk-A{left:8%;width:34%;background:color-mix(in srgb,#3b6fd4 26%,#0e1218);border:1px solid color-mix(in srgb,#3b6fd4 70%,transparent)}
+.lab-blk-B{right:8%;width:34%;background:color-mix(in srgb,#c8374a 26%,#0e1218);border:1px solid color-mix(in srgb,#c8374a 70%,transparent)}
+.lab-blk span{overflow:hidden;text-overflow:ellipsis}
+.lab-blk svg{flex:none}
+.lab-blk.lab-dragging{cursor:grabbing;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.lab-c-note{margin-top:6px;font-size:11px;line-height:1.5}
+.lab-c-filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.lab-c-filters input{grid-column:1/-1}
+.lab-cat-list{list-style:none;flex:1;min-height:160px;max-height:420px;overflow:auto;border-top:1px solid rgba(255,255,255,.08)}
+.lab-cat-list li{display:flex;align-items:center;gap:6px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.05)}
+.lab-cat-list li:hover,.lab-cat-list li:focus-within{background:rgba(255,255,255,.04)}
+.lab-cat-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
+.lab-cat-name>span:first-of-type{color:#f0f3f7;overflow:hidden;text-overflow:ellipsis}
+.lab-cat-name svg{flex:none}
+.lab-cat-name .lab-muted{font-size:10.5px;flex:none}
+.lab-add{padding:4px 7px!important;font-size:11px!important;color:#9fbaf0!important}
+.lab-add-b{color:#eaa0aa!important}
+.lab-cat-card{margin-top:8px;min-height:4.6em;font-size:11px;line-height:1.55;color:#c9d1dc}
+.lab-c-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.08);background:#0b0f15}
+.lab-c-foot label{display:inline-flex;align-items:center;gap:6px;color:#8b96a5}
+.lab-c-foot input{width:84px}
+.lab-c-err{color:#fbbf24}
+.lab-c-err:empty,[data-c-info]:empty{display:none}
+.lab-c-actions{margin-left:auto;display:flex;gap:8px}
+.lab-c-actions .lab-primary{padding:9px 16px;font-weight:600;background:color-mix(in srgb,#f59e0b 12%,#141a23)}
+@media (max-width:1000px){
+  .lab-c-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a b" "place place" "cat cat";grid-template-rows:auto}
+  .lab-cat-list{max-height:300px;flex:none}
+  .lab-c-cat{min-height:auto}
+}
+@media (max-width:640px){
+  .lab-compose{padding:0}
+  .lab-c-panel{max-height:100vh;height:100%;border-radius:0}
+  .lab-c-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "place" "cat";padding:10px}
+  .lab-c-head{padding:12px 12px 6px}.lab-c-presets{padding:4px 12px 8px}
+  .lab-c-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+  .lab-c-actions{width:100%}.lab-c-actions button{flex:1}
+  .lab-field{height:190px}
+}
+.lab-short{display:none}
+@media (max-width:520px){
+  .lab-brand{max-width:calc(100vw - 150px);gap:7px;padding:6px 9px}.lab-back span{display:none}.lab-brand h1{font-size:12px}.lab-share-out{display:none}
+  .lab-long{display:none}.lab-short{display:inline}
+  /* contrôles sur UNE ligne défilante : le scrub garde sa place au-dessus */
+  .lab-controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .lab-controls::-webkit-scrollbar{display:none}
+  .lab-controls>*{flex:none}
+  .lab-scrub{bottom:calc(56px + env(safe-area-inset-bottom))!important}
+}
+@media (prefers-reduced-motion:reduce){.lab-report,.lab-j-row,.lab-banner>span{animation:none!important}}
 `;
 
 const html = `<!doctype html>
@@ -1946,18 +2652,28 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Battle Lab — grande bataille 3D</title>
-<style>${CSS}</style>
+<title>Laboratoire de bataille (BÊTA) · WS ATLAS</title>
+<style>${CSS}${CSS_LAB}</style>
 </head>
 <body>
 <div class="stage" id="stage"></div>
+<header class="lab-ui lab-brand">
+  <a href="/" class="lab-back" aria-label="Retour aux stats WS ATLAS">← <span>WS ATLAS</span></a>
+  <h1><span class="lab-long">Laboratoire</span><span class="lab-short">Labo</span> de bataille</h1>
+  <span class="lab-beta" title="Version bêta : moteur expérimental, résultats indicatifs">BÊTA</span>
+</header>
 <div class="lab-ui lab-journal" data-journal aria-live="polite"></div>
 <div class="lab-ui lab-status" data-status>Ouverture · hors de portée</div>
 <div class="lab-ui lab-count" data-counts>
   <span class="pill"><span class="dot" style="background:${CAMP_A}"></span><span data-count-a>A : ${COUNT_A} debout</span></span>
   <span class="pill"><span class="dot" style="background:${CAMP_B}"></span><span data-count-b>B : ${COUNT_B} debout</span></span>
 </div>
+<aside class="lab-ui lab-inspect" data-inspect hidden aria-label="Fiche de l'escouade sélectionnée" aria-live="polite">
+  <div class="lab-in-bar"><div class="lab-in-head" data-inspect-head></div><button type="button" class="lab-x" data-inspect-close aria-label="Fermer la fiche">×</button></div>
+  <dl class="lab-in-body" data-inspect-body></dl>
+</aside>
 <div class="lab-ui lab-controls" data-controls>
+  <button data-open-compose type="button" class="lab-primary">Composer</button>
   <button data-replay type="button">Rejouer</button>
   <button data-pause type="button" aria-pressed="false">Pause</button>
   <button data-center type="button">Recentrer</button>
@@ -1967,6 +2683,9 @@ const html = `<!doctype html>
     <option value="1" selected>1×</option>
     <option value="2">2×</option>
   </select>
+  <button data-report-btn type="button" aria-pressed="false" hidden>Bilan</button>
+  <button data-share type="button">Partager</button>
+  <output class="lab-share-out" data-share-out aria-live="polite"></output>
 </div>
 <div class="lab-scrub"><input data-scrub type="range" min="0" max="60" value="0" step="0.1" aria-label="Progression de la bataille"><output data-time>0:00 / 0:00</output></div>
 <button class="lab-help" data-help type="button" aria-expanded="false" aria-label="Commandes caméra">?</button>
@@ -1976,14 +2695,64 @@ const html = `<!doctype html>
   Zoom vers le curseur ; déplacer : clic droit (ou Maj) + glisser / deux doigts<br>
   Clavier : flèches, ZQSD / WASD ; E monte, A (AZERTY) / Q (QWERTY) descend<br>
   « Suivre l'action » (désactivé par défaut) : tout geste le coupe.<br>
-  Survol d'une formation : sa bande de portée au sol (trait = max, tireté = min, pointillé = zone de fiabilité).
+  Survol d'une formation : sa bande de portée au sol (trait = max, tireté = min, pointillé = zone de fiabilité).<br>
+  Clic / tap sur une formation : sa fiche (PV, armure, vitesse, portée, état au round affiché).<br>
+  Raccourcis : espace = pause · ←/→ = −5 s / +5 s · R = rejouer · Échap = fermer.<br>
+  <strong class="lab-beta-txt">BÊTA</strong> : moteur de simulation v4 expérimental (ligne de front 1D, règles en réglage) — résultats indicatifs, pas une prédiction du jeu.
   <div class="lab-legend" data-legend aria-label="Types engagés"></div>
 </div>
-<div class="lab-banner" data-banner><span></span></div>
+<div class="lab-banner" data-banner><span></span>
+  <section class="lab-report" data-report hidden aria-labelledby="lab-rep-title">
+    <div class="lab-rep-head"><h2 id="lab-rep-title">Bilan par escouade</h2><button type="button" class="lab-x" data-report-close aria-label="Masquer le bilan">×</button></div>
+    <div data-report-body></div>
+  </section>
+</div>
+<div class="lab-compose" data-compose hidden role="dialog" aria-modal="true" aria-labelledby="lab-c-title">
+  <div class="lab-c-panel">
+    <div class="lab-c-head">
+      <div>
+        <h2 id="lab-c-title">Composer la bataille <span class="lab-beta">BÊTA</span></h2>
+        <p class="lab-muted">Choisissez les unités, leur effectif et leur couloir, puis lancez : la bataille est simulée ici même par le moteur v4 (déterministe : même composition et même seed, même bataille).</p>
+      </div>
+      <button type="button" class="lab-x" data-c-close aria-label="Fermer le composeur">×</button>
+    </div>
+    <div class="lab-c-presets"><span class="lab-c-label">Scénarios</span><div class="lab-chips" data-presets></div><p class="lab-muted" data-preset-blurb></p></div>
+    <div class="lab-c-grid">
+      <section class="lab-c-army" data-army="A" aria-labelledby="lab-c-a"><h3 id="lab-c-a"><span class="dot" style="background:${CAMP_A}"></span>Camp A</h3><p class="lab-muted" data-army-sum></p><ul class="lab-army-list" data-army-list></ul></section>
+      <section class="lab-c-army" data-army="B" aria-labelledby="lab-c-b"><h3 id="lab-c-b"><span class="dot" style="background:${CAMP_B}"></span>Camp B</h3><p class="lab-muted" data-army-sum></p><ul class="lab-army-list" data-army-list></ul></section>
+      <section class="lab-c-place" aria-labelledby="lab-c-p">
+        <h3 id="lab-c-p">Placement <span class="lab-muted">· vue de dessus, A à gauche, B à droite</span></h3>
+        <div class="lab-field" data-field></div>
+        <p class="lab-muted lab-c-note">Glissez un bloc (ou ↑/↓ au clavier) pour changer de couloir ; le haut est le côté éloigné de la caméra. Le moteur v4 joue une ligne de front 1D : toutes les escouades d'un camp partent de la même ligne, le placement règle qui se tient où sur le champ, pas l'issue.</p>
+      </section>
+      <section class="lab-c-cat" aria-labelledby="lab-c-c">
+        <h3 id="lab-c-c">Catalogue <span class="lab-muted">· ${ALL_UNITS.length} unités du dataset</span></h3>
+        <div class="lab-c-filters">
+          <input type="search" placeholder="Rechercher une unité…" data-cat-search aria-label="Rechercher une unité">
+          <select data-cat-age aria-label="Filtrer par âge"><option value="">Tous âges</option></select>
+          <select data-cat-cls aria-label="Filtrer par classe"><option value="">Toutes classes</option></select>
+        </div>
+        <ul class="lab-cat-list" data-cat-list></ul>
+        <p class="lab-cat-card" data-cat-card>Survolez une unité pour voir sa fiche.</p>
+      </section>
+    </div>
+    <div class="lab-c-foot">
+      <label>Seed <input type="number" min="0" data-seed inputmode="numeric"></label>
+      <button type="button" data-seed-rand>Aléatoire</button>
+      <label>Budget supply <input type="number" min="1" placeholder="libre" data-budget inputmode="numeric"></label>
+      <button type="button" data-budget-even title="Budget commun = supply du camp le plus cher">Égaliser</button>
+      <span class="lab-muted" data-balance></span>
+      <span class="lab-c-err" data-c-error role="alert"></span>
+      <span class="lab-muted" data-c-info aria-live="polite"></span>
+      <span class="lab-c-actions"><button type="button" data-c-copy>Copier le lien</button><button type="button" class="lab-primary" data-c-launch>Lancer la bataille</button></span>
+    </div>
+  </div>
+</div>
 <div class="lab-ui lab-tip" data-tip hidden></div>
 <script id="three-src" type="text/plain">${THREE_SRC}</script>
+<script id="engine-src" type="text/plain">${ENGINE_SRC}</script>
 <script type="module">
-${SCENE.replace("__UNITS__", JSON.stringify(UNITS_INFO)).replace("__DUEL__", JSON.stringify(DUEL)).replace("__CA__", JSON.stringify(CAMP_A)).replace("__CB__", JSON.stringify(CAMP_B))}
+${SCENE.replace("__CATALOG__", () => JSON.stringify(CATALOG)).replace("__TAGS__", () => JSON.stringify(TAGS_FR)).replace("__DUEL__", () => JSON.stringify(DUEL)).replace("__CA__", () => JSON.stringify(CAMP_A)).replace("__CB__", () => JSON.stringify(CAMP_B))}
 </script>
 </body>
 </html>

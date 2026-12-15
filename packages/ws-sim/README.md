@@ -127,3 +127,23 @@ Constantes : `RULES_V4`. Holdout réel NON mesuré en v4 (consommé par v3).
 `RULES_VERSION = "1"`. Tout rééquilibrage = bump + régénération golden +
 rapport d'équilibrage. Le moteur garde les N dernières versions actives
 (support multi-versions : prévu au premier bump, v0 = "1" strict).
+
+## Laboratoire de bataille (BÊTA) — page publique
+
+`public/lab/battle-table.html` (lien de nav « Labo de bataille · BÊTA ») est
+générée par `node diorama3d/build.mjs` puis copiée telle quelle dans
+`public/lab/`. Page autonome (Three.js + moteur inlinés, aucune ressource
+distante) :
+
+- `lab/entry.ts` est bundlé par esbuild avec le moteur **v4 tel quel**
+  (`simulateV4`) : la page re-simule dans le navigateur la composition lue
+  dans le hash d'URL (`#s=<seed>&b=<budget|0>&A=<id*n,…>&B=…`, ids sans
+  `WarSelection/`, ordre = placement latéral). Même lien → même bataille.
+- `lab/battle-lab.ts` (hors moteur, testé par `tests/ws-sim/battle-lab.test.ts`) :
+  sérialisation du lien, bornes du composeur (8 escouades, 60 par escouade,
+  160 soldats par camp), bilan par escouade, effectifs par round, état
+  vivant d'une stack (report des dégâts = règle moteur), presets.
+- Sans hash : la page s'ouvre sur le composeur, chargé avec la grande
+  bataille (seed 18, `diorama/data/duel.json`, identique au caractère près).
+- Le placement est de la présentation : le moteur v4 est 1D, toutes les
+  stacks d'un camp partent de la même ligne.

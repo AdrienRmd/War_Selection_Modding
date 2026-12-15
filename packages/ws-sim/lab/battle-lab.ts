@@ -1,0 +1,502 @@
+/** Laboratoire de bataille (BÊTA) — briques PAGE, hors moteur.
+ *
+ *  Pur TypeScript, zéro DOM : bundlé dans public/lab/battle-table.html
+ *  avec le moteur (diorama3d/build.mjs → esbuild) et testé par vitest.
+ *  Rien ici ne touche aux règles : le composeur appelle `simulateV4` tel
+ *  quel, ce module ne fait que (dé)sérialiser une composition, lire le log
+ *  et en tirer des agrégats d'affichage.
+ *
+ *  - `encodeLab` / `decodeLab` : composition + seed dans le hash d'URL
+ *    (lien de partage ; ordre des stacks = placement latéral, haut → bas) ;
+ *  - `squadReport` : bilan de fin par stack (dégâts infligés / reçus,
+ *    pertes, précision, portée tenue) ;
+ *  - `aliveSeries` : effectifs par camp après chaque round ;
+ *  - `stackStateAt` : état vivant d'une stack après n rounds (effectif,
+ *    PV restants avec report des dégâts, position, dernier mouvement). */
+import type { SimLogV4, SimulateInput } from "../src/types.ts";
+
+export type Side = "A" | "B";
+export interface LabStack {
+  readonly id: string;
+  readonly count: number;
+}
+export interface LabSetup {
+  readonly seed: number;
+  /** budget supply commun (null = sans plafond) */
+  readonly budget: number | null;
+  /** ordre = placement latéral (couloir du haut vers le bas) */
+  readonly A: readonly LabStack[];
+  readonly B: readonly LabStack[];
+}
+
+/** Bornes du composeur (rendu 3D : une figurine par soldat). Plus
+ *  strictes que celles du moteur (validateArmy), jamais plus larges. */
+export const LAB_LIMITS = {
+  maxStacks: 8,
+  maxCount: 60,
+  maxSoldiersPerSide: 160,
+  maxBudget: 400,
+  maxSeed: 2_147_483_647,
+} as const;
+
+const PREFIX = "WarSelection/";
+const short = (id: string) => (id.startsWith(PREFIX) ? id.slice(PREFIX.length) : id);
+const full = (id: string) => (id.startsWith(PREFIX) ? id : PREFIX + id);
+
+/** Hash de partage : `#s=18&b=79&A=3/ee/pikeman*23,…&B=…` (ids sans le
+ *  préfixe « WarSelection/ », ordre conservé). */
+export function encodeLab(lab: LabSetup): string {
+  const army = (list: readonly LabStack[]) =>
+    list.map((u) => short(u.id) + "*" + u.count).join(",");
+  return "#s=" + lab.seed + "&b=" + (lab.budget ?? 0) + "&A=" + army(lab.A) + "&B=" + army(lab.B);
+}
+
+export type DecodeResult = { ok: true; lab: LabSetup } | { ok: false; error: string | null };
+
+/** Supply d'une armée (fiches du roster). */
+export function supplyOf(
+  list: readonly LabStack[],
+  supplyById: (id: string) => number | undefined,
+): number {
+  return list.reduce((s, u) => s + (supplyById(u.id) ?? 0) * u.count, 0);
+}
+
+/** Valide une composition (bornes du composeur + budget). `null` = OK,
+ *  sinon un message lisible (français). */
+export function checkLab(
+  lab: LabSetup,
+  supplyById: (id: string) => number | undefined,
+): string | null {
+  if (!Number.isInteger(lab.seed) || lab.seed < 0 || lab.seed > LAB_LIMITS.maxSeed)
+    return "seed invalide (entier 0–2147483647)";
+  if (
+    lab.budget !== null &&
+    (!Number.isInteger(lab.budget) || lab.budget < 1 || lab.budget > LAB_LIMITS.maxBudget)
+  )
+    return "budget invalide (1–" + LAB_LIMITS.maxBudget + ")";
+  for (const side of ["A", "B"] as const) {
+    const list = lab[side];
+    if (list.length === 0) return "camp " + side + " : aucune unité";
+    if (list.length > LAB_LIMITS.maxStacks)
+      return "camp " + side + " : " + LAB_LIMITS.maxStacks + " escouades au plus";
+    const seen = new Set<string>();
+    let soldiers = 0;
+    for (const u of list) {
+      if (supplyById(u.id) === undefined) return "unité inconnue : " + short(u.id);
+      if (seen.has(u.id)) return "camp " + side + " : unité en double (" + short(u.id) + ")";
+      seen.add(u.id);
+      if (!Number.isInteger(u.count) || u.count < 1 || u.count > LAB_LIMITS.maxCount)
+        return "camp " + side + " : effectif 1–" + LAB_LIMITS.maxCount + " par escouade";
+      soldiers += u.count;
+    }
+    if (soldiers > LAB_LIMITS.maxSoldiersPerSide)
+      return "camp " + side + " : " + LAB_LIMITS.maxSoldiersPerSide + " soldats au plus";
+    if (lab.budget !== null && supplyOf(list, supplyById) > lab.budget)
+      return "camp " + side + " : supply " + supplyOf(list, supplyById) + " > budget " + lab.budget;
+  }
+  return null;
+}
+
+/** Lit un hash de partage. Hash vide / sans composition → `{ok:false,
+ *  error:null}` (contenu par défaut) ; hash présent mais invalide →
+ *  message d'erreur. */
+export function decodeLab(
+  hash: string,
+  supplyById: (id: string) => number | undefined,
+): DecodeResult {
+  const raw = hash.replace(/^#/, "");
+  if (!raw) return { ok: false, error: null };
+  const params = new Map<string, string>();
+  for (const part of raw.split("&")) {
+    const i = part.indexOf("=");
+    if (i > 0) params.set(part.slice(0, i), decodeURIComponent(part.slice(i + 1)));
+  }
+  if (!params.has("A") && !params.has("B")) return { ok: false, error: null };
+  const int = (v: string | undefined) =>
+    v !== undefined && /^\d{1,10}$/.test(v) ? Number(v) : NaN;
+  const army = (v: string | undefined): LabStack[] | null => {
+    if (!v) return [];
+    const out: LabStack[] = [];
+    for (const item of v.split(",")) {
+      const m = /^([A-Za-z0-9_\-/]+)\*(\d{1,6})$/.exec(item);
+      if (!m) return null;
+      out.push({ id: full(m[1]), count: Number(m[2]) });
+    }
+    return out;
+  };
+  const seed = int(params.get("s"));
+  const b = params.has("b") ? int(params.get("b")) : 0;
+  const A = army(params.get("A")),
+    B = army(params.get("B"));
+  if (Number.isNaN(seed)) return { ok: false, error: "lien invalide : seed manquant" };
+  if (Number.isNaN(b)) return { ok: false, error: "lien invalide : budget" };
+  if (!A || !B) return { ok: false, error: "lien invalide : composition illisible" };
+  const lab: LabSetup = { seed, budget: b === 0 ? null : b, A, B };
+  const err = checkLab(lab, supplyById);
+  return err ? { ok: false, error: err } : { ok: true, lab };
+}
+
+/** Entrée moteur (règles v4) d'une composition — aucun réglage ajouté. */
+export function toSimInput(lab: LabSetup, rulesVersion: string): SimulateInput {
+  return {
+    seed: lab.seed,
+    rulesVersion,
+    budgetSupply: lab.budget,
+    armyA: { units: lab.A.map((u) => ({ id: u.id, count: u.count })) },
+    armyB: { units: lab.B.map((u) => ({ id: u.id, count: u.count })) },
+  };
+}
+
+/* ── Agrégats du log v4 (affichage) ─────────────────────────────────── */
+
+export interface SquadStat {
+  readonly key: string;
+  readonly side: Side;
+  readonly id: string;
+  readonly count: number;
+  readonly lost: number;
+  /** dégâts (×1000) infligés / reçus, toutes causes */
+  readonly dealt: number;
+  readonly taken: number;
+  /** dont dégâts infligés à distance (tir, tir-repli) */
+  readonly dealtShot: number;
+  /** jets de tir (un par tireur vivant et par volée), touches, à-côtés */
+  readonly shots: number;
+  readonly hits: number;
+  readonly misses: number;
+  /** distance moyenne de tir pondérée par les jets (×1000), null sans tir */
+  readonly meanDist: number | null;
+  /** distance de tir min / max (×1000) */
+  readonly minDist: number | null;
+  readonly maxDist: number | null;
+  /** round (1-based) où la stack est anéantie, null si survivante */
+  readonly wipedAt: number | null;
+}
+
+const SHOT_CAUSES = new Set(["tir", "tir-repli", "a-cote"]);
+const other = (s: Side): Side => (s === "A" ? "B" : "A");
+
+/** Bilan par stack, dans l'ordre du log (armyA puis armyB). */
+export function squadReport(log: SimLogV4): SquadStat[] {
+  const rows = new Map<
+    string,
+    {
+      key: string;
+      side: Side;
+      id: string;
+      count: number;
+      lost: number;
+      dealt: number;
+      taken: number;
+      dealtShot: number;
+      shots: number;
+      hits: number;
+      misses: number;
+      distW: number;
+      minDist: number | null;
+      maxDist: number | null;
+      wipedAt: number | null;
+    }
+  >();
+  for (const [side, army] of [
+    ["A", log.armyA],
+    ["B", log.armyB],
+  ] as const) {
+    for (const u of army) {
+      rows.set(side + ":" + u.id, {
+        key: side + ":" + u.id,
+        side,
+        id: u.id,
+        count: u.count,
+        lost: 0,
+        dealt: 0,
+        taken: 0,
+        dealtShot: 0,
+        shots: 0,
+        hits: 0,
+        misses: 0,
+        distW: 0,
+        minDist: null,
+        maxDist: null,
+        wipedAt: null,
+      });
+    }
+  }
+  for (const R of log.rounds) {
+    for (const a of R.acts) {
+      const src = rows.get(a.side + ":" + a.src);
+      const tgt = rows.get(other(a.side) + ":" + a.tgt);
+      if (src) {
+        src.dealt += a.dmg;
+        if (SHOT_CAUSES.has(a.cause)) {
+          src.dealtShot += a.dmg;
+          const n = a.shots ?? 0;
+          src.shots += n;
+          src.hits += a.hits ?? 0;
+          src.misses += a.misses ?? 0;
+          if (a.dist !== undefined && n > 0) {
+            src.distW += a.dist * n;
+            src.minDist = src.minDist === null ? a.dist : Math.min(src.minDist, a.dist);
+            src.maxDist = src.maxDist === null ? a.dist : Math.max(src.maxDist, a.dist);
+          }
+        }
+      }
+      if (tgt) tgt.taken += a.dmg;
+    }
+    for (const [key, n] of Object.entries(R.losses)) {
+      const row = rows.get(key);
+      if (!row) continue;
+      row.lost += n;
+      if (row.lost >= row.count && row.wipedAt === null) row.wipedAt = R.r;
+    }
+  }
+  return [...rows.values()].map(({ distW, ...r }) => ({
+    ...r,
+    meanDist: r.shots > 0 && r.minDist !== null ? Math.round(distW / r.shots) : null,
+  }));
+}
+
+/** Soldats debout par camp : [départ, après round 1, …]. */
+export function aliveSeries(log: SimLogV4): { A: number[]; B: number[] } {
+  let a = log.armyA.reduce((s, u) => s + u.count, 0);
+  let b = log.armyB.reduce((s, u) => s + u.count, 0);
+  const out = { A: [a], B: [b] };
+  for (const R of log.rounds) {
+    for (const [key, n] of Object.entries(R.losses)) {
+      if (key.startsWith("A:")) a -= n;
+      else if (key.startsWith("B:")) b -= n;
+    }
+    out.A.push(a);
+    out.B.push(b);
+  }
+  return out;
+}
+
+export interface StackState {
+  readonly alive: number;
+  /** PV restants de la stack (×1000) : vivants × PV − dégâts reportés */
+  readonly hp: number;
+  readonly hpMax: number;
+  /** position (×1000) après `done` rounds */
+  readonly pos: number;
+  /** distance (×1000) à la stack ennemie vivante la plus proche, null si aucune */
+  readonly nearest: number | null;
+  /** dernier mouvement / action du round `done` (null au départ) */
+  readonly move: string | null;
+  readonly act: string | null;
+}
+
+/** État d'une stack après `done` rounds joués (0 = départ). Le report des
+ *  dégâts suit la règle du moteur (reste = total − pertes × PV, remis à
+ *  zéro à l'anéantissement) — lecture du log, aucune re-simulation. */
+export function stackStateAt(log: SimLogV4, key: string, done: number, unitHp: number): StackState {
+  const side = key[0] as Side;
+  const id = key.slice(2);
+  const unit = (side === "A" ? log.armyA : log.armyB).find((u) => u.id === id);
+  const count = unit ? unit.count : 0;
+  let alive = count,
+    carried = 0;
+  const n = Math.max(0, Math.min(done, log.rounds.length));
+  const aliveOf = new Map<string, number>();
+  for (const [s, army] of [
+    ["A", log.armyA],
+    ["B", log.armyB],
+  ] as const)
+    for (const u of army) aliveOf.set(s + ":" + u.id, u.count);
+  for (let r = 0; r < n; r++) {
+    const R = log.rounds[r];
+    let inc = 0;
+    for (const a of R.acts) if (a.side !== side && a.tgt === id) inc += a.dmg;
+    const kills = R.losses[key] ?? 0;
+    if (inc > 0) {
+      const total = carried + inc;
+      alive -= kills;
+      carried = alive > 0 ? total - kills * unitHp : 0;
+    }
+    for (const [k, v] of Object.entries(R.losses)) aliveOf.set(k, (aliveOf.get(k) ?? 0) - v);
+  }
+  const pos = n === 0 ? (log.start[key] ?? 0) : (log.rounds[n - 1].pos[key] ?? log.start[key] ?? 0);
+  let nearest: number | null = null;
+  const posMap = n === 0 ? log.start : log.rounds[n - 1].pos;
+  for (const [k, v] of Object.entries(posMap)) {
+    if (k[0] === side || (aliveOf.get(k) ?? 0) <= 0) continue;
+    const d = Math.abs(v - pos);
+    if (nearest === null || d < nearest) nearest = d;
+  }
+  let move: string | null = null,
+    act: string | null = null;
+  if (n > 0) {
+    const R = log.rounds[n - 1];
+    const m = R.moves.find((x) => x.side === side && x.id === id);
+    if (m) move = m.from === m.to && m.kind === "avance" ? null : m.kind;
+    const a = R.acts.find((x) => x.side === side && x.src === id);
+    if (a) act = a.cause;
+  }
+  return {
+    alive,
+    hp: Math.max(0, alive * unitHp - carried),
+    hpMax: count * unitHp,
+    pos,
+    nearest,
+    move,
+    act,
+  };
+}
+
+/* ── Placement automatique ───────────────────────────────────────────── */
+
+const ROLE_ORDER: Record<string, number> = { melee: 0, shock: 0, shooter: 1, siege: 2 };
+/** Placement par défaut (celui du duel v5) : mêlée et choc au centre,
+ *  puis tireurs, siège aux ailes, en alternant droite / gauche à partir
+ *  du centre. Renvoie la liste triée du haut (−z) vers le bas (+z). */
+export function autoPlacement(
+  list: readonly LabStack[],
+  roleOf: (id: string) => string,
+): LabStack[] {
+  const ranked = list
+    .map((u, ui) => ({ u, ui, r: ROLE_ORDER[roleOf(u.id)] ?? 0 }))
+    .sort((a, b) => a.r - b.r || a.ui - b.ui);
+  const out: LabStack[] = [];
+  ranked.forEach((x, i) => {
+    if (i === 0 || i % 2 === 1)
+      out.push(x.u); // centre, puis à droite (+z, bas)
+    else out.unshift(x.u); // à gauche (−z, haut)
+  });
+  return out;
+}
+
+/* ── Presets (compositions lisibles ; placement auto au chargement) ──── */
+
+export interface LabPreset {
+  readonly key: string;
+  readonly name: string;
+  readonly blurb: string;
+  readonly lab: LabSetup;
+}
+const P3 = PREFIX + "3/";
+const P2 = PREFIX + "2/";
+export const LAB_PRESETS: readonly LabPreset[] = [
+  {
+    key: "grande-bataille",
+    name: "Grande bataille",
+    blurb: "Âge 3 · 6 types contre 7 · supply 79/79 · seed 18 (duel par défaut)",
+    lab: {
+      seed: 18,
+      budget: null,
+      A: [
+        { id: P3 + "ee/pikeman", count: 23 },
+        { id: P3 + "ee/crossbow", count: 14 },
+        { id: P3 + "ew/longbow", count: 10 },
+        { id: P3 + "ee/cuirassier", count: 6 },
+        { id: P3 + "ee/catapult", count: 2 },
+        { id: P3 + "ee/grenadier", count: 12 },
+      ],
+      B: [
+        { id: P3 + "aw/janissary", count: 21 },
+        { id: P3 + "aw/azap", count: 12 },
+        { id: P3 + "aw/sarbaz", count: 11 },
+        { id: P3 + "aw/oglan", count: 6 },
+        { id: P3 + "aw/mamluk", count: 3 },
+        { id: P3 + "aw/elephant", count: 2 },
+        { id: P3 + "aw/ballista", count: 3 },
+      ],
+    },
+  },
+  {
+    key: "duel-42",
+    name: "Duel historique",
+    blurb: "Le premier duel du labo : piquiers et archers longs contre chevaliers · seed 42",
+    lab: {
+      seed: 42,
+      budget: null,
+      A: [
+        { id: P3 + "ew/longbow", count: 12 },
+        { id: P3 + "ew/pikeman", count: 12 },
+      ],
+      B: [{ id: P3 + "ee/knight", count: 8 }],
+    },
+  },
+  {
+    key: "charge-piques",
+    name: "Charge contre piques",
+    blurb: "Âge 3 · hussards ailés et cuirassiers contre un carré de piques · seed 11",
+    lab: {
+      seed: 11,
+      budget: null,
+      A: [
+        { id: P3 + "ee/husaria", count: 8 },
+        { id: P3 + "ew/cuirassier", count: 6 },
+        { id: P3 + "ew/musketeer", count: 12 },
+      ],
+      B: [
+        { id: P3 + "ew/pikeman", count: 16 },
+        { id: P3 + "ew/halberdier", count: 8 },
+        { id: P3 + "ew/longbow", count: 10 },
+      ],
+    },
+  },
+  {
+    key: "canons-samourais",
+    name: "Canons et samouraïs",
+    blurb:
+      "Âge 3 · canons et mousquets tenus par des hallebardes face à l'assaut samouraï · seed 23",
+    lab: {
+      seed: 23,
+      budget: null,
+      A: [
+        { id: P3 + "ew/cannon/elevation", count: 2 },
+        { id: P3 + "ew/musketeer", count: 14 },
+        { id: P3 + "ew/halberdier", count: 12 },
+      ],
+      B: [
+        { id: P3 + "ae/samurai", count: 16 },
+        { id: P3 + "ae/samurai_mounted", count: 8 },
+        { id: P3 + "ae/bowman", count: 12 },
+      ],
+    },
+  },
+  {
+    key: "pluie-de-fleches",
+    name: "Pluie de flèches",
+    blurb:
+      "Âge 2 · peu d'archers qui reculent en tirant contre une cavalerie deux fois plus chère · seed 12",
+    lab: {
+      seed: 12,
+      budget: null,
+      A: [
+        { id: P2 + "e/archer", count: 12 },
+        { id: P2 + "e/swordman", count: 8 },
+      ],
+      B: [
+        { id: P2 + "a/horseman", count: 10 },
+        { id: P2 + "a/lance_knight_heavy", count: 10 },
+        { id: P2 + "a/mounted_archer", count: 4 },
+      ],
+    },
+  },
+];
+
+/** Composition d'un log (ordre du log, sans placement). */
+export function labOfLog(log: SimLogV4): LabSetup {
+  return {
+    seed: log.seed,
+    budget: log.budgetSupply,
+    A: log.armyA.map((u) => ({ id: u.id, count: u.count })),
+    B: log.armyB.map((u) => ({ id: u.id, count: u.count })),
+  };
+}
+
+/** Même composition (mêmes stacks, effectifs, seed, budget), placement ignoré. */
+export function sameBattle(a: LabSetup, b: LabSetup): boolean {
+  const norm = (l: readonly LabStack[]) =>
+    l
+      .map((u) => u.id + "*" + u.count)
+      .sort()
+      .join(",");
+  return (
+    a.seed === b.seed &&
+    (a.budget ?? 0) === (b.budget ?? 0) &&
+    norm(a.A) === norm(b.A) &&
+    norm(a.B) === norm(b.B)
+  );
+}
