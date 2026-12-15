@@ -16,7 +16,6 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { mapCodeLooksPlausible, normalizeMapCode } from "@/lib/map-code";
-import { resourceImageUrl } from "@/lib/units";
 import { MapModsField, modListProblem } from "@/components/map-mods-field";
 import { LivePreview, MapPreviewCard, type MapDraft } from "@/components/live-preview";
 import { SubmitWizard, type SubmitWizardHandle } from "@/components/submit-wizard";
@@ -204,284 +203,291 @@ export function SubmissionForm({
     </div>
   );
   return (
-    <div className="form-layout">
-      {/* noValidate : la validation native se fait PAR étape (assistant) et
+    <div className="form-layout submit-layout">
+      <div className="submit-main">
+        {/* noValidate : la validation native se fait PAR étape (assistant) et
           globalement avant l'envoi (validateAll) — sinon le navigateur
           bloquerait silencieusement sur un champ requis encore masqué. */}
-      <form
-        className="atlas-form panel"
-        ref={formEl}
-        noValidate
-        onSubmit={submit}
-        onInput={(e) => scheduleRead(e.currentTarget)}
-      >
-        <SubmitWizard
-          ref={wizard}
-          banner={
-            error ? (
-              <div className="notice error" role="alert">
-                <T text={error} />
-              </div>
-            ) : undefined
-          }
-          steps={[
-            {
-              id: "identity",
-              label: tk("submit.mapSteps.name"),
-              heading: t("建立地图档案"),
-              intro: t("填写玩家需要知道的实际信息。"),
-              content: (
-                <div className="form-grid">
-                  <label>
-                    <T text={"地图名称"} />{" "}
-                    <Input
-                      name="title"
-                      required
-                      minLength={2}
-                      maxLength={60}
-                      placeholder={t("例如：伏尔加河防线")}
+        <form
+          className="atlas-form panel"
+          ref={formEl}
+          noValidate
+          onSubmit={submit}
+          onInput={(e) => scheduleRead(e.currentTarget)}
+        >
+          <SubmitWizard
+            ref={wizard}
+            banner={
+              error ? (
+                <div className="notice error" role="alert">
+                  <T text={error} />
+                </div>
+              ) : undefined
+            }
+            steps={[
+              {
+                id: "identity",
+                label: tk("submit.mapSteps.name"),
+                heading: t("建立地图档案"),
+                intro: t("填写玩家需要知道的实际信息。"),
+                content: (
+                  <div className="form-grid">
+                    <label>
+                      <T text={"地图名称"} />{" "}
+                      <Input
+                        name="title"
+                        required
+                        minLength={2}
+                        maxLength={60}
+                        placeholder={t("例如：伏尔加河防线")}
+                      />
+                    </label>
+                    <label>
+                      <T text={"作者 / 团队名"} />{" "}
+                      <Input
+                        name="author"
+                        required
+                        minLength={2}
+                        maxLength={40}
+                        defaultValue={initialAuthor}
+                        placeholder={t("公开显示的创作者名称")}
+                      />
+                      {initialAuthor && (
+                        <small className="field-hint">
+                          <T text={"已按账号昵称预填，可修改；与昵称一致时展示“创作者已验证”。"} />
+                        </small>
+                      )}
+                    </label>
+                  </div>
+                ),
+              },
+              {
+                id: "setup",
+                label: tk("submit.mapSteps.setup"),
+                heading: tk("submit.mapHeadings.setup"),
+                intro: tk("submit.mapHeadings.setupIntro"),
+                content: (
+                  <div className="form-grid">
+                    <label>
+                      <T text={"最大玩家数"} />{" "}
+                      <Input
+                        name="players"
+                        type="number"
+                        min={1}
+                        max={60}
+                        required
+                        defaultValue={30}
+                      />
+                    </label>
+                    <label>
+                      <T text={"地图类型"} />{" "}
+                      <Select
+                        value={category}
+                        onValueChange={(c) => {
+                          setCategory(c);
+                          setDraft((d) => ({ ...d, category: c }));
+                        }}
+                      >
+                        <SelectTrigger aria-label={t("地图类型")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {["历史战役", "团队对抗", "生存合作", "自定义玩法"].map((c) => (
+                            <SelectItem key={c} value={c}>
+                              <T text={c} />
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </label>
+                  </div>
+                ),
+              },
+              {
+                id: "brief",
+                label: tk("submit.mapSteps.brief"),
+                heading: tk("submit.mapHeadings.brief"),
+                intro: tk("submit.mapHeadings.briefIntro"),
+                content: (
+                  <>
+                    <label>
+                      <T text={"一句话介绍"} />{" "}
+                      <Input
+                        name="summary"
+                        required
+                        minLength={10}
+                        maxLength={180}
+                        placeholder={t("10–180 字，介绍这张地图最值得玩的地方")}
+                      />
+                    </label>
+                    <label>
+                      <T text={"地图玩法与使用说明"} />{" "}
+                      <Textarea
+                        name="description"
+                        required
+                        minLength={30}
+                        maxLength={6000}
+                        rows={7}
+                        placeholder={t(
+                          "至少 30 字。说明胜利条件、阵营设置、安装/导入方法、已知问题及实际测试情况。",
+                        )}
+                      />
+                    </label>
+                    <MapModsField
+                      name="mods"
+                      defaultValue=""
+                      suggestions={modSuggestions}
+                      label="所需 Mod 与加载顺序（选填）"
                     />
-                  </label>
-                  <label>
-                    <T text={"作者 / 团队名"} />{" "}
-                    <Input
-                      name="author"
-                      required
-                      minLength={2}
-                      maxLength={40}
-                      defaultValue={initialAuthor}
-                      placeholder={t("公开显示的创作者名称")}
-                    />
-                    {initialAuthor && (
-                      <small className="field-hint">
-                        <T
-                          text={"已按账号昵称预填，可修改；与昵称一致时展示“创作者已验证”。"}
+                  </>
+                ),
+              },
+              {
+                id: "share",
+                label: tk("submit.mapSteps.share"),
+                heading: t("上传地图包与封面"),
+                intro: t("没有 ZIP 包？只填分享码也可以投稿。文件在审核前保持私有。"),
+                content: (
+                  <>
+                    <label>
+                      <T text={"游戏内地图分享码"} />
+                      <Input
+                        name="map_code"
+                        maxLength={150}
+                        value={mapCode}
+                        onChange={(e) => setMapCode(e.target.value)}
+                        placeholder={t("例如：map-1c54042c，与 ZIP 包至少提供一项")}
+                      />
+                      {mapCode.trim() && !mapCodeLooksPlausible(mapCode) && (
+                        <small className="field-warning" role="status">
+                          <T
+                            text={
+                              "这个代码的格式不像游戏导出的 map-XXXXXXXX，请核对后继续（仍可提交）。"
+                            }
+                          />
+                        </small>
+                      )}
+                    </label>
+                    <div className="upload-grid">
+                      <label className="upload-box">
+                        <FileArchive size={30} />
+                        <strong>
+                          <T text={fileName || "选择地图 ZIP 包"} />
+                        </strong>
+                        <span>
+                          <T text={"选填 · 最大 10 MB · 与分享码至少提供一项"} />
+                        </span>
+                        <Input
+                          type="file"
+                          name="file"
+                          accept=".zip,application/zip"
+                          onChange={(e) => setFileName(e.target.files?.[0]?.name || "")}
                         />
-                      </small>
-                    )}
-                  </label>
-                </div>
-              ),
-            },
-            {
-              id: "setup",
-              label: tk("submit.mapSteps.setup"),
-              heading: tk("submit.mapHeadings.setup"),
-              intro: tk("submit.mapHeadings.setupIntro"),
-              content: (
-                <div className="form-grid">
-                  <label>
-                    <T text={"最大玩家数"} />{" "}
-                    <Input name="players" type="number" min={1} max={60} required defaultValue={30} />
-                  </label>
-                  <label>
-                    <T text={"地图类型"} />{" "}
-                    <Select
-                      value={category}
-                      onValueChange={(c) => {
-                        setCategory(c);
-                        setDraft((d) => ({ ...d, category: c }));
-                      }}
-                    >
-                      <SelectTrigger aria-label={t("地图类型")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {["历史战役", "团队对抗", "生存合作", "自定义玩法"].map((c) => (
-                          <SelectItem key={c} value={c}>
-                            <T text={c} />
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </label>
-                </div>
-              ),
-            },
-            {
-              id: "brief",
-              label: tk("submit.mapSteps.brief"),
-              heading: tk("submit.mapHeadings.brief"),
-              intro: tk("submit.mapHeadings.briefIntro"),
-              content: (
-                <>
-                  <label>
-                    <T text={"一句话介绍"} />{" "}
-                    <Input
-                      name="summary"
-                      required
-                      minLength={10}
-                      maxLength={180}
-                      placeholder={t("10–180 字，介绍这张地图最值得玩的地方")}
-                    />
-                  </label>
-                  <label>
-                    <T text={"地图玩法与使用说明"} />{" "}
-                    <Textarea
-                      name="description"
-                      required
-                      minLength={30}
-                      maxLength={6000}
-                      rows={7}
-                      placeholder={t(
-                        "至少 30 字。说明胜利条件、阵营设置、安装/导入方法、已知问题及实际测试情况。",
-                      )}
-                    />
-                  </label>
-                  <MapModsField
-                    name="mods"
-                    defaultValue=""
-                    suggestions={modSuggestions}
-                    label="所需 Mod 与加载顺序（选填）"
-                  />
-                </>
-              ),
-            },
-            {
-              id: "share",
-              label: tk("submit.mapSteps.share"),
-              heading: t("上传地图包与封面"),
-              intro: t("没有 ZIP 包？只填分享码也可以投稿。文件在审核前保持私有。"),
-              content: (
-                <>
-                  <label>
-                    <T text={"游戏内地图分享码"} />
-                    <Input
-                      name="map_code"
-                      maxLength={150}
-                      value={mapCode}
-                      onChange={(e) => setMapCode(e.target.value)}
-                      placeholder={t("例如：map-1c54042c，与 ZIP 包至少提供一项")}
-                    />
-                    {mapCode.trim() && !mapCodeLooksPlausible(mapCode) && (
-                      <small className="field-warning" role="status">
-                        <T text={"这个代码的格式不像游戏导出的 map-XXXXXXXX，请核对后继续（仍可提交）。"} />
-                      </small>
-                    )}
-                  </label>
-                  <div className="upload-grid">
-                    <label className="upload-box">
-                      <FileArchive size={30} />
-                      <strong>
-                        <T text={fileName || "选择地图 ZIP 包"} />
-                      </strong>
+                      </label>
+                      <label className="upload-box">
+                        <UploadCloud size={30} />
+                        <strong>
+                          <T text={coverName || "添加地图封面"} />
+                        </strong>
+                        <span>
+                          <T text={"选填 · PNG / JPEG · 最大 2 MB"} />
+                        </span>
+                        <Input
+                          type="file"
+                          name="cover"
+                          accept="image/png,image/jpeg"
+                          onChange={onCoverChange}
+                        />
+                      </label>
+                    </div>
+                  </>
+                ),
+              },
+              {
+                id: "confirm",
+                label: tk("submit.mapSteps.confirm"),
+                heading: tk("submit.mapHeadings.confirm"),
+                intro: tk("submit.mapHeadings.confirmIntro"),
+                content: (
+                  <>
+                    <div className="sw-recap">
+                      <h3 className="sw-recap-title">{tk("submit.recap.title")}</h3>
+                      <p className="sw-recap-intro">{tk("submit.recap.intro")}</p>
+                      <p className="sw-recap-hint">{tk("submit.recap.hint")}</p>
+                      <dl>
+                        {recapRow(tk("submit.recap.name"), value(draft.title))}
+                        {recapRow(tk("submit.recap.author"), value(draft.author))}
+                        {recapRow(
+                          tk("submit.recap.players"),
+                          draft.players.trim() ? `${draft.players.trim()} ${t("人")}` : value(""),
+                        )}
+                        {recapRow(tk("submit.recap.category"), t(draft.category))}
+                        {recapRow(tk("submit.recap.summary"), value(draft.summary))}
+                        {recapRow(tk("submit.recap.description"), value(brief(draft.description)))}
+                        {recapRow(
+                          tk("submit.recap.mods"),
+                          modNames.length
+                            ? brief(
+                                modNames.slice(0, 4).join(" · ") +
+                                  (modNames.length > 4 ? ` +${modNames.length - 4}` : ""),
+                              )
+                            : tk("submit.recap.empty"),
+                        )}
+                        {recapRow(tk("submit.recap.mapCode"), value(draft.mapCode))}
+                        {recapRow(tk("submit.recap.file"), value(fileName))}
+                        {recapRow(tk("submit.recap.cover"), value(coverName))}
+                      </dl>
+                    </div>
+                    <label className="check-line rights">
+                      <Checkbox
+                        checked={rights}
+                        onCheckedChange={(v) => setRights(v === true)}
+                        aria-label={t("确认投稿授权")}
+                      />
                       <span>
-                        <T text={"选填 · 最大 10 MB · 与分享码至少提供一项"} />
+                        <T
+                          text={
+                            "我拥有或已获授权分享上述内容，同意审核通过后公开地图资料、作者名、封面及地图 ZIP 包。我已阅读"
+                          }
+                        />
+                        <Link className="text-link inline-link" href="/guidelines" target="_blank">
+                          <T text={"投稿规范"} />
+                        </Link>
+                        <T text={"。"} />
                       </span>
-                      <Input
-                        type="file"
-                        name="file"
-                        accept=".zip,application/zip"
-                        onChange={(e) => setFileName(e.target.files?.[0]?.name || "")}
-                      />
                     </label>
-                    <label className="upload-box">
-                      <UploadCloud size={30} />
-                      <strong>
-                        <T text={coverName || "添加地图封面"} />
-                      </strong>
-                      <span>
-                        <T text={"选填 · PNG / JPEG · 最大 2 MB"} />
-                      </span>
-                      <Input
-                        type="file"
-                        name="cover"
-                        accept="image/png,image/jpeg"
-                        onChange={onCoverChange}
-                      />
-                    </label>
-                  </div>
-                </>
-              ),
-            },
-            {
-              id: "confirm",
-              label: tk("submit.mapSteps.confirm"),
-              heading: tk("submit.mapHeadings.confirm"),
-              intro: tk("submit.mapHeadings.confirmIntro"),
-              content: (
-                <>
-                  <div className="sw-recap">
-                    <h3 className="sw-recap-title">{tk("submit.recap.title")}</h3>
-                    <p className="sw-recap-intro">{tk("submit.recap.intro")}</p>
-                    <p className="sw-recap-hint">{tk("submit.recap.hint")}</p>
-                    <dl>
-                      {recapRow(tk("submit.recap.name"), value(draft.title))}
-                      {recapRow(tk("submit.recap.author"), value(draft.author))}
-                      {recapRow(
-                        tk("submit.recap.players"),
-                        draft.players.trim() ? `${draft.players.trim()} ${t("人")}` : value(""),
-                      )}
-                      {recapRow(tk("submit.recap.category"), t(draft.category))}
-                      {recapRow(tk("submit.recap.summary"), value(draft.summary))}
-                      {recapRow(tk("submit.recap.description"), value(brief(draft.description)))}
-                      {recapRow(
-                        tk("submit.recap.mods"),
-                        modNames.length
-                          ? brief(
-                              modNames.slice(0, 4).join(" · ") +
-                                (modNames.length > 4 ? ` +${modNames.length - 4}` : ""),
-                            )
-                          : tk("submit.recap.empty"),
-                      )}
-                      {recapRow(tk("submit.recap.mapCode"), value(draft.mapCode))}
-                      {recapRow(tk("submit.recap.file"), value(fileName))}
-                      {recapRow(tk("submit.recap.cover"), value(coverName))}
-                    </dl>
-                  </div>
-                  <label className="check-line rights">
-                    <Checkbox
-                      checked={rights}
-                      onCheckedChange={(v) => setRights(v === true)}
-                      aria-label={t("确认投稿授权")}
-                    />
-                    <span>
-                      <T
-                        text={
-                          "我拥有或已获授权分享上述内容，同意审核通过后公开地图资料、作者名、封面及地图 ZIP 包。我已阅读"
-                        }
-                      />
-                      <Link className="text-link inline-link" href="/guidelines" target="_blank">
-                        <T text={"投稿规范"} />
-                      </Link>
-                      <T text={"。"} />
-                    </span>
-                  </label>
-                  <p className="meta muted">
-                    <T text={"每人最多 3 份待审核，24 小时内最多投稿 5 次。"} />
-                  </p>
-                </>
-              ),
-            },
-          ]}
-          finalAction={
-            <Button className="button primary" type="submit" disabled={busy || !rights}>
-              <T text={busy ? "正在提交，请稍候…" : "提交审核"} />
-              <ArrowUpRight size={18} />
-            </Button>
-          }
-          onStep={(i) => {
-            if (i === MAP_STEPS - 1) readNow();
-          }}
-        />
-      </form>
-      <aside className="detail-aside">
-        <LivePreview>
-          <MapPreviewCard draft={{ ...draft, coverUrl }} />
-        </LivePreview>
-        <div className="art-panel submit-art" aria-hidden="true">
-          {[0, 1, 2].map((id) => (
-            <img key={id} src={resourceImageUrl(id)} alt="" width={44} height={44} loading="lazy" />
-          ))}
-        </div>
-        <section className="panel review-process">
-          <ShieldCheck size={32} />
-          <p className="eyebrow">
-            <T text="CURATED, NOT AUTOMATIC" />
-          </p>
-          <h2>
-            <T text={"先检查，再上架。"} />
-          </h2>
+                    <p className="meta muted">
+                      <T text={"每人最多 3 份待审核，24 小时内最多投稿 5 次。"} />
+                    </p>
+                  </>
+                ),
+              },
+            ]}
+            finalAction={
+              <Button className="button primary" type="submit" disabled={busy || !rights}>
+                <T text={busy ? "正在提交，请稍候…" : "提交审核"} />
+                <ArrowUpRight size={18} />
+              </Button>
+            }
+            onStep={(i) => {
+              if (i === MAP_STEPS - 1) readNow();
+            }}
+          />
+        </form>
+        {/* 16/12/2026 — équilibre de page : la curation (01/02/03) passe sous
+          l'assistant, compacte, dans la colonne principale ; l'aperçu live
+          reste seul à droite (collant). Rangée d'icônes ressources et bloc
+          « Que reste-t-il privé ? » retirés (demande utilisateur). */}
+        <section className="panel submit-curation" aria-labelledby="submit-curation-title">
+          <div className="submit-curation-head">
+            <ShieldCheck size={22} aria-hidden="true" />
+            <p className="eyebrow">
+              <T text="CURATED, NOT AUTOMATIC" />
+            </p>
+            <h2 id="submit-curation-title">
+              <T text={"先检查，再上架。"} />
+            </h2>
+          </div>
           <ol>
             <li>
               <b>
@@ -509,25 +515,11 @@ export function SubmissionForm({
             </li>
           </ol>
         </section>
-        <section className="panel">
-          <h3>
-            <T text={"什么不会被公开？"} />
-          </h3>
-          <p>
-            <T
-              text={
-                "账号邮箱、账号标识、待审核及退回稿件不会出现在公共地图列表。管理员可检查你提交的全部内容。"
-              }
-            />
-          </p>
-          <p className="caption">
-            <T
-              text={
-                "文件检查并非自动病毒扫描。请勿上传可执行安装器、账号信息、个人隐私或无授权素材。"
-              }
-            />
-          </p>
-        </section>
+      </div>
+      <aside className="detail-aside submit-aside">
+        <LivePreview>
+          <MapPreviewCard draft={{ ...draft, coverUrl }} />
+        </LivePreview>
       </aside>
     </div>
   );

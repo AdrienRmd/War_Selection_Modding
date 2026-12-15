@@ -2142,11 +2142,80 @@ code {
    compteur Steam du hero) : supprimé par la refonte M4 (05/12/2026) —
    l'accueil vit désormais dans app/home.css. */
 
-/* Refonte — bandeau illustré « ressources du jeu » (aside /submit) : les trois
-   icônes officielles (viande / bois / fer) posées sur fond dégradé. */
-.submit-art {
-  margin-bottom: 18px;
-  padding: 20px;
+/* /submit (16/12/2026) — équilibre de page : colonne principale = assistant
+   + curation compacte (01/02/03 en trois colonnes) ; colonne droite = aperçu
+   live seul, collant sous la barre de navigation. Rangée d'icônes
+   ressources et bloc « ce qui reste privé » retirés. */
+.submit-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.form-layout.submit-layout {
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+}
+.form-layout > .detail-aside.submit-aside {
+  display: flex;
+  position: sticky;
+  top: calc(var(--ds-nav-h, 64px) + 16px);
+}
+.submit-curation {
+  padding: 18px 22px;
+}
+.submit-curation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--ds-amber-400);
+}
+.submit-curation-head .eyebrow {
+  margin: 0;
+}
+.submit-curation-head h2 {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 18px;
+  color: var(--ds-ink-strong);
+}
+.submit-curation ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.submit-curation li {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.submit-curation b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+}
+.submit-curation p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+@media (max-width: 1099px) {
+  .form-layout.submit-layout {
+    grid-template-columns: 1fr;
+  }
+  .form-layout > .detail-aside.submit-aside {
+    position: static;
+    display: block;
+  }
+}
+@media (max-width: 640px) {
+  .submit-curation ol {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
 }
 
 /* ------------------------------------------------- Classement joueurs & stats saison (Replay phase 2, 31/10/2026).

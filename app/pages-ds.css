@@ -125,33 +125,57 @@
   position: absolute;
   top: -6%;
   left: 0;
-  width: 2px;
+  width: 3px;
   height: 112%;
-  border-radius: 1px;
-  background: linear-gradient(180deg, transparent 8%, var(--ds-amber-400) 50%, transparent 92%);
-  box-shadow: 0 0 14px var(--ds-amber-soft);
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent 4%, var(--ds-amber-300) 50%, transparent 96%);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--ds-amber-400) 70%, transparent),
+    0 0 28px color-mix(in srgb, var(--ds-amber-500) 35%, transparent);
   opacity: 0;
   pointer-events: none;
+}
+/* 16/12/2026 — perception renforcée (demande /submit) : traînée ambre douce
+   derrière le filet (le texte « s'allume » à son passage), balayage plus
+   lent, départ en encre plus sombre ; second passage quand le titre revient
+   dans la vue (HeroShimmerT, classe pg-shimmer-replay). */
+.pg-shimmer-scan::before {
+  content: "";
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  right: 3px;
+  width: 90px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ds-amber-400) 16%, transparent));
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Deux valeurs d'encre (consult Claude) : la tête passe muted → strong,
      la queue muted → courant — pendant le passage du filet. */
   html.ds-js .pg-shimmer-title-text {
-    animation: pg-shimmer-ink 1.1s var(--ds-ease) 0.55s both;
+    animation: pg-shimmer-ink 1.7s var(--ds-ease) 0.4s both;
   }
   html.ds-js .pg-shimmer-title-head {
-    animation: pg-shimmer-ink-strong 1.1s var(--ds-ease) 0.55s both;
+    animation: pg-shimmer-ink-strong 1.7s var(--ds-ease) 0.4s both;
   }
   html.ds-js .pg-shimmer-scan {
-    animation: pg-shimmer-scan 1.25s var(--ds-ease) 0.5s both;
+    animation: pg-shimmer-scan 1.9s cubic-bezier(0.45, 0, 0.25, 1) 0.3s both;
   }
   html.ds-js .pg-shimmer-title-underline {
-    animation: pg-shimmer-underline 0.8s var(--ds-ease) 1.5s both;
+    animation: pg-shimmer-underline 0.9s var(--ds-ease) 1.9s both;
+  }
+  /* second passage : filet seul (le texte reste à l'encre finale) */
+  html.ds-js .pg-shimmer-replay .pg-shimmer-title-text,
+  html.ds-js .pg-shimmer-replay .pg-shimmer-title-head,
+  html.ds-js .pg-shimmer-replay .pg-shimmer-title-underline {
+    animation: none;
+  }
+  html.ds-js .pg-shimmer-replay .pg-shimmer-scan {
+    animation: pg-shimmer-scan-again 1.5s cubic-bezier(0.45, 0, 0.25, 1) 0.15s both;
   }
 }
 @keyframes pg-shimmer-ink {
   from {
-    color: var(--ds-ink-muted);
+    color: var(--ds-ink-faint);
   }
   to {
     color: var(--ds-ink);
@@ -159,7 +183,7 @@
 }
 @keyframes pg-shimmer-ink-strong {
   from {
-    color: var(--ds-ink-muted);
+    color: var(--ds-ink-faint);
   }
   to {
     color: var(--ds-ink-strong);
@@ -178,7 +202,24 @@
   }
   to {
     opacity: 0;
-    left: 104%;
+    left: var(--pg-scan-end, 104%);
+  }
+}
+/* même tracé sous un autre nom : changer de nom relance l'animation */
+@keyframes pg-shimmer-scan-again {
+  from {
+    opacity: 0;
+    left: -4%;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    left: var(--pg-scan-end, 104%);
   }
 }
 @keyframes pg-shimmer-underline {
