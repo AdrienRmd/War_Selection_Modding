@@ -94,7 +94,9 @@ coût d'une unité (F3 : ancrage réel). Régénérer après bump de dataset :
 | `tools/regen-golden-v3.ts` | golden v3 (outcome/log découplés) | `src/data/golden-v3.json` |
 | `tools/balance-v3.ts` | gates R1 sur panel dédoublonné (`tools/panel-v3.ts`), v3 vs v2 | `tools/output/balance-rules-v3.md` |
 | `tools/calibrate-v3.ts` | MESURE holdout gelé (jamais de réglage) | `tools/output/calibration-rules-v3-holdout.md` |
-| `tools/regen-duel-diorama.ts` | log v3 du diorama (seed 42) | `diorama/data/duel.json` |
+| `tools/regen-golden-v4.ts` | golden v4 (outcome/log découplés) | `src/data/golden-v4.json` |
+| `tools/balance-v4.ts` | gates R1 sur le même panel, v4 vs v3 ; `--sweep` = leviers | `tools/output/balance-rules-v4.md` |
+| `tools/regen-duel-diorama.ts` | log v4 du diorama (seed 42) | `diorama/data/duel.json` |
 
 ## Tests (T4)
 
@@ -113,6 +115,14 @@ contre tireurs/siège, partiel contre mêlée, nul contre lanciers), front
 en emplacements de supply, repli des tireurs purs. Constantes : `RULES_V3`.
 Chaque acte du log v3 porte sa cause (`tir`, `choc`, `choc-tenu`,
 `melee`, `melee-tireur`) et chaque round sa phase.
+
+v4 (`src/v4/`, `RULES_VERSION_V4 = "4"`, supportée, pas encore active) :
+positions 1D PAR STACK ; précision par tir (un jet PRNG par tireur et par
+round → touche ou à-côté, pHit dérivée de la distance/portée, de la
+vitesse et du supply de la cible, malus en repli) ; les tireurs tiennent
+leur distance de fiabilité et reculent en tirant devant une mêlée non
+accrochée (bord du champ = acculés) ; le siège ne recule jamais.
+Constantes : `RULES_V4`. Holdout réel NON mesuré en v4 (consommé par v3).
 
 `RULES_VERSION = "1"`. Tout rééquilibrage = bump + régénération golden +
 rapport d'équilibrage. Le moteur garde les N dernières versions actives

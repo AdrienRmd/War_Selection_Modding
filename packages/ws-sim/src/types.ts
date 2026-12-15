@@ -16,7 +16,7 @@ export interface SimulateInput {
   readonly seed: number;
   readonly armyA: ArmyInput;
   readonly armyB: ArmyInput;
-  /** "1" (gelée), "2" (active) ou "3" (bandes de portée) — sinon SimError (T3 : les duels sont
+  /** "1" (gelée), "2" (active), "3" (bandes de portée) ou "4" (précision) — sinon SimError (T3 : les duels sont
    *  épinglés à leur version, rejoués à l'identique). */
   readonly rulesVersion: string;
   /** Budget supply commun aux deux armées (F3) — null/absent = illimité. */
@@ -150,6 +150,81 @@ export interface SimLogV3 extends Omit<SimLog, "rounds"> {
   readonly contactBand: number;
   readonly bands: Readonly<Record<string, RangeBandV3>>;
   readonly rounds: readonly RoundLogV3[];
+}
+
+/** v4 — cause d'un événement. Tirs : « tir » (harcèlement, ≥ 1 touche),
+ *  « tir-repli » (tir en reculant, ≥ 1 touche), « a-cote » (volée sans
+ *  aucune touche). Contact : identiques v3. */
+export type ActionCauseV4 = "tir" | "tir-repli" | "a-cote" | ActionCauseV3;
+
+/** Bande v4 : + zone de fiabilité [relLo, relHi] (fixe) et distance de
+ *  maintien `hold` (allonge pour la mêlée, relHi pour tireurs et siège). */
+export interface RangeBandV4 extends RangeBandV3 {
+  readonly relLo: number;
+  readonly relHi: number;
+  readonly hold: number;
+}
+
+/** Action v4. Les champs de tir ne sont présents QUE sur les tirs. */
+export interface RoundActionV4 {
+  readonly side: "A" | "B";
+  readonly src: string;
+  readonly tgt: string;
+  readonly dmg: number;
+  readonly cause: ActionCauseV4;
+  /** distance tireur → cible (fixe) */
+  readonly dist?: number;
+  /** pHit effective (‰) du jet */
+  readonly pHit?: number;
+  /** jets (un par tireur vivant), touches, à-côtés */
+  readonly shots?: number;
+  readonly hits?: number;
+  readonly misses?: number;
+  /** le tireur reculait en tirant (malus de précision appliqué) */
+  readonly repli?: boolean;
+}
+
+/** Mouvement d'une stack pendant un round (positions fixe ×1000). */
+export interface MoveV4 {
+  readonly side: "A" | "B";
+  readonly id: string;
+  /** avance : marche vers l'ennemi ; halte : un tireur atteint sa distance
+   *  de fiabilité ; repli : recule en tirant ; accule : voudrait reculer
+   *  mais bute sur le bord du champ. */
+  readonly kind: "avance" | "halte" | "repli" | "accule";
+  readonly from: number;
+  readonly to: number;
+}
+
+export interface RoundLogV4 {
+  readonly r: number;
+  /** plus courte distance entre deux stacks vivantes adverses */
+  readonly dist: number;
+  readonly phase: RoundPhaseV3;
+  /** positions APRÈS mouvement, clé « A:id » / « B:id » */
+  readonly pos: Readonly<Record<string, number>>;
+  readonly moves: readonly MoveV4[];
+  readonly acts: readonly RoundActionV4[];
+  readonly losses: Readonly<Record<string, number>>;
+}
+
+/** Log v4 : positions par stack, bandes avec fiabilité, tirs détaillés. */
+export interface SimLogV4 extends Omit<SimLog, "rounds" | "stats"> {
+  readonly dataset: string;
+  readonly openingGap: number;
+  readonly contactBand: number;
+  /** bornes du champ (fixe) : [A − FIELD_DEPTH, ouverture + FIELD_DEPTH] */
+  readonly field: { readonly min: number; readonly max: number };
+  readonly bands: Readonly<Record<string, RangeBandV4>>;
+  /** positions initiales, clé « A:id » / « B:id » */
+  readonly start: Readonly<Record<string, number>>;
+  readonly rounds: readonly RoundLogV4[];
+  readonly stats: SimLog["stats"] & {
+    readonly shotsA: number;
+    readonly hitsA: number;
+    readonly shotsB: number;
+    readonly hitsB: number;
+  };
 }
 
 /** Défi quotidien dérivable (F1). */

@@ -17,8 +17,18 @@ import { RULES_VERSION_V2 } from "./v2/rules.ts";
 import { simulateV3 } from "./v3/combat.ts";
 import { dailyChallengeV3 } from "./v3/challenge.ts";
 import { RULES_VERSION_V3 } from "./v3/rules.ts";
+import { simulateV4 } from "./v4/combat.ts";
+import { dailyChallengeV4 } from "./v4/challenge.ts";
+import { RULES_VERSION_V4 } from "./v4/rules.ts";
 import { SimError } from "./types.ts";
-import type { DailyChallenge, SimLog, SimLogV2, SimLogV3, SimulateInput } from "./types.ts";
+import type {
+  DailyChallenge,
+  SimLog,
+  SimLogV2,
+  SimLogV3,
+  SimLogV4,
+  SimulateInput,
+} from "./types.ts";
 
 export { ACTIVE_RULES_VERSION, DATASET_SNAPSHOT, LEGACY_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from "./versions.ts";
 export { simulateV1 } from "./v1/combat.ts";
@@ -31,6 +41,10 @@ export { simulateV3, rangeBandV3 } from "./v3/combat.ts";
 export { dailyChallengeV3, DAILY_PILOT_AGE_V3 } from "./v3/challenge.ts";
 // v3 : constantes regroupées (pas de collision avec les noms v2 exportés).
 export { RULES_VERSION_V3, RULES_V3 } from "./v3/rules.ts";
+export { simulateV4, rangeBandV4, hitChanceV4 } from "./v4/combat.ts";
+export { dailyChallengeV4, DAILY_PILOT_AGE_V4 } from "./v4/challenge.ts";
+// v4 : constantes regroupées (précision, standoff).
+export { RULES_VERSION_V4, RULES_V4 } from "./v4/rules.ts";
 // Constantes v1 gelées (RANGED_THRESHOLD spécifique v1) + v2 actives.
 export { RANGED_THRESHOLD, SCALE } from "./v1/rules.ts";
 export {
@@ -59,27 +73,33 @@ export {
 export { SimError } from "./types.ts";
 export type {
   ActionCauseV3,
+  ActionCauseV4,
   ArmyInput,
+  MoveV4,
   DailyChallenge,
   RangeBandV3,
+  RangeBandV4,
   RangeRoleV3,
   RoundAction,
   RoundActionV3,
+  RoundActionV4,
   RoundLog,
   RoundLogV2,
   RoundLogV3,
+  RoundLogV4,
   RoundPhaseV3,
   SideOutcome,
   SimLog,
   SimLogV2,
   SimLogV3,
+  SimLogV4,
   SimulateInput,
   UnitClass,
   UnitSpec,
 } from "./types.ts";
 
 /** SIMULATE — dispatch UNIQUE par version de règles (T3). */
-export function simulate(input: SimulateInput): SimLog | SimLogV2 | SimLogV3 {
+export function simulate(input: SimulateInput): SimLog | SimLogV2 | SimLogV3 | SimLogV4 {
   switch (input.rulesVersion) {
     case RULES_VERSION_V1:
       return simulateV1(input);
@@ -87,9 +107,11 @@ export function simulate(input: SimulateInput): SimLog | SimLogV2 | SimLogV3 {
       return simulateV2(input);
     case RULES_VERSION_V3:
       return simulateV3(input);
+    case RULES_VERSION_V4:
+      return simulateV4(input);
     default:
       throw new SimError(
-        `rulesVersion ${input.rulesVersion} non supportée (actives : 1, 2, 3)`,
+        `rulesVersion ${input.rulesVersion} non supportée (actives : 1, 2, 3, 4)`,
         "unsupported-rules-version",
       );
   }
@@ -107,6 +129,8 @@ export function dailyChallenge(
       return dailyChallengeV2(dateUTC);
     case RULES_VERSION_V3:
       return dailyChallengeV3(dateUTC);
+    case RULES_VERSION_V4:
+      return dailyChallengeV4(dateUTC);
     default:
       throw new Error(`rulesVersion non supportée : ${rulesVersion}`);
   }

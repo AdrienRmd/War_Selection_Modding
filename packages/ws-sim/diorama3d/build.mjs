@@ -1,4 +1,12 @@
-/** BATTLE FIELD 3D — refonte temps réel de la visualisation Battle Lab
+/** v4 « précision & tirailleurs » : chaque formation suit SA position du
+ *  log (pos par stack, interpolée entre rounds) — les archers tiennent leur
+ *  distance de fiabilité et reculent en tirant (même marche, sens inverse) ;
+ *  volées = exactement `hits` flèches qui touchent + `misses` flèches à
+ *  côté plantées au sol (restent ~10 s ; en repli : teinte ambre, tir
+ *  tendu) ; journal halte / volée (touches, à côté) / repli / débordés /
+ *  acculés ; survol = arc de portée + arcs de la zone de fiabilité.
+ *
+ *  BATTLE FIELD 3D — refonte temps réel de la visualisation Battle Lab
  *  (réveil 7A : squelette complet, spec utilisateur à la lettre).
  *
  *  - Fichier HTML AUTONOME (aucune ressource distante) : Three.js r187
@@ -22,8 +30,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const DUEL = JSON.parse(readFileSync(join(HERE, "..", "diorama", "data", "duel.json"), "utf8"));
-const OUT = join(HERE, "battle-field.html");
+/* DUEL_JSON / OUT_HTML : surcharge pour vérification (défaut = log du diorama). */
+const DUEL = JSON.parse(readFileSync(process.env.DUEL_JSON || join(HERE, "..", "diorama", "data", "duel.json"), "utf8"));
+const OUT = process.env.OUT_HTML || join(HERE, "battle-field.html");
 
 /* Three.js r187 (épinglé : node_modules du repo) → bundle ESM minifié. */
 execFileSync(
@@ -433,6 +442,8 @@ function buildFormation(f) {
   return api;
 }
 const built = formations.map(buildFormation);
+const formOfKind = (kind, side) => built.find((f) => f.kind === kind && f.side === side);
+const sideOfKind = (kind) => (kind === "knight" ? "B" : "A");
 
 /* ═══ LECTEUR DE BATAILLE (réveil 8) — l'état de la scène est une FONCTION
    DU TEMPS t, calculée depuis un calendrier précalculé à partir du log
@@ -444,18 +455,20 @@ const ROUNDS = DUEL.rounds;
 /* Pertes par round (ordre déterministe des ids, comme la 2D). */
 const fallenByRound = [];
 {
-  const next = { pikeman: 0, longbow: 0, knight: 0 };
+  const next = {};
   for (let r = 0; r < ROUNDS.length; r++) {
     const ids = [];
-    for (const [id, lost] of Object.entries(ROUNDS[r].losses)) {
-      const kind = kindOf(id);
-      for (let i = 0; i < lost; i++) ids.push({ kind, idx: next[kind]++ });
+    for (const [key, lost] of Object.entries(ROUNDS[r].losses)) {
+      // v4 : clé « A:id » / « B:id » (v3 : id seul → camp déduit du type)
+      const side = key[1] === ":" ? key[0] : sideOfKind(kindOf(key));
+      const kind = kindOf(key);
+      const nk = side + kind;
+      next[nk] = next[nk] || 0;
+      for (let i = 0; i < lost; i++) ids.push({ kind, side, idx: next[nk]++ });
     }
     fallenByRound.push(ids);
   }
 }
-const formOfKind = (kind, side) => built.find((f) => f.kind === kind && f.side === side);
-const sideOfKind = (kind) => (kind === "knight" ? "B" : "A");
 
 /* État par soldat : instant de chute (Infinity = survit). */
 const soldiers = {};
@@ -469,27 +482,41 @@ for (const f of built) {
    actes, cibles et pertes viennent du log. seed 42 → ~50 s. ─────────── */
 const KIND_SG = { pikeman: "lancier", longbow: "archer", knight: "chevalier" };
 const LOG_W0 = (DUEL.openingGap || 120000) / 1000;        // ouverture (log)
-const KW = GAP0 / LOG_W0;                                  // monde / unité de log
+/* v4 : POSITIONS PAR STACK. Échelle monde dérivée de l'étendue réelle
+   des positions du log (départ + tous les rounds), centrée sur le
+   terrain : rien en dur sur les valeurs. */
+const keyOf = (f) => f.side + ":" + f.id;
+const START = DUEL.start || {};
+let xLo = Infinity, xHi = -Infinity;
+for (const v of Object.values(START)) { xLo = Math.min(xLo, v); xHi = Math.max(xHi, v); }
+for (const R of ROUNDS) for (const v of Object.values(R.pos || {})) { xLo = Math.min(xLo, v); xHi = Math.max(xHi, v); }
+if (!isFinite(xLo)) { xLo = 0; xHi = DUEL.openingGap || 120000; }
+const X_MID = (xLo + xHi) / 2000;                          // centre (unités log)
+const KW = Math.min(0.9, 125 / Math.max(40, (xHi - xLo) / 1000)); // monde / unité de log
 const worldD = (distLog) => distLog * KW;
+const worldX = (posLog) => (posLog / 1000 - X_MID) * KW;
 const fmtD = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
 const DUR = { idle: 4, approach: 2.2, close: 2.6, volley: 3.6, charge: 3.4, melee: 4, hold: 2.4, fin: 3 };
-const FALL_DUR = 0.9, BAR_TWEEN = 0.3;
-const GAP0D = worldD(LOG_W0);
+const FALL_DUR = 0.9, BAR_TWEEN = 0.3, MISS_STAY = 10;
 const phases = [];
 let acc = 0;
 const addPhase = (p) => { p.t0 = acc; acc += p.ms; p.t1 = acc; phases.push(p); return p; };
 addPhase({ t: "idle", ms: DUR.idle, label: "Ouverture · hors de portée · distance " + fmtD(LOG_W0) });
-const grp = (c) => (c === "tir" ? "tir" : c === "choc" || c === "choc-tenu" ? "choc" : "melee");
+const SHOT = new Set(["tir", "tir-repli", "a-cote"]);
+const grp = (c) => (SHOT.has(c) ? "tir" : c === "choc" || c === "choc-tenu" ? "choc" : "melee");
+const posBefore = (r, key) => (r === 0 ? START[key] : ROUNDS[r - 1].pos[key]);
 for (let r = 0; r < ROUNDS.length; r++) {
   const R = ROUNDS[r];
   const acts = R.acts || [];
-  const distPrev = r === 0 ? LOG_W0 : ROUNDS[r - 1].dist / 1000;
   const distNow = R.dist / 1000;
   const has = (g) => acts.some((a) => grp(a.cause) === g);
   const head = "Round " + (r + 1) + " · ";
-  if (distNow !== distPrev || R.phase === "approche") {
-    const what = R.phase === "approche" ? "hors de portée, approche" : R.phase === "tir" ? "approche sous les tirs" : "dernier élan";
-    addPhase({ t: "close", ms: R.phase === "contact" ? DUR.close : DUR.approach, from: worldD(distPrev), to: worldD(distNow), round: r, label: head + what + " · distance " + fmtD(distNow) });
+  const movers = new Set((R.moves || []).filter((m) => m.from !== m.to).map((m) => m.side + ":" + m.id));
+  const stops = (R.moves || []).some((m) => m.kind === "halte" || m.kind === "accule");
+  if (movers.size || stops || R.phase === "approche") {
+    const kiting = (R.moves || []).some((m) => m.kind === "repli");
+    const what = R.phase === "approche" ? "hors de portée, approche" : !movers.size ? "halte, zone de fiabilité" : kiting ? "repli en tirant" : R.phase === "tir" ? "approche sous les tirs" : "dernier élan";
+    addPhase({ t: "close", ms: !movers.size ? 1.4 : R.phase === "contact" ? DUR.close : DUR.approach, movers, round: r, label: head + what + " · distance " + fmtD(distNow) });
   }
   if (has("tir")) addPhase({ t: "volley", ms: DUR.volley, round: r, label: head + "tir à distance " + fmtD(distNow) });
   if (has("choc")) addPhase({ t: "charge", ms: DUR.charge, round: r, label: head + "CHOC de cavalerie" });
@@ -499,37 +526,45 @@ for (let r = 0; r < ROUNDS.length; r++) {
 const finPhase = addPhase({ t: "fin", ms: DUR.fin, label: "Victoire " + DUEL.result.winner });
 const TOTAL = acc;
 
-/* Distance (monde) entre fronts à l'instant t (0 = contact). */
-function distAt(t) {
-  let d = GAP0D;
+/* Position (log, fixe ×1000) d'une stack à l'instant t : départ, puis
+   interpolation (ease) pendant la phase de mouvement de chaque round. */
+const ease = (q) => (q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2);
+function posLogAt(key, t) {
+  let x = START[key] ?? 0;
   for (const p of phases) {
     if (p.t !== "close") continue;
-    if (t >= p.t1) { d = p.to; continue; }
-    if (t > p.t0) { const q = (t - p.t0) / p.ms; d = p.from + (p.to - p.from) * (q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2); }
+    const to = ROUNDS[p.round].pos[key];
+    if (to === undefined) continue;
+    if (t >= p.t1) { x = to; continue; }
+    if (t > p.t0) x = x + (to - x) * ease((t - p.t0) / p.ms);
     break;
   }
-  return d;
+  // rounds sans phase de mouvement : la position du log fait foi
+  return x;
 }
-/* Positions construites autour des ancres ; décalage par camp pour que
-   distance 0 = fronts au CONTACT (≈ 8 u), distance GAP0 = ouverture. */
-const CONTACT_SHIFT = GAP0 / 2 - 10;
-const offsetX = (f, d) => (f.side === "A" ? CONTACT_SHIFT - d / 2 : -CONTACT_SHIFT + d / 2);
-function setFronts(d) { for (const f of built) f.group.position.x = offsetX(f, d); }
+/* Compatibilité des appels existants : le « d » passé partout est
+   désormais l'INSTANT t (chaque formation a sa propre position). */
+const distAt = (t) => t;
+/* Bord avant LOCAL (côté ennemi) : c'est lui qui est posé sur la position
+   du log — la distance entre bords avant = distance du log × KW. */
+for (const f of built) f.frontLocal = f.side === "A" ? Math.max(...f.spots.map((s) => s.x)) : Math.min(...f.spots.map((s) => s.x));
+const offsetX = (f, t) => worldX(posLogAt(keyOf(f), t)) - f.frontLocal;
+function setFronts(t) { for (const f of built) f.group.position.x = offsetX(f, t); }
 const spotWorld = (f, i, d, y) => new THREE.Vector3(f.spots[i].x + offsetX(f, d), y, f.spots[i].z);
 const centroid = (f, d, y) => new THREE.Vector3(
   f.spots.reduce((s, x) => s + x.x, 0) / f.spots.length + offsetX(f, d), y,
   f.spots.reduce((s, x) => s + x.z, 0) / f.spots.length);
 /* Bord avant d'une formation (côté ennemi), en x monde. */
-const frontEdge = (f, d) => (f.side === "A" ? Math.max(...f.spots.map((s) => s.x)) : Math.min(...f.spots.map((s) => s.x))) + offsetX(f, d);
+const frontEdge = (f, d) => f.frontLocal + offsetX(f, d);
 
 /* Événements datés : journal, chutes, flèches, éclats. */
 const events = [];   // {t, text, icon, strong}
-const arrowsPlan = []; // {t0, dur, from, to, hit}
+const arrowsPlan = []; // {t0, dur, from, to, hit, miss, repli}
 const bursts = [];   // {t0, at, vel[], jit[], n, size, color, shake:[amp,ms], ring}
 const flashes = [];  // {t0, at, scale}
 const logAt = (t, text, icon, strong) => events.push({ t, text, icon, strong: !!strong });
-const fall = (kind, idx, t) => {
-  const f = formOfKind(kind, sideOfKind(kind));
+const fall = (kind, idx, t, side) => {
+  const f = formOfKind(kind, side || sideOfKind(kind));
   const sd = soldiers[f.id][idx];
   if (sd.fallT === Infinity) sd.fallT = t;
 };
@@ -561,11 +596,12 @@ function splitKills(r) {
   const R = ROUNDS[r];
   const out = { tir: [], choc: [], melee: [] };
   const byKind = {};
-  for (const x of fallenByRound[r]) (byKind[x.kind] = byKind[x.kind] || []).push(x);
-  for (const kind of Object.keys(byKind)) {
+  for (const x of fallenByRound[r]) (byKind[x.side + x.kind] = byKind[x.side + x.kind] || []).push(x);
+  for (let kind of Object.keys(byKind)) {
     const list = byKind[kind];
+    kind = list[0].kind;
     const dm = { tir: 0, choc: 0, melee: 0 };
-    for (const a of R.acts) if (kindOf(a.tgt) === kind) dm[grp(a.cause)] += a.dmg;
+    for (const a of R.acts) if (kindOf(a.tgt) === kind && a.side !== list[0].side) dm[grp(a.cause)] += a.dmg;
     const tot = dm.tir + dm.choc + dm.melee || 1;
     const nT = Math.round((list.length * dm.tir) / tot);
     const nC = Math.min(list.length - nT, Math.round((list.length * dm.choc) / tot));
@@ -576,49 +612,113 @@ function splitKills(r) {
   return out;
 }
 const firstShot = new Set(), shooterInMelee = new Set();
+const haltLogged = new Set(), retreatLogged = new Set(), cornerLogged = new Set(), overrun = new Set();
+const shotTotals = { hits: 0, misses: 0 };
 for (const p of phases) {
   const r = p.round;
   const R = r === undefined ? null : ROUNDS[r];
   const acts = R ? R.acts : [];
   const kills = R ? splitKills(r) : null;
-  const d = distAt(p.t0 + 0.01);
+  const d = p.t0 + 0.01; // instant (v4 : positions par formation)
   if (p.t === "idle") logAt(0, "Les armées se font face, hors de portée — distance " + fmtD(LOG_W0));
   if (p.t === "close" && R.phase === "approche") {
     logAt(p.t0, "Round " + (r + 1) + " : hors de portée, les armées s'approchent — distance " + fmtD(R.dist / 1000));
   }
+  if (p.t === "close") {
+    // v4 : halte à la zone de fiabilité, repli en tirant, acculés.
+    for (const m of R.moves || []) {
+      const f = formOfId(m.id, m.side);
+      if (!f) continue;
+      const foes = built.filter((x) => x.side !== m.side && R.pos[keyOf(x)] !== undefined && soldiers[x.id].some((sd) => sd.fallT > p.t0));
+      const near = (key, posMap) => foes.reduce((b, x) => { const dd = Math.abs(posMap[keyOf(x)] - posMap[key]); return !b || dd < b.d ? { f: x, d: dd } : b; }, null);
+      const icon = m.side + "-" + f.kind;
+      if (m.kind === "halte" && !haltLogged.has(keyOf(f))) {
+        haltLogged.add(keyOf(f));
+        const n = near(keyOf(f), R.pos);
+        logAt(p.t0 + p.ms * 0.8, "Les " + nom(m.id, m.side) + " s'arrêtent à portée " + fmtD(n ? n.d / 1000 : 0) + " — zone de fiabilité", icon, true);
+      } else if (m.kind === "halte") {
+        logAt(p.t0 + p.ms * 0.8, "Les " + nom(m.id, m.side) + " reprennent position — zone de fiabilité", icon);
+      }
+      if (m.kind === "repli" && !retreatLogged.has(keyOf(f))) {
+        retreatLogged.add(keyOf(f));
+        const prev = {};
+        for (const x of built) prev[keyOf(x)] = posBefore(r, keyOf(x));
+        const threats = foes.filter((x) => DUEL.bands && DUEL.bands[x.id] && (DUEL.bands[x.id].role === "melee" || DUEL.bands[x.id].role === "shock"));
+        const th = threats.reduce((b, x) => { const dd = Math.abs(prev[keyOf(x)] - prev[keyOf(f)]); return !b || dd < b.d ? { f: x, d: dd } : b; }, null);
+        logAt(p.t0 + 0.2, (th ? "Les " + nom(th.f.id, th.f.side) + " approchent — l" : "L") + "es " + nom(m.id, m.side) + " replient en tirant", icon, true);
+      }
+      if (m.kind === "accule" && !cornerLogged.has(keyOf(f))) {
+        cornerLogged.add(keyOf(f));
+        logAt(p.t0 + 0.2, "Les " + nom(m.id, m.side) + " sont acculés au bord du champ — plus de repli possible", icon, true);
+      }
+    }
+  }
   if (p.t === "volley") {
-    for (const a of acts.filter((x) => x.cause === "tir")) {
+    for (const a of acts.filter((x) => SHOT.has(x.cause))) {
       const sf = formOfId(a.src, a.side), tf = formOfId(a.tgt, a.side === "A" ? "B" : "A");
       if (!sf || !tf) continue;
       const tk = kindOf(a.tgt);
-      const dead = kills.tir.filter((x) => x.kind === tk);
-      kills.tir = kills.tir.filter((x) => x.kind !== tk);
-      const n = 8 + Math.floor(rng() * 8); // 8-15 flèches
-      const c = centroid(sf, d, 1.6);
-      const tc = centroid(tf, d, 0.05);
-      for (let i = 0; i < n; i++) {
-        const t0 = p.t0 + 0.3 + i * 0.09;
-        const dur = 1.3 + rng() * 0.3;
+      const dead = kills.tir.filter((x) => x.kind === tk && x.side === tf.side);
+      kills.tir = kills.tir.filter((x) => !(x.kind === tk && x.side === tf.side));
+      // EXACTEMENT le log : « hits » flèches qui touchent, « misses » à côté.
+      const nHit = a.hits ?? (a.dmg > 0 ? Math.max(1, dead.length) : 0);
+      const nMiss = a.misses ?? 0;
+      const order = [];
+      for (let i = 0; i < nHit; i++) order.push(true);
+      for (let i = 0; i < nMiss; i++) order.splice(Math.floor(rng() * (order.length + 1)), 0, false);
+      const c = centroid(sf, p.t0, 1.6);
+      const tc = centroid(tf, p.t0, 0.05);
+      const alive = tf.spots.map((_, i) => i).filter((i) => soldiers[tf.id][i].fallT > p.t0 && !dead.some((x) => x.idx === i));
+      let hi = 0;
+      const gap = Math.min(0.09, 2.2 / Math.max(1, order.length));
+      order.forEach((isHit, i) => {
+        const t0 = p.t0 + 0.3 + i * gap;
+        const dur = (a.repli ? 0.95 : 1.3) + rng() * 0.3;
         const from = new THREE.Vector3(c.x + (rng() - 0.5) * 3, 1.6, c.z + (rng() - 0.5) * 5);
         let to, hit = null;
-        if (i < dead.length) {
-          to = spotWorld(tf, dead[i].idx, d, 1.2);
-          hit = { kind: tk, idx: dead[i].idx };
-          fall(tk, dead[i].idx, t0 + dur);
+        if (isHit) {
+          if (hi < dead.length) {
+            to = spotWorld(tf, dead[hi].idx, t0 + dur, 1.2);
+            hit = { kind: tk, idx: dead[hi].idx };
+            fall(tk, dead[hi].idx, t0 + dur, tf.side);
+          } else {
+            const idx = alive.length ? alive[Math.floor(rng() * alive.length)] : 0;
+            to = spotWorld(tf, idx, t0 + dur, 1.2);
+            hit = { kind: tk, idx, wound: true };
+          }
+          hi++;
         } else {
-          to = new THREE.Vector3(tc.x + tf.face * -(1 + rng() * 6), 0.05, tc.z + (rng() - 0.5) * 12);
+          // À CÔTÉ : plantée au sol devant / derrière / sur le flanc de la cible.
+          const zone = rng();
+          const tcx = centroid(tf, t0 + dur, 0).x;
+          const dx = zone < 0.45 ? tf.face * (2 + rng() * 5) : zone < 0.8 ? -tf.face * (4 + rng() * 6) : (rng() - 0.5) * 4;
+          const dz = zone < 0.8 ? (rng() - 0.5) * 10 : (rng() < 0.5 ? -1 : 1) * (6 + rng() * 4);
+          to = new THREE.Vector3(tcx + dx, 0.05, tc.z + dz);
         }
-        arrowsPlan.push({ t0, dur, from, to, hit, rz: (rng() - 0.5) * 0.3 });
-      }
+        arrowsPlan.push({ t0, dur, from, to, hit, miss: !isHit, repli: !!a.repli, arc: a.repli ? 2.6 : 6, rz: (rng() - 0.5) * 0.3 });
+      });
+      shotTotals.hits += nHit;
+      shotTotals.misses += nMiss;
       const key = a.side;
-      const dist = fmtD(R.dist / 1000);
+      const dist = fmtD((a.dist ?? R.dist) / 1000);
       const tail = dead.length ? " — " + plural(dead.length, tk) : "";
+      const score = a.hits !== undefined ? " : " + nHit + (nHit > 1 ? " touches" : " touche") + ", " + nMiss + " à côté" : "";
+      const how = a.repli ? " (en repli)" : "";
       if (!firstShot.has(key)) {
         firstShot.add(key);
-        logAt(p.t0 + 0.3, "Les " + nom(a.src, a.side) + " tirent à distance " + dist + " — première frappe" + tail, a.side + "-" + kindOf(a.src), true);
+        logAt(p.t0 + 0.3, "Les " + nom(a.src, a.side) + " tirent à distance " + dist + how + " — première frappe" + score + tail, a.side + "-" + kindOf(a.src), true);
       } else {
-        logAt(p.t0 + 0.3, "Volée des " + nom(a.src, a.side) + " à distance " + dist + tail, a.side + "-" + kindOf(a.src));
+        logAt(p.t0 + 0.3, "Volée des " + nom(a.src, a.side) + " à distance " + dist + how + score + tail, a.side + "-" + kindOf(a.src));
       }
+    }
+  }
+  // Débordés : premier coup au contact (mêlée/choc) sur une stack de tireurs.
+  if (p.t === "charge" || p.t === "melee") {
+    for (const a of acts.filter((x) => (p.t === "charge" ? grp(x.cause) === "choc" : x.cause === "melee"))) {
+      const b = DUEL.bands && DUEL.bands[a.tgt];
+      if (!b || (b.role !== "shooter" && b.role !== "siege") || overrun.has(a.side + a.tgt)) continue;
+      overrun.add(a.side + a.tgt);
+      logAt(p.t0 + 0.1, "Débordés ! Les " + nom(a.src, a.side) + " joignent les " + nom(a.tgt, a.side === "A" ? "B" : "A"), a.side + "-" + kindOf(a.src), true);
     }
   }
   if (p.t === "charge") {
@@ -628,9 +728,9 @@ for (const p of phases) {
       const at = centroid(tf, d, 1.2);
       at.x = frontEdge(tf, d);
       const tk = kindOf(a.tgt);
-      const dead = kills.choc.filter((x) => x.kind === tk);
-      kills.choc = kills.choc.filter((x) => x.kind !== tk);
-      dead.forEach((x, j) => fall(tk, x.idx, p.t0 + 0.25 + j * 0.14));
+      const dead = kills.choc.filter((x) => x.kind === tk && x.side === tf.side);
+      kills.choc = kills.choc.filter((x) => !(x.kind === tk && x.side === tf.side));
+      dead.forEach((x, j) => fall(tk, x.idx, p.t0 + 0.25 + j * 0.14, x.side));
       if (a.cause === "choc") {
         makeBurst(p.t0 + 0.15, at, "choc");
         logAt(p.t0 + 0.15, "CHOC : la cavalerie de " + a.side + " frappe les " + nom(a.tgt, a.side === "A" ? "B" : "A") + (dead.length ? " — " + plural(dead.length, tk) : ""), a.side + "-" + kindOf(a.src), true);
@@ -649,9 +749,9 @@ for (const p of phases) {
       const tk = kindOf(a.tgt);
       // Un tireur pris au contact (malus) ne s'attribue pas les pertes :
       // elles reviennent à la mêlée qui frappe la même cible.
-      const dead = a.cause === "melee-tireur" ? [] : kills.melee.filter((x) => x.kind === tk);
-      if (a.cause !== "melee-tireur") kills.melee = kills.melee.filter((x) => x.kind !== tk);
-      dead.forEach((x, j) => fall(tk, x.idx, p.t0 + 0.4 + j * 0.35));
+      const dead = a.cause === "melee-tireur" ? [] : kills.melee.filter((x) => x.kind === tk && x.side === tf.side);
+      if (a.cause !== "melee-tireur") kills.melee = kills.melee.filter((x) => !(x.kind === tk && x.side === tf.side));
+      dead.forEach((x, j) => fall(tk, x.idx, p.t0 + 0.4 + j * 0.35, x.side));
       if (first) { const at = centroid(tf, d, 1.2); at.x = frontEdge(tf, d); makeBurst(p.t0 + 0.3, at, "melee"); first = false; }
       const icon = a.side + "-" + kindOf(a.src);
       if (a.cause === "melee-tireur") {
@@ -664,13 +764,13 @@ for (const p of phases) {
       if (!dead.length) continue;
       const bracing = charged && DUEL.bands && DUEL.bands[a.src] && DUEL.bands[a.src].role === "melee" && DUEL.bands[a.tgt] && DUEL.bands[a.tgt].role === "shock";
       const reach = DUEL.bands && DUEL.bands[a.src] && DUEL.bands[a.tgt];
-      const outreach = reach && DUEL.bands[a.tgt].role !== "shooter" && DUEL.bands[a.tgt].role !== "siege" && R.dist > DUEL.bands[a.tgt].max;
+      const outreach = reach && DUEL.bands[a.tgt].role !== "shooter" && DUEL.bands[a.tgt].role !== "siege" && Math.abs((R.pos[a.side + ":" + a.src] ?? 0) - (R.pos[(a.side === "A" ? "B" : "A") + ":" + a.tgt] ?? 0)) > DUEL.bands[a.tgt].max;
       if (outreach) logAt(p.t0 + 0.4, "Les " + nom(a.src, a.side) + " frappent les premiers (allonge " + fmtD(DUEL.bands[a.src].max / 1000) + ") — " + plural(dead.length, tk), icon, true);
       else if (bracing) logAt(p.t0 + 0.4, "Les " + nom(a.src, a.side) + " tiennent le choc — " + plural(dead.length, tk).replace(/tombent?$/, (m) => (m === "tombe" ? "abattu" : "abattus")), icon, true);
       else logAt(p.t0 + 0.4, "Mêlée : les " + nom(a.src, a.side) + " frappent — " + plural(dead.length, tk), icon);
     }
     // Pertes non attribuées (report de dégâts) : tombent aussi.
-    for (const g of ["tir", "choc", "melee"]) kills[g].forEach((x, j) => fall(x.kind, x.idx, p.t0 + 0.6 + j * 0.3));
+    for (const g of ["tir", "choc", "melee"]) kills[g].forEach((x, j) => fall(x.kind, x.idx, p.t0 + 0.6 + j * 0.3, x.side));
   }
   if (p.t === "hold") {
     const s = standingAt(p.t0);
@@ -681,7 +781,7 @@ for (const p of phases) {
 /* Garde-fou : toute perte du log non encore planifiée tombe en fin de round. */
 for (let r = 0; r < ROUNDS.length; r++) {
   const end = phases.filter((p) => p.round === r).reduce((m, p) => Math.max(m, p.t1), 0);
-  for (const x of fallenByRound[r]) fall(x.kind, x.idx, end - 0.6);
+  for (const x of fallenByRound[r]) fall(x.kind, x.idx, end - 0.6, x.side);
 }
 events.sort((a, b) => a.t - b.t);
 
@@ -741,8 +841,10 @@ for (const f of built) f._extraBase = f.extras.map((mesh) => {
   for (let i = 0; i < f.count; i++) { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); arr.push(m); }
   return arr;
 });
-function renderSoldiers(t, walking) {
+function renderSoldiers(t, movers) {
   for (const f of built) {
+    // v4 : seule une formation qui bouge marche (avance OU repli : même pas)
+    const walking = !!movers && movers.has(keyOf(f));
     const tall = f.kind === "knight" ? 1.5 : 1;
     const standBody = 1.15 * tall / 2 + 0.55, standHead = 1.15 * tall + 0.55 + 0.18;
     for (let i = 0; i < f.spots.length; i++) {
@@ -787,9 +889,10 @@ function renderBars(t) {
 
 /* Flèches : un mesh par flèche planifiée ; ratées plantées au sol. */
 const arrowMat = new THREE.MeshBasicMaterial({ color: 0xe8dfc8 });
+const arrowRepliMat = new THREE.MeshBasicMaterial({ color: 0xf0b25a }); // tir en repli : ambre, trajectoire tendue
 const arrowGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.9, 4);
 for (const a of arrowsPlan) {
-  a.mesh = new THREE.Mesh(arrowGeo, arrowMat);
+  a.mesh = new THREE.Mesh(arrowGeo, a.repli ? arrowRepliMat : arrowMat);
   a.mesh.visible = false;
   scene.add(a.mesh);
 }
@@ -797,7 +900,8 @@ const _p = new THREE.Vector3(), _d = new THREE.Vector3();
 function renderArrows(t) {
   for (const a of arrowsPlan) {
     const q = (t - a.t0) / a.dur;
-    if (q < 0 || (q >= 1 && a.hit)) { a.mesh.visible = false; continue; }
+    // touche : disparaît à l'impact ; à côté : reste plantée MISS_STAY s
+    if (q < 0 || (q >= 1 && a.hit) || t - a.t0 - a.dur > MISS_STAY) { a.mesh.visible = false; continue; }
     a.mesh.visible = true;
     if (q >= 1) {
       a.mesh.position.copy(a.to);
@@ -805,11 +909,11 @@ function renderArrows(t) {
       continue;
     }
     _p.copy(a.from).lerp(a.to, q);
-    _p.y += Math.sin(Math.PI * q) * 6;
+    _p.y += Math.sin(Math.PI * q) * a.arc;
     a.mesh.position.copy(_p);
     // tangente de la parabole
     _d.copy(a.to).sub(a.from);
-    _d.y += Math.cos(Math.PI * q) * 6 * Math.PI;
+    _d.y += Math.cos(Math.PI * q) * a.arc * Math.PI;
     a.mesh.lookAt(_p.clone().add(_d));
     a.mesh.rotateX(Math.PI / 2);
   }
@@ -879,7 +983,7 @@ const flash = new THREE.Sprite(flashMat);
 flash.visible = false;
 scene.add(flash);
 const FLASH_LIFE = 0.35;
-const flashList = () => flashes.concat(arrowsPlan.filter((a) => a.hit).map((a) => ({ t0: a.t0 + a.dur, at: a.to, scale: 0.5 })));
+const flashList = () => flashes.concat(arrowsPlan.filter((a) => a.hit && !a.hit.wound).map((a) => ({ t0: a.t0 + a.dur, at: a.to, scale: 0.5 })));
 const allFlashes = flashList();
 function renderFlash(t) {
   let f = null;
@@ -932,7 +1036,7 @@ function renderAt(t) {
   const d = distAt(t);
   setFronts(d);
   const p = phases.find((x) => t < x.t1);
-  renderSoldiers(t, !!p && p.t === "close");
+  renderSoldiers(t, p && p.t === "close" ? p.movers : null);
   renderBars(t);
   renderArrows(t);
   renderParticles(t);
@@ -1140,13 +1244,15 @@ dom.addEventListener("touchend", (e) => { touch = e.touches.length ? null : null
 /* ═══ SURVOL D'UNE FORMATION → BANDE DE PORTÉE DU TYPE (log v3) ═══
    Arc discret au sol, orienté vers l'ennemi depuis le bord avant de la
    formation : trait plein = portée MAX, tireté = portée MIN (zone où le
-   type ne tire plus), voile très léger entre les deux. Échelle = celle
+   type ne tire plus), voile très léger entre les deux ; v4 : ZONE DE
+   FIABILITÉ [relLo, relHi] = deux arcs en pointillé fin + voile un peu
+   plus dense. Échelle = celle
    des distances du log (même KW que l'approche). Désactivé en
    reduced-motion (spec). */
 const ARC_SPAN = 0.62; // demi-ouverture (rad)
-const CONTACT_W = 8;   // écart monde des fronts au contact (cf. CONTACT_SHIFT)
+const CONTACT_W = 0;   // v4 : le bord avant EST la position du log
 const arcOf = new Map();
-function arcLine(radius, dashed, color, opacity) {
+function arcLine(radius, dashed, color, opacity, dash = [1.2, 0.9]) {
   const pts = [];
   const N = 64;
   for (let i = 0; i <= N; i++) {
@@ -1155,7 +1261,7 @@ function arcLine(radius, dashed, color, opacity) {
   }
   const geo = new THREE.BufferGeometry().setFromPoints(pts);
   const mat = dashed
-    ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 1.2, gapSize: 0.9, depthWrite: false })
+    ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: dash[0], gapSize: dash[1], depthWrite: false })
     : new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
   const line = new THREE.Line(geo, mat);
   if (dashed) line.computeLineDistances();
@@ -1177,11 +1283,25 @@ if (!REDUCED && DUEL.bands) {
     veil.position.y = 0.05;
     g.add(veil, arcLine(rMax, false, col, 0.7));
     if (rMin > 0) g.add(arcLine(rMin, true, col, 0.55));
+    const rel = band.relHi > band.relLo && (band.role === "shooter" || band.role === "siege");
+    if (rel) {
+      const rLo = CONTACT_W + (band.relLo / 1000) * KW, rHi = CONTACT_W + (band.relHi / 1000) * KW;
+      const relVeil = new THREE.Mesh(
+        new THREE.RingGeometry(rLo, rHi, 64, 1, -ARC_SPAN * 0.8, 2 * ARC_SPAN * 0.8),
+        new THREE.MeshBasicMaterial({ color: 0xffe3a0, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      relVeil.rotation.x = Math.PI / 2;
+      relVeil.position.y = 0.055;
+      g.add(relVeil, arcLine(rLo, true, 0xffe3a0, 0.5, [0.25, 0.6]), arcLine(rHi, true, 0xffe3a0, 0.5, [0.25, 0.6]));
+    }
     g.rotation.y = f.side === "A" ? 0 : Math.PI; // ouvert vers l'ennemi
     g.visible = false;
     scene.add(g);
     const role = { melee: "mêlée", shock: "cavalerie de choc", shooter: "tir", siege: "siège" }[band.role] || band.role;
-    const range = band.min > 0 ? "portée " + fmtD(band.min / 1000) + "–" + fmtD(band.max / 1000) : "allonge " + fmtD(band.max / 1000);
+    const rr = (v) => String(Math.round(v / 1000));
+    const range = band.min > 0
+      ? "portée " + rr(band.min) + "–" + rr(band.max) + (band.relHi > band.relLo ? " · fiabilité ~" + rr(band.relLo) + "–" + rr(band.relHi) : "")
+      : "allonge " + fmtD(band.max / 1000);
     arcOf.set(f, { g, text: KIND_FR[f.kind] + " de " + f.side + " · " + role + " · " + range });
   }
 }
@@ -1325,6 +1445,12 @@ window.__lab = {
   pick: (x, y) => { const f = pickFormation(x, y); return f ? f.kind + f.side : null; },
   arcCount: () => arcOf.size,
   arcVisible: () => [...arcOf].filter(([, a]) => a.g.visible).map(([f]) => f.kind + f.side),
+  arcText: (kind, side) => { const f = built.find((x) => x.kind === kind && x.side === side); return arcOf.get(f)?.text ?? null; },
+  /* v4 : positions (unités de log) à simT, et positions du log par round */
+  posLog: () => Object.fromEntries(built.map((f) => [keyOf(f), Math.round(posLogAt(keyOf(f), simT))])),
+  roundEnd: (r) => phases.filter((p) => p.round === r).reduce((m, p) => Math.max(m, p.t1), 0),
+  arrows: () => ({ planHit: arrowsPlan.filter((a) => !a.miss).length, planMiss: arrowsPlan.filter((a) => a.miss).length, ...shotTotals,
+    grounded: arrowsPlan.filter((a) => a.miss && a.mesh.visible && simT >= a.t0 + a.dur).length }),
 };
 window.__sceneinfo = () => {
   const ndc = built.map((f) => {

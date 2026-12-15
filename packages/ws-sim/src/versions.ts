@@ -6,6 +6,9 @@
  *  v3 ("3") : bandes de portée, première frappe, choc de cavalerie
  *  asymétrique (src/v3/) — SUPPORTÉE, pas encore active (promotion =
  *  décision d'orchestration : défi du jour et soumissions basculeraient).
+ *  v4 ("4") : précision par tir (jet touché/à-côté), tirailleurs à
+ *  distance de fiabilité, positions 1D par stack (src/v4/) — SUPPORTÉE,
+ *  pas active (même règle de promotion que v3).
  *  Les défis/duels sont ÉPINGLÉS à leur version : un duel v1 rejoué après
  *  le bump v2 donne le résultat d'origine (aucune divergence silencieuse).
  *
@@ -18,12 +21,14 @@ import { UNITS } from "./data/units.ts";
 import { RULES_VERSION_V1 } from "./v1/rules.ts";
 import { RULES_VERSION_V2 } from "./v2/rules.ts";
 import { RULES_VERSION_V3 } from "./v3/rules.ts";
+import { RULES_VERSION_V4 } from "./v4/rules.ts";
 
 /** Versions actives (les N dernières — bornées). */
 export const SUPPORTED_RULES_VERSIONS: readonly string[] = [
   RULES_VERSION_V1,
   RULES_VERSION_V2,
   RULES_VERSION_V3,
+  RULES_VERSION_V4,
 ];
 
 /** Version ACTIVE (défaut des nouvelles soumissions, défi du jour). */

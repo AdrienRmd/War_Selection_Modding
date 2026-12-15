@@ -1,0 +1,828 @@
+{
+  "rulesVersion": "4",
+  "dataset": "728031f5",
+  "generatedAt": "2026-12-15T21:52:58.993Z",
+  "cases": [
+    {
+      "name": "age2-swordmen-vs-archers",
+      "input": {
+        "seed": 42,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 30
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/archer",
+              "count": 30
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "86615faa5043870d8381bd590eef47765a9f2fcc11a253c3bf6896d3bc5018e2",
+      "logHash": "6251c6553dab4566039ccd1bacb0fcdcbf55bb3f7484bc040b61b60b894b5d41",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 23,
+        "killsA": 30,
+        "killsB": 16
+      }
+    },
+    {
+      "name": "age2-archers-vs-swordmen-inverse",
+      "input": {
+        "seed": 42,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/archer",
+              "count": 30
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 30
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "ef3a1db1704e8cbb906441653b34b1fa15c95462bc200b9fa334165604738630",
+      "logHash": "1beb6c8e4c0a58f6e306b45412f6b7ca6281993224d9e0cf7791ea49b7db1aa4",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 23,
+        "killsA": 15,
+        "killsB": 30
+      }
+    },
+    {
+      "name": "age3-pikemen-vs-age2-horsemen-contre-cav",
+      "input": {
+        "seed": 7,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 20
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/horseman",
+              "count": 10
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "cc32d0a501cc4d3e1f7d803ef1f3789ff1cb06fe9f8e7332d3f472eb6cfe70dd",
+      "logHash": "b5e1d05063b5a63a25711b0f90d344127b73511ca08e58e13905e20001d3e62a",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 5,
+        "killsA": 10,
+        "killsB": 0
+      }
+    },
+    {
+      "name": "age2-horsemen-vs-archers-charge",
+      "input": {
+        "seed": 13,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/horseman",
+              "count": 12
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/archer",
+              "count": 24
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "73ca369563aa4ac289ef8c7995af82cecad8916c2d17f661f7037fd88f0af65c",
+      "logHash": "163764e9faf5149bf495210420d18e5cdab67b70af5d20bf9a1ed79dd260b749",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 43,
+        "killsA": 12,
+        "killsB": 12
+      }
+    },
+    {
+      "name": "age2-cav-role-ciblage-tireurs",
+      "input": {
+        "seed": 100,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/horseman",
+              "count": 12
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 15
+            },
+            {
+              "id": "WarSelection/2/e/archer",
+              "count": 15
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "7a89e85d631206bc3663d0ccf1c244a42bb004c510eafd3f8663bfad50746f5a",
+      "logHash": "cbb6fd9e720911603cf065e94dd71498841dd8cc98279aceb3c6e7de8716851a",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 10,
+        "killsA": 0,
+        "killsB": 12
+      }
+    },
+    {
+      "name": "age1-slingers-vs-warriors",
+      "input": {
+        "seed": 99,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/1/slinger",
+              "count": 25
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/1/warrior",
+              "count": 25
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "cd57e34682482a11c3a5251e55a6e5dcf45ad80183c03d7f047fc7482c864c7c",
+      "logHash": "a5580801b355b211a4668d5fbd00e206e94428f83660744347350f73b840dda9",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 13,
+        "killsA": 25,
+        "killsB": 0
+      }
+    },
+    {
+      "name": "age2-mix-lancer-vs-axemen-knights",
+      "input": {
+        "seed": 2024,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 15
+            },
+            {
+              "id": "WarSelection/2/e/archer",
+              "count": 15
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/axeman",
+              "count": 20
+            },
+            {
+              "id": "WarSelection/2/e/lance_knight",
+              "count": 10
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "b75a479e8971d6c6f1015de7865a6aef5660e637a96ac2d2ba59f11126b16f2c",
+      "logHash": "cb5775c7ffce62459ee1854adb04d4a660fac96e8edee2ffbb38babbe2e95563",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 12,
+        "killsA": 30,
+        "killsB": 10
+      }
+    },
+    {
+      "name": "age3-ram-vs-age2-swordmen-siege-inutile",
+      "input": {
+        "seed": 555,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/ram",
+              "count": 10
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 30
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "0364e6334520e47822ee707bd98704ae9de32d4fda8b0d4cf617c66baa159ad9",
+      "logHash": "65ec4b77af334ded23dfaf2cea21dc123de05d6579d13e0cbc346adea937acbb",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 20,
+        "killsA": 3,
+        "killsB": 10
+      }
+    },
+    {
+      "name": "age3-catapulte-vs-archers",
+      "input": {
+        "seed": 777,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/catapult",
+              "count": 8
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/crossbow",
+              "count": 20
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "c1f5c636fd0405eed4f03fba8cf3aff4b488459d56eab81adcc43b38e1ab72ce",
+      "logHash": "f7351b81e08b9f583b0571747b879a06243310d2c6919e37c6a98f3acfa7bb9f",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 5,
+        "killsA": 20,
+        "killsB": 0
+      }
+    },
+    {
+      "name": "age2-miroir-swordmen-egalite",
+      "input": {
+        "seed": 1,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 30
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 30
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "76bf510712af1b665ce8a7ed8ccc2f4deaa0beb4925fa98d5ceaf042fc841d9c",
+      "logHash": "4e177a2ecd7b38a9055702c3355f7192af9c9c6f5d555fd614db18b3996ed454",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 25,
+        "killsA": 29,
+        "killsB": 30
+      }
+    },
+    {
+      "name": "age2-masse-frontale-100-vs-front-24",
+      "input": {
+        "seed": 5,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 100
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 24
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "4f4c46c09b04dacb01c213a9df500534d836123d616f55f27be4c100da89fd12",
+      "logHash": "3b891eec495e5b50220d7aca00d5a456e60795e3dd6485df5cb4efa23ca27b8e",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 16,
+        "killsA": 24,
+        "killsB": 21
+      }
+    },
+    {
+      "name": "age2-masse-frontale-5x20-vs-24",
+      "input": {
+        "seed": 5,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/legioneer",
+              "count": 20
+            },
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 20
+            },
+            {
+              "id": "WarSelection/2/e/axeman",
+              "count": 20
+            },
+            {
+              "id": "WarSelection/2/e/lance_knight",
+              "count": 20
+            },
+            {
+              "id": "WarSelection/2/e/lance_knight_heavy",
+              "count": 20
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 24
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "e49795c5a4d42acc3102fce3888d5e6b37518e0faaeb062e77f5424535352328",
+      "logHash": "7b17a01f381ab44de1db0f418fe9f63766b1c9dbc84649b99fcff877d56c92c2",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 6,
+        "killsA": 24,
+        "killsB": 7
+      }
+    },
+    {
+      "name": "age3-mix-pikemen-longbow-halberdiers",
+      "input": {
+        "seed": 314159,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 12
+            },
+            {
+              "id": "WarSelection/3/ew/longbow",
+              "count": 12
+            },
+            {
+              "id": "WarSelection/3/ew/halberdier",
+              "count": 8
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 8
+            },
+            {
+              "id": "WarSelection/3/ee/crossbow",
+              "count": 16
+            },
+            {
+              "id": "WarSelection/3/ee/catapult",
+              "count": 4
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "b6d28d123db08c7ac2e53fb76a4bf0b954fd4d784cbc37d1f986726d66130477",
+      "logHash": "5df3232ed872a6a7ec02e493f3187180faf172d2093e7a4a68fe721d4259d1c0",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 15,
+        "killsA": 15,
+        "killsB": 32
+      }
+    },
+    {
+      "name": "age2-budget-exact",
+      "input": {
+        "seed": 20261215,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 20
+            },
+            {
+              "id": "WarSelection/2/e/archer",
+              "count": 10
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/a/lance_knight_heavy",
+              "count": 15
+            }
+          ]
+        },
+        "budgetSupply": 30,
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "413a9ab74ba6e9ef6e4c2a26e5d306d8c5c1dca167e526631bce9d939555986a",
+      "logHash": "155035fb05ecf9e925b8e6fa2372b877f00da27de8ae67ab917bc56d634a7e07",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 11,
+        "killsA": 15,
+        "killsB": 0
+      }
+    },
+    {
+      "name": "age4-soldats-vs-artillerie",
+      "input": {
+        "seed": 1917,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/4/chn/soldier",
+              "count": 30
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/4/it/howitzer",
+              "count": 8
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "0aa0590a118baccbb62a9b104c1d90bb237d28e564f188ed1526627bf89482e1",
+      "logHash": "fa91c7444f44c307d65f9943b4939b53994359746330041ff7cd278263adcb59",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 11,
+        "killsA": 0,
+        "killsB": 30
+      }
+    },
+    {
+      "name": "age5-char-leger-vs-fantassins",
+      "input": {
+        "seed": 1944,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/5/soldier",
+              "count": 30
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/4/pl/tank_light",
+              "count": 6
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "a7fac93a8d4e629d6db915c8a26134c7fc6165b20fb4dc52124241116e0dd2e1",
+      "logHash": "1c150aada325606520639250dab11c30544b293f14f147e581225cafc1a38aeb",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 31,
+        "killsA": 3,
+        "killsB": 30
+      }
+    },
+    {
+      "name": "age3-balliste-vs-cavalerie",
+      "input": {
+        "seed": 121,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/aw/ballista",
+              "count": 10
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/aw/mamluk",
+              "count": 15
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "7599e5b923d88d8e31b75873fadf5ed6e2d9faeb717b8f441fa69efdcc2da069",
+      "logHash": "99d208c1489d828ea829ebd6184844fd9f2b33a6cdb71a0eac826141eeef05d4",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 7,
+        "killsA": 15,
+        "killsB": 0
+      }
+    },
+    {
+      "name": "repris-v3-duel-diorama-seed42-lanciers-archers-vs-chevaliers",
+      "input": {
+        "seed": 42,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 12
+            },
+            {
+              "id": "WarSelection/3/ew/longbow",
+              "count": 12
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 8
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "31219f12fe8e9a050aa1fd6aeaed1432c0e4ad9a949baf2140f3813de3d8016e",
+      "logHash": "261fd0fc56acbc02a0ccd801984d2dd9633b0f2e81737bff7dbb7ae0fd18ba95",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 7,
+        "killsA": 8,
+        "killsB": 1
+      }
+    },
+    {
+      "name": "repris-v3-repli-frondeurs-vs-massiers",
+      "input": {
+        "seed": 11,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/1/slinger",
+              "count": 60
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/1/maceman",
+              "count": 60
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "77808eec045724f6325a70f8d0eb1f4beaaaca4fe88db4ce7b3e9b69321fa98f",
+      "logHash": "5cec2a86c37c70559b6708d9f3be0f646bdd5a343fa46fe42a580702ed211c97",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 51,
+        "killsA": 60,
+        "killsB": 37
+      }
+    },
+    {
+      "name": "repris-v3-choc-tenu-chevaliers-vs-piquiers",
+      "input": {
+        "seed": 8,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 12
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 24
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "db5255144c59633c15361a52bfe328d0055cc1f1fc15c6f20c5e2ca1f54ceb25",
+      "logHash": "bdc905413f42049e1da4a0b2607360dd3b2f1d2f431cae78c5f8751458431a25",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 6,
+        "killsA": 3,
+        "killsB": 12
+      }
+    },
+    {
+      "name": "repris-v3-zone-morte-canons-vs-cuirassiers",
+      "input": {
+        "seed": 1700,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/cannon/elevation",
+              "count": 10
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/cuirassier",
+              "count": 15
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "8f4e84d6446d8c1f2f8c104f2d4744aeed76645f8e8107bc500721a21cdcf2c8",
+      "logHash": "c46e0a3fb82316de0a394b771fa42d65b9c964fce37c793534ecbb3b50450238",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 56,
+        "killsA": 9,
+        "killsB": 10
+      }
+    },
+    {
+      "name": "v4-kiting-archers-montes-vs-lanciers-rapide-fuit",
+      "input": {
+        "seed": 404,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/a/mounted_archer",
+              "count": 20
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/lance_knight",
+              "count": 40
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "80b23b001e2375964c63b488923b7d7ef41845a228eb7c4af8f58560ae996356",
+      "logHash": "22252f2687a69dfbd137963cfca72ab28d1322cf57cae592cd397b7aeaecdbe5",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 32,
+        "killsA": 36,
+        "killsB": 20
+      }
+    },
+    {
+      "name": "v4-archers-lents-rattrapes-par-chevaliers",
+      "input": {
+        "seed": 405,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/longbow",
+              "count": 24
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 8
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "7368b6fa3e3a77af80bfed42a411fb177a1c407ac0c1c3d7442edf673d5c1d5a",
+      "logHash": "f7c88546706285543408e5f11ba1d892ad915ca1d71dbccdd2557a8eb9d99bb0",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 42,
+        "killsA": 7,
+        "killsB": 24
+      }
+    },
+    {
+      "name": "v4-duel-de-tireurs-standoff",
+      "input": {
+        "seed": 406,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/longbow",
+              "count": 30
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/crossbow",
+              "count": 30
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "45ed48aa9d1b38e1b4ea2d0a534818b9cfffe537f65033ea760d53350bdd07a3",
+      "logHash": "8867361876c461be88e7a1bc3eed450d19bbd0f4be05fa607ee5ad7d07c4a0c9",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 6,
+        "killsA": 30,
+        "killsB": 0
+      }
+    }
+  ]
+}
