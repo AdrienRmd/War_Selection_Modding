@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /replay?
 Disallow: /api
 Disallow: /account
 Disallow: /submit
