@@ -12,6 +12,7 @@ import { InstallGuide } from "@/components/install-guide";
 import { CommunityMaps, type CommunityMapsPage } from "@/components/community-maps";
 import { parseCommunityFilters } from "@/lib/community-maps-view";
 import { collectedMaps } from "@/lib/collection-server";
+import { COLLECTED_MAPS_PUBLIC } from "@/lib/catalog-exposure";
 import { parseCollectionSort } from "@/lib/collection";
 import { featuredShowcase } from "@/lib/featured-items";
 import { voteSummary, withVotes, type VoteSummary } from "@/lib/votes";
@@ -70,15 +71,16 @@ export default async function Maps({
   };
   const [community, items, showcase] = await Promise.all([
     loadCommunity(),
-    loadCollected(),
+    // Archive crawlée retirée du site (16/12/2026, lib/catalog-exposure.ts) :
+    // ni lecture, ni section — seules les cartes communautaires restent.
+    COLLECTED_MAPS_PUBLIC ? loadCollected() : Promise.resolve(null),
     // Vitrine « À la une » (0026, mission 12/12/2026) : remplace l'ancien bloc
     // éditorial Stalingrad — items mis en avant par l'admin (cartes ET mods),
     // ordre des rangs, repli propre (section absente si aucun item). La vitrine
     // ne dépend plus de lib/featured-server (page /maps/stalingrad archivée).
     featuredShowcase(),
   ]);
-  const content =
-    items === null ? (
+  const content = !COLLECTED_MAPS_PUBLIC ? null : items === null ? (
       <p className="notice error">
         <Tk k="pages.archives.unavailable" />
       </p>

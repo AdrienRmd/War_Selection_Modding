@@ -7,6 +7,8 @@ import { ModLibrary } from "@/components/mod-library";
 import { InstallGuide } from "@/components/install-guide";
 import { listMods } from "@/lib/mod-server";
 import { identity } from "@/lib/atlas-server";
+import Link from "@/components/site-link";
+import { Layers3 } from "lucide-react";
 import "../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,7 +27,26 @@ export default async function Mods() {
           lead={<Tk k="pages.mods.lead" />}
         />
         <InstallGuide page="mods" />
-        <ModLibrary entries={entries} signedIn={!!user} />
+        {entries.length ? (
+          <ModLibrary entries={entries} signedIn={!!user} />
+        ) : (
+          /* Nettoyage 16/12/2026 (lib/catalog-exposure.ts) : les mods
+             éditoriaux du code ne sont plus exposés ; tant qu'aucun mod
+             communautaire n'est publié, état vide traduit au lieu du
+             catalogue filtrable vide. Classes existantes, aucun style neuf. */
+          <div className="empty-surface" data-testid="mods-empty">
+            <Layers3 size={30} aria-hidden="true" />
+            <h2>
+              <Tk k="pages.mods.emptyTitle" />
+            </h2>
+            <p>
+              <Tk k="pages.mods.emptyBody" />
+            </p>
+            <Link className="button primary" href="/submit/mod">
+              <Tk k="pages.mods.emptyCta" />
+            </Link>
+          </div>
+        )}
       </main>
       <AtlasFooter />
     </>

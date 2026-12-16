@@ -2,6 +2,7 @@ import { z } from "zod";
 import source from "./collection-seeds.json";
 import discordSource from "./discord-map-seeds.json";
 import imageSource from "./collection-image-seeds.json";
+import { COLLECTED_MAPS_PUBLIC } from "./catalog-exposure";
 
 export const collectionCategories = [
   "unknown",
@@ -135,8 +136,14 @@ for (const [id, images] of Object.entries(imageSource as Record<string, ImageSup
     byCode.set(id, { ...entry, ...preview, images: [...new Set(ordered)] });
   }
 }
+/** Données brutes de l'archive crawlée (conservées, tests/outils). Le site
+ *  public passe par collectionSeed / collectedMaps, gardés par
+ *  COLLECTED_MAPS_PUBLIC (lib/catalog-exposure.ts, nettoyage 16/12/2026). */
 export const collectedSeeds = [...byCode.values()];
+/** Graine EXPOSÉE d'un id « map-… » : undefined quand l'archive est retirée
+ *  du site (fiche, édition, captures, votes → 404 comme un id inconnu). */
 export function collectionSeed(id: string) {
+  if (!COLLECTED_MAPS_PUBLIC) return undefined;
   return collectedSeeds.find((m) => m.id === id);
 }
 export function collectionBody(m: CollectedMap): CollectionBody {

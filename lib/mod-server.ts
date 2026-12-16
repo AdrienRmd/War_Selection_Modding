@@ -1,9 +1,15 @@
 import { bindings, identity } from "@/lib/atlas-server";
-import { seedMods } from "@/lib/mod-seeds";
+import { seedMods as allSeedMods } from "@/lib/mod-seeds";
+import { SEED_MODS_PUBLIC } from "@/lib/catalog-exposure";
 import { voteSummary, withVotes } from "@/lib/votes";
 import { emptyMod, type ModBody, type ModEntry, type ModRecord } from "@/lib/mod-types";
 import { modSuggestions } from "@/lib/map-mods";
 import { isPublicCreation, visibilityOf } from "@/lib/visibility";
+
+/** Mods éditoriaux du code EXPOSÉS : aucun depuis le nettoyage du 16/12/2026
+ *  (lib/catalog-exposure.ts) — /mods, /mods/<slug>, vitrine, créateurs,
+ *  votes et suggestions ne voient plus que les mods communautaires (D1). */
+const seedMods = SEED_MODS_PUBLIC ? allSeedMods : [];
 
 const bodyKeys = Object.keys(emptyMod) as (keyof ModBody)[];
 

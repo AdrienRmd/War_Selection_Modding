@@ -753,6 +753,9 @@ export const fr: CatalogShape = {
       editEyebrow: "Espace créateur · Éditeur de mod",
       editTitle: "Modifier la fiche du mod",
       editLead: "Maintenez codes de partage, instructions et fichiers pour que les joueurs aient une version actuelle fiable.",
+      emptyTitle: "Aucun mod publié pour l'instant",
+      emptyBody: "La bibliothèque est vide : les mods publiés par les joueurs apparaîtront ici après modération.",
+      emptyCta: "Soumettre un mod",
     },
     creators: {
     countCreators: "{n} créateurs",

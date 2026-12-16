@@ -37,6 +37,11 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { collectedSeeds } from "../lib/collection";
 import { seedMods } from "../lib/mod-seeds";
+import {
+  COLLECTED_MAPS_PUBLIC,
+  SEED_MODS_PUBLIC,
+  STALINGRAD_FEATURE_PUBLIC,
+} from "../lib/catalog-exposure";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const ORIGIN = "https://stats.warselection.fr";
@@ -114,7 +119,9 @@ for (const [id, body, updated] of d1(
   }
   mapOverrides.set(id, { updated: day(updated), hidden });
 }
-const maps = collectedSeeds
+// Archive crawlée retirée du site (16/12/2026, lib/catalog-exposure.ts) :
+// plus aucune fiche /maps/map-… listée (elles répondent 404).
+const maps = (COLLECTED_MAPS_PUBLIC ? collectedSeeds : [])
   .filter((m) => !(mapOverrides.get(m.id)?.hidden ?? m.visibility !== "listed"))
   .map((m) => ({ id: m.id, lastmod: maxDay(day(m.updated_at), mapOverrides.get(m.id)?.updated) }));
 // Cartes communautaires approuvées ET publiques (D1 `maps`, 0024 — même
@@ -132,7 +139,7 @@ const mapsDay = maxDay(...maps.map((m) => m.lastmod));
 const modRows = d1("SELECT id, status, created_at, updated_at, visibility FROM community_mods");
 const overriddenMods = new Set(modRows.map(([id]) => id));
 const mods = [
-  ...seedMods
+  ...(SEED_MODS_PUBLIC ? seedMods : [])
     .filter((m) => !overriddenMods.has(m.id) && m.status === "approved")
     .map((m) => ({ id: m.id, lastmod: day(m.updated_at) })),
   ...modRows
@@ -147,12 +154,16 @@ const g = gitDay;
 const PAGES: Entry[] = [
   { path: "/", lastmod: maxDay(dataset, replays, steam), changefreq: "daily", priority: "1.0" },
   { path: "/maps", lastmod: mapsDay, changefreq: "weekly", priority: "0.9" },
-  {
-    path: "/maps/stalingrad",
-    lastmod: g(["lib/stalingrad.ts", "lib/map-content.ts", "app/maps/stalingrad/page.tsx"]),
-    changefreq: "monthly",
-    priority: "0.8",
-  },
+  ...(STALINGRAD_FEATURE_PUBLIC
+    ? [
+        {
+          path: "/maps/stalingrad",
+          lastmod: g(["lib/stalingrad.ts", "lib/map-content.ts", "app/maps/stalingrad/page.tsx"]),
+          changefreq: "monthly" as const,
+          priority: "0.8",
+        },
+      ]
+    : []),
   { path: "/units", lastmod: dataset, changefreq: "weekly", priority: "0.8" },
   { path: "/researches", lastmod: dataset, changefreq: "weekly", priority: "0.8" },
   { path: "/modding", lastmod: dataset, changefreq: "weekly", priority: "0.7" },
@@ -174,7 +185,10 @@ const PAGES: Entry[] = [
   { path: "/season-statistics", lastmod: replays, changefreq: "daily", priority: "0.7" },
   { path: "/stats", lastmod: replays, changefreq: "daily", priority: "0.7" },
   { path: "/steam", lastmod: steam, changefreq: "daily", priority: "0.7" },
-  { path: "/mods", lastmod: modsDay, changefreq: "weekly", priority: "0.8" },
+  // /mods vide (aucun mod exposé) : joignable en direct mais hors sitemap.
+  ...(mods.length
+    ? [{ path: "/mods", lastmod: modsDay, changefreq: "weekly" as const, priority: "0.8" }]
+    : []),
   {
     path: "/reference",
     lastmod: g(["lib/reference.ts", "app/reference/page.tsx"]),

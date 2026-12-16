@@ -1,4 +1,5 @@
 import { bindings } from "@/lib/atlas-server";
+import { COLLECTED_MAPS_PUBLIC } from "@/lib/catalog-exposure";
 import {
   collectedSeeds,
   collectionSeed,
@@ -31,6 +32,8 @@ export async function collectedMap(id: string): Promise<CollectedMap | null> {
   return merge(seed, row);
 }
 export async function collectedMaps(includeHidden = false): Promise<CollectedMap[]> {
+  // Archive crawlée retirée du site (16/12/2026) : aucune lecture D1.
+  if (!COLLECTED_MAPS_PUBLIC) return [];
   const rows = await bindings()
     .DB.prepare("SELECT id, body, revision, updated_at FROM featured_maps WHERE id LIKE 'map-%'")
     .all<CollectionRow>();

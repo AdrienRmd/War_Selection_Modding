@@ -26,12 +26,12 @@ describe("sitemap.xml — vitrine des sections de données (V3-P1)", () => {
     }
   });
 
-  it("garde les routes historiques (accueil, cartes, mods, légales)", () => {
+  it("garde les routes historiques (accueil, cartes, légales)", () => {
+    // /maps/stalingrad et /mods (vide) retirés le 16/12/2026
+    // (lib/catalog-exposure.ts) — cf. bloc « nettoyage » plus bas.
     for (const route of [
       "https://stats.warselection.fr/",
       "https://stats.warselection.fr/maps",
-      "https://stats.warselection.fr/maps/stalingrad",
-      "https://stats.warselection.fr/mods",
       "https://stats.warselection.fr/reference",
       "https://stats.warselection.fr/guidelines",
       "https://stats.warselection.fr/legal",
@@ -111,14 +111,16 @@ describe("robots.txt — cohérence avec le sitemap", () => {
 // statique du sitemap doit déclarer SON PROPRE canonical (l'ancien repli sur
 // la racine faisait de l'accueil le canonical de /maps, /mods, /legal…).
 describe("sitemap.xml — audit 02/12 (génération + canonicals)", () => {
-  it("couvre les fiches cartes et mods publiques", async () => {
+  it("nettoyage 16/12 : ni archive crawlée, ni mods éditoriaux, ni Stalingrad", async () => {
     const { collectedSeeds } = await import("../lib/collection");
     const { seedMods } = await import("../lib/mod-seeds");
-    const listed = collectedSeeds.filter((m) => m.visibility === "listed");
-    expect(listed.length).toBeGreaterThan(0);
-    for (const m of listed) expect(locs).toContain(`https://stats.warselection.fr/maps/${m.id}`);
-    for (const m of seedMods.filter((x) => x.status === "approved"))
-      expect(locs).toContain(`https://stats.warselection.fr/mods/${m.id}`);
+    for (const m of collectedSeeds)
+      expect(locs).not.toContain(`https://stats.warselection.fr/maps/${m.id}`);
+    for (const m of seedMods)
+      expect(locs).not.toContain(`https://stats.warselection.fr/mods/${m.id}`);
+    expect(locs).not.toContain("https://stats.warselection.fr/maps/stalingrad");
+    expect(locs).not.toContain("https://stats.warselection.fr/mods");
+    expect(locs.some((l) => /\/maps\/map-/.test(l))).toBe(false);
   });
 
   it("n'expose ni profils joueurs, ni routes d'édition, ni query string", () => {

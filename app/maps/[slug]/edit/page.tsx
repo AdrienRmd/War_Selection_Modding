@@ -13,6 +13,8 @@ import { bindings, isAdmin, publicMap, type MapRecord } from "@/lib/atlas-server
 import { getFeaturedMap } from "@/lib/featured-server";
 import type { EditableMap } from "@/lib/map-content";
 import { siteModNames } from "@/lib/mod-server";
+import { notFound } from "next/navigation";
+import { STALINGRAD_FEATURE_PUBLIC } from "@/lib/catalog-exposure";
 import "../../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,6 +25,10 @@ export default async function EditMap({ params }: { params: Promise<{ slug: stri
   return <EditorContent slug={slug} />;
 }
 async function EditorContent({ slug }: { slug: string }) {
+  // Fiche Stalingrad retirée du site (16/12/2026) : 404 avant même l'auth.
+  // Les ids « map-… » de l'archive crawlée tombent dans la branche D1
+  // (collectionSeed → undefined) → avis « aucune carte modifiable ».
+  if (slug === "stalingrad" && !STALINGRAD_FEATURE_PUBLIC) notFound();
   const user = await requireChatGPTUser(`/maps/${encodeURIComponent(slug)}/edit`);
   const admin = isAdmin(user);
   type Editor =

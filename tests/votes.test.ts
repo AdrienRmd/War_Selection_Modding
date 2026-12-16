@@ -15,6 +15,15 @@ const { envStub, getChatGPTUser } = vi.hoisted(() => ({
 }));
 vi.mock("cloudflare:workers", () => ({ env: envStub }));
 vi.mock("@/app/chatgpt-auth", () => ({ getChatGPTUser }));
+// Catalogue éditorial retiré du site le 16/12/2026 (lib/catalog-exposure.ts) :
+// cette suite couvre le chemin « seeds exposés », conservé dormant et
+// réactivable — interrupteurs forcés à true. L'état réel (tout à false)
+// est couvert par tests/catalog-exposure.test.ts.
+vi.mock("@/lib/catalog-exposure", () => ({
+  COLLECTED_MAPS_PUBLIC: true,
+  SEED_MODS_PUBLIC: true,
+  STALINGRAD_FEATURE_PUBLIC: true,
+}));
 vi.mock("@/lib/auth-server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth-server")>()),
   RATE_LIMITS_ENABLED: true,
