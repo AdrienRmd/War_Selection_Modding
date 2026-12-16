@@ -1,7 +1,9 @@
 /** Sitemap dynamique des profils joueurs (/player/<nom>) — 02/12/2026.
  *
  *  /sitemap.xml est un <sitemapindex> (rewrite next.config → /api/sitemap) :
- *    - /sitemap-static.xml : pages statiques + fiches (scripts/generate-sitemap.ts) ;
+ *    - /sitemap-static.xml : pages statiques (scripts/generate-sitemap.ts) ;
+ *    - /sitemap-content.xml, /sitemap-replays-<n>.xml : fiches créateurs,
+ *      cartes, mods et replays publiés (lib/content-sitemap.ts, 16/12/2026) ;
  *    - /sitemap-players-<n>.xml (rewrite → /api/sitemap/players/<n>) : profils
  *      paginés par PLAYER_SITEMAP_PAGE_SIZE (≤ 50 000 URL, limite du protocole).
  *
@@ -22,7 +24,7 @@
 import { bindings } from "@/lib/atlas-server";
 import staticMeta from "@/lib/sitemap-static.json";
 
-const SITE_ORIGIN = "https://stats.warselection.fr";
+export const SITE_ORIGIN = "https://stats.warselection.fr";
 export const PLAYER_SITEMAP_PAGE_SIZE = 50_000;
 /** Seuil de parties publiées pour qu'un profil figure au sitemap. */
 export const PLAYER_SITEMAP_MIN_GAMES = 5;
@@ -35,13 +37,13 @@ export interface PlayerSitemapEntry {
   lastmod: string | undefined;
 }
 
-interface D1Like {
+export interface D1Like {
   prepare: (sql: string) => {
     bind: (...values: unknown[]) => { all: <T>() => Promise<{ results: T[] }> };
   };
 }
 
-const XML_INVALID = /[^\u0009\u000A\u000D -퟿-�\u{10000}-\u{10FFFF}]/u;
+export const XML_INVALID = /[^\u0009\u000A\u000D -퟿-�\u{10000}-\u{10FFFF}]/u;
 
 /** Un nom n'est déclaré que si /player/<encodeURIComponent(nom)> rend le
  *  profil indexable (même normalisation que lib/player-profile.ts). */
@@ -84,20 +86,29 @@ export function pageSlice<T>(entries: T[], n: number, size = PLAYER_SITEMAP_PAGE
   return entries.slice((n - 1) * size, n * size);
 }
 
-const maxDay = (days: (string | undefined)[]) =>
+export const maxDay = (days: (string | undefined)[]) =>
   days.reduce<string | undefined>((m, d) => (d && (!m || d > m) ? d : m), undefined);
 
-export function renderPlayersUrlset(entries: PlayerSitemapEntry[]): string {
+export type ChangeFreq = "daily" | "weekly" | "monthly" | "yearly";
+export interface UrlsetItem {
+  loc: string;
+  lastmod: string | undefined;
+  changefreq: ChangeFreq;
+  priority: string;
+}
+
+/** <urlset> générique (profils, replays, contenu) — loc échappée XML. */
+export function renderUrlset(items: UrlsetItem[]): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...entries.map((e) =>
+    ...items.map((e) =>
       [
         "  <url>",
-        `    <loc>${escapeXml(playerUrl(e.name))}</loc>`,
+        `    <loc>${escapeXml(e.loc)}</loc>`,
         ...(e.lastmod ? [`    <lastmod>${e.lastmod}</lastmod>`] : []),
-        "    <changefreq>weekly</changefreq>",
-        "    <priority>0.4</priority>",
+        `    <changefreq>${e.changefreq}</changefreq>`,
+        `    <priority>${e.priority}</priority>`,
         "  </url>",
       ].join("\n"),
     ),
@@ -106,20 +117,51 @@ export function renderPlayersUrlset(entries: PlayerSitemapEntry[]): string {
   ].join("\n");
 }
 
+export function renderPlayersUrlset(entries: PlayerSitemapEntry[]): string {
+  return renderUrlset(
+    entries.map((e) => ({
+      loc: playerUrl(e.name),
+      lastmod: e.lastmod,
+      changefreq: "weekly",
+      priority: "0.4",
+    })),
+  );
+}
+
+/** Contenu de l'index /sitemap.xml. Ordre STABLE des fichiers (SEO 16/12) :
+ *  static, content, replays-1..n, players-1..n. Une partie vide (ou D1
+ *  indisponible) n'apparaît pas — son fichier répondrait 404. */
+export interface SitemapIndexParts {
+  staticLastmod: string | undefined;
+  content?: { lastmod: string | undefined }[];
+  replays?: { lastmod: string | undefined }[];
+  players?: { lastmod: string | undefined }[];
+}
+
 export function renderSitemapIndex(
-  entries: PlayerSitemapEntry[],
-  staticLastmod: string | undefined,
+  parts: SitemapIndexParts,
   size = PLAYER_SITEMAP_PAGE_SIZE,
 ): string {
   const items: { loc: string; lastmod: string | undefined }[] = [
-    { loc: `${SITE_ORIGIN}/sitemap-static.xml`, lastmod: staticLastmod },
+    { loc: `${SITE_ORIGIN}/sitemap-static.xml`, lastmod: parts.staticLastmod },
   ];
-  for (let n = 1; n <= pageCount(entries.length, size); n++) {
+  const content = parts.content ?? [];
+  if (content.length) {
     items.push({
-      loc: `${SITE_ORIGIN}/sitemap-players-${n}.xml`,
-      lastmod: maxDay(pageSlice(entries, n, size).map((e) => e.lastmod)),
+      loc: `${SITE_ORIGIN}/sitemap-content.xml`,
+      lastmod: maxDay(content.map((e) => e.lastmod)),
     });
   }
+  const paged = (prefix: string, entries: { lastmod: string | undefined }[]) => {
+    for (let n = 1; n <= pageCount(entries.length, size); n++) {
+      items.push({
+        loc: `${SITE_ORIGIN}/${prefix}-${n}.xml`,
+        lastmod: maxDay(pageSlice(entries, n, size).map((e) => e.lastmod)),
+      });
+    }
+  };
+  paged("sitemap-replays", parts.replays ?? []);
+  paged("sitemap-players", parts.players ?? []);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

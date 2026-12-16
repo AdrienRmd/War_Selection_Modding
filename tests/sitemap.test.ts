@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // Sitemap & robots (V3-P1) : les routes publiques des sections de données
@@ -21,6 +21,8 @@ describe("sitemap.xml — vitrine des sections de données (V3-P1)", () => {
       "https://stats.warselection.fr/players",
       "https://stats.warselection.fr/players/xp",
       "https://stats.warselection.fr/season-statistics",
+      // Labo de bataille BÊTA (SEO 16/12) — lastmod git du HTML généré.
+      "https://stats.warselection.fr/lab/battle-table",
     ]) {
       expect(locs, `${route} absente du sitemap`).toContain(route);
     }
@@ -118,12 +120,20 @@ describe("sitemap.xml — audit 02/12 (génération + canonicals)", () => {
       expect(locs).not.toContain(`https://stats.warselection.fr/maps/${m.id}`);
     for (const m of seedMods)
       expect(locs).not.toContain(`https://stats.warselection.fr/mods/${m.id}`);
+    // Décision Adrien (16/12) : /maps/stalingrad ne revient pas au sitemap.
     expect(locs).not.toContain("https://stats.warselection.fr/maps/stalingrad");
     // Fix-mods 16/12 : /mods (bibliothèque communautaire) est listée dès
-    // qu'au moins un mod communautaire public a sa fiche dans le sitemap.
-    const modPages = locs.filter((l) => /\/mods\/[^/]+$/.test(l));
-    expect(locs.includes("https://stats.warselection.fr/mods")).toBe(modPages.length > 0);
+    // qu'au moins un mod public existe. SEO 16/12 (sitemap-content) : les
+    // fiches communautaires sont déclarées par /sitemap-content.xml, plus
+    // ici — aucune fiche /maps/<id>, /mods/<id>, /createurs/<id>, /replay/<code>
+    // dans la partie statique (zéro doublon entre fichiers).
     expect(locs.some((l) => /\/maps\/map-/.test(l))).toBe(false);
+    for (const loc of locs) {
+      const path = new URL(loc).pathname;
+      expect(path, "fiche dynamique dans la partie statique").not.toMatch(
+        /^\/(maps|mods|createurs|replay|player)\/(?!candidature$)[^/]+$/,
+      );
+    }
   });
 
   it("n'expose ni profils joueurs, ni routes d'édition, ni query string", () => {
@@ -138,6 +148,8 @@ describe("sitemap.xml — audit 02/12 (génération + canonicals)", () => {
     for (const loc of locs) {
       const path = new URL(loc).pathname;
       if (dynamic.test(path)) continue;
+      // HTML statique autonome de public/ (labo de bataille) : hors registre.
+      if (existsSync(new URL(`../public${path}.html`, import.meta.url))) continue;
       const route = Object.values(pageRoutes).find((r) => r.path.test(path));
       expect(route, `${path} absente du registre`).toBeDefined();
       expect(route!.canonical, `${path} sans canonical propre`).toBe(path);

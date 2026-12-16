@@ -36,12 +36,16 @@ beforeEach(() => {
   envStub.DB = {
     prepare(sql: string) {
       expect(sql).toMatch(/^SELECT /); // lecture seule
-      lastSql = sql;
+      // L'index lit aussi replays/contenu (tests/content-sitemap.test.ts) :
+      // ici, seules les lectures des profils renvoient des lignes.
+      const players = sql.includes("replay_player_games");
+      if (players) lastSql = sql;
       return {
         bind(...values: unknown[]) {
-          lastBound = values;
+          if (players) lastBound = values;
           return {
             async all<T>() {
+              if (!players) return { results: [] as T[] };
               queries += 1;
               return { results: rows as unknown as T[] };
             },
@@ -104,7 +108,7 @@ describe("lib/player-sitemap — règles pures", () => {
       { name: "b", lastmod: "2026-03-01" },
       { name: "c", lastmod: "2026-02-01" },
     ];
-    const xml = renderSitemapIndex(entries, "2026-12-01", 2);
+    const xml = renderSitemapIndex({ staticLastmod: "2026-12-01", players: entries }, 2);
     expect(locsOf(xml)).toEqual([
       `${ORIGIN}/sitemap-static.xml`,
       `${ORIGIN}/sitemap-players-1.xml`,
