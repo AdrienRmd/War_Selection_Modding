@@ -1,6 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd ~/war_selecion
+# ZERO-DOWNTIME (16/12, dette « dist/ surveillé ») : la build se fait toujours
+# dans dist/, mais ws-atlas ne lit plus dist/ : il sert une release immuable
+# (.releases/<nom>/) via la config stable .releases/wrangler.json. Bascule =
+# rename atomique de cette config → UN rechargement à chaud de wrangler
+# (requêtes mises en attente, pas de cold start). Détails : release-lib.sh.
+# Retour arrière : deploy/vps/rollback-release.sh (--list, <nom>, --legacy).
+#
+# Variables (banc/secours uniquement) :
+#   UPDATE_VPS_ROOT        racine du dépôt (défaut ~/war_selecion)
+#   UPDATE_VPS_HEALTH      base URL du service (défaut http://127.0.0.1:8787)
+#   UPDATE_VPS_RESTART     commande de restart (défaut « sudo systemctl restart ws-atlas »)
+#   UPDATE_VPS_KEEP        releases conservées (défaut 5)
+#   UPDATE_VPS_FORCE_RESTART=1  bascule + restart à froid même si le rechargement à chaud est possible
+#   UPDATE_VPS_HOT_RELOAD=1     bascule à chaud (sinon : restart sur release complète)
+cd "${UPDATE_VPS_ROOT:-$HOME/war_selecion}"
+# Un seul déploiement à la fois (hook post-merge, rollback, manuel).
+exec 9>>"$(pwd)/.deploy.lock"
+flock -n 9 || { echo '[update-vps] déploiement déjà en cours (.deploy.lock)' >&2; exit 75; }
+HEALTH="${UPDATE_VPS_HEALTH:-http://127.0.0.1:8787}"
+RESTART_CMD="${UPDATE_VPS_RESTART:-sudo systemctl restart ws-atlas}"
+# shellcheck source=deploy/vps/release-lib.sh
+source "$(pwd)/deploy/vps/release-lib.sh"
 
 # 1. Déps npm UNIQUEMENT si package-lock.json a changé depuis le pull précédent.
 #    Premier run : ORIG_HEAD absent -> on regarde si node_modules existe.
@@ -8,20 +29,31 @@ if git rev-parse -q --verify ORIG_HEAD >/dev/null; then
   if git diff --name-only ORIG_HEAD HEAD | grep -q '^package-lock\.json$'; then
     echo '[update-vps] package-lock.json a change -> npm run install:ci'
     npm run install:ci
+    # node_modules (dont wrangler) remplacé sous le service : jamais de
+    # rechargement à chaud sur un wrangler incohérent → restart forcé.
+    export UPDATE_VPS_FORCE_RESTART=1
   else
     echo '[update-vps] package-lock.json inchange -> skip install:ci'
   fi
 else
   echo '[update-vps] premier run (pas de ORIG_HEAD) -> npm run install:ci'
   npm run install:ci
+  export UPDATE_VPS_FORCE_RESTART=1
 fi
 
 # 2. HOTFIX 31/10 (onglets Safari périmés) : archiver l'arborescence
 #    _next/static du build ACTUELLEMENT déployé AVANT que `npm run build`
 #    ne réécrive dist (les chunks des builds précédents devaient rester
 #    servis aux onglets déjà ouverts — cf. deploy/vps/preserve-static-assets.sh).
+#    Build courant = la release servie (.releases/current) si le layout
+#    releases est en place, sinon dist/ (premier passage / layout legacy).
 echo '[update-vps] archivage du static du build courant...'
-bash "$(pwd)/deploy/vps/preserve-static-assets.sh" "$(pwd)" archive-current
+if [ -d .releases/current/client ]; then
+  PRESERVE_DIST_DIR="$(pwd)/.releases/current" \
+    bash "$(pwd)/deploy/vps/preserve-static-assets.sh" "$(pwd)" archive-current
+else
+  bash "$(pwd)/deploy/vps/preserve-static-assets.sh" "$(pwd)" archive-current
+fi
 
 # 3. Build production.
 #    CHANTIER 9 (post-mortem incident 01/11) : le build racine est verrouillé
@@ -75,16 +107,41 @@ restore_sitemap
 echo '[update-vps] préservation des chunks des builds précédents...'
 bash "$(pwd)/deploy/vps/preserve-static-assets.sh" "$(pwd)" restore-previous
 
-# 5. Redemarrage du service (sudo NOPASSWD).
-echo '[update-vps] restart ws-atlas...'
-sudo systemctl restart ws-atlas
+# 5. Publication de la release + bascule.
+#    Si le service tourne ENCORE sur dist/ (layout legacy, premier passage),
+#    il faut un restart unique pour qu'`npm start` prenne .releases/wrangler.json.
+#    Note : en layout legacy, les étapes 3-4 ont réécrit dist/ sous le service
+#    (comportement d'avant, une dernière fois).
+NEW_BUILD_ID=$(tr -d '[:space:]' <dist/server/BUILD_ID)
+HOT=0
+release_service_uses_releases "$(pwd)" && HOT=1
+[ "${UPDATE_VPS_FORCE_RESTART:-0}" = 1 ] && HOT=0
+# Verdict débat 16/12 : rechargement à chaud NO-GO en prod tant que le banc
+# D1 réelle (948 Mo, isolate ~1,7 Go, 10 bascules) n'est pas vert → opt-in.
+[ "${UPDATE_VPS_HOT_RELOAD:-0}" = 1 ] || HOT=0
+echo "[update-vps] publication de la release (buildId $NEW_BUILD_ID)..."
+RELEASE=$(release_stage "$(pwd)" "$(pwd)/dist")
+release_activate "$(pwd)" "$RELEASE"
 
-# 6. Health check.
-sleep 10
-code=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/)
-echo "[update-vps] health check 127.0.0.1:8787 -> $code"
-if [ "$code" != "200" ]; then
-  echo '[update-vps] ECHEC health check' >&2
+if [ "$HOT" = 1 ]; then
+  echo '[update-vps] bascule à chaud (rechargement wrangler, sans restart)...'
+  if ! release_wait "$HEALTH/" "$NEW_BUILD_ID" 60; then
+    echo '[update-vps] rechargement à chaud non confirmé → restart de secours' >&2
+    $RESTART_CMD
+    HOT=0
+  fi
+else
+  echo "[update-vps] restart ws-atlas (layout legacy → releases, ou forcé)..."
+  $RESTART_CMD
+fi
+
+# 6. Health check : le worker sert le nouveau buildId (pas un sleep fixe).
+if ! release_wait "$HEALTH/" "$NEW_BUILD_ID" 120; then
+  echo '[update-vps] ECHEC health check (buildId attendu non servi)' >&2
+  echo "[update-vps] retour arrière : bash deploy/vps/rollback-release.sh" >&2
   exit 1
 fi
+code=$(curl -fsS -o /dev/null -w '%{http_code}' "$HEALTH/version.json" || true)
+echo "[update-vps] health check $HEALTH -> 200 (worker) / version.json $code"
+release_prune "$(pwd)" "${UPDATE_VPS_KEEP:-5}"
 echo '[update-vps] OK'
