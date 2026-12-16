@@ -7,7 +7,7 @@
 //   node --import tsx scripts/replay-nightly.mjs [--dry-run] [--resume]
 //        [--backfill N] [--max-fetch N] [--index-url URL] [--api-base URL]
 //        [--ingest-url URL] [--state PATH] [--context PATH]
-//        [--index-ttl MIN] [--no-benchmarks-refresh]
+//        [--index-ttl MIN] [--benchmarks-refresh]
 //
 // Étapes :
 //   1. GET index ws-stats (saveFile) avec ETag If-None-Match → 304 = rien.
@@ -18,9 +18,10 @@
 //      (lib/replay via tsx, context wus local) → digest → POST
 //      $INGEST_URL/api/replay/ingest (header X-Ingest-Secret).
 //
-//   4. Fin de run (best effort, crashfix 12/12/2026) : POST
+//   4. Fin de run, SEULEMENT avec --benchmarks-refresh (best effort) : POST
 //      /api/replay/benchmarks-refresh — tranches benchmarks « all » sous
-//      garde 60 min côté site (sorties du chemin d'ingest).
+//      garde 60 min côté site. Par défaut depuis le 16/12/2026 : rien ici,
+//      cron horaire scripts/rebuild-replay-benchmarks.mjs --all-only (Node).
 //
 // Garde-fous : --dry-run (aucune écriture réseau ni état), plafonds
 // --backfill (défaut 300) et --max-fetch, garde disque (> 90 % sur le FS de
@@ -63,14 +64,18 @@ const INGEST_URL = opt("ingest-url", "http://127.0.0.1:8787/api/replay/ingest");
 // (supervision /admin/ingest) — best effort, --no-site-report coupe.
 const SITE_REPORT_URL = opt("site-report-url", new URL("/admin/ingest/api/report", INGEST_URL).href);
 const SITE_REPORT = !flag("no-site-report");
-// Crashfix 12/12/2026 : recalcul espacé des benchmarks « all » (garde 60 min
-// côté site — l'appel de chaque run est un no-op tant qu'elle n'est pas
-// échue). --no-benchmarks-refresh coupe.
+// Benchmarks « all » : 16/12/2026 (correctif P1 fuite workerd v317), le
+// recalcul ne passe PLUS par le worker par défaut — il laissait ≈ 230 Mo de
+// déchets V8 jamais collectés par refresh. Il tourne en cron horaire sous
+// Node : scripts/rebuild-replay-benchmarks.mjs --all-only (verrou
+// ws-d1-ecriture). --benchmarks-refresh réactive l'ancien appel
+// POST /api/replay/benchmarks-refresh (garde 60 min côté site), usage
+// manuel / repli uniquement ; --no-benchmarks-refresh reste accepté (no-op).
 const BENCHMARKS_REFRESH_URL = opt(
   "benchmarks-refresh-url",
   new URL("/api/replay/benchmarks-refresh", INGEST_URL).href,
 );
-const BENCHMARKS_REFRESH = !flag("no-benchmarks-refresh");
+const BENCHMARKS_REFRESH = flag("benchmarks-refresh") && !flag("no-benchmarks-refresh");
 const STATE_PATH = opt(
   "state",
   "/home/ubuntu/War-Selection/datasets/replays/auto-ingest/state.json",

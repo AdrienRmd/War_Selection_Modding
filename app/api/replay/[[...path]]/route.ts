@@ -36,8 +36,10 @@ export const dynamic = "force-dynamic";
  *  (idempotence stricte, tout statut — un replay modéré ne revient pas).
  *  POST /api/replay/benchmarks-refresh — interne (même secret que
  *       l'ingest) : tranches benchmarks (mode, "all") sous garde 60 min
- *       (?force=1 : sans garde). Hors chemin d'ingest (crashfix 12/12/2026),
- *       appelée par le crawler en fin de run.
+ *       (?force=1 : sans garde). Hors chemin d'ingest (crashfix 12/12/2026).
+ *       USAGE MANUEL / REPLI uniquement depuis le 16/12/2026 (fuite workerd
+ *       v317 : ≈ 230 Mo de déchets V8 par refresh) — le recalcul horaire
+ *       tourne sous Node : scripts/rebuild-replay-benchmarks.mjs --all-only.
  *  POST /api/replay/submit (Chantier B) :
  *  GET  /api/replay/recent?limit=5        — listing public (publiés) ;
  *  GET  /api/replay/submissions[?scope=admin] — mes soumissions / file admin ;

@@ -591,3 +591,120 @@ describe("POST /api/replay/benchmarks-refresh (route interne)", () => {
     expect(forced.slices.every((s) => s.refreshed)).toBe(true);
   });
 });
+
+describe("16/12 — recalcul « all » hors worker (scripts/lib/benchmarks-sqlite.mjs)", () => {
+  // Même SQLite réel que la route worker : le script Node doit écrire
+  // EXACTEMENT les mêmes lignes que refreshAllSeasonsBenchmarks({ force }).
+  const loadLib = () => import("../scripts/lib/benchmarks-sqlite.mjs");
+  const loadPure = () => import("@/lib/replay-benchmarks-pure");
+  const allRows = () =>
+    sqlite
+      .prepare(
+        "SELECT mode, season, metric, n, p10, p25, p50, p75, p90, p95, p99 FROM replay_benchmarks WHERE season = 'all' ORDER BY mode, metric",
+      )
+      .all();
+
+  it.each([1, 7, 1000])("--all-only (page = %i) = route worker ?force=1 = valeurs de référence", async (pageRows) => {
+    const { computeAllSeasonsSlices, writeBenchmarks } = await loadLib();
+    const pure = await loadPure();
+    insertFixture();
+    await refreshAllSeasonsBenchmarks({ force: true });
+    const viaWorker = allRows();
+    expect(viaWorker.length).toBeGreaterThan(0);
+    sqlite.exec("DELETE FROM replay_benchmarks");
+    const slices = computeAllSeasonsSlices(sqlite, pure, { pageRows });
+    expect(slices.map((s: { mode: string }) => s.mode)).toEqual(["big", "solo"]);
+    writeBenchmarks(sqlite, pure, { slices, now: new Date("2026-12-16T09:00:00Z") });
+    expect(allRows()).toEqual(viaWorker);
+    expect(stored("season = 'all'")).toEqual(sortQ((golden as Golden[]).filter((q) => q.season === "all")));
+  });
+
+  it("--all-only ne touche PAS les tranches saisonnières", async () => {
+    const { computeAllSeasonsSlices, writeBenchmarks } = await loadLib();
+    const pure = await loadPure();
+    insertFixture();
+    await rebuildAllBenchmarks(new Date("2026-12-12T10:00:00Z"));
+    const seasonal = sqlite.prepare("SELECT * FROM replay_benchmarks WHERE season <> 'all' ORDER BY mode, season, metric").all();
+    sqlite.exec("DELETE FROM replay_benchmarks WHERE season = 'all'");
+    writeBenchmarks(sqlite, pure, { slices: computeAllSeasonsSlices(sqlite, pure), now: new Date("2026-12-16T09:00:00Z") });
+    expect(sqlite.prepare("SELECT * FROM replay_benchmarks WHERE season <> 'all' ORDER BY mode, season, metric").all()).toEqual(seasonal);
+    expect(stored()).toEqual(sortQ(golden as Golden[]));
+    const stamps = sqlite.prepare("SELECT DISTINCT updated_at FROM replay_benchmarks WHERE season = 'all'").all();
+    expect(stamps).toEqual([{ updated_at: "2026-12-16T09:00:00.000Z" }]);
+  });
+
+  it("rebuild complet paginé (sans --all-only) = valeurs de référence", async () => {
+    const { computeAllSlices, writeBenchmarks } = await loadLib();
+    const pure = await loadPure();
+    insertFixture();
+    const { rows } = computeAllSlices(sqlite, pure, { pageRows: 3 });
+    writeBenchmarks(sqlite, pure, { rows });
+    expect(stored()).toEqual(sortQ(golden as Golden[]));
+  });
+
+  it("écriture en échec ⇒ ROLLBACK, table intacte", async () => {
+    const { computeAllSeasonsSlices, writeBenchmarks } = await loadLib();
+    const pure = await loadPure();
+    insertFixture();
+    await refreshAllSeasonsBenchmarks({ force: true });
+    const before = allRows();
+    const slices = computeAllSeasonsSlices(sqlite, pure);
+    slices[1].rows = [{ ...slices[1].rows[0], metric: null }]; // NOT NULL violé au 2e mode
+    expect(() => writeBenchmarks(sqlite, pure, { slices })).toThrow();
+    expect(allRows()).toEqual(before);
+  });
+
+  it("withBusyRetry : réessaie sur SQLITE_BUSY seulement, puis abandonne", async () => {
+    const { withBusyRetry, isBusyError } = await loadLib();
+    const sleep = vi.fn(async () => {});
+    let calls = 0;
+    const ok = await withBusyRetry(
+      () => {
+        calls += 1;
+        if (calls < 3) throw new Error("database is locked");
+        return "écrit";
+      },
+      { delays: [5, 15, 60], sleep },
+    );
+    expect(ok).toEqual({ value: "écrit", attempts: 3 });
+    expect(sleep.mock.calls.map((c) => (c as unknown[])[0])).toEqual([5, 15]);
+    await expect(withBusyRetry(() => { throw new Error("SQLITE_BUSY"); }, { delays: [1], sleep })).rejects.toThrow("SQLITE_BUSY");
+    let other = 0;
+    await expect(withBusyRetry(() => { other += 1; throw new Error("no such table"); }, { delays: [1, 1], sleep })).rejects.toThrow("no such table");
+    expect(other).toBe(1);
+    expect(isBusyError(Object.assign(new Error("x"), { errstr: "database is locked" }))).toBe(true);
+  });
+
+  it("vrai verrou concurrent (fichier WAL, 2 connexions) : BUSY détecté puis écriture après libération", async () => {
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { withBusyRetry, writeBenchmarks, computeAllSeasonsSlices } = await loadLib();
+    const pure = await loadPure();
+    const dir = mkdtempSync(join(tmpdir(), "bench-busy-"));
+    try {
+      const file = join(dir, "d1.sqlite");
+      sqlite = new DatabaseSync(file);
+      sqlite.exec("PRAGMA journal_mode = WAL");
+      migrate(sqlite);
+      envStub.DB = d1(sqlite);
+      insertFixture();
+      const writer = new DatabaseSync(file);
+      writer.exec("PRAGMA busy_timeout = 0");
+      sqlite.exec("BEGIN IMMEDIATE"); // le « worker » tient le verrou d'écriture
+      const slices = computeAllSeasonsSlices(writer, pure); // lecture WAL non bloquée
+      const retries: number[] = [];
+      const res = await withBusyRetry(() => writeBenchmarks(writer, pure, { slices }), {
+        delays: [1, 1],
+        sleep: async () => {
+          if (retries.push(1) === 1) sqlite.exec("COMMIT"); // libéré au 1er nouvel essai
+        },
+      });
+      expect(res.attempts).toBe(2);
+      expect(stored("season = 'all'")).toEqual(sortQ((golden as Golden[]).filter((q) => q.season === "all")));
+      writer.close();
+      sqlite.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
