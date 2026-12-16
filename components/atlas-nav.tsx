@@ -29,9 +29,13 @@ const ARCHIVES: NavItem[] = [
   { href: "/modding", k: "nav.modding" },
   { href: "/stats", k: "nav.stats" },
 ];
-// Bibliothèque /mods retirée de la navigation (nettoyage 16/12/2026,
-// lib/catalog-exposure.ts) : la page reste joignable en direct, vide.
-const MODS: NavItem[] = [{ href: "/workbench", k: "nav.workbench" }];
+// Bibliothèque /mods rétablie le 16/12/2026 : elle liste les mods publiés par
+// la communauté (community_mods) ; les mods éditoriaux restent masqués
+// (SEED_MODS_PUBLIC=false, lib/catalog-exposure.ts).
+const MODS: NavItem[] = [
+  { href: "/mods", k: "nav.modLibrary" },
+  { href: "/workbench", k: "nav.workbench" },
+];
 const LEADERBOARD: NavItem = {
   href: "/players",
   k: "nav.leaderboard",

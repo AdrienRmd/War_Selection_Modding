@@ -36,6 +36,7 @@ export function SiteFooter() {
           <ul>
             <li><Link href="/players">{t("nav.leaderboard")}</Link></li>
             <li><Link href="/maps">{t("nav.maps")}</Link></li>
+            <li><Link href="/mods">{t("nav.modLibrary")}</Link></li>
             <li><Link href="/createurs">{t("nav.creators")}</Link></li>
             <li><Link href="/steam">{t("nav.live")}</Link></li>
             <li><Link href="/submit">{t("nav.submit")}</Link></li>

@@ -4,7 +4,7 @@
  *  serveur (lib/home-live.ts) en props sérialisables ; null = indisponible.
  *  Mouvement exclusivement via components/motion (Reveal, Tilt, Spotlight,
  *  Counter) : reduced-motion géré à la source. */
-import { ArrowRight, ArrowUpRight, BarChart3, Boxes, Clock3, Crown, Megaphone, SlidersHorizontal, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BarChart3, Boxes, Clock3, Crown, Layers3, Megaphone, SlidersHorizontal, Users } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
@@ -387,7 +387,7 @@ export function HomeLeadersSkeleton() {
 export function HomeModsSection() {
   const t = useT();
   const items = [
-    // Bibliothèque /mods retirée (nettoyage 16/12/2026, lib/catalog-exposure.ts).
+    { href: "/mods", icon: Layers3, title: t("home.mods.libraryTitle"), body: t("home.mods.libraryBody") },
     { href: "/workbench", icon: SlidersHorizontal, title: t("home.mods.workbenchTitle"), body: t("home.mods.workbenchBody") },
     { href: "/units", icon: Boxes, title: t("home.mods.archivesTitle"), body: t("home.mods.archivesBody") },
     { href: "/stats", icon: BarChart3, title: t("home.mods.statsTitle"), body: t("home.mods.statsBody") },
