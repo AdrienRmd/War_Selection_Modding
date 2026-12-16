@@ -2000,8 +2000,14 @@ const roundEnds = [];
   }
 }
 const roundsDoneAt = (t) => { let n = 0; while (n < roundEnds.length && roundEnds[n] <= t) n++; return n; };
-const REPORT = ENGINE.squadReport(DUEL);
-const repOf = new Map(REPORT.map((r) => [r.key, r]));
+/* Compteurs EN DIRECT (lot L1) : bilan lu au round affiché, jamais le
+   total final avant l'heure. Dégâts EFFECTIFS (lab/battle-lab.ts,
+   squadReportAt) : plafonnés aux PV restants de la cible, rien n'est
+   compté au-delà de la mort — une escouade anéantie a reçu exactement
+   ses PV. UNE SEULE HORLOGE pour Effectif, PV et dégâts : roundsDoneAt(t). */
+const hpOfId = (id) => (UNIT[id] ? UNIT[id].hp : undefined);
+const reportCache = [];
+const reportAt = (done) => reportCache[done] || (reportCache[done] = ENGINE.squadReportAt(DUEL, done, hpOfId));
 
 /* ── INSPECTION : clic / tap sur une formation → panneau haut droite
    (mobile : feuille repliable en bas). Stat VIVANTE : état après le
@@ -2026,25 +2032,24 @@ function renderInspect(t) {
   if (!selected) { if (!inspect.hidden) inspect.hidden = true; inspectKey = ""; return; }
   const f = selected, u = UNIT[f.id];
   const done = roundsDoneAt(t);
-  const standing = soldiers[f.key].filter((x) => x.fallT > t).length;
-  const key = f.key + "|" + done + "|" + standing;
+  const key = f.key + "|" + done;
   if (key === inspectKey && !inspect.hidden) return;
   inspectKey = key;
   const st = ENGINE.stackStateAt(DUEL, f.key, done, u.hp);
+  const rep = reportAt(done).find((r) => r.key === f.key);
   const band = ENGINE.rangeBandV4(u);
   const tags = u.tags.filter((x) => !GENERIC_TAGS.has(x) && TAGS_FR[x]).map((x) => TAGS_FR[x]);
   let state;
-  if (st.alive <= 0) state = "anéantie au round " + (repOf.get(f.key) || {}).wipedAt;
+  if (st.alive <= 0) state = "anéantie au round " + (rep || {}).wipedAt;
   else if (done === 0) state = "en position · à " + kv(st.nearest || 0) + " de l'ennemi";
   else {
     const bits = [st.move ? MOVE_FR[st.move] || st.move : "tient sa position", st.act ? ACT_FR[st.act] || st.act : null].filter(Boolean);
     state = bits.join(" · ") + (st.nearest !== null ? " · à " + kv(st.nearest) + " de l'ennemi" : "");
   }
-  const rep = repOf.get(f.key);
   inspectHead.innerHTML = glyphSvg(f.kind, f.side) + '<span class="lab-in-title">' + esc(unitName(f.id, 2)) + ' <span class="lab-muted">· camp ' + f.side + "</span></span>";
   const rows = [
     ["Fiche", "âge " + u.age + " · " + esc(nationOf(f.id)) + " · " + roleText(u, band)],
-    ["Effectif", standing + " / " + f.total + " debout" + bar(standing, f.total, CAMP[f.side])],
+    ["Effectif", st.alive + " / " + f.total + " debout" + bar(st.alive, f.total, CAMP[f.side])],
     ["PV", fmtInt(st.hp / 1000) + " / " + fmtInt(st.hpMax / 1000) + ' <span class="lab-muted" style="white-space:nowrap">(' + kv(u.hp) + " par soldat)</span>" + bar(st.hp, st.hpMax, "#f0f3f7")],
     ["Armure", kv(u.armor) + ' · <span style="white-space:nowrap">vitesse ' + kv(u.speed) + '</span> · <span style="white-space:nowrap">supply ' + u.supply + "</span>"],
     ["Portée", rangeText(f.id)],
@@ -2054,7 +2059,7 @@ function renderInspect(t) {
   ];
   if (rep && done > 0) {
     const sh = rep.shots ? " · précision " + Math.round((100 * rep.hits) / rep.shots) + " %" : "";
-    rows.push(["Bataille", "infligés " + fmtInt(rep.dealt / 1000) + " · reçus " + fmtInt(rep.taken / 1000) + sh + ' <span class="lab-muted" style="white-space:nowrap">(total final)</span>']);
+    rows.push(["Bataille", "infligés " + fmtInt(rep.dealtEff / 1000) + " · reçus " + fmtInt(rep.takenEff / 1000) + sh + ' <span class="lab-muted" style="white-space:nowrap">(dégâts effectifs, au round ' + done + ")</span>"]);
   }
   inspectBody.innerHTML = rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("");
   inspect.hidden = false;
@@ -2088,12 +2093,12 @@ dom.addEventListener("pointerup", (e) => {
 });
 
 /* ── BILAN DE FIN par escouade (à côté du bandeau de victoire) ─────── */
+let renderReportBody = () => {};
 const report = document.querySelector("[data-report]");
 const btnReport = document.querySelector("[data-report-btn]");
 let reportDismissed = false;
 {
   const SERIES = ENGINE.aliveSeries(DUEL);
-  const maxDealt = Math.max(1, ...REPORT.map((r) => r.dealt));
   const W = 300, H = 74, n = SERIES.A.length - 1 || 1, top = Math.max(SERIES.A[0], SERIES.B[0]) || 1;
   /* QA R1 n°2 : la zone de tracé commence SOUS la légende (H - 32, sommet
      à y = 18) — la polyline barrait le libellé « A 67 · B 58 » posé à y = 9. */
@@ -2105,21 +2110,22 @@ let reportDismissed = false;
     '<polyline fill="none" stroke="' + CAMP.B + '" stroke-width="2" points="' + line(SERIES.B) + '"/>' +
     '<text x="4" y="' + (H - 2) + '">départ</text><text x="' + (W - 4) + '" y="' + (H - 2) + '" text-anchor="end">round ' + n + "</text>" +
     '<text x="4" y="9">A ' + SERIES.A[0] + " · B " + SERIES.B[0] + '</text><text x="' + (W - 4) + '" y="9" text-anchor="end">A ' + SERIES.A[n] + " · B " + SERIES.B[n] + "</text></svg>";
-  const table = (side) => {
-    const rows = REPORT.filter((r) => r.side === side).map((r) => {
+  const table = (REP, side) => {
+    const maxDealt = Math.max(1, ...REP.map((r) => r.dealtEff));
+    const rows = REP.filter((r) => r.side === side).map((r) => {
       const f = formOfKey(r.key);
       const prec = r.shots ? Math.round((100 * r.hits) / r.shots) + " %" : "—";
       const held = r.meanDist !== null ? "~" + kv(r.meanDist) : "contact";
       const tip =
         unitName(r.id, 2) + " de " + side + " : " + (r.count - r.lost) + " / " + r.count + " debout" +
         (r.wipedAt ? " · anéantie au round " + r.wipedAt : "") +
-        " · infligés " + fmtInt(r.dealt / 1000) + (r.dealtShot && r.dealtShot < r.dealt ? " (dont tir " + fmtInt(r.dealtShot / 1000) + ")" : "") +
-        " · reçus " + fmtInt(r.taken / 1000) +
+        " · infligés " + fmtInt(r.dealtEff / 1000) + (r.dealt > r.dealtEff ? " (bruts " + fmtInt(r.dealt / 1000) + ")" : "") + (r.dealtShot && r.dealtShot < r.dealt ? " (dont tir " + fmtInt(r.dealtShot / 1000) + " bruts)" : "") +
+        " · reçus " + fmtInt(r.takenEff / 1000) + (r.taken > r.takenEff ? " (bruts " + fmtInt(r.taken / 1000) + ")" : "") +
         (r.shots ? " · " + r.hits + " touches / " + r.shots + " jets" + (r.meanDist !== null ? " · tirs de " + kv(r.minDist) + " à " + kv(r.maxDist) : "") : "");
       return '<tr data-key="' + esc(r.key) + '" title="' + esc(tip) + '"' + (r.lost >= r.count ? ' class="lab-wiped"' : "") + ">" +
         '<th scope="row">' + (f ? glyphSvg(f.kind, side) : "") + "<span>" + esc(unitName(r.id, r.count)) + "</span></th>" +
-        '<td class="lab-num">' + fmtInt(r.dealt / 1000) + bar(r.dealt, maxDealt, CAMP[side]) + "</td>" +
-        '<td class="lab-num">' + fmtInt(r.taken / 1000) + "</td>" +
+        '<td class="lab-num">' + fmtInt(r.dealtEff / 1000) + bar(r.dealtEff, maxDealt, CAMP[side]) + "</td>" +
+        '<td class="lab-num">' + fmtInt(r.takenEff / 1000) + "</td>" +
         '<td class="lab-num lab-loss">' + (r.lost ? "−" + r.lost : "0") + '<span class="lab-muted">/' + r.count + "</span></td>" +
         '<td class="lab-num lab-opt">' + prec + "</td>" +
         '<td class="lab-num lab-opt">' + held + "</td></tr>";
@@ -2127,9 +2133,18 @@ let reportDismissed = false;
     return '<table class="lab-rep-t"><caption><span class="dot" style="background:' + CAMP[side] + '"></span>Camp ' + side + "</caption>" +
       '<thead><tr><th scope="col">Escouade</th><th scope="col">Infligés</th><th scope="col">Reçus</th><th scope="col">Pertes</th><th scope="col" class="lab-opt">Précision</th><th scope="col" class="lab-opt" title="distance moyenne de tir">Portée tenue</th></tr></thead><tbody>' + rows + "</tbody></table>";
   };
-  report.querySelector("[data-report-body]").innerHTML =
-    '<div class="lab-rep-top"><p class="lab-muted">Dégâts en PV (toutes causes) · précision = touches / jets · portée tenue = distance moyenne de tir · survol ou toucher d\'une ligne : détail et formation surlignée.</p>' + chart + "</div>" +
-    '<div class="lab-rep-grid">' + table("A") + table("B") + "</div>";
+  /* Bilan = squadReportAt au round affiché (en fin de bataille : le même
+     chiffre que la fiche à la dernière seconde) ; rendu à la demande. */
+  const reportBody = report.querySelector("[data-report-body]");
+  let reportDone = -1;
+  renderReportBody = (done) => {
+    if (done === reportDone) return;
+    reportDone = done;
+    const REP = reportAt(done);
+    reportBody.innerHTML =
+      '<div class="lab-rep-top"><p class="lab-muted">Dégâts effectifs en PV, toutes causes (rien n\'est compté au-delà de la mort ; bruts au survol) · précision = touches / jets · portée tenue = distance moyenne de tir · survol ou toucher d\'une ligne : détail et formation surlignée.</p>' + chart + "</div>" +
+      '<div class="lab-rep-grid">' + table(REP, "A") + table(REP, "B") + "</div>";
+  };
   report.addEventListener("pointerover", (e) => {
     const tr = e.target.closest && e.target.closest("tr[data-key]");
     const f = tr ? formOfKey(tr.getAttribute("data-key")) : null;
@@ -2142,6 +2157,7 @@ let reportDismissed = false;
 function renderReport(t) {
   const end = t >= finPhase.t0;
   const show = end && !reportDismissed;
+  if (show) renderReportBody(roundsDoneAt(t));
   if (report.hidden === show) report.hidden = !show;
   if (btnReport.hidden === end) btnReport.hidden = !end;
   btnReport.setAttribute("aria-pressed", String(show));
@@ -2500,7 +2516,8 @@ window.__lab = {
   select: (kind, side) => { const f = built.find((x) => (base(x.id) === kind || x.kind === kind) && x.side === side); select(f); return !!f; },
   selected: () => (selected ? selected.key : null),
   inspectText: () => (inspect.hidden ? null : inspect.innerText),
-  report: () => ENGINE.squadReport(DUEL),
+  report: () => reportAt(ROUNDS.length),
+  reportAt: (n) => reportAt(Math.max(0, Math.min(ROUNDS.length, n | 0))),
   reportOpen: () => !report.hidden,
   composeOpen: () => !compose.hidden,
   hash: CURRENT_HASH, fromLink: FROM_LINK, seed: DUEL.seed, winner: DUEL.result.winner, rounds: DUEL.rounds.length,
