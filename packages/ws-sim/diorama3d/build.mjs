@@ -1208,15 +1208,19 @@ const fmtT = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padSta
 function journalRow(ev) {
   const row = document.createElement("div");
   row.className = "lab-j-row" + (ev.strong ? " lab-j-strong" : "");
-  const icon = document.createElement("span");
-  icon.className = "lab-j-icon";
+  /* QA R1 n°15 : pas d'emplacement vide (36 px) pour les événements sans
+     icône (bilans de round, verdict) — l'icône n'est ajoutée que si elle
+     existe, le texte ne perd plus de largeur sur mobile. */
   if (ev.icon) {
+    const icon = document.createElement("span");
+    icon.className = "lab-j-icon";
     const side = ev.icon[0] === "B" ? "B" : "A";
     icon.innerHTML = glyphSvg(ev.icon.slice(2), side);
+    row.append(icon);
   }
   const txt = document.createElement("span");
   txt.textContent = fmtT(ev.t) + " · " + ev.text;
-  row.append(icon, txt);
+  row.append(txt);
   return row;
 }
 let journalShown = -1;
@@ -1440,8 +1444,14 @@ setCounters(countA, countB);
 let lastStatus = "";
 function renderStatus(t) {
   const p = phases.find((x) => t < x.t1) || finPhase;
-  const s = p.label + " · règles v" + DUEL.rulesVersion + " · seed " + DUEL.seed;
-  if (s !== lastStatus) { status.textContent = s; lastStatus = s; }
+  const key = p.label + "|" + DUEL.rulesVersion + "|" + DUEL.seed;
+  if (key !== lastStatus) {
+    lastStatus = key;
+    /* QA R1 n°22 : « règles v4 · seed N » dans un span masqué ≤ 900 px — la
+       pastille se tronquait en plein mot (« … · se ») sur tablette ; ces
+       infos figurent déjà dans le composeur et le lien de partage. */
+    status.innerHTML = esc(p.label) + ' <span class="lab-st-meta">· règles v' + DUEL.rulesVersion + " · seed " + DUEL.seed + "</span>";
+  }
 }
 function renderVictory(t) {
   const won = t >= finPhase.t0;
@@ -1484,7 +1494,9 @@ let followAction = false; // OPT-IN : seul le bouton l'active
 let recentring = null; // {t0, from}
 let shake = null;
 const clampPhi = (p) => Math.min(1.35, Math.max(0.22, p));
-const clampRadius = (r) => Math.min(240, Math.max(10, r));
+/* QA R1 n°12 : le cadrage auto peut reculer jusqu'à 300 (réserve HUD) —
+   l'utilisateur garde la même marge de zoom. */
+const clampRadius = (r) => Math.min(300, Math.max(10, r));
 const LIM_X = TERRAIN_W / 2 - 10, LIM_Z = TERRAIN_D / 2 - 10;
 function clampTarget(v) {
   v.x = Math.max(-LIM_X, Math.min(LIM_X, v.x));
@@ -1804,6 +1816,7 @@ const syncPauseBtn = () => {
 };
 function seek(t) {
   simT = Math.max(0, Math.min(TOTAL, t));
+  if (tip) tip.hidden = true; /* QA R1 n°10 : l'infobulle reste sinon figée à l'ancienne position après un saut */
   renderAt(simT);
   syncScrubUI();
 }
@@ -1849,14 +1862,28 @@ function fitHome() {
   // équilibrer haut / bas de l'écran (perspective)
   const sp = Math.sin(home.phi), cp = Math.cos(home.phi), v = new THREE.Vector3(), t = new THREE.Vector3();
   const toCam = new THREE.Vector3(Math.sin(home.theta), 0, Math.cos(home.theta));
+  // QA R1 n°12 — réserve écran du HUD : le cadrage ne doit pas glisser de
+  // troupes sous les cartes translucides du journal (haut gauche, 4 lignes
+  // max) ni sous le compteur A/B (haut droite). Rectangles en px écran →
+  // NDC de la vue courante ; le « Charge contre piques » y démarrait A
+  // entièrement caché. Sur ≤ 520 px le journal remonte à 56 px.
+  const sw = stage.clientWidth || innerWidth, sh = stage.clientHeight || innerHeight;
+  const jTop = matchMedia("(max-width:520px)").matches ? 56 : 100;
+  const hudPx = [
+    [16, Math.min(432, Math.max(188, sw - 202)), jTop, jTop + 168], // journal
+    [16, 250, 56, 88], // pastille d'état (521–900 px, visible sous le journal)
+    [sw - 166, sw - 16, 14, 122], // compteur A/B
+  ];
+  const hud = hudPx.map(([l, r, tp, bt]) => [(l / sw) * 2 - 1, (r / sw) * 2 - 1, 1 - (bt / sh) * 2, 1 - (tp / sh) * 2]);
+  const inHud = (p) => hud.some(([x0, x1, y0, y1]) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1);
   let best = null;
-  for (let r = 40; r <= 240 && !best; r += 2) {
+  for (let r = 40; r <= 300 && !best; r += 2) {
     for (let dl = -40; dl <= 40 && !best; dl += 4) {
       t.copy(c0).addScaledVector(toCam, dl);
       camera.position.set(Math.sin(home.theta) * sp, cp, Math.cos(home.theta) * sp).multiplyScalar(r).add(t);
       camera.lookAt(t);
       camera.updateMatrixWorld();
-      if (pts.every((c) => { v.copy(c).project(camera); return Math.abs(v.x) < 0.96 && v.y > -0.8 && v.y < 0.84; })) best = { r, target: t.clone() };
+      if (pts.every((c) => { v.copy(c).project(camera); return Math.abs(v.x) < 0.96 && v.y > -0.8 && v.y < 0.84 && !inHud(v); })) best = { r, target: t.clone() };
     }
   }
   home.radius = best ? best.r : 240;
@@ -1938,7 +1965,10 @@ function countersText(u) {
 function rangeText(id) {
   const b = ENGINE.rangeBandV4(UNIT[id]);
   if (b.role === "melee" || b.role === "shock") return "allonge " + kv(b.max);
-  return "portée " + kv(b.min) + "–" + kv(b.max) + " · fiabilité " + kv(b.relLo) + "–" + kv(b.relHi);
+  /* QA R1 n°19 : fourchettes insécables — la coupure tombait en plein
+     milieu du nombre (« 33,5– / 37,2 ») dans la fiche d'inspection. */
+  const rg = (a, c) => '<span style="white-space:nowrap">' + kv(a) + "–" + kv(c) + "</span>";
+  return "portée " + rg(b.min, b.max) + " · fiabilité " + rg(b.relLo, b.relHi);
 }
 
 /* Rounds joués à l'instant t (fin de la dernière phase de chaque round). */
@@ -1964,6 +1994,7 @@ let inspectKey = "";
 function select(f) {
   selected = f || null;
   inspectKey = "";
+  if (tip) tip.hidden = true; /* QA R1 n°10 : un clic sélectionne une autre formation — l'infobulle du survol précédent part */
   inspect.classList.remove("lab-collapsed");
   renderInspect(simT);
   renderArcs(distAt(simT));
@@ -2000,7 +2031,7 @@ function renderInspect(t) {
     ["Portée", rangeText(f.id)],
     ["Dégâts/s", kv(u.dps) + (countersText(u) ? ' <span class="lab-muted">· contre</span> ' + esc(countersText(u)) : "")],
     ["Tags", tags.length ? esc(tags.join(", ")) : "—"],
-    [done ? "Round " + done : "Départ", esc(state)],
+    [done ? "Fin du round " + done : "Départ", esc(state)],
   ];
   if (rep && done > 0) {
     const sh = rep.shots ? " · précision " + Math.round((100 * rep.hits) / rep.shots) + " %" : "";
@@ -2030,7 +2061,9 @@ let reportDismissed = false;
   const SERIES = ENGINE.aliveSeries(DUEL);
   const maxDealt = Math.max(1, ...REPORT.map((r) => r.dealt));
   const W = 300, H = 74, n = SERIES.A.length - 1 || 1, top = Math.max(SERIES.A[0], SERIES.B[0]) || 1;
-  const line = (arr) => arr.map((v, i) => (4 + (i * (W - 8)) / n).toFixed(1) + "," + (H - 14 - (v * (H - 22)) / top).toFixed(1)).join(" ");
+  /* QA R1 n°2 : la zone de tracé commence SOUS la légende (H - 32, sommet
+     à y = 18) — la polyline barrait le libellé « A 67 · B 58 » posé à y = 9. */
+  const line = (arr) => arr.map((v, i) => (4 + (i * (W - 8)) / n).toFixed(1) + "," + (H - 14 - (v * (H - 32)) / top).toFixed(1)).join(" ");
   const chart =
     '<svg class="lab-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Soldats debout par round : A ' + SERIES.A[0] + " → " + SERIES.A[n] + ", B " + SERIES.B[0] + " → " + SERIES.B[n] + '">' +
     '<line x1="4" y1="' + (H - 14) + '" x2="' + (W - 4) + '" y2="' + (H - 14) + '" stroke="rgba(255,255,255,.22)"/>' +
@@ -2053,7 +2086,7 @@ let reportDismissed = false;
         '<th scope="row">' + (f ? glyphSvg(f.kind, side) : "") + "<span>" + esc(unitName(r.id, r.count)) + "</span></th>" +
         '<td class="lab-num">' + fmtInt(r.dealt / 1000) + bar(r.dealt, maxDealt, CAMP[side]) + "</td>" +
         '<td class="lab-num">' + fmtInt(r.taken / 1000) + "</td>" +
-        '<td class="lab-num lab-loss">−' + r.lost + '<span class="lab-muted">/' + r.count + "</span></td>" +
+        '<td class="lab-num lab-loss">' + (r.lost ? "−" + r.lost : "0") + '<span class="lab-muted">/' + r.count + "</span></td>" +
         '<td class="lab-num lab-opt">' + prec + "</td>" +
         '<td class="lab-num lab-opt">' + held + "</td></tr>";
     }).join("");
@@ -2084,6 +2117,9 @@ function renderReport(t) {
 function labRender(t) {
   renderInspect(t);
   renderReport(t);
+  /* QA R1 n°10 : pendant la lecture, une formation anéantie ne garde pas
+     son infobulle au survol (elle n'est plus recalculée qu'au mouvement). */
+  if (tip && !tip.hidden && hovered && !soldiers[hovered.key].some((x) => x.fallT > t)) tip.hidden = true;
 }
 
 /* ── COMPOSEUR D'ARMÉES : préparation AVANT la bataille ───────────────── */
@@ -2091,10 +2127,15 @@ const compose = document.querySelector("[data-compose]");
 const $c = (sel) => compose.querySelector(sel);
 const catList = $c("[data-cat-list]"), catCard = $c("[data-cat-card]"), catSearch = $c("[data-cat-search]");
 const catAge = $c("[data-cat-age]"), catCls = $c("[data-cat-cls]");
-const seedIn = $c("[data-seed]"), budgetIn = $c("[data-budget]"), cError = $c("[data-c-error]");
+const seedIn = $c("[data-seed]"), budgetIn = $c("[data-budget]"), cError = $c("[data-c-error]"), cAlert = $c("[data-c-alert]");
 const fieldEl = $c("[data-field]");
 const LIM = ENGINE.LAB_LIMITS;
 let draft = null, resumeAfterCompose = false, lastFocus = null;
+/* QA R1 n°9 : lien de partage non lu — tant que l'utilisateur n'a pas
+   touché le composeur, aucun préréglage n'est surligné (la surbrillance
+   « Grande bataille » laissait croire que le lien avait marché). */
+let linkFailed = !!LAB_ERROR;
+compose.addEventListener("pointerdown", () => { linkFailed = false; }, true);
 const cloneLab = (lab) => ({ seed: lab.seed, budget: lab.budget, A: lab.A.map((u) => ({ id: u.id, count: u.count })), B: lab.B.map((u) => ({ id: u.id, count: u.count })) });
 const ROSTER = ENGINE.roster.slice().sort((a, b) => a.age - b.age || a.cls.localeCompare(b.cls) || unitName(a.id, 1).localeCompare(unitName(b.id, 1), "fr"));
 const supplyOfList = (list) => ENGINE.supplyOf(list, SUPPLY);
@@ -2130,7 +2171,13 @@ catList.addEventListener("pointerover", (e) => { const li = e.target.closest("li
 catList.addEventListener("focusin", (e) => { const li = e.target.closest("li[data-id]"); if (li) showCard(li.getAttribute("data-id")); });
 catList.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-add]");
-  if (!b) return;
+  if (!b) {
+    /* QA R1 n°8 : au doigt il n'y a pas de survol — un tap sur la ligne
+       (hors boutons +A/+B) ouvre la fiche de l'unité. */
+    const li = e.target.closest("li[data-id]");
+    if (li) showCard(li.getAttribute("data-id"));
+    return;
+  }
   const id = b.closest("li").getAttribute("data-id"), side = b.getAttribute("data-add");
   if (draft[side].some((x) => x.id === id) || draft[side].length >= LIM.maxStacks) return;
   draft[side].push({ id, count: Math.max(1, Math.min(20, Math.round(12 / Math.max(1, UNIT[id].supply)))) });
@@ -2152,7 +2199,7 @@ function renderSide(side) {
     '<span class="lab-step"><button type="button" data-step="-1" aria-label="Retirer un soldat">−</button>' +
     '<input type="number" inputmode="numeric" min="1" max="' + LIM.maxCount + '" value="' + u.count + '" aria-label="Effectif ' + esc(unitName(u.id, 2)) + '" data-count>' +
     '<button type="button" data-step="1" aria-label="Ajouter un soldat">+</button></span>' +
-    '<span class="lab-muted lab-sup">' + UNIT[u.id].supply * u.count + "</span>" +
+    '<span class="lab-muted lab-sup" title="Supply de l’escouade (effectif × supply par soldat)">' + UNIT[u.id].supply * u.count + "</span>" +
     '<button type="button" data-move="-1" aria-label="Monter (couloir)"' + (i === 0 ? " disabled" : "") + ">▲</button>" +
     '<button type="button" data-move="1" aria-label="Descendre (couloir)"' + (i === list.length - 1 ? " disabled" : "") + ">▼</button>" +
     '<button type="button" data-del aria-label="Retirer l\'escouade">×</button></li>').join("") ||
@@ -2288,9 +2335,9 @@ function renderCompose() {
   const sa = supplyOfList(draft.A), sb = supplyOfList(draft.B);
   const gap = Math.max(sa, sb) ? Math.round((100 * Math.abs(sa - sb)) / Math.max(sa, sb)) : 0;
   $c("[data-balance]").innerHTML = "Supply A " + sa + " · B " + sb + (gap > 8 ? ' · <span class="lab-warn">écart ' + gap + " %</span>" : gap ? " · écart " + gap + " %" : " · équilibré");
-  const p = ENGINE.LAB_PRESETS.find((x) => ENGINE.sameBattle(x.lab, draft));
+  const p = linkFailed ? null : ENGINE.LAB_PRESETS.find((x) => ENGINE.sameBattle(x.lab, draft));
   for (const b of presetBox.querySelectorAll("[data-preset]")) b.setAttribute("aria-pressed", String(!!p && b.getAttribute("data-preset") === p.key));
-  $c("[data-preset-blurb]").textContent = p ? p.blurb : "Composition libre.";
+  $c("[data-preset-blurb]").textContent = linkFailed ? "Grande bataille par défaut (lien de partage non lu)." : p ? p.blurb : "Composition libre.";
   const err = ENGINE.checkLab(draft, SUPPLY);
   $c("[data-c-launch]").disabled = !!err;
   if (!cError.dataset.sticky) cError.textContent = err || "";
@@ -2302,9 +2349,11 @@ function openCompose(lab, why) {
   paused = true; syncPauseBtn();
   compose.hidden = false;
   document.body.classList.add("lab-composing");
-  cError.dataset.sticky = why ? "1" : "";
+  /* QA R1 n°9 : l'erreur de lien est un bandeau en tête du composeur
+     (avant : petit texte ambre noyé dans le pied, sur 2 lignes). */
+  cAlert.hidden = !why;
+  cAlert.textContent = why ? "Lien de partage non lu : " + why + ". La grande bataille par défaut est chargée à la place." : "";
   renderCompose();
-  if (why) cError.textContent = why;
   $c("[data-c-launch]").focus({ preventScroll: true });
 }
 function closeCompose(resume) {
@@ -2330,7 +2379,6 @@ $c("[data-c-close]").addEventListener("click", () => closeCompose(true));
 compose.addEventListener("click", (e) => { if (e.target === compose) closeCompose(true); });
 $c("[data-c-launch]").addEventListener("click", () => {
   readKnobs();
-  cError.dataset.sticky = "";
   const err = ENGINE.checkLab(draft, SUPPLY);
   if (err) { cError.textContent = err; return; }
   const h = ENGINE.encodeLab(draft);
@@ -2383,7 +2431,7 @@ btnReplay.addEventListener("click", () => { reportDismissed = false; });
 
 /* Lancement : sans lien de partage, la page s'ouvre sur le composeur (la
    grande bataille par défaut chargée, scène figée derrière). */
-if (!FROM_LINK) openCompose(PLACEMENT, LAB_ERROR ? "Lien de partage non lu : " + LAB_ERROR : null);
+if (!FROM_LINK) openCompose(PLACEMENT, LAB_ERROR || null);
 
 seek(0);
 /* Sonde d'état pour les vérifications drive. */
@@ -2531,11 +2579,16 @@ const CSS_LAB = String.raw`
 .lab-in-body dd{color:#f0f3f7;min-width:0}
 @media (max-width:640px){
   .lab-inspect{top:auto;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));width:auto;max-height:46vh}
-  .lab-in-head{cursor:pointer}
+  /* QA R1 n°20 : le tap sur l'en-tête repliable ne sélectionne plus le
+     texte (bande bleu-vert hors palette) ni n'esquisse de tap-highlight. */
+  .lab-in-head{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
   .lab-inspect.lab-collapsed .lab-in-body{display:none}
   .lab-inspect.lab-collapsed .lab-in-bar{margin-bottom:0}
-  body.lab-reporting .lab-inspect{display:none}
 }
+/* QA R1 n°11 : le bilan ouvert masque l'inspection (le panneau dépassait
+   à droite du bilan, fragments lisibles derrière) ; le class part avec la
+   fermeture → l'inspection revient, sans perdre la sélection. */
+body.lab-reporting .lab-inspect{display:none}
 /* Bilan de fin (sous le bandeau de victoire) */
 .lab-banner{grid-template-rows:auto;align-content:center;justify-items:center;gap:14px}
 .lab-banner.lab-with-report{align-content:start;padding-top:calc(60px + env(safe-area-inset-top))}
@@ -2561,11 +2614,20 @@ body.lab-reporting .lab-journal{display:none}
 .lab-loss .lab-muted{font-size:10px}
 .lab-wiped th span{color:#8b96a5;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.3)}
 @media (max-width:1040px){.lab-rep-grid{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:520px){.lab-opt{display:none}.lab-report{max-height:calc(100vh - 225px)}.lab-banner.lab-with-report{padding-top:calc(50px + env(safe-area-inset-top))}.lab-banner.lab-with-report>span{font-size:18px;padding:10px 18px}}
+/* QA R1 n°24 : hauteurs de ligne uniformes entre camps A et B. La cause :
+   la grille étirait la table la plus courte à la hauteur de l'autre
+   (l'excédent se répartissait sur ses lignes — 40 px contre 34) ; les
+   tables restent à leur hauteur naturelle + hauteur de ligne fixe. */
+.lab-rep-grid>table{align-self:start}
+.lab-rep-t tbody th,.lab-rep-t tbody td{height:34px;vertical-align:middle}
+@media (max-width:520px){.lab-opt{display:none}.lab-report{max-height:calc(100vh - 225px)}.lab-banner.lab-with-report{padding-top:calc(76px + env(safe-area-inset-top))}.lab-banner.lab-with-report>span{font-size:18px;padding:10px 18px}}
 /* Composeur */
 .lab-compose{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(7,9,12,.55);backdrop-filter:blur(2px)}
 .lab-compose[hidden]{display:none}
 .lab-c-panel{display:flex;flex-direction:column;width:min(1180px,100%);max-height:calc(100vh - 32px);border-radius:14px;background:color-mix(in srgb,#0d1117 96%,transparent);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 60px rgba(0,0,0,.55);color:#c9d1dc;font-size:12px;overflow:hidden}
+/* QA R1 n°21 : hauteur fixée sur bureau — le panneau ne saute plus
+   verticalement selon le scénario chargé (16 / 30 / 36 px mesurés). */
+@media (min-width:641px){.lab-c-panel{height:calc(100vh - 32px)}}
 .lab-c-head{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;padding:14px 16px 8px}
 .lab-c-head h2{font:600 16px/1.3 var(--mono);color:#f0f3f7;letter-spacing:.04em}
 .lab-c-head p{margin-top:4px;font-size:11.5px;line-height:1.5;max-width:80ch}
@@ -2588,6 +2650,14 @@ body.lab-reporting .lab-journal{display:none}
 .lab-army-list li svg{flex:none}
 .lab-army-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f0f3f7}
 .lab-army-list button{padding:5px 7px!important;font-size:11px!important;min-width:26px}
+/* QA R1 n°7 : cibles tactiles — 26×23 px mesuré sur mobile, moitié du
+   minimum ; en pointeur grossier : 40×40 minimum, et ▲▼ masqués (le
+   glisser du placement fait déjà le travail, la largeur rendue aux noms
+   d'escouade corrige aussi la troncature à 768 px — R1 n°23). */
+@media (pointer:coarse){
+  .lab-army-list button{min-width:40px;min-height:40px}
+  .lab-army-list [data-move]{display:none}
+}
 .lab-step{display:inline-flex;align-items:center;gap:2px}
 .lab-step input{width:46px;text-align:center;padding:5px 2px!important;-moz-appearance:textfield}
 .lab-step input::-webkit-inner-spin-button{appearance:none}
@@ -2607,9 +2677,12 @@ body.lab-reporting .lab-journal{display:none}
 .lab-cat-list li{display:flex;align-items:center;gap:6px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.05)}
 .lab-cat-list li:hover,.lab-cat-list li:focus-within{background:rgba(255,255,255,.04)}
 .lab-cat-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
-.lab-cat-name>span:first-of-type{color:#f0f3f7;overflow:hidden;text-overflow:ellipsis}
+/* QA R1 n°8 : le NOM ne tronque plus (deux « Dragon (Euro… » devenaient
+   indiscernables) — c'est la méta (« 3 · cavalerie · 2 sup. ») qui se
+   compresse, avec points de suspension. */
+.lab-cat-name>span:first-of-type{color:#f0f3f7;flex:none}
 .lab-cat-name svg{flex:none}
-.lab-cat-name .lab-muted{font-size:10.5px;flex:none}
+.lab-cat-name .lab-muted{font-size:10.5px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lab-add{padding:4px 7px!important;font-size:11px!important;color:#9fbaf0!important}
 .lab-add-b{color:#eaa0aa!important}
 .lab-cat-card{margin-top:8px;min-height:4.6em;font-size:11px;line-height:1.55;color:#c9d1dc}
@@ -2618,6 +2691,10 @@ body.lab-reporting .lab-journal{display:none}
 .lab-c-foot input{width:84px}
 .lab-c-err{color:#fbbf24}
 .lab-c-err:empty,[data-c-info]:empty{display:none}
+/* QA R1 n°9 : alerte « lien de partage non lu » en tête du composeur,
+   sous le titre (l'erreur était un petit texte ambre noyé dans le pied,
+   et rognait la note de placement). Palette ambre de la page uniquement. */
+.lab-c-alert{margin:0 16px;padding:8px 12px;border-radius:8px;border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);background:color-mix(in srgb,#f59e0b 8%,transparent);color:#fbbf24;font-size:11.5px;line-height:1.5}
 .lab-c-actions{margin-left:auto;display:flex;gap:8px}
 .lab-c-actions .lab-primary{padding:9px 16px;font-weight:600;background:color-mix(in srgb,#f59e0b 12%,#141a23)}
 @media (max-width:1000px){
@@ -2635,14 +2712,28 @@ body.lab-reporting .lab-journal{display:none}
   .lab-field{height:190px}
 }
 .lab-short{display:none}
+/* QA R1 n°4 + n°6 : contrôles sur UNE ligne défilante jusqu'à 900 px —
+   le bouton « Bilan » de fin faisait passer la barre sur 2 rangées dont la
+   première glissait sous le scrub ; à 390 la moitié des boutons était
+   hors champ sans aucun indice de défilement → dégradé de bord droit
+   (masque alpha : ce n'est pas une couleur de la palette). L'output de
+   partage reste sur la même ligne : plus de ligne fantôme. */
+@media (max-width:900px){
+  .lab-controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;
+    -webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .lab-controls::-webkit-scrollbar{display:none}
+  .lab-controls>*{flex:none}
+  .lab-scrub{bottom:calc(56px + env(safe-area-inset-bottom))}
+  /* QA R1 n°5 : bilan ouvert — la pastille d'état (qui répète « Victoire A »)
+     n'est plus recouverte par le bandeau sur tablette. */
+  body.lab-reporting .lab-status{display:none}
+  /* QA R1 n°22 : pastille d'état sans « règles v4 · seed N » sous 900 px
+     (sinon tronquée en plein mot) — infos déjà dans le composeur et le lien. */
+  .lab-st-meta{display:none}
+}
 @media (max-width:520px){
   .lab-brand{max-width:calc(100vw - 150px);gap:7px;padding:6px 9px}.lab-back span{display:none}.lab-brand h1{font-size:12px}.lab-share-out{display:none}
   .lab-long{display:none}.lab-short{display:inline}
-  /* contrôles sur UNE ligne défilante : le scrub garde sa place au-dessus */
-  .lab-controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-  .lab-controls::-webkit-scrollbar{display:none}
-  .lab-controls>*{flex:none}
-  .lab-scrub{bottom:calc(56px + env(safe-area-inset-bottom))!important}
 }
 @media (prefers-reduced-motion:reduce){.lab-report,.lab-j-row,.lab-banner>span{animation:none!important}}
 `;
@@ -2716,6 +2807,7 @@ const html = `<!doctype html>
       </div>
       <button type="button" class="lab-x" data-c-close aria-label="Fermer le composeur">×</button>
     </div>
+    <p class="lab-c-alert" data-c-alert hidden role="alert"></p>
     <div class="lab-c-presets"><span class="lab-c-label">Scénarios</span><div class="lab-chips" data-presets></div><p class="lab-muted" data-preset-blurb></p></div>
     <div class="lab-c-grid">
       <section class="lab-c-army" data-army="A" aria-labelledby="lab-c-a"><h3 id="lab-c-a"><span class="dot" style="background:${CAMP_A}"></span>Camp A</h3><p class="lab-muted" data-army-sum></p><ul class="lab-army-list" data-army-list></ul></section>
@@ -2733,14 +2825,14 @@ const html = `<!doctype html>
           <select data-cat-cls aria-label="Filtrer par classe"><option value="">Toutes classes</option></select>
         </div>
         <ul class="lab-cat-list" data-cat-list></ul>
-        <p class="lab-cat-card" data-cat-card>Survolez une unité pour voir sa fiche.</p>
+        <p class="lab-cat-card" data-cat-card>Touchez ou survolez une unité pour voir sa fiche.</p>
       </section>
     </div>
     <div class="lab-c-foot">
       <label>Seed <input type="number" min="0" data-seed inputmode="numeric"></label>
       <button type="button" data-seed-rand>Aléatoire</button>
       <label>Budget supply <input type="number" min="1" placeholder="libre" data-budget inputmode="numeric"></label>
-      <button type="button" data-budget-even title="Budget commun = supply du camp le plus cher">Égaliser</button>
+      <button type="button" data-budget-even title="Budget commun = supply du camp le plus cher">Budget = max</button>
       <span class="lab-muted" data-balance></span>
       <span class="lab-c-err" data-c-error role="alert"></span>
       <span class="lab-muted" data-c-info aria-live="polite"></span>
