@@ -106,12 +106,21 @@ export {
   rosterAges,
 } from "./roster.ts";
 export { mulberry32, fnv1a32 } from "./rng.ts";
+// limits-v3 : doublons d'unités (stackIds `id#n`) + seuils durs v4.
+export {
+  MAX_STACKS_PER_ARMY_V4,
+  STACK_ID_SEP,
+  stackIdsOf,
+  unitIdOf,
+  stackOrdinalOf,
+} from "./stacks.ts";
 export {
   validateArmy,
   validateBudget,
   validateRulesVersion,
 } from "./validate.ts";
 export { SimError } from "./types.ts";
+export type { ValidateArmyOptions } from "./validate.ts";
 export type {
   ActionCauseV3,
   ActionCauseV4,

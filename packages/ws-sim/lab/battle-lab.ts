@@ -22,6 +22,8 @@ import {
   formationFamilyOf,
   type FormationFamily,
 } from "../src/formations.ts";
+import { MAX_STACKS_PER_ARMY_V4, stackIdsOf, stackOrdinalOf } from "../src/stacks.ts";
+import { MAX_BUDGET, MAX_COUNT_PER_STACK } from "../src/v2/rules.ts";
 
 export type Side = "A" | "B";
 export interface LabStack {
@@ -44,15 +46,73 @@ export interface LabSetup {
   readonly B: readonly LabStack[];
 }
 
-/** Bornes du composeur (rendu 3D : une figurine par soldat). Plus
- *  strictes que celles du moteur (validateArmy), jamais plus larges. */
+/** Seuils DURS du composeur (lane limits-v3) : au-delà, la composition
+ *  est refusée. Ce ne sont PLUS des limites de jeu (le joueur compose ce
+ *  qu'il veut, cf. LAB_WARN) mais des garde-fous techniques : rendu 3D à
+ *  une figurine par soldat, lien de partage, entiers du moteur. Jamais
+ *  plus larges que le moteur v4 (64 stacks, 10 000 / stack, budget
+ *  100 000) — vérifié par test.
+ *  Avant limits-v3 : 8 stacks, 60 / stack, 160 / camp, budget 400, sans
+ *  doublon (bloquants). */
 export const LAB_LIMITS = {
-  maxStacks: 8,
-  maxCount: 60,
-  maxSoldiersPerSide: 160,
-  maxBudget: 400,
+  maxStacks: MAX_STACKS_PER_ARMY_V4, // 64 troupes par camp
+  maxCount: 1_000, // soldats par troupe
+  maxSoldiersPerSide: 10_000,
+  maxBudget: MAX_BUDGET, // 100 000 ; null = budget libre (illimité)
   maxSeed: 2_147_483_647,
 } as const;
+
+/** Seuils d'AVERTISSEMENT (non bloquants) : au-delà, l'UI passe la jauge
+ *  en ambre et explique que performance et lisibilité se dégradent.
+ *  « 200 contre 200 » ne déclenche rien (avertissement STRICTEMENT
+ *  au-delà de 200 soldats par camp). */
+export const LAB_WARN = {
+  soldiersPerSide: 200,
+  stacksPerSide: 16,
+} as const;
+
+export interface LabWarning {
+  readonly side: Side;
+  readonly kind: "soldiers" | "stacks";
+  readonly value: number;
+  readonly limit: number;
+  /** phrase claire, prête à afficher */
+  readonly msg: string;
+}
+
+/** Avertissements NON bloquants d'une composition (camp A puis B). */
+export function labWarnings(lab: Pick<LabSetup, "A" | "B">): LabWarning[] {
+  const out: LabWarning[] = [];
+  for (const side of ["A", "B"] as const) {
+    const army = side === "A" ? "l'armée bleue" : "l'armée rouge";
+    const soldiers = lab[side].reduce((s, u) => s + u.count, 0);
+    if (soldiers > LAB_WARN.soldiersPerSide)
+      out.push({
+        side,
+        kind: "soldiers",
+        value: soldiers,
+        limit: LAB_WARN.soldiersPerSide,
+        msg:
+          army.charAt(0).toUpperCase() + army.slice(1) + " compte " + soldiers + " soldats : au-delà de " +
+          LAB_WARN.soldiersPerSide + " soldats par armée, performance et lisibilité dégradées.",
+      });
+    const n = lab[side].length;
+    if (n > LAB_WARN.stacksPerSide)
+      out.push({
+        side,
+        kind: "stacks",
+        value: n,
+        limit: LAB_WARN.stacksPerSide,
+        msg:
+          army.charAt(0).toUpperCase() + army.slice(1) + " a " + n + " troupes : au-delà de " +
+          LAB_WARN.stacksPerSide + " troupes par armée, performance et lisibilité dégradées.",
+      });
+  }
+  return out;
+}
+
+/** Garde-fou de cohérence avec le moteur (évalué au chargement). */
+if (LAB_LIMITS.maxCount > MAX_COUNT_PER_STACK) throw new Error("LAB_LIMITS.maxCount > moteur");
 
 const PREFIX = "WarSelection/";
 const short = (id: string) => (id.startsWith(PREFIX) ? id.slice(PREFIX.length) : id);
@@ -161,19 +221,17 @@ export function checkLab(
     const list = lab[side];
     if (list.length === 0) return "camp " + side + " : aucune unité";
     if (list.length > LAB_LIMITS.maxStacks)
-      return "camp " + side + " : " + LAB_LIMITS.maxStacks + " escouades au plus";
-    const seen = new Set<string>();
+      return "camp " + side + " : " + LAB_LIMITS.maxStacks + " escouades au plus (limite technique)";
+    // Doublons ADMIS (limits-v3) : même unité dans plusieurs escouades.
     let soldiers = 0;
     for (const u of list) {
       if (supplyById(u.id) === undefined) return "unité inconnue : " + short(u.id);
-      if (seen.has(u.id)) return "camp " + side + " : unité en double (" + short(u.id) + ")";
-      seen.add(u.id);
       if (!Number.isInteger(u.count) || u.count < 1 || u.count > LAB_LIMITS.maxCount)
         return "camp " + side + " : effectif 1–" + LAB_LIMITS.maxCount + " par escouade";
       soldiers += u.count;
     }
     if (soldiers > LAB_LIMITS.maxSoldiersPerSide)
-      return "camp " + side + " : " + LAB_LIMITS.maxSoldiersPerSide + " soldats au plus";
+      return "camp " + side + " : " + LAB_LIMITS.maxSoldiersPerSide + " soldats au plus (limite technique)";
     if (lab.budget !== null && supplyOf(list, supplyById) > lab.budget)
       return "camp " + side + " : supply " + supplyOf(list, supplyById) + " > budget " + lab.budget;
   }
@@ -261,9 +319,19 @@ export function toSimInput(lab: LabSetup, rulesVersion: string): SimulateInput {
 /* ── Agrégats du log v4 (affichage) ─────────────────────────────────── */
 
 export interface SquadStat {
+  /** clé de stack du log : `${side}:${stackId}` (stackId = id, ou id#n
+   *  pour la n-ième troupe de la même unité — src/stacks.ts) */
   readonly key: string;
   readonly side: Side;
+  /** id d'UNITÉ (fiche roster) — partagé par les doublons */
   readonly id: string;
+  /** identifiant de stack (= id sans doublon) */
+  readonly stackId: string;
+  /** rang de la troupe parmi celles de la même unité dans son camp (1…) */
+  readonly ordinal: number;
+  /** nombre de troupes de cette unité dans le camp (≥ 2 : doublon → la
+   *  page nomme « Archers n°2 ») */
+  readonly copies: number;
   readonly count: number;
   readonly lost: number;
   /** dégâts (×1000) infligés / reçus, toutes causes */
@@ -351,6 +419,9 @@ function accumulate(
       key: string;
       side: Side;
       id: string;
+      stackId: string;
+      ordinal: number;
+      copies: number;
       count: number;
       lost: number;
       dealt: number;
@@ -373,12 +444,18 @@ function accumulate(
     ["A", log.armyA],
     ["B", log.armyB],
   ] as const) {
-    for (const u of army) {
-      const key = side + ":" + u.id;
+    const sids = stackIdsOf(army);
+    const copies = new Map<string, number>();
+    for (const u of army) copies.set(u.id, (copies.get(u.id) ?? 0) + 1);
+    army.forEach((u, ui) => {
+      const key = side + ":" + sids[ui];
       rows.set(key, {
         key,
         side,
         id: u.id,
+        stackId: sids[ui],
+        ordinal: stackOrdinalOf(sids[ui]),
+        copies: copies.get(u.id) ?? 1,
         count: u.count,
         lost: 0,
         dealt: 0,
@@ -399,7 +476,7 @@ function accumulate(
         if (hp === undefined || !(hp > 0)) throw new Error("PV inconnus : " + u.id);
         life.set(key, { hp, alive: u.count, carried: 0 });
       }
-    }
+    });
   }
   const n = Math.max(0, Math.min(Math.floor(done), log.rounds.length));
   for (let ri = 0; ri < n; ri++) {
@@ -498,8 +575,9 @@ export interface StackState {
  *  zéro à l'anéantissement) — lecture du log, aucune re-simulation. */
 export function stackStateAt(log: SimLogV4, key: string, done: number, unitHp: number): StackState {
   const side = key[0] as Side;
-  const id = key.slice(2);
-  const unit = (side === "A" ? log.armyA : log.armyB).find((u) => u.id === id);
+  const id = key.slice(2); // stackId (id, ou id#n pour un doublon)
+  const own = side === "A" ? log.armyA : log.armyB;
+  const unit = own[stackIdsOf(own).indexOf(id)];
   const count = unit ? unit.count : 0;
   let alive = count,
     carried = 0;
@@ -508,8 +586,10 @@ export function stackStateAt(log: SimLogV4, key: string, done: number, unitHp: n
   for (const [s, army] of [
     ["A", log.armyA],
     ["B", log.armyB],
-  ] as const)
-    for (const u of army) aliveOf.set(s + ":" + u.id, u.count);
+  ] as const) {
+    const sids = stackIdsOf(army);
+    army.forEach((u, ui) => aliveOf.set(s + ":" + sids[ui], u.count));
+  }
   for (let r = 0; r < n; r++) {
     const R = log.rounds[r];
     let inc = 0;

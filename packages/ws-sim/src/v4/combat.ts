@@ -73,6 +73,7 @@ import {
 } from "../formations.ts";
 import { getUnit } from "../roster.ts";
 import { validateArmy, validateBudget, validateRulesVersion } from "../validate.ts";
+import { MAX_STACKS_PER_ARMY_V4, stackIdsOf } from "../stacks.ts";
 import { DATASET_SNAPSHOT } from "../versions.ts";
 import type {
   ActionCauseV4,
@@ -92,6 +93,9 @@ import { SimError } from "../types.ts";
 
 interface Stack {
   readonly side: "A" | "B";
+  /** identifiant de stack (`id`, ou `id#n` pour la n-ième occurrence —
+   *  src/stacks.ts) : c'est lui que porte le log (src, tgt, moves, clés) */
+  readonly sid: string;
   readonly key: string;
   readonly spec: UnitSpec;
   readonly band: RangeBandV4;
@@ -275,10 +279,13 @@ function inputX(entry: StackInput): number | null {
 }
 
 function buildStacks(army: ArmyInput, side: "A" | "B", x0: number, p: ParamsV4): Stack[] {
+  // stackIds dans l'ordre d'ENTRÉE, puis tri STABLE par id (les doublons
+  // d'une même unité restent dans l'ordre d'entrée : id, id#2, id#3…).
+  const sids = stackIdsOf(army.units);
   return army.units
-    .slice()
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    .map((entry) => {
+    .map((entry, i) => ({ entry, sid: sids[i] }))
+    .sort((a, b) => (a.entry.id < b.entry.id ? -1 : a.entry.id > b.entry.id ? 1 : 0))
+    .map(({ entry, sid }) => {
       const spec = getUnit(entry.id);
       if (!spec) throw new SimError(`unité inconnue : ${entry.id}`, "unknown-unit");
       const formation = resolveFormation(spec, entry.formation);
@@ -292,7 +299,8 @@ function buildStacks(army: ArmyInput, side: "A" | "B", x0: number, p: ParamsV4):
       const step = scaleBy(marchStepV4(spec, p), fx.speed);
       return {
         side,
-        key: `${side}:${spec.id}`,
+        sid,
+        key: `${side}:${sid}`,
         spec,
         band: rangeBandV4(spec, p),
         count: entry.count,
@@ -385,7 +393,7 @@ function roundDamage(
 function outcomeOf(stacks: Stack[]): SideOutcome {
   const survivors = stacks
     .filter((s) => s.count > 0)
-    .map((s) => ({ id: s.spec.id, count: s.count, lost: s.engaged - s.count }));
+    .map((s) => ({ id: s.sid, count: s.count, lost: s.engaged - s.count }));
   const totalLost = stacks.reduce((sum, s) => sum + (s.engaged - s.count), 0);
   return { survivors, totalLost };
 }
@@ -411,8 +419,10 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
     throw new SimError("seed invalide (entier ≥ 0)", "invalid-count");
   }
   const budget = validateBudget(input.budgetSupply);
-  validateArmy(input.armyA, budget);
-  validateArmy(input.armyB, budget);
+  // Doublons admis + 64 stacks/camp (seuils durs : src/stacks.ts).
+  const armyOpts = { allowDuplicates: true, maxStacks: MAX_STACKS_PER_ARMY_V4 };
+  validateArmy(input.armyA, budget, armyOpts);
+  validateArmy(input.armyB, budget, armyOpts);
 
   const rng = mulberry32(input.seed);
   const pre = [
@@ -451,6 +461,8 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
   const start: Record<string, number> = {};
   for (const s of all) {
     bands[s.spec.id] = s.band;
+    // stats PARTAGÉES : alias de bande pour une stack en double (id#n)
+    if (s.sid !== s.spec.id) bands[s.sid] = s.band;
     start[s.key] = s.x;
   }
 
@@ -505,9 +517,9 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
         s.x = Math.min(field.max, Math.max(field.min, target));
         if (s.x !== from) {
           kiting.add(s);
-          moves.push({ side: s.side, id: s.spec.id, kind: "repli", from, to: s.x });
+          moves.push({ side: s.side, id: s.sid, kind: "repli", from, to: s.x });
         } else {
-          moves.push({ side: s.side, id: s.spec.id, kind: "accule", from, to: s.x });
+          moves.push({ side: s.side, id: s.sid, kind: "accule", from, to: s.x });
         }
         s.holding = false;
         continue;
@@ -518,14 +530,14 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
         const reached = Math.abs(x0.get(nearest)! - s.x) <= s.band.hold;
         moves.push({
           side: s.side,
-          id: s.spec.id,
+          id: s.sid,
           kind: reached && !s.holding ? "halte" : "avance",
           from,
           to: s.x,
         });
         s.holding = reached;
       } else if (!s.holding) {
-        moves.push({ side: s.side, id: s.spec.id, kind: "halte", from, to: s.x });
+        moves.push({ side: s.side, id: s.sid, kind: "halte", from, to: s.x });
         s.holding = true;
       }
     }
@@ -558,7 +570,7 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       newX.set(s, s.x + dir * mine);
     }
     for (const [s, nx] of newX) {
-      if (nx !== s.x) moves.push({ side: s.side, id: s.spec.id, kind: "avance", from: s.x, to: nx });
+      if (nx !== s.x) moves.push({ side: s.side, id: s.sid, kind: "avance", from: s.x, to: nx });
       s.x = nx;
     }
 
@@ -627,8 +639,8 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
         else dmgB += dmg;
         acts.push({
           side: atk.side,
-          src: atk.spec.id,
-          tgt: target.spec.id,
+          src: atk.sid,
+          tgt: target.sid,
           dmg,
           cause: h === 0 ? "a-cote" : moving ? "tir-repli" : "tir",
           dist: d,
@@ -680,7 +692,7 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       incoming.set(target, (incoming.get(target) ?? 0) + dmg);
       if (atk.side === "A") dmgA += dmg;
       else dmgB += dmg;
-      acts.push({ side: atk.side, src: atk.spec.id, tgt: target.spec.id, dmg, cause });
+      acts.push({ side: atk.side, src: atk.sid, tgt: target.sid, dmg, cause });
     }
 
     // 5. Application SIMULTANÉE des pertes (conservation : kills ≤ count).
