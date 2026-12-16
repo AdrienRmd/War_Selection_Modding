@@ -104,7 +104,11 @@ archive_current() {
     return 0
   fi
   mkdir -p "$ARCHIVE_DIR/$id"
-  rsync -a --delete "$STATIC_DIR/" "$ARCHIVE_DIR/$id/"
+  # --chmod=u+w (16/12, v392) : la source est la release servie, en lecture
+  # seule (release_stage → chmod -R a-w). Sans ce drapeau, rsync -a recopie
+  # ces modes r-x dans l'archive puis, à la refusion, dans dist/ : la build
+  # suivante ne peut plus vider dist/ (EACCES rmdir) ni la rotation purger.
+  rsync -a --chmod=u+w --delete "$STATIC_DIR/" "$ARCHIVE_DIR/$id/"
   # mtime de l'entrée = date d'archivage (la rotation trie par mtime) : sans
   # ce touch, un buildId ré-archivé garde le mtime de sa 1re création et peut
   # être purgé alors qu'il vient d'être servi (cas 4fe0f16b, 2026-12-10).
@@ -123,7 +127,7 @@ restore_previous() {
   # 1. Le nouveau build devient une entrée d'archive à part entière (liste
   #    de référence pour la rotation).
   mkdir -p "$ARCHIVE_DIR/$new_id"
-  rsync -a --delete "$STATIC_DIR/" "$ARCHIVE_DIR/$new_id/"
+  rsync -a --chmod=u+w --delete "$STATIC_DIR/" "$ARCHIVE_DIR/$new_id/"
   touch -- "$ARCHIVE_DIR/$new_id" # cf. archive_current : mtime = archivage
   log "restore-previous : nouveau buildId=$new_id archivé"
 
@@ -140,7 +144,7 @@ restore_previous() {
   for entry in "$ARCHIVE_DIR"/*/; do
     id=$(basename "$entry")
     [ "$id" = "$new_id" ] && continue
-    rsync -a "$entry" "$STATIC_DIR/"
+    rsync -a --chmod=u+w "$entry" "$STATIC_DIR/"
     merged_count=$((merged_count + 1))
     log "restore-previous : chunks du buildId=$id refusionnés"
   done
