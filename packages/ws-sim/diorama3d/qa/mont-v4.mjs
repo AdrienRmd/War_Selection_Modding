@@ -122,7 +122,7 @@ const fxGroup = (type, v) => { const e = { ...DIO.u && DIO.f.fx[type], ...(v ? D
       b.position.set(X + Math.cos(a) * (p.speed || 3) * 0.3, p.dir === "down" ? 0.2 : 1.2 + hr(sd, i + 1) * 0.8, Math.sin(a) * (p.speed || 3) * 0.3); g.add(b); }
     if (p.p === "splinters") for (let i = 0; i < n; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.06), m); b.position.set(X + (hr(sd, i) - 0.3) * 2, 0.5 + hr(sd, i + 2) * 2, (hr(sd, i + 4) - 0.5) * 2); b.rotation.set(hr(sd, i) * 3, hr(sd, i + 1) * 3, 0); g.add(b); }
     if (p.p === "ring") { const b = new THREE.Mesh(new THREE.RingGeometry(p.r * 0.85, p.r, 32), m); b.rotation.x = -Math.PI / 2; b.position.set(X, 0.05, 0); g.add(b); }
-    if (p.p === "slash") { const b = new THREE.Mesh(new THREE.TorusGeometry(p.d / 2, 0.05, 4, 16, Math.PI), m); b.position.set(X - 0.4 + (p.delay ? 0.3 : 0), 2.6, 0.4); if (p.axis !== "v") b.rotation.x = Math.PI / 2; g.add(b); }
+    if (p.p === "slash") { const b = new THREE.Mesh(new THREE.TorusGeometry(p.d / 2, 0.05, 4, 16, Math.PI), m); b.position.set(X - 0.4 + (p.dt ? 0.3 : 0), 2.6, 0.4); if (p.axis !== "v") b.rotation.x = Math.PI / 2; g.add(b); }
     if (p.p === "boom" || p.p === "flash") { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2 * (p.scale || 0.5), 1), new THREE.MeshBasicMaterial({ color: TOKC.fire })); b.position.set(X + 1, 1, 0); g.add(b); }
     if (p.p === "crater") { const b = new THREE.Mesh(new THREE.CircleGeometry(p.r, 16), new THREE.MeshBasicMaterial({ color: TOKC.crater })); b.rotation.x = -Math.PI / 2; b.position.set(X + 1, 0.03, 0); g.add(b); }
   }
