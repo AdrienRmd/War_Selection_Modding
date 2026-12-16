@@ -3,12 +3,24 @@
  *  c'est le replay (F2) — rejouable à l'identique avec le même seed et le
  *  même rulesVersion, client comme serveur (A2). */
 
-/** Une composition d'armée : unités réelles du roster (id, count). */
+/** Une composition d'armée : unités réelles du roster (id, count).
+ *  Champs OPTIONNELS (CONTRAT inter-lanes sim-form-v2 / compose-v2, v4
+ *  uniquement — les autres versions les refusent s'ils sont non nuls) :
+ *  - `formation` : clé de formation de la famille de l'unité (cf.
+ *    src/formations.ts) ; null/absent = formation par défaut du rôle ;
+ *  - `x` : position initiale du CENTRE de la troupe, en MÈTRES, absolue
+ *    sur l'axe A→B (0 = bord A), dans [0, g] (g = ouverture v4) ; camp A
+ *    x ≤ g/2 − 5, camp B x ≥ g/2 + 5 ; null/absent = placement auto. */
 export interface ArmyInput {
-  readonly units: ReadonlyArray<{
-    readonly id: string;
-    readonly count: number;
-  }>;
+  readonly units: ReadonlyArray<StackInput>;
+}
+
+/** Une stack d'entrée (cf. ArmyInput). */
+export interface StackInput {
+  readonly id: string;
+  readonly count: number;
+  readonly formation?: string | null;
+  readonly x?: number | null;
 }
 
 /** Entrée de simulation. Le client n'envoie QUE ça au serveur (A1). */
@@ -76,8 +88,10 @@ export interface SideOutcome {
 export interface SimLog {
   readonly rulesVersion: string;
   readonly seed: number;
-  readonly armyA: ReadonlyArray<{ id: string; count: number }>;
-  readonly armyB: ReadonlyArray<{ id: string; count: number }>;
+  /** écho de l'entrée — `formation`/`x` présents seulement s'ils sont
+   *  fournis non nuls (v4) */
+  readonly armyA: ReadonlyArray<{ id: string; count: number; formation?: string; x?: number }>;
+  readonly armyB: ReadonlyArray<{ id: string; count: number; formation?: string; x?: number }>;
   readonly budgetSupply: number | null;
   readonly rounds: readonly RoundLog[];
   readonly result: {
@@ -382,7 +396,13 @@ export type SimErrorCode =
   | "too-many-units"
   | "empty-army"
   | "budget-exceeded"
-  | "invalid-budget";
+  | "invalid-budget"
+  /** formation inconnue ou hors de la famille de l'unité (v4) */
+  | "invalid-formation"
+  /** position initiale x hors [0, g] ou hors du camp (v4) */
+  | "invalid-position"
+  /** formation / x fournis à une version de règles qui ne les gère pas */
+  | "unsupported-option";
 
 /** Erreur de validation — bornes strictes côté serveur (A3). */
 export class SimError extends Error {

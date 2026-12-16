@@ -45,7 +45,19 @@ export { simulateV3, rangeBandV3 } from "./v3/combat.ts";
 export { dailyChallengeV3, DAILY_PILOT_AGE_V3 } from "./v3/challenge.ts";
 // v3 : constantes regroupées (pas de collision avec les noms v2 exportés).
 export { RULES_VERSION_V3, RULES_V3 } from "./v3/rules.ts";
-export { simulateV4, rangeBandV4, hitChanceV4 } from "./v4/combat.ts";
+export { simulateV4, rangeBandV4, hitChanceV4, openingGapV4, campBoundsV4 } from "./v4/combat.ts";
+// Vague 2 : formations par troupe + positions initiales libres (v4).
+export {
+  FORMATIONS,
+  DEFAULT_FORMATION,
+  NO_MANS_LAND,
+  formationFamilyOf,
+  defaultFormationOf,
+  formationsOf,
+  resolveFormation,
+  relativeFormationEffects,
+} from "./formations.ts";
+export type { FormationFamily, FormationParams, FormationEffects } from "./formations.ts";
 export { dailyChallengeV4, DAILY_PILOT_AGE_V4 } from "./v4/challenge.ts";
 // v4 : constantes regroupées (précision, standoff).
 export { RULES_VERSION_V4, RULES_V4 } from "./v4/rules.ts";
@@ -124,16 +136,35 @@ export type {
   SimLogV4,
   SimLogV5,
   SimulateInput,
+  StackInput,
   UnitClass,
   UnitSpec,
   UnitSpecV5,
   WeaponSpecV5,
 } from "./types.ts";
 
+/** formation / x (vague 2) : v4 seulement — ailleurs, refus explicite
+ *  (jamais d'option ignorée silencieusement). */
+function rejectPlacementOptions(input: SimulateInput): void {
+  for (const army of [input.armyA, input.armyB]) {
+    for (const u of army?.units ?? []) {
+      const hasF = u.formation !== null && u.formation !== undefined;
+      const hasX = u.x !== null && u.x !== undefined;
+      if (hasF || hasX) {
+        throw new SimError(
+          `formation / position x non gérées par rulesVersion ${input.rulesVersion} (v4 uniquement)`,
+          "unsupported-option",
+        );
+      }
+    }
+  }
+}
+
 /** SIMULATE — dispatch UNIQUE par version de règles (T3). */
 export function simulate(
   input: SimulateInput,
 ): SimLog | SimLogV2 | SimLogV3 | SimLogV4 | SimLogV5 {
+  if (input.rulesVersion !== RULES_VERSION_V4) rejectPlacementOptions(input);
   switch (input.rulesVersion) {
     case RULES_VERSION_V1:
       return simulateV1(input);
