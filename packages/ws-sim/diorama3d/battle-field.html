@@ -196,11 +196,20 @@ body.lab-reporting .lab-journal{display:none}
    avec points de suspension.
    QA R2 n°4 : les 2 noms les plus longs (« Artillerie automotrice longue
    portée »…) étaient quand même coupés NET à 390 sans « … » et leur méta
-   disparaissait — le nom cède en DERNIER (shrink 1 contre 4 pour la
-   méta), avec ellipsis. */
+   disparaissait — le nom cède en DERNIER, avec ellipsis.
+   QA R3 n°1 : la pondération du shrink (facteur × base) laissait pourtant
+   le nom absorber ~25 % du manque — 44 noms ellipsés en bureau (60 à
+   1024, 44 à 1280/1440 et 390) pendant que la méta gardait 89-120 px :
+   le suffixe régional, justement distinctif, partait le premier. La méta
+   passe en flex-basis 0 + grow : elle ne participe plus au partage de
+   l'espace de base, elle ne prend que le RESTE après le nom — elle cède
+   donc ENTIÈREMENT (jusqu'à disparaître) avant que le nom ne perde un
+   caractère ; le nom (shrink 1) ne réduit que seul en boîte et son
+   ellipsis tombe alors exactement au bord (jamais de coupure nette).
+   Mesuré (r3cat) : 0 nom coupé avec méta visible aux 5 largeurs. */
 .lab-cat-name>span:first-of-type{color:#f0f3f7;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lab-cat-name svg{flex:none}
-.lab-cat-name .lab-muted{font-size:10.5px;flex:0 4 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lab-cat-name .lab-muted{font-size:10.5px;flex:1 1 0%;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lab-add{padding:4px 7px!important;font-size:11px!important;color:#9fbaf0!important}
 .lab-add-b{color:#eaa0aa!important}
 .lab-cat-card{margin-top:8px;min-height:4.6em;font-size:11px;line-height:1.55;color:#c9d1dc}
@@ -208,6 +217,17 @@ body.lab-reporting .lab-journal{display:none}
 .lab-c-foot label{display:inline-flex;align-items:center;gap:6px;color:#8b96a5}
 .lab-c-foot input{width:84px}
 .lab-c-err{color:#fbbf24}
+/* QA R3 n°6 (R2 n°7 resté) : l'erreur du composeur n'écrase plus la
+   rangée du pied — en bureau (≥ 641 px ET hauteur > 600) elle devient un
+   bandeau fin AU-DESSUS du pied, qui reste sur une ligne (« Copier le
+   lien »/« Lancer la bataille » ne descendent plus d'une rangée) ; en
+   écran défilant (≤ 640 OU hauteur ≤ 600) elle reste DANS le pied collé,
+   visible au doigt en tout point du défilement. Les deux éléments
+   [data-c-error] sont écrits ensemble par setErr (JS). */
+.lab-c-err-top{display:none;margin:0 16px 6px;font-size:11px;line-height:1.5}
+.lab-c-err-foot{display:none;flex-basis:100%}
+@media (min-width:641px) and (min-height:601px){.lab-c-err-top{display:block}}
+@media (max-width:640px), (max-height:600px){.lab-c-err-foot{display:inline}}
 .lab-c-err:empty,[data-c-info]:empty{display:none}
 /* QA R1 n°9 : alerte « lien de partage non lu » en tête du composeur,
    sous le titre (l'erreur était un petit texte ambre noyé dans le pied,
@@ -232,6 +252,20 @@ body.lab-reporting .lab-journal{display:none}
   .lab-c-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
   .lab-c-actions{width:100%}.lab-c-actions button{flex:1}
   .lab-field{min-height:190px}
+}
+/* QA R3 n°2 (défaut préexistant, aggravé par les cibles tactiles 40×40) :
+   en-tête + scénarios + pied figés, la seule zone défilante (.lab-c-grid)
+   se réduisait à une fente — 338 px à 390×844 (40 % de l'écran), 161 à
+   375×667, 88 à 360×640, 24 px en paysage 844×390 (composer impossible).
+   Sous 640 px OU en hauteur ≤ 600 (paysage téléphone) : c'est le PANNEAU
+   entier qui défile — l'en-tête et les scénarios partent avec le contenu,
+   la grille redevient fluide (flex none, plus de clip) — seul le pied
+   reste collé (le lancement reste visible). Zone défilante : écran entier
+   (≤ 640) ou 100vh − 32 (paysage), soit 100 % et 92 % de la hauteur. */
+@media (max-width:640px), (max-height:600px){
+  .lab-c-panel{overflow-y:auto}
+  .lab-c-grid{flex:none;overflow:visible}
+  .lab-c-foot{position:sticky;bottom:0}
 }
 .lab-short{display:none}
 /* QA R1 n°4 + n°6 : contrôles sur UNE ligne défilante jusqu'à 900 px —
@@ -355,13 +389,14 @@ body.lab-reporting .lab-journal{display:none}
         <p class="lab-cat-card" data-cat-card>Touchez ou survolez une unité pour voir sa fiche.</p>
       </section>
     </div>
+    <p class="lab-c-err lab-c-err-top" data-c-error role="alert"></p>
     <div class="lab-c-foot">
+      <span class="lab-c-err lab-c-err-foot" data-c-error role="alert"></span>
       <label>Seed <input type="number" min="0" data-seed inputmode="numeric"></label>
       <button type="button" data-seed-rand>Aléatoire</button>
       <label>Budget supply <input type="number" min="1" placeholder="libre" data-budget inputmode="numeric"></label>
       <button type="button" data-budget-even title="Budget commun = supply du camp le plus cher">Budget = max</button>
       <span class="lab-muted" data-balance></span>
-      <span class="lab-c-err" data-c-error role="alert"></span>
       <span class="lab-muted" data-c-info aria-live="polite"></span>
       <span class="lab-c-actions"><button type="button" data-c-copy>Copier le lien</button><button type="button" class="lab-primary" data-c-launch>Lancer la bataille</button></span>
     </div>
@@ -6439,7 +6474,12 @@ window.__fps = 0;
 let lastT = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  const real = (now - lastT) / 1000;
+  /* QA R3 n°3 : après la longue tâche de simulation, le « now » du premier
+     rAF peut être ANTÉRIEUR au performance.now() pris juste après (le
+     timestamp du frame précède la tâche) → real < 0 et l'horloge affichait
+     « -1:-1 / 1:18 » pendant 0,1-0,7 s à l'ouverture d'un lien. Borné à
+     0 : simT et le dt caméra ne repartent jamais dans le négatif. */
+  const real = Math.max(0, (now - lastT) / 1000);
   lastT = now;
   const dt = Math.min(0.05, real); // caméra
   if (!paused && simT < TOTAL) {
@@ -6556,7 +6596,7 @@ function renderInspect(t) {
   const rows = [
     ["Fiche", "âge " + u.age + " · " + esc(nationOf(f.id)) + " · " + roleText(u, band)],
     ["Effectif", standing + " / " + f.total + " debout" + bar(standing, f.total, CAMP[f.side])],
-    ["PV", fmtInt(st.hp / 1000) + " / " + fmtInt(st.hpMax / 1000) + ' <span class="lab-muted">(' + kv(u.hp) + " par soldat)</span>" + bar(st.hp, st.hpMax, "#f0f3f7")],
+    ["PV", fmtInt(st.hp / 1000) + " / " + fmtInt(st.hpMax / 1000) + ' <span class="lab-muted" style="white-space:nowrap">(' + kv(u.hp) + " par soldat)</span>" + bar(st.hp, st.hpMax, "#f0f3f7")],
     ["Armure", kv(u.armor) + ' · <span style="white-space:nowrap">vitesse ' + kv(u.speed) + '</span> · <span style="white-space:nowrap">supply ' + u.supply + "</span>"],
     ["Portée", rangeText(f.id)],
     ["Dégâts/s", kv(u.dps) + (countersText(u) ? ' <span class="lab-muted">· contre</span> ' + esc(countersText(u)) : "")],
@@ -6571,7 +6611,22 @@ function renderInspect(t) {
   inspect.hidden = false;
 }
 inspect.querySelector("[data-inspect-close]").addEventListener("click", () => select(null));
-inspectHead.addEventListener("click", () => { if (matchMedia("(max-width: 640px)").matches) inspect.classList.toggle("lab-collapsed"); });
+/* QA R3 n°7 (R2 n°10 resté) : l'en-tête repliable de la fiche est un vrai
+   bouton — role/tabindex/aria-expanded posés là où le repli existe
+   (≤ 640 px), retirés au-delà ; Entrée/Espace basculent comme le tap. */
+const inspectMq = matchMedia("(max-width: 640px)");
+const syncInspectHead = () => {
+  if (inspectMq.matches) {
+    inspectHead.setAttribute("role", "button");
+    inspectHead.setAttribute("tabindex", "0");
+    inspectHead.setAttribute("aria-expanded", String(!inspect.classList.contains("lab-collapsed")));
+  } else { inspectHead.removeAttribute("role"); inspectHead.removeAttribute("tabindex"); inspectHead.removeAttribute("aria-expanded"); }
+};
+const toggleInspectHead = () => { if (inspectMq.matches) inspect.classList.toggle("lab-collapsed"); syncInspectHead(); };
+inspectHead.addEventListener("click", toggleInspectHead);
+inspectHead.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleInspectHead(); } });
+inspectMq.addEventListener("change", syncInspectHead);
+syncInspectHead();
 /* Clic / tap court sans glisser = sélection ; à vide = fermeture. */
 let downAt = null;
 dom.addEventListener("pointerdown", (e) => { downAt = e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
@@ -6624,7 +6679,7 @@ let reportDismissed = false;
       '<thead><tr><th scope="col">Escouade</th><th scope="col">Infligés</th><th scope="col">Reçus</th><th scope="col">Pertes</th><th scope="col" class="lab-opt">Précision</th><th scope="col" class="lab-opt" title="distance moyenne de tir">Portée tenue</th></tr></thead><tbody>' + rows + "</tbody></table>";
   };
   report.querySelector("[data-report-body]").innerHTML =
-    '<div class="lab-rep-top"><p class="lab-muted">Dégâts en PV (toutes causes) · précision = touches / jets · portée tenue = distance moyenne de tir · survol d\'une ligne : détail et formation surlignée.</p>' + chart + "</div>" +
+    '<div class="lab-rep-top"><p class="lab-muted">Dégâts en PV (toutes causes) · précision = touches / jets · portée tenue = distance moyenne de tir · survol ou toucher d\'une ligne : détail et formation surlignée.</p>' + chart + "</div>" +
     '<div class="lab-rep-grid">' + table("A") + table("B") + "</div>";
   report.addEventListener("pointerover", (e) => {
     const tr = e.target.closest && e.target.closest("tr[data-key]");
@@ -6659,6 +6714,11 @@ const $c = (sel) => compose.querySelector(sel);
 const catList = $c("[data-cat-list]"), catCard = $c("[data-cat-card]"), catSearch = $c("[data-cat-search]");
 const catAge = $c("[data-cat-age]"), catCls = $c("[data-cat-cls]");
 const seedIn = $c("[data-seed]"), budgetIn = $c("[data-budget]"), cError = $c("[data-c-error]"), cAlert = $c("[data-c-alert]");
+/* QA R3 n°6 : l'erreur vit en deux exemplaires — bandeau au-dessus du
+   pied en bureau, ligne du pied collé en écran défilant ; un seul setter
+   écrit les deux, la media query CSS choisit lequel s'affiche. */
+const cErrors = [...compose.querySelectorAll("[data-c-error]")];
+const setErr = (t) => { for (const el of cErrors) el.textContent = t; };
 const fieldEl = $c("[data-field]");
 const LIM = ENGINE.LAB_LIMITS;
 let draft = null, resumeAfterCompose = false, lastFocus = null;
@@ -6843,7 +6903,7 @@ function loadPreset(key) {
     draft.A = ENGINE.autoPlacement(draft.A, roleOfUnit);
     draft.B = ENGINE.autoPlacement(draft.B, roleOfUnit);
   }
-  cError.textContent = "";
+  setErr("");
   renderCompose();
 }
 presetBox.innerHTML = ENGINE.LAB_PRESETS.map((p) => '<button type="button" data-preset="' + p.key + '" title="' + esc(p.blurb) + '">' + esc(p.name) + "</button>").join("") +
@@ -6879,7 +6939,7 @@ function renderCompose() {
   $c("[data-preset-blurb]").textContent = linkFailed ? "Grande bataille par défaut (lien de partage non lu)." : p ? p.blurb : "Composition libre.";
   const err = ENGINE.checkLab(draft, SUPPLY);
   $c("[data-c-launch]").disabled = !!err;
-  if (!cError.dataset.sticky) cError.textContent = err || "";
+  if (!cError.dataset.sticky) setErr(err || "");
 }
 function openCompose(lab, why) {
   draft = cloneLab(lab || PLACEMENT);
@@ -6911,7 +6971,7 @@ async function copyLink(hash, out) {
 $c("[data-c-copy]").addEventListener("click", () => {
   readKnobs();
   const err = ENGINE.checkLab(draft, SUPPLY);
-  if (err) { cError.textContent = err; return; }
+  if (err) { setErr(err); return; }
   copyLink(ENGINE.encodeLab(draft), $c("[data-c-info]"));
 });
 $c("[data-c-close]").addEventListener("click", () => closeCompose(true));
@@ -6919,7 +6979,7 @@ compose.addEventListener("click", (e) => { if (e.target === compose) closeCompos
 $c("[data-c-launch]").addEventListener("click", () => {
   readKnobs();
   const err = ENGINE.checkLab(draft, SUPPLY);
-  if (err) { cError.textContent = err; return; }
+  if (err) { setErr(err); return; }
   const h = ENGINE.encodeLab(draft);
   if (h === CURRENT_HASH) { // même bataille, même placement : on rejoue sans recharger
     closeCompose(false);
