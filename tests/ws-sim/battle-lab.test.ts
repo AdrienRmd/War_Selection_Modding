@@ -1,5 +1,6 @@
 /** Laboratoire de bataille (BÊTA) — briques page hors moteur :
- *  lien de partage, bilan par escouade, état vivant, presets. */
+ *  lien de partage, bilan par escouade, état vivant, presets, compteurs
+ *  de dégâts effectifs EN DIRECT (squadReportAt). */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { RULES_VERSION_V4, getUnit, rangeBandV4, simulateV4 } from "@ws/sim";
@@ -15,6 +16,7 @@ import {
   labOfLog,
   sameBattle,
   squadReport,
+  squadReportAt,
   stackStateAt,
   toSimInput,
   type LabSetup,
@@ -251,5 +253,128 @@ describe("état vivant d'une stack (inspection)", () => {
     const st = stackStateAt(DUEL, key, halt + 1, 1);
     expect(st.move).toBe("halte");
     expect(st.pos).toBe(DUEL.rounds[halt].pos[key]);
+  });
+});
+
+describe("compteurs EN DIRECT : dégâts effectifs (squadReportAt)", () => {
+  const hpOf = (id: string) => getUnit(id)?.hp;
+  const logs = LAB_PRESETS.map((p) => ({ key: p.key, log: run(p.lab) }));
+  const sum = (rows: { side: string }[], side: "A" | "B", k: string) =>
+    rows.filter((r) => r.side === side).reduce((s, r) => s + (r as never)[k], 0);
+
+  it("fin du log = bilan final ; champs bruts identiques à squadReport", () => {
+    for (const { key, log } of logs) {
+      const fin = squadReportAt(log, log.rounds.length, hpOf);
+      const raw = squadReport(log);
+      const bruts = fin.map((r) => ({ ...r, dealtEff: undefined, takenEff: undefined }));
+      expect(bruts, key).toEqual(raw);
+      expect(
+        raw.every((r) => !("dealtEff" in r)),
+        key,
+      ).toBe(true);
+      // au-delà du log : borné, même résultat
+      expect(squadReportAt(log, log.rounds.length + 5, hpOf), key).toEqual(fin);
+    }
+  });
+
+  it("départ : tout à zéro, aucun spoiler", () => {
+    for (const { key, log } of logs) {
+      for (const r of squadReportAt(log, 0, hpOf)) {
+        expect([r.dealt, r.taken, r.dealtEff, r.takenEff, r.lost, r.shots], key).toEqual([
+          0, 0, 0, 0, 0, 0,
+        ]);
+        expect(r.wipedAt, key).toBe(null);
+      }
+    }
+  });
+
+  it("sommes croisées A↔B à CHAQUE round (effectifs et bruts) ; effectifs ≤ bruts", () => {
+    for (const { key, log } of logs) {
+      for (let n = 0; n <= log.rounds.length; n++) {
+        const rep = squadReportAt(log, n, hpOf);
+        expect(sum(rep, "A", "dealtEff"), key + " r" + n).toBe(sum(rep, "B", "takenEff"));
+        expect(sum(rep, "B", "dealtEff"), key + " r" + n).toBe(sum(rep, "A", "takenEff"));
+        expect(sum(rep, "A", "dealt"), key + " r" + n).toBe(sum(rep, "B", "taken"));
+        for (const r of rep) {
+          expect(r.dealtEff).toBeLessThanOrEqual(r.dealt);
+          expect(r.takenEff).toBeLessThanOrEqual(r.taken);
+        }
+      }
+    }
+  });
+
+  it("effectifs reçus ≤ PV totaux ; anéantie ⇒ reçus = PV totaux exactement", () => {
+    for (const { key, log } of logs) {
+      for (const r of squadReportAt(log, log.rounds.length, hpOf)) {
+        const hpMax = r.count * hpOf(r.id)!;
+        expect(r.takenEff, key + " " + r.key).toBeLessThanOrEqual(hpMax);
+        if (r.lost >= r.count) expect(r.takenEff, key + " " + r.key).toBe(hpMax);
+      }
+    }
+  });
+
+  it("cohérence round par round : monotone, reçus effectifs = PV perdus (même horloge que stackStateAt)", () => {
+    for (const { key, log } of logs) {
+      let prev = squadReportAt(log, 0, hpOf);
+      for (let n = 1; n <= log.rounds.length; n++) {
+        const rep = squadReportAt(log, n, hpOf);
+        rep.forEach((r, i) => {
+          const p = prev[i];
+          for (const k of ["dealt", "taken", "dealtEff", "takenEff", "lost", "shots"] as const)
+            expect(r[k], key + " r" + n + " " + r.key + " " + k).toBeGreaterThanOrEqual(p[k]);
+          const st = stackStateAt(log, r.key, n, hpOf(r.id)!);
+          expect(r.takenEff, key + " r" + n + " " + r.key).toBe(st.hpMax - st.hp);
+          expect(r.count - r.lost).toBe(st.alive);
+          if (r.wipedAt !== null) expect(r.wipedAt).toBeLessThanOrEqual(n);
+        });
+        prev = rep;
+      }
+    }
+  });
+
+  it("Charge contre piques (seed 11) : overkill avéré, corrigé par les effectifs", () => {
+    const log = logs.find((x) => x.key === "charge-piques")!.log;
+    const fin = squadReportAt(log, log.rounds.length, hpOf);
+    const by = (id: string) => fin.find((r) => r.id.endsWith(id))!;
+    const musk = by("ew/musketeer");
+    expect(musk.side).toBe("A");
+    // bruts : 731 reçus pour 12 × 55 = 660 PV (capture 2 du cadrage)
+    expect(Math.round(musk.taken / 1000)).toBe(731);
+    expect(musk.count * hpOf(musk.id)!).toBe(660_000);
+    expect(musk.lost).toBe(12);
+    expect(musk.takenEff).toBe(660_000);
+    // overkill total de la bataille : 642 PV bruts non effectifs
+    const over = fin.reduce((s, r) => s + (r.taken - r.takenEff), 0);
+    expect(Math.round(over / 1000)).toBe(642);
+    // au round 6 (capture 3), la fiche ne montre plus le total final
+    const r6 = squadReportAt(log, 6, hpOf).find((r) => r.key === musk.key)!;
+    expect(r6.dealtEff).toBeLessThan(musk.dealtEff);
+    expect(r6.takenEff).toBeLessThan(musk.takenEff);
+  });
+
+  it("plafond réparti par round : 0 ≤ Δeffectif ≤ Δbrut pour chaque escouade, rejeu identique", () => {
+    for (const { key, log } of logs) {
+      let prev = squadReportAt(log, 0, hpOf);
+      let capped = 0;
+      for (let n = 1; n <= log.rounds.length; n++) {
+        const rep = squadReportAt(log, n, hpOf);
+        rep.forEach((r, i) => {
+          const dEff = r.dealtEff - prev[i].dealtEff,
+            dRaw = r.dealt - prev[i].dealt;
+          expect(dEff, key + " r" + n + " " + r.key).toBeGreaterThanOrEqual(0);
+          expect(dEff, key + " r" + n + " " + r.key).toBeLessThanOrEqual(dRaw);
+          if (dEff < dRaw) capped++;
+        });
+        prev = rep;
+      }
+      expect(capped, key + " : au moins un round plafonné").toBeGreaterThan(0);
+      expect(squadReportAt(log, log.rounds.length, hpOf)).toEqual(
+        squadReportAt(log, log.rounds.length, hpOf),
+      );
+    }
+  });
+
+  it("PV inconnus refusés", () => {
+    expect(() => squadReportAt(DUEL, 1, () => undefined)).toThrow(/PV inconnus/);
   });
 });

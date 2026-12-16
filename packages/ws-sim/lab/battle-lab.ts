@@ -8,8 +8,10 @@
  *
  *  - `encodeLab` / `decodeLab` : composition + seed dans le hash d'URL
  *    (lien de partage ; ordre des stacks = placement latéral, haut → bas) ;
- *  - `squadReport` : bilan de fin par stack (dégâts infligés / reçus,
- *    pertes, précision, portée tenue) ;
+ *  - `squadReport` : bilan de fin par stack (dégâts infligés / reçus
+ *    bruts, pertes, précision, portée tenue) ;
+ *  - `squadReportAt` : même bilan lu après n rounds (affichage EN DIRECT)
+ *    avec les dégâts EFFECTIFS (overkill plafonné aux PV restants) ;
  *  - `aliveSeries` : effectifs par camp après chaque round ;
  *  - `stackStateAt` : état vivant d'une stack après n rounds (effectif,
  *    PV restants avec report des dégâts, position, dernier mouvement). */
@@ -176,8 +178,64 @@ export interface SquadStat {
 const SHOT_CAUSES = new Set(["tir", "tir-repli", "a-cote"]);
 const other = (s: Side): Side => (s === "A" ? "B" : "A");
 
-/** Bilan par stack, dans l'ordre du log (armyA puis armyB). */
+/** Bilan par stack, dans l'ordre du log (armyA puis armyB) — tout le
+ *  log, dégâts BRUTS (overkill compris). Pour l'affichage, préférer
+ *  `squadReportAt` (lecture à un round donné + dégâts effectifs). */
 export function squadReport(log: SimLogV4): SquadStat[] {
+  return accumulate(log, log.rounds.length, null).map((r) => {
+    const out: { -readonly [K in keyof SquadStatLive]?: SquadStatLive[K] } = { ...r };
+    delete out.dealtEff;
+    delete out.takenEff;
+    return out as SquadStat;
+  });
+}
+
+export interface SquadStatLive extends SquadStat {
+  /** dégâts EFFECTIFS (×1000) infligés / reçus : plafonnés, par round et
+   *  par cible, aux PV restants de la cible (vivants × PV − report) — rien
+   *  n'est compté au-delà de la mort. `dealt` / `taken` restent les bruts. */
+  readonly dealtEff: number;
+  readonly takenEff: number;
+}
+
+/** Bilan par stack après les `done` premiers rounds (0 = départ ; borné à
+ *  la longueur du log) : mêmes champs que `squadReport` restreints à ces
+ *  rounds (pertes, anéantissement, tirs…), plus les dégâts effectifs.
+ *  `unitHp(id)` = PV d'un soldat (×1000, fiche roster).
+ *
+ *  Plafond : si les dégâts entrants d'un round dépassent les PV restants
+ *  de la cible, le moteur l'anéantit et perd le surplus (combat.ts, étape
+ *  5). Les PV restants sont alors répartis entre les attaquants au
+ *  prorata de leurs dégâts bruts, en entiers, par plus grand reste (à
+ *  reste égal : id d'attaquant croissant) — déterministe, et la somme
+ *  des effectifs d'un round vaut exactement les PV perdus par la cible. */
+export function squadReportAt(
+  log: SimLogV4,
+  done: number,
+  unitHp: (id: string) => number | undefined,
+): SquadStatLive[] {
+  return accumulate(log, done, unitHp);
+}
+
+/** Répartit `cap` (entier) au prorata de `parts` (entiers > 0, ordre
+ *  déterministe déjà fixé), par plus grand reste ; somme = cap exactement. */
+function largestRemainder(cap: number, parts: readonly number[]): number[] {
+  const total = parts.reduce((s, x) => s + x, 0);
+  if (total <= 0) return parts.map(() => 0);
+  const out = parts.map((x) => Math.floor((cap * x) / total));
+  let left = cap - out.reduce((s, x) => s + x, 0);
+  const order = parts
+    .map((x, i) => ({ i, rem: (cap * x) % total }))
+    .sort((a, b) => b.rem - a.rem || a.i - b.i);
+  for (let k = 0; left > 0; k = (k + 1) % order.length, left--) out[order[k].i]++;
+  return out;
+}
+
+function accumulate(
+  log: SimLogV4,
+  done: number,
+  unitHp: ((id: string) => number | undefined) | null,
+): SquadStatLive[] {
   const rows = new Map<
     string,
     {
@@ -188,6 +246,8 @@ export function squadReport(log: SimLogV4): SquadStat[] {
       lost: number;
       dealt: number;
       taken: number;
+      dealtEff: number;
+      takenEff: number;
       dealtShot: number;
       shots: number;
       hits: number;
@@ -198,19 +258,24 @@ export function squadReport(log: SimLogV4): SquadStat[] {
       wipedAt: number | null;
     }
   >();
+  /* état « PV restants » par stack, règle du moteur (cf. stackStateAt) */
+  const life = new Map<string, { hp: number; alive: number; carried: number }>();
   for (const [side, army] of [
     ["A", log.armyA],
     ["B", log.armyB],
   ] as const) {
     for (const u of army) {
-      rows.set(side + ":" + u.id, {
-        key: side + ":" + u.id,
+      const key = side + ":" + u.id;
+      rows.set(key, {
+        key,
         side,
         id: u.id,
         count: u.count,
         lost: 0,
         dealt: 0,
         taken: 0,
+        dealtEff: 0,
+        takenEff: 0,
         dealtShot: 0,
         shots: 0,
         hits: 0,
@@ -220,33 +285,66 @@ export function squadReport(log: SimLogV4): SquadStat[] {
         maxDist: null,
         wipedAt: null,
       });
+      if (unitHp) {
+        const hp = unitHp(u.id);
+        if (hp === undefined || !(hp > 0)) throw new Error("PV inconnus : " + u.id);
+        life.set(key, { hp, alive: u.count, carried: 0 });
+      }
     }
   }
-  for (const R of log.rounds) {
+  const n = Math.max(0, Math.min(Math.floor(done), log.rounds.length));
+  for (let ri = 0; ri < n; ri++) {
+    const R = log.rounds[ri];
+    /* dégâts bruts du round, par cible puis par attaquant */
+    const inc = new Map<string, Map<string, number>>();
     for (const a of R.acts) {
       const src = rows.get(a.side + ":" + a.src);
-      const tgt = rows.get(other(a.side) + ":" + a.tgt);
+      const tk = other(a.side) + ":" + a.tgt;
+      const tgt = rows.get(tk);
       if (src) {
         src.dealt += a.dmg;
         if (SHOT_CAUSES.has(a.cause)) {
           src.dealtShot += a.dmg;
-          const n = a.shots ?? 0;
-          src.shots += n;
+          const k = a.shots ?? 0;
+          src.shots += k;
           src.hits += a.hits ?? 0;
           src.misses += a.misses ?? 0;
-          if (a.dist !== undefined && n > 0) {
-            src.distW += a.dist * n;
+          if (a.dist !== undefined && k > 0) {
+            src.distW += a.dist * k;
             src.minDist = src.minDist === null ? a.dist : Math.min(src.minDist, a.dist);
             src.maxDist = src.maxDist === null ? a.dist : Math.max(src.maxDist, a.dist);
           }
         }
       }
       if (tgt) tgt.taken += a.dmg;
+      if (unitHp && src && tgt && a.dmg > 0) {
+        if (!inc.has(tk)) inc.set(tk, new Map());
+        const by = inc.get(tk)!;
+        by.set(src.key, (by.get(src.key) ?? 0) + a.dmg);
+      }
     }
-    for (const [key, n] of Object.entries(R.losses)) {
+    /* plafond aux PV restants, puis report (règle du moteur, étape 5) */
+    for (const [tk, by] of inc) {
+      const st = life.get(tk)!;
+      const tgt = rows.get(tk)!;
+      const srcs = [...by.keys()].sort();
+      const raw = srcs.map((k) => by.get(k)!);
+      const total = raw.reduce((s, x) => s + x, 0);
+      const rem = st.alive * st.hp - st.carried;
+      const eff = total <= rem ? raw : largestRemainder(Math.max(0, rem), raw);
+      srcs.forEach((k, i) => {
+        rows.get(k)!.dealtEff += eff[i];
+        tgt.takenEff += eff[i];
+      });
+      const all = st.carried + total;
+      const kills = Math.min(Math.floor(all / st.hp), st.alive);
+      st.alive -= kills;
+      st.carried = st.alive > 0 ? all - kills * st.hp : 0;
+    }
+    for (const [key, k] of Object.entries(R.losses)) {
       const row = rows.get(key);
       if (!row) continue;
-      row.lost += n;
+      row.lost += k;
       if (row.lost >= row.count && row.wipedAt === null) row.wipedAt = R.r;
     }
   }
