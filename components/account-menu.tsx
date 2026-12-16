@@ -6,6 +6,7 @@ import { HeaderMenu } from "@/components/header-menu";
 import Link from "@/components/site-link";
 import { SignOutAllButton } from "@/components/auth/signout-all-button";
 import { initialsOf } from "@/lib/profile";
+import { MyPlayerMenuItems, MyPlayerSync } from "@/components/player-fav/my-player";
 
 /** Menu « Compte » du header : avatar + nom du compte, entrées de gestion
  *  de compte et de déconnexion. L'entrée d'administration n'apparaît que
@@ -34,6 +35,8 @@ export function AccountMenu({
       active={isActive("/account") || isActive("/submissions") || (admin && isActive("/admin"))}
       trigger={
         <>
+          {/* 0033 — sans rendu : migration douce des favoris locaux + joueur lié. */}
+          <MyPlayerSync />
           {avatarKey && !avatarBroken ? (
             <img
               className="header-avatar"
@@ -68,6 +71,8 @@ export function AccountMenu({
       >
         <T text="我的创作" />
       </Link>
+      {/* 0033 — insertion additive : « Mes stats » (joueur lié) + « Mes favoris ». */}
+      <MyPlayerMenuItems isActive={isActive} />
       {admin ? (
         <Link
           role="menuitem"

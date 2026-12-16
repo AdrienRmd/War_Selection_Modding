@@ -5,7 +5,7 @@
  *  pagination. Toute la navigation passe par des liens / formulaire GET :
  *  utilisable sans JS et au clavier. */
 import { Suspense } from "react";
-import { Search, X } from "lucide-react";
+import { Search, X, Star } from "lucide-react";
 import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
@@ -154,6 +154,11 @@ export function PlayersView(props: Props) {
               {t("players.search.submit")}
             </button>
           </form>
+          {/* 0033 — accès aux joueurs favoris (compte ou appareil). */}
+          <a className="pf-fav-link" href="/players/favorites">
+            <Star size={16} aria-hidden="true" />
+            {t("playerFav.page.link")}
+          </a>
         </div>
 
         <div className="pl-filter-row pl-filter-row--secondary">

@@ -20,6 +20,7 @@ import type { PrefChoice, ProfilePreferences } from "@/lib/player-preferences";
 import { prefNoteKey } from "@/lib/preferences-basis";
 import { useI18n } from "@/components/i18n";
 import { MedalButton } from "./medal-popover";
+import { FavoriteStar } from "@/components/player-fav/favorite-star";
 import {
   CAREER_COVERAGE_MIN,
   careerCoverageState,
@@ -77,7 +78,7 @@ export type ProfileData =
 const replayHref = (code: string, name: string) =>
   `/replay?code=${encodeURIComponent(code)}&p=${encodeURIComponent(name)}`;
 
-export function ProfileView({ data }: { data: ProfileData }) {
+export function ProfileView({ data, signedIn = false }: { data: ProfileData; signedIn?: boolean }) {
   const t = useT();
   if (!data.found) {
     return (
@@ -97,10 +98,16 @@ export function ProfileView({ data }: { data: ProfileData }) {
       </div>
     );
   }
-  return <FoundProfile data={data} />;
+  return <FoundProfile data={data} signedIn={signedIn} />;
 }
 
-function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> }) {
+function FoundProfile({
+  data,
+  signedIn,
+}: {
+  data: Extract<ProfileData, { found: true }>;
+  signedIn: boolean;
+}) {
   const t = useT();
   const f = useFormatters();
   const { current, stats: career, form } = data;
@@ -120,6 +127,8 @@ function FoundProfile({ data }: { data: Extract<ProfileData, { found: true }> })
         <div className="pl-id-main">
           <p className="ds-eyebrow">{t("players.profile.eyebrow")}</p>
           <h1 className="pl-id-name">{data.name}</h1>
+          {/* 0033 — favori (compte si connecté, appareil sinon). */}
+          <FavoriteStar name={data.name} signedIn={signedIn} />
           <ul className="pl-id-facts">
             {current ? (
               <li>

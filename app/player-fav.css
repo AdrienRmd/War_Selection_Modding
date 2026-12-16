@@ -1,0 +1,392 @@
+/* Favoris joueurs + liaison compte ↔ joueur (0033, 16/12/2026).
+ * Palette EXISTANTE uniquement (tokens --ds-*). Sélecteurs à ≥ 2 classes :
+ * vinext charge la feuille d'une page AVANT les feuilles partagées
+ * (cf. ordre CSS page < partagé) — l'égalité de spécificité serait perdue.
+ * Mobile : cibles ≥ 44 px, champs en 16 px (pas de zoom iOS). */
+
+/* ─── Étoile (fiche joueur) ─── */
+.pf.pf-star-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+  justify-self: start;
+}
+.pf .pf-star {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--ds-space-4);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-ink);
+  font: inherit;
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color var(--ds-dur) var(--ds-ease),
+    border-color var(--ds-dur) var(--ds-ease),
+    background var(--ds-dur) var(--ds-ease);
+}
+.pf .pf-star:hover {
+  border-color: var(--ds-amber-line);
+  color: var(--ds-ink-strong);
+}
+.pf .pf-star[data-on] {
+  color: var(--ds-amber-400);
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+}
+.pf .pf-star:focus-visible,
+.pf .pf-icon-btn:focus-visible,
+.pf .pf-result-pick:focus-visible,
+.pf .pf-row-link:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.pf .pf-star:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.pf .pf-star:active {
+  transform: scale(0.96);
+}
+
+/* ─── Messages ─── */
+.pf .pf-error {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  color: var(--ds-bad);
+  font-size: var(--ds-text-sm);
+}
+.pf .pf-hint,
+.pf .pf-status,
+.pf .pf-meta {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.pf .pf-status:empty {
+  display: none;
+}
+.pf .pf-label {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+}
+
+/* ─── Champ (recherche / filtre) ─── */
+.pf .pf-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-1);
+}
+.pf .pf-field:focus-within {
+  border-color: var(--ds-amber-line);
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.pf .pf-field-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--ds-ink-muted);
+  pointer-events: none;
+}
+.pf .pf-field input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 var(--ds-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--ds-ink-strong);
+  font: inherit;
+  font-size: 16px; /* ≥ 16 px : pas de zoom automatique iOS */
+}
+.pf .pf-field-icon + input {
+  padding-left: 40px;
+}
+.pf .pf-field input::placeholder {
+  color: var(--ds-ink-muted);
+}
+.pf .pf-field input:focus {
+  outline: none;
+}
+
+/* ─── Recherche de joueurs ─── */
+.pf.pf-search {
+  display: grid;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+.pf .pf-results {
+  display: grid;
+  gap: var(--ds-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf .pf-result {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-1);
+}
+.pf .pf-result-pick {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 0;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--ds-ink-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pf .pf-result-pick:hover,
+.pf .pf-result-pick[aria-pressed="true"] {
+  background: var(--ds-amber-soft);
+}
+.pf .pf-result-pick[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--ds-amber-line);
+}
+.pf .pf-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.pf .pf-added,
+.pf .pf-add-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding-right: var(--ds-space-3);
+  font-size: var(--ds-text-sm);
+}
+.pf .pf-added {
+  color: var(--ds-amber-400);
+}
+.pf .pf-add-hint {
+  color: var(--ds-ink-muted);
+}
+
+/* ─── Page /players/favorites ─── */
+.pf.pf-page {
+  display: grid;
+  gap: var(--ds-space-5);
+  min-width: 0;
+  max-width: 760px;
+}
+.pf .pf-page-head {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+.pf .pf-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+  color: var(--ds-ink-strong);
+}
+.pf .pf-lead {
+  margin: 0;
+  color: var(--ds-ink);
+}
+.pf .pf-note {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.pf .pf-inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ds-amber-400);
+  font-weight: 600;
+}
+.pf .pf-card {
+  display: grid;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-5);
+  min-width: 0;
+}
+.pf .pf-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+}
+.pf .pf-card-head h2 {
+  margin: 0;
+  font-size: var(--ds-text-lg);
+  color: var(--ds-ink-strong);
+}
+.pf .pf-filter {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+.pf .pf-list {
+  display: grid;
+  gap: var(--ds-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf .pf-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-width: 0;
+  border-bottom: 1px solid var(--ds-line);
+}
+.pf .pf-row:last-child {
+  border-bottom: 0;
+}
+.pf .pf-row-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--ds-space-2);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-ink-strong);
+  text-decoration: none;
+}
+.pf .pf-row-link:hover {
+  background: var(--ds-amber-soft);
+}
+.pf .pf-row-link .pf-meta {
+  margin-left: auto;
+}
+.pf .pf-row-star {
+  flex: none;
+  color: var(--ds-amber-400);
+}
+.pf .pf-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-ink-muted);
+  cursor: pointer;
+}
+.pf .pf-icon-btn:hover {
+  color: var(--ds-ink-strong);
+  background: var(--ds-surface-3);
+}
+.pf .pf-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-5) var(--ds-space-3);
+  color: var(--ds-ink-muted);
+  text-align: center;
+}
+.pf .pf-empty p {
+  margin: 0;
+}
+.pf .pf-empty-title {
+  color: var(--ds-ink-strong);
+  font-weight: 600;
+}
+
+/* ─── Section « Mon joueur » (/account) ─── */
+.pf.pf-link {
+  display: grid;
+  gap: var(--ds-space-4);
+}
+.pf .pf-linked {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+.pf .pf-linked-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ds-space-3);
+  margin: 0;
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+  overflow-wrap: anywhere;
+}
+.pf .pf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+.pf .pf-actions .button {
+  min-height: 44px;
+}
+.pf .pf-actions .pf-primary {
+  border-color: var(--ds-amber-line);
+  color: var(--ds-amber-400);
+}
+.pf .pf-actions .pf-quiet {
+  background: transparent;
+  color: var(--ds-ink-muted);
+}
+.pf .pf-selected {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  overflow-wrap: anywhere;
+}
+.pf .pf-link-edit {
+  display: grid;
+  gap: var(--ds-space-3);
+}
+
+/* ─── Lien « Mes favoris » (/players) ─── */
+.pl-filter-row .pf-fav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  padding: 0 var(--ds-space-4);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pl-filter-row .pf-fav-link:hover {
+  border-color: var(--ds-amber-line);
+  color: var(--ds-amber-400);
+}
+.pl-filter-row .pf-fav-link:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}

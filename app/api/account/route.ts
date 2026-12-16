@@ -15,6 +15,7 @@ import {
   purgeObjects,
 } from "@/lib/deletion";
 import { avatarKeyFor } from "@/lib/profile";
+import { purgePlayerFavoritesOf } from "@/lib/player-favorites-server";
 
 // DELETE /api/account — suppression de compte self-service (SB4-b).
 // Garde-fous identiques aux autres mutations du site : corps borné et consommé
@@ -105,6 +106,15 @@ export async function DELETE(req: Request) {
       DB.prepare("DELETE FROM auth_attempts WHERE attempt_key IN (?, ?, ?, ?)").bind(...attempts),
       DB.prepare("DELETE FROM users WHERE id = ?").bind(user.userId),
     ]);
+
+    // 0033 — liaison joueur + favoris du compte : la cascade FK les purge
+    // déjà ; purge explicite en plus (best effort, hors lot : le lot ne doit
+    // pas échouer si la migration 0033 n'est pas encore appliquée).
+    try {
+      await purgePlayerFavoritesOf(user.userId);
+    } catch {
+      console.error("Player favorites purge failed");
+    }
 
     // Journal minimal, sans PII (uuid + compteurs uniquement).
     console.log(

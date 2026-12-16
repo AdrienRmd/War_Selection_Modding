@@ -1,0 +1,75 @@
+/** Section `playerFav.*` — joueurs favoris + liaison compte ↔ joueur
+ *  (migration 0033, 16/12/2026). */
+import type { playerFavEn } from "./player-fav.en";
+
+type Shape<T> = { readonly [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
+
+export const playerFavFr: Shape<typeof playerFavEn> = {
+  star: {
+    add: "Ajouter {name} aux favoris",
+    remove: "Retirer {name} des favoris",
+    on: "Favori",
+    off: "Ajouter aux favoris",
+  },
+  page: {
+    eyebrow: "JOUEURS · FAVORIS",
+    title: "Joueurs favoris",
+    lead: "Les joueurs que vous suivez, à portée de clic.",
+    metaTitle: "Joueurs favoris | WS ATLAS",
+    accountNote: "Enregistrés sur votre compte : ils vous suivent sur tous vos appareils.",
+    localNote: "Enregistrés sur cet appareil seulement. Connectez-vous pour les retrouver partout.",
+    signIn: "Se connecter",
+    filterLabel: "Filtrer les favoris",
+    filterPlaceholder: "Filtrer les favoris…",
+    count: "{n} favoris",
+    countOne: "{n} favori",
+    filtered: "{matched} favoris sur {total}",
+    emptyTitle: "Aucun favori pour l’instant",
+    emptyBody: "Touchez l’étoile d’une fiche joueur, ou cherchez un joueur ci-dessous.",
+    noMatch: "Aucun favori ne correspond à « {q} ».",
+    remove: "Retirer {name}",
+    addTitle: "Ajouter un joueur",
+    games: "{n} parties",
+    back: "Retour aux joueurs",
+    link: "Mes favoris",
+  },
+  search: {
+    label: "Chercher un joueur par pseudo en jeu",
+    placeholder: "Pseudo en jeu…",
+    hint: "Au moins un caractère. Chinois, accents et symboles acceptés.",
+    loading: "Recherche…",
+    none: "Aucun joueur ne correspond à « {q} ».",
+    results: "{n} résultats",
+    resultsOne: "{n} résultat",
+    error: "Recherche indisponible, réessayez.",
+    added: "Ajouté",
+    add: "Ajouter",
+  },
+  link: {
+    title: "Mon joueur",
+    text: "Liez votre compte à votre pseudo en jeu pour ouvrir vos stats en un clic.",
+    current: "Joueur lié",
+    none: "Aucun joueur lié pour l’instant.",
+    choose: "Lier ce joueur",
+    replace: "Changer de joueur",
+    cancel: "Annuler",
+    unlink: "Délier",
+    unlinkConfirm: "Délier {name} ?",
+    saved: "Compte lié à {name}.",
+    removed: "Joueur délié.",
+    open: "Voir mes stats",
+    selected: "Sélection : {name}",
+    privacy: "La liaison est privée : vous seul la voyez.",
+  },
+  menu: {
+    myStats: "Mes stats",
+    favorites: "Mes favoris",
+  },
+  errors: {
+    generic: "Action impossible, réessayez.",
+    rateLimited: "Trop d’actions, patientez une minute.",
+    full: "Favoris complets (200 maximum).",
+    unknown: "Ce joueur n’est pas dans l’archive.",
+    unavailable: "Fonction pas encore disponible, réessayez plus tard.",
+  },
+};

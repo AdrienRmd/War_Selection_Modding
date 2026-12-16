@@ -4,6 +4,7 @@ import { replayUiFr } from "./sections/replay-ui.fr";
 import { creationsFr } from "./sections/creations.fr";
 import { feedbackFr } from "./sections/feedback.fr";
 import { announcementsFr } from "./sections/announcements.fr";
+import { playerFavFr } from "./sections/player-fav.fr";
 import { methodologyFr } from "./sections/methodology.fr";
 import { statsFr } from "./sections/stats.fr";
 import { submitFr } from "./sections/submit.fr";
@@ -950,6 +951,7 @@ export const fr: CatalogShape = {
   creations: creationsFr,
   feedback: feedbackFr,
   announcements: announcementsFr,
+  playerFav: playerFavFr,
   methodology: methodologyFr,
   stats: statsFr,
   submit: submitFr,
