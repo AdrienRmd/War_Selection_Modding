@@ -1804,6 +1804,20 @@ const btnHelp = document.querySelector("[data-help]");
 const helpPanel = document.querySelector("[data-help-panel]");
 const scrub = document.querySelector("[data-scrub]");
 const speedSel = document.querySelector("[data-speed]");
+/* QA R2 n°2 : le dégradé de la barre de contrôles (≤ 900 px) suit l'état
+   réel du défilement — .lab-ctl-more tant qu'il reste du contenu à droite
+   (au-delà de 4 px), .lab-ctl-less dès qu'on a défilé (dégradé gauche) ;
+   disparition au bout : le dernier bouton ne paraît plus désactivé.
+   Recalculé au scroll, au resize et à l'apparition/fermeture du bouton
+   « Bilan » (renderReport). */
+const ctl = document.querySelector("[data-controls]");
+function syncCtlFade() {
+  ctl.classList.toggle("lab-ctl-more", ctl.scrollLeft + ctl.clientWidth < ctl.scrollWidth - 4);
+  ctl.classList.toggle("lab-ctl-less", ctl.scrollLeft > 4);
+}
+ctl.addEventListener("scroll", syncCtlFade, { passive: true });
+window.addEventListener("resize", syncCtlFade);
+syncCtlFade();
 scrub.max = TOTAL.toFixed(1);
 const timeOut = document.querySelector("[data-time]");
 function syncScrubUI() {
@@ -2027,7 +2041,7 @@ function renderInspect(t) {
     ["Fiche", "âge " + u.age + " · " + esc(nationOf(f.id)) + " · " + roleText(u, band)],
     ["Effectif", standing + " / " + f.total + " debout" + bar(standing, f.total, CAMP[f.side])],
     ["PV", fmtInt(st.hp / 1000) + " / " + fmtInt(st.hpMax / 1000) + ' <span class="lab-muted">(' + kv(u.hp) + " par soldat)</span>" + bar(st.hp, st.hpMax, "#f0f3f7")],
-    ["Armure", kv(u.armor) + " · vitesse " + kv(u.speed) + " · supply " + u.supply],
+    ["Armure", kv(u.armor) + ' · <span style="white-space:nowrap">vitesse ' + kv(u.speed) + '</span> · <span style="white-space:nowrap">supply ' + u.supply + "</span>"],
     ["Portée", rangeText(f.id)],
     ["Dégâts/s", kv(u.dps) + (countersText(u) ? ' <span class="lab-muted">· contre</span> ' + esc(countersText(u)) : "")],
     ["Tags", tags.length ? esc(tags.join(", ")) : "—"],
@@ -2035,7 +2049,7 @@ function renderInspect(t) {
   ];
   if (rep && done > 0) {
     const sh = rep.shots ? " · précision " + Math.round((100 * rep.hits) / rep.shots) + " %" : "";
-    rows.push(["Bataille", "infligés " + fmtInt(rep.dealt / 1000) + " · reçus " + fmtInt(rep.taken / 1000) + sh + ' <span class="lab-muted">(total final)</span>']);
+    rows.push(["Bataille", "infligés " + fmtInt(rep.dealt / 1000) + " · reçus " + fmtInt(rep.taken / 1000) + sh + ' <span class="lab-muted" style="white-space:nowrap">(total final)</span>']);
   }
   inspectBody.innerHTML = rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("");
   inspect.hidden = false;
@@ -2113,6 +2127,7 @@ function renderReport(t) {
   btnReport.setAttribute("aria-pressed", String(show));
   banner.classList.toggle("lab-with-report", show);
   document.body.classList.toggle("lab-reporting", show);
+  syncCtlFade(); /* QA R2 n°2 : « Bilan » apparaît/disparaît → largeur défilable recalculée */
 }
 function labRender(t) {
   renderInspect(t);
@@ -2193,6 +2208,10 @@ function renderSide(side) {
   const over = draft.budget !== null && sup > draft.budget;
   box.querySelector("[data-army-sum]").innerHTML =
     '<span class="' + (over ? "lab-warn" : "") + '">supply ' + sup + (draft.budget !== null ? " / " + draft.budget : "") + "</span> · " + n + " soldat" + (n > 1 ? "s" : "") + " · " + list.length + "/" + LIM.maxStacks + " escouades";
+  /* QA R2 n°9 (R1 n°16 resté partiel) : en-tête discret des colonnes
+     effectif/supply dès qu'il y a une ligne — le title est inopérant au
+     toucher ; aucune largeur n'est volée aux lignes. */
+  box.querySelector("[data-army-cols]").hidden = !list.length;
   box.querySelector("[data-army-list]").innerHTML = list.map((u, i) =>
     '<li data-i="' + i + '">' + glyphSvg(kindOf(u.id), side) +
     '<span class="lab-army-name" title="' + esc(nationOf(u.id)) + '">' + esc(unitName(u.id, u.count)) + "</span>" +
@@ -2240,6 +2259,10 @@ function renderField() {
   const tot = (list) => list.reduce((s2, u) => s2 + blockW(u), 0);
   const scale = Math.min(6, ...["A", "B"].map((s2) => (H - 2 * PAD - GAPPX * Math.max(0, draft[s2].length - 1)) / Math.max(1, tot(draft[s2]))));
   let html = '<div class="lab-field-mid" aria-hidden="true"></div>';
+  /* QA R2 n°7 : les deux camps vides → consigne au centre du champ
+     (zone muette sinon, aucun bloc à glisser). */
+  if (!draft.A.length && !draft.B.length)
+    html += '<p class="lab-field-empty">Ajoutez des escouades : elles apparaîtront ici, à glisser par couloir.</p>';
   for (const side of ["A", "B"]) {
     const list = draft[side];
     const hs = list.map((u) => Math.max(18, blockW(u) * scale));
@@ -2645,6 +2668,15 @@ body.lab-reporting .lab-journal{display:none}
 .lab-c-grid h3 .lab-muted{font-weight:400;margin-left:6px;letter-spacing:0}
 .lab-c-army[data-army="A"]{grid-area:a}.lab-c-army[data-army="B"]{grid-area:b}.lab-c-place{grid-area:place}.lab-c-cat{grid-area:cat;display:flex;flex-direction:column;min-height:0}
 .lab-c-army,.lab-c-place,.lab-c-cat{padding:10px;border-radius:10px;background:#0b0f15;border:1px solid rgba(255,255,255,.08)}
+/* QA R2 n°6+n°7 : la section Placement est une colonne flexible — le champ
+   cède la hauteur libre quand l'alerte de lien ajoute 35 px au panneau à
+   hauteur fixe (la note n'est plus rognée en bureau) et il REPREND le
+   grand vide laissé sous la note sinon. */
+.lab-c-place{display:flex;flex-direction:column}
+/* QA R2 n°9 : en-tête de colonnes des camps (effectif · supply) — discret,
+   aligné à droite sur les colonnes numériques, caché si liste vide. */
+.lab-cols{margin:8px 0 0;text-align:right;color:#8b96a5;font-size:10px;letter-spacing:.05em}
+.lab-cols[hidden]{display:none}
 .lab-army-list{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:4px}
 .lab-army-list li{display:flex;align-items:center;gap:5px;min-height:30px}
 .lab-army-list li svg{flex:none}
@@ -2653,16 +2685,25 @@ body.lab-reporting .lab-journal{display:none}
 /* QA R1 n°7 : cibles tactiles — 26×23 px mesuré sur mobile, moitié du
    minimum ; en pointeur grossier : 40×40 minimum, et ▲▼ masqués (le
    glisser du placement fait déjà le travail, la largeur rendue aux noms
-   d'escouade corrige aussi la troncature à 768 px — R1 n°23). */
+   d'escouade corrige aussi la troncature à 768 px — R1 n°23).
+   QA R2 n°3 : le périmètre était trop étroit — +A/+B du catalogue
+   (29×21, l'action principale au doigt), × fermer (28×28) et puces de
+   scénario / boutons du pied (28 px de haut) passent aux mêmes 40×40
+   minimum ; le catalogue passe à ~44 px par ligne (acceptable). */
 @media (pointer:coarse){
   .lab-army-list button{min-width:40px;min-height:40px}
   .lab-army-list [data-move]{display:none}
+  .lab-add,.lab-x,.lab-chips button,.lab-c-foot button{min-width:40px;min-height:40px}
 }
 .lab-step{display:inline-flex;align-items:center;gap:2px}
 .lab-step input{width:46px;text-align:center;padding:5px 2px!important;-moz-appearance:textfield}
 .lab-step input::-webkit-inner-spin-button{appearance:none}
 .lab-sup{width:3.2ch;text-align:right;font-size:11px}
-.lab-field{position:relative;height:220px;margin-top:6px;border-radius:8px;background:linear-gradient(90deg,rgba(59,111,212,.06),transparent 45%,transparent 55%,rgba(200,55,74,.06)),#0e1218;border:1px solid rgba(255,255,255,.08);overflow:hidden;touch-action:none}
+/* QA R2 n°7 : hauteur libre (flex 1, min 220) — hauteur fixe supprimée. */
+.lab-field{position:relative;flex:1;min-height:220px;margin-top:6px;border-radius:8px;background:linear-gradient(90deg,rgba(59,111,212,.06),transparent 45%,transparent 55%,rgba(200,55,74,.06)),#0e1218;border:1px solid rgba(255,255,255,.08);overflow:hidden;touch-action:none}
+/* QA R2 n°7 : champ de placement vide — une consigne remplace la zone
+   muette ; elle part dès la première escouade posée (renderField). */
+.lab-field-empty{position:absolute;inset:0;display:grid;place-items:center;padding:0 28px;text-align:center;color:#8b96a5;font-size:11px;line-height:1.5}
 .lab-field-mid{position:absolute;left:50%;top:8px;bottom:8px;border-left:1px dashed rgba(255,255,255,.14)}
 .lab-blk{position:absolute;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:5px;font-size:11px;color:#f0f3f7;cursor:grab;user-select:none;overflow:hidden;white-space:nowrap;touch-action:none}
 .lab-blk-A{left:8%;width:34%;background:color-mix(in srgb,#3b6fd4 26%,#0e1218);border:1px solid color-mix(in srgb,#3b6fd4 70%,transparent)}
@@ -2677,12 +2718,16 @@ body.lab-reporting .lab-journal{display:none}
 .lab-cat-list li{display:flex;align-items:center;gap:6px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.05)}
 .lab-cat-list li:hover,.lab-cat-list li:focus-within{background:rgba(255,255,255,.04)}
 .lab-cat-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
-/* QA R1 n°8 : le NOM ne tronque plus (deux « Dragon (Euro… » devenaient
-   indiscernables) — c'est la méta (« 3 · cavalerie · 2 sup. ») qui se
-   compresse, avec points de suspension. */
-.lab-cat-name>span:first-of-type{color:#f0f3f7;flex:none}
+/* QA R1 n°8 : le NOM reste lisible (deux « Dragon (Euro… » devenaient
+   indiscernables) — la méta (« 3 · cavalerie · 2 sup. ») se compresse,
+   avec points de suspension.
+   QA R2 n°4 : les 2 noms les plus longs (« Artillerie automotrice longue
+   portée »…) étaient quand même coupés NET à 390 sans « … » et leur méta
+   disparaissait — le nom cède en DERNIER (shrink 1 contre 4 pour la
+   méta), avec ellipsis. */
+.lab-cat-name>span:first-of-type{color:#f0f3f7;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lab-cat-name svg{flex:none}
-.lab-cat-name .lab-muted{font-size:10.5px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lab-cat-name .lab-muted{font-size:10.5px;flex:0 4 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lab-add{padding:4px 7px!important;font-size:11px!important;color:#9fbaf0!important}
 .lab-add-b{color:#eaa0aa!important}
 .lab-cat-card{margin-top:8px;min-height:4.6em;font-size:11px;line-height:1.55;color:#c9d1dc}
@@ -2693,8 +2738,11 @@ body.lab-reporting .lab-journal{display:none}
 .lab-c-err:empty,[data-c-info]:empty{display:none}
 /* QA R1 n°9 : alerte « lien de partage non lu » en tête du composeur,
    sous le titre (l'erreur était un petit texte ambre noyé dans le pied,
-   et rognait la note de placement). Palette ambre de la page uniquement. */
-.lab-c-alert{margin:0 16px;padding:8px 12px;border-radius:8px;border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);background:color-mix(in srgb,#f59e0b 8%,transparent);color:#fbbf24;font-size:11.5px;line-height:1.5}
+   et rognait la note de placement). Palette ambre de la page uniquement.
+   QA R2 n°6 : marge basse 8 px (« SCÉNARIOS » collait au bord bas) et
+   retrait aligné sur le contenu à ≤ 640 (13 px du bord : marge 12 +
+   bordure 1 du panneau, comme le texte de .lab-c-head/.lab-c-presets). */
+.lab-c-alert{margin:0 16px 8px;padding:8px 12px;border-radius:8px;border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);background:color-mix(in srgb,#f59e0b 8%,transparent);color:#fbbf24;font-size:11.5px;line-height:1.5}
 .lab-c-actions{margin-left:auto;display:flex;gap:8px}
 .lab-c-actions .lab-primary{padding:9px 16px;font-weight:600;background:color-mix(in srgb,#f59e0b 12%,#141a23)}
 @media (max-width:1000px){
@@ -2707,22 +2755,36 @@ body.lab-reporting .lab-journal{display:none}
   .lab-c-panel{max-height:100vh;height:100%;border-radius:0}
   .lab-c-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "place" "cat";padding:10px}
   .lab-c-head{padding:12px 12px 6px}.lab-c-presets{padding:4px 12px 8px}
+  .lab-c-alert{margin:0 12px 8px}
   .lab-c-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
   .lab-c-actions{width:100%}.lab-c-actions button{flex:1}
-  .lab-field{height:190px}
+  .lab-field{min-height:190px}
 }
 .lab-short{display:none}
 /* QA R1 n°4 + n°6 : contrôles sur UNE ligne défilante jusqu'à 900 px —
    le bouton « Bilan » de fin faisait passer la barre sur 2 rangées dont la
    première glissait sous le scrub ; à 390 la moitié des boutons était
-   hors champ sans aucun indice de défilement → dégradé de bord droit
-   (masque alpha : ce n'est pas une couleur de la palette). L'output de
-   partage reste sur la même ligne : plus de ligne fantôme. */
+   hors champ sans aucun indice de défilement. L'output de partage reste
+   sur la même ligne : plus de ligne fantôme.
+   QA R2 n°2 : le dégradé de bord droit n'est PLUS permanent — posé/retiré
+   en JS (.lab-ctl-more / .lab-ctl-less, syncCtlFade) selon l'état réel du
+   défilement : sans débordement ou une fois défilé au bout, le dernier
+   bouton (« Partager »/« Bilan ») ne paraît plus désactivé ; à gauche, un
+   léger dégradé signale le contenu déjà défilé. Libellé « Suivre » (le
+   suffixe .lab-long part) pour que la barre tienne sans défilement sur
+   tablette. */
 @media (max-width:900px){
-  .lab-controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;
-    -webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .lab-controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .lab-controls::-webkit-scrollbar{display:none}
   .lab-controls>*{flex:none}
+  .lab-controls.lab-ctl-more{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .lab-controls.lab-ctl-less{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%);mask-image:linear-gradient(90deg,transparent 0,#000 6%)}
+  .lab-controls.lab-ctl-more.lab-ctl-less{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 85%,transparent)}
+  .lab-controls .lab-long{display:none}
+  /* QA R2 n°5 (R1 n°23 resté partiel) : camps A et B empilés en une
+     colonne sous 900 px — en 2 colonnes à 768, « Archers montés » était
+     encore coupé (ellipse) faute de largeur. */
+  .lab-c-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "place" "cat"}
   .lab-scrub{bottom:calc(56px + env(safe-area-inset-bottom))}
   /* QA R1 n°5 : bilan ouvert — la pastille d'état (qui répète « Victoire A »)
      n'est plus recouverte par le bandeau sur tablette. */
@@ -2768,7 +2830,7 @@ const html = `<!doctype html>
   <button data-replay type="button">Rejouer</button>
   <button data-pause type="button" aria-pressed="false">Pause</button>
   <button data-center type="button">Recentrer</button>
-  <button data-follow type="button" aria-pressed="false">Suivre l'action</button>
+  <button data-follow type="button" aria-pressed="false">Suivre<span class="lab-long"> l'action</span></button>
   <select data-speed aria-label="Vitesse">
     <option value="0.5">0,5×</option>
     <option value="1" selected>1×</option>
@@ -2810,8 +2872,8 @@ const html = `<!doctype html>
     <p class="lab-c-alert" data-c-alert hidden role="alert"></p>
     <div class="lab-c-presets"><span class="lab-c-label">Scénarios</span><div class="lab-chips" data-presets></div><p class="lab-muted" data-preset-blurb></p></div>
     <div class="lab-c-grid">
-      <section class="lab-c-army" data-army="A" aria-labelledby="lab-c-a"><h3 id="lab-c-a"><span class="dot" style="background:${CAMP_A}"></span>Camp A</h3><p class="lab-muted" data-army-sum></p><ul class="lab-army-list" data-army-list></ul></section>
-      <section class="lab-c-army" data-army="B" aria-labelledby="lab-c-b"><h3 id="lab-c-b"><span class="dot" style="background:${CAMP_B}"></span>Camp B</h3><p class="lab-muted" data-army-sum></p><ul class="lab-army-list" data-army-list></ul></section>
+      <section class="lab-c-army" data-army="A" aria-labelledby="lab-c-a"><h3 id="lab-c-a"><span class="dot" style="background:${CAMP_A}"></span>Camp A</h3><p class="lab-muted" data-army-sum></p><p class="lab-cols" data-army-cols hidden>effectif · supply</p><ul class="lab-army-list" data-army-list></ul></section>
+      <section class="lab-c-army" data-army="B" aria-labelledby="lab-c-b"><h3 id="lab-c-b"><span class="dot" style="background:${CAMP_B}"></span>Camp B</h3><p class="lab-muted" data-army-sum></p><p class="lab-cols" data-army-cols hidden>effectif · supply</p><ul class="lab-army-list" data-army-list></ul></section>
       <section class="lab-c-place" aria-labelledby="lab-c-p">
         <h3 id="lab-c-p">Placement <span class="lab-muted">· vue de dessus, A à gauche, B à droite</span></h3>
         <div class="lab-field" data-field></div>
