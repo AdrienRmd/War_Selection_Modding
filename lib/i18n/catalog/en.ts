@@ -50,7 +50,6 @@ export const en = {
     privacy: "Privacy",
     terms: "Terms of use",
     methodology: "Methodology",
-    source: "Source code",
     steam: "War Selection on Steam",
     discord: "Discord",
     contact: "Contact",

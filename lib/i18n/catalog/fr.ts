@@ -47,7 +47,6 @@ export const fr: CatalogShape = {
     privacy: "Confidentialité",
     terms: "Conditions d'utilisation",
     methodology: "Méthodologie",
-    source: "Code source",
     steam: "War Selection sur Steam",
     discord: "Discord",
     contact: "Contact",

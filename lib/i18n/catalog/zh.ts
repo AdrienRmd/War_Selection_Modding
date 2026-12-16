@@ -47,7 +47,6 @@ export const zh: CatalogShape = {
     privacy: "隐私政策",
     terms: "使用条款",
     methodology: "统计方法",
-    source: "源代码",
     steam: "War Selection 在 Steam 上",
     discord: "Discord 社区",
     contact: "联系我们",

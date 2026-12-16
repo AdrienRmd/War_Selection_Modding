@@ -54,7 +54,6 @@ export function SiteFooter() {
           <p className="atlas-footer-title">{t("footer.community")}</p>
           <ul>
             <li>{ext("https://warselection.fr/league", t("footer.league"))}</li>
-            <li>{ext("https://github.com/AustinLiu5567/ws-lab", t("footer.source"))}</li>
             <li>{ext("https://store.steampowered.com/app/1022450", t("footer.steam"))}</li>
             <li>{ext("https://discord.gg/6u4fnNB", t("footer.discord"))}</li>
             <li><Link href="/contact">{t("footer.contact")}</Link></li>
