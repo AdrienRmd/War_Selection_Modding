@@ -119,7 +119,10 @@ describe("sitemap.xml — audit 02/12 (génération + canonicals)", () => {
     for (const m of seedMods)
       expect(locs).not.toContain(`https://stats.warselection.fr/mods/${m.id}`);
     expect(locs).not.toContain("https://stats.warselection.fr/maps/stalingrad");
-    expect(locs).not.toContain("https://stats.warselection.fr/mods");
+    // Fix-mods 16/12 : /mods (bibliothèque communautaire) est listée dès
+    // qu'au moins un mod communautaire public a sa fiche dans le sitemap.
+    const modPages = locs.filter((l) => /\/mods\/[^/]+$/.test(l));
+    expect(locs.includes("https://stats.warselection.fr/mods")).toBe(modPages.length > 0);
     expect(locs.some((l) => /\/maps\/map-/.test(l))).toBe(false);
   });
 

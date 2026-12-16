@@ -21,7 +21,7 @@ import {
   formatModDate,
 } from "@/lib/creator-mods";
 import { parseCreatorMapSort, type CreatorMapItem } from "@/lib/creator-maps";
-import { Map as MapIcon, Puzzle, ArrowUpRight, Clock, Heart, Upload } from "lucide-react";
+import { Map as MapIcon, Puzzle, ArrowUpRight, ArrowRight, Clock, Heart, Upload } from "lucide-react";
 import "../../pages-ds.css";
 
 export const dynamic = "force-dynamic";
@@ -280,6 +280,10 @@ export default async function CreatorProfilePage({
                       {t("pages.creators.modsEmptyOwn")}
                     </Link>
                   ) : null}
+                  <Link className="pg-btn" href="/mods">
+                    <ArrowRight size={16} aria-hidden="true" />
+                    {t("pages.creators.modsBrowse")}
+                  </Link>
                 </div>
               </div>
             )}
