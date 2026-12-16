@@ -843,6 +843,11 @@ export const fr: CatalogShape = {
       modsEmptyHint: "Les mods que {name} publiera sur WS ATLAS apparaîtront ici. En attendant, découvrez les mods de la communauté.",
       modsBrowse: "Parcourir les mods",
       modsEmptyOwn: "Publier un mod",
+      modCredited: "Crédité",
+      modKindFallback: "Mod",
+      modGameVersion: "Jeu {v}",
+      modUpdated: "Mis à jour le {date}",
+      modCta: "Voir le mod",
       categories: {
         historical: "Campagne historique",
         survival: "Survie coopérative",

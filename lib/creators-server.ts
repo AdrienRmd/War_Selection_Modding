@@ -2,6 +2,7 @@ import { bindings } from "@/lib/atlas-server";
 import { rawMod } from "@/lib/mod-server";
 import { voteSummary } from "@/lib/votes";
 import { PUBLIC_SQL, isPublicCreation } from "@/lib/visibility";
+import { creatorModRef, type CreatorModRef } from "@/lib/creator-mods";
 export type CreatorRow = {
   id: string;
   name: string;
@@ -262,11 +263,11 @@ function mapRef(row: MapRefRow): CreatorMapRef {
 export interface CreatorProfile extends CreatorCard {
   /** Cartes/mods rapprochés AUTOMATIQUEMENT par compte propriétaire. */
   autoMaps: Array<CreatorMapRef>;
-  autoMods: Array<{ id: string; title: string }>;
+  autoMods: Array<CreatorModRef>;
   /** Cartes/mods associés MANUELLEMENT (creator_items, revendications
    *  validées à la modération). */
   manualMaps: Array<CreatorMapRef>;
-  manualMods: Array<{ id: string; title: string }>;
+  manualMods: Array<CreatorModRef>;
   status: string;
   mine: boolean;
 }
@@ -307,18 +308,12 @@ export function isPublicMod(row: { status: string; visibility?: string | null } 
   return isPublicCreation(row);
 }
 
-async function publicModsByIds(ids: string[]): Promise<Map<string, { id: string; title: string }>> {
-  const out = new Map<string, { id: string; title: string }>();
+async function publicModsByIds(ids: string[]): Promise<Map<string, CreatorModRef>> {
+  const out = new Map<string, CreatorModRef>();
   for (const id of ids) {
     const row = await rawMod(id);
     if (!row || !isPublicMod(row)) continue;
-    try {
-      const body = JSON.parse(row.body) as { title?: unknown };
-      const title = typeof body.title === "string" ? body.title.slice(0, 80) : id;
-      out.set(row.id, { id: row.id, title });
-    } catch {
-      out.set(row.id, { id: row.id, title: id });
-    }
+    out.set(row.id, creatorModRef(row));
   }
   return out;
 }
@@ -335,21 +330,16 @@ async function autoMapsOf(userId: string): Promise<Array<CreatorMapRef>> {
 }
 
 /** Rapprochement AUTOMATIQUE : mods publiés du compte propriétaire. */
-async function autoModsOf(userId: string): Promise<Array<{ id: string; title: string }>> {
+async function autoModsOf(userId: string): Promise<Array<CreatorModRef>> {
+  // Carte de mod (vague UI-v3 16/12) : type libre + date de mise à jour en
+  // plus du body (résumé, version) — toujours UNE requête par créateur.
   const r = await bindings()
     .DB.prepare(
-      `SELECT id, body FROM community_mods WHERE owner_id = ? AND ${PUBLIC_SQL} ORDER BY updated_at DESC, id LIMIT 24`,
+      `SELECT id, body, kind_custom, updated_at FROM community_mods WHERE owner_id = ? AND ${PUBLIC_SQL} ORDER BY updated_at DESC, id LIMIT 24`,
     )
     .bind(userId)
-    .all<{ id: string; body: string }>();
-  return (r.results ?? []).map((row) => {
-    try {
-      const body = JSON.parse(row.body) as { title?: unknown };
-      return { id: row.id, title: typeof body.title === "string" ? body.title.slice(0, 80) : row.id };
-    } catch {
-      return { id: row.id, title: row.id };
-    }
-  });
+    .all<{ id: string; body: string; kind_custom?: string | null; updated_at?: string | null }>();
+  return (r.results ?? []).map(creatorModRef);
 }
 
 /** Créateurs PUBLIÉS avec réseaux, compteurs et votes (page /createurs).
