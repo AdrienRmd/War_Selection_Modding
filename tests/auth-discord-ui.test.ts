@@ -346,11 +346,14 @@ describe("/signin — encart confidentialité", () => {
     for (const locale of ["zh", "en", "fr"] as const) {
       const html = renderIn(h(AuthPrivacyNote, {}), locale);
       expect(html).toContain('href="/privacy"');
-      expect(html).toContain("mailto:114936306+AdrienRmd@users.noreply.github.com");
+      // Demande RGPD 16/12/2026 : contact = formulaire du site, aucun e-mail.
+      expect(html).toContain('href="/feedback"');
+      expect(html).not.toContain("mailto:");
       if (locale !== "zh") expect(html).not.toMatch(/[\u4e00-\u9fff]/);
     }
     const fr = renderIn(h(AuthPrivacyNote, {}), "fr");
     expect(fr).toContain("RGPD");
     expect(fr).toContain("Aucune donnée superflue");
+    expect(fr).toContain("équipe WS ATLAS (formulaire de contact)");
   });
 });

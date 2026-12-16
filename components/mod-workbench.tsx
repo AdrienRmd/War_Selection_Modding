@@ -1233,13 +1233,6 @@ function Help({ catalog }: { catalog: Catalog }) {
           )}
         </p>
         <div className="library-sources">
-          <a
-            href="https://github.com/AdrienRmd/War_Selection_Modding"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <T text="Modding guide" />
-          </a>
           <a href="https://github.com/IbubussI/wsunitstats-static" target="_blank" rel="noreferrer">
             WS Unit Stats
           </a>

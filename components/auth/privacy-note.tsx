@@ -6,8 +6,9 @@ import Link from "@/components/site-link";
 // Wording HONNÊTE, aligné sur ce que le code stocke réellement
 // (lib/discord-auth-server.ts : USER_COLUMNS + discord_username, gotrue_id,
 // locale, avatar en R2) — détail complet dans /privacy (lib/legal.ts).
-// Contact du responsable de traitement = adresse des mentions légales.
-export const PRIVACY_CONTACT_EMAIL = "114936306+AdrienRmd@users.noreply.github.com";
+// Contact du responsable de traitement = formulaire du site (/feedback,
+// messages privés) — demande RGPD du 16/12/2026 : aucune donnée nominative.
+export const PRIVACY_CONTACT_PATH = "/feedback";
 
 export function AuthPrivacyNote() {
   return (
@@ -29,7 +30,9 @@ export function AuthPrivacyNote() {
       </ul>
       <p className="auth-privacy-rights">
         <T text="依据 GDPR，你享有访问、更正与删除个人数据的权利。数据处理负责人：" />{" "}
-        <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>
+        <Link href={PRIVACY_CONTACT_PATH}>
+          <T text="WS ATLAS 团队（联系表单）" />
+        </Link>
         {" · "}
         <Link href="/privacy">
           <T text="阅读隐私政策" />

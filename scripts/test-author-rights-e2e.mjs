@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** E2E procédure correction/retrait auteurs (finitions 01/11, chantier 8) :
- *  lien mailto pré-rempli sur une fiche carte (FR) + section « Droits des
+ *  lien vers le formulaire /feedback + rappel du code sur une fiche carte (FR) + section « Droits des
  *  créateurs » sur /legal (3 locales). Usage : [origin] */
 import { chromium } from "playwright";
 
@@ -19,7 +19,8 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
 await page.context().addCookies([{ name: "atlas_locale", value: "fr", url: origin }]);
 
-// Fiche FR (carte titrée) : lien + mailto avec code et nom pré-remplis.
+// Fiche FR : lien vers le formulaire du site (demande RGPD 16/12/2026 :
+// plus de mailto nominatif) + rappel du code de carte à mentionner.
 await page.goto(origin + "/maps/map-00200088", { waitUntil: "networkidle" });
 const link = page.locator(".map-author-rights a");
 await link.waitFor({ state: "visible", timeout: 10000 });
@@ -28,17 +29,11 @@ check(
   "fiche : lien « Signaler / demander une correction ou un retrait » visible",
   (await link.innerText()).includes("Signaler / demander une correction"),
 );
-check("fiche : mailto vers l'éditeur", href.startsWith("mailto:114936306+AdrienRmd@users.noreply.github.com"));
-check("fiche : sujet pré-rempli avec le code de la carte", href.includes(encodeURIComponent("map-00200088")), href.slice(0, 80));
-const decoded = decodeURIComponent(href);
-check("fiche : corps pré-rempli avec code + nom + motif", decoded.includes("Code de carte : map-00200088") && decoded.includes("Nom : Bataille de Stalingrad") && decoded.includes("ce qui doit être corrigé"));
-
-// Fiche sans nom : le corps utilise le défaut propre « Carte <code> ».
-await page.goto(origin + "/maps/map-1c54042c", { waitUntil: "networkidle" });
-const href2 = (await page.locator(".map-author-rights a").getAttribute("href")) ?? "";
+check("fiche : lien vers le formulaire /feedback", /\/feedback$/.test(href), href);
+check("fiche : aucun mailto", (await page.locator('.map-author-rights a[href^="mailto:"]').count()) === 0);
 check(
-  "fiche sans nom : corps avec défaut « Carte map-… »",
-  decodeURIComponent(href2).includes("Nom : Carte map-1c54042c"),
+  "fiche : rappel du code de carte",
+  (await page.locator(".map-author-rights").innerText()).includes("map-00200088"),
 );
 
 // /legal : section « Droits des créateurs » présente dans les 3 locales.

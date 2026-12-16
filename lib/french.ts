@@ -2070,9 +2070,7 @@ export const french: Record<string, string> = {
   "粘贴代码并确认，开一局私房测试。":
     "Collez le code, validez, et lancez une partie privée pour tester.",
   "自己做一张？简单工坊 — 三步导出": "Créez le vôtre ? Atelier simple — export en 3 étapes",
-  "更正/下架地图 ${code}": "Correction/retrait de carte — ${code}",
-  "地图码：${code}\n名称：${name}\n请说明需要更正或下架的原因：":
-    "Code de carte : ${code}\nNom : ${name}\nVeuillez décrire ce qui doit être corrigé ou retiré :",
+  "（请在消息中注明地图码 ${code}）": "(indiquez le code de carte ${code} dans votre message)",
   "报告 / 申请更正或下架": "Signaler / demander une correction ou un retrait",
   "In-game captures": "Captures en jeu",
   "In-game capture": "Capture en jeu",
@@ -3046,6 +3044,7 @@ export const french: Record<string, string> = {
   "你可以随时在账号页删除账号及其数据。": "Vous pouvez supprimer votre compte et ses données à tout moment depuis la page compte.",
   "依据 GDPR，你享有访问、更正与删除个人数据的权利。数据处理负责人：": "Conformément au RGPD, vous disposez d'un droit d'accès, de rectification et d'effacement de vos données. Responsable du traitement :",
   "阅读隐私政策": "Lire la politique de confidentialité",
+  "WS ATLAS 团队（联系表单）": "l'équipe WS ATLAS (formulaire de contact)",
   // Carte : version facultative + liste « Mods requis et ordre de chargement » ; libellés « X / Y » (garde texte mixte, 09/12/2026)
   "每行一个 Mod，按加载顺序排列；可从本站 Mod 中选择，或直接输入名称。": "Un mod par ligne, dans l'ordre de chargement : choisissez parmi les mods du site ou saisissez un nom.",
   "输入或选择 Mod 名称": "Saisir ou choisir un mod",

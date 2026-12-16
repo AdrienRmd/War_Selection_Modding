@@ -58,10 +58,23 @@ describe("structure des documents légaux", () => {
 });
 
 describe("invariants éditoriaux", () => {
+  // Demande RGPD du 16/12/2026 : aucune donnée nominative de l'éditeur
+  // (nom, prénom, e-mail, pseudo GitHub, dépôt de code) dans aucun document.
+  it("ne contient aucune donnée nominative de l'éditeur", () => {
+    for (const key of docKeys)
+      for (const locale of locales) {
+        const text = stringsOf(legalDocs[key][locale]).join("\n");
+        expect(text, `${key}/${locale}`).not.toMatch(/Adrien|Remond|protonmail|AdrienRmd|AustinLiu|ws-lab|@[a-z0-9.-]+\.[a-z]{2,}/i);
+      }
+  });
+
   it("mentionne l'éditeur et le domaine dans chaque locale des mentions légales", () => {
     for (const locale of locales) {
       const text = stringsOf(legalDocs.legal[locale]).join("\n");
-      expect(text).toContain("114936306+AdrienRmd@users.noreply.github.com");
+      // Demande RGPD 16/12/2026 : éditeur anonyme (LCEN), contact = formulaire.
+      expect(text).toContain("WS ATLAS");
+      expect(text).toContain("LCEN");
+      expect(text).toContain("stats.warselection.fr/feedback");
       expect(text).toContain("stats.warselection.fr");
       expect(text).toContain("OVHcloud");
     }
@@ -84,7 +97,7 @@ describe("invariants éditoriaux", () => {
       expect(text).toContain("Discord");
       expect(text).toContain("warselection.fr");
       expect(text).not.toContain("PBKDF2");
-      expect(legalDocs.privacy[locale].updated).toBe("2026-12-09");
+      expect(legalDocs.privacy[locale].updated).toBe("2026-12-16");
     }
   });
 
@@ -113,7 +126,7 @@ describe("invariants éditoriaux", () => {
     for (const locale of locales) {
       const text = stringsOf(legalDocs.privacy[locale]).join("\n");
       for (const fact of facts[locale]) expect(text, `${locale} : ${fact}`).toContain(fact);
-      expect(text).toContain("114936306+AdrienRmd@users.noreply.github.com");
+      expect(text).toContain("stats.warselection.fr/feedback");
     }
   });
 
@@ -142,7 +155,7 @@ describe("invariants éditoriaux", () => {
       const section = doc.sections.find((s) => s.heading === headings[locale]);
       expect(section, `${locale} : section « ${headings[locale]} »`).toBeTruthy();
       const text = section?.paragraphs.join("\n") ?? "";
-      expect(text).toContain("114936306+AdrienRmd@users.noreply.github.com");
+      expect(text).toContain("stats.warselection.fr/feedback");
       expect(/7\s*(天|days|jours)/.test(text)).toBe(true); // délai de traitement annoncé
       expect(/营利|monetize|monétise/.test(text)).toBe(true); // aucune monétisation
     }

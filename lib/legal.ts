@@ -18,19 +18,19 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
   legal: {
     zh: {
       title: "法律声明",
-      updated: "2026-12-02",
+      updated: "2026-12-16",
       intro: "本页面说明 WS ATLAS 的编辑者、托管方以及网站内容的权属与致谢规则。",
       sections: [
         {
           heading: "编辑者",
           paragraphs: [
-            "WS ATLAS 是由 Adrien 以个人身份创建并运营的非商业社区项目，通过域名 stats.warselection.fr 向公众提供。",
-            "任何与网站相关的问题、请求或申诉，均可通过电子邮件 114936306+AdrienRmd@users.noreply.github.com 与我们联系。",
+            "WS ATLAS 是由 WS ATLAS 团队以非职业身份编辑的非商业社区项目，通过域名 stats.warselection.fr 向公众提供。依照法国 2004 年 6 月 21 日《数字经济信任法》（LCEN，第 2004-575 号法律），以非职业身份编辑网站的自然人可选择匿名；编辑者的身份信息已提供给下述托管方。",
+            "任何与网站相关的问题、请求或申诉，均可通过本站的联系表单（stats.warselection.fr/feedback）提交。消息不公开，提交后会获得一个参考编号，可凭此查看处理进度与答复。",
           ],
         },
         {
           heading: "发布负责人",
-          paragraphs: ["发布负责人为网站运营者本人（Adrien），负责站内发布内容的编辑管理。"],
+          paragraphs: ["发布负责人为 WS ATLAS 团队，负责站内发布内容的编辑管理，可通过上述联系表单联系。"],
         },
         {
           heading: "托管",
@@ -50,14 +50,14 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
             "War Selection 的名称、标志、美术、数据与游戏内内容均为其所有者（Glyph Worlds）的财产。本站引用这些内容仅出于玩家社区的信息与交流目的，属非官方性质。",
             "社区内容（地图、Mod、说明与测试记录）归其作者所有；档案页面标注来源并署名作者。",
             "档案中的部分插图由 AI 生成（相关页面以 artwork-notes 标注），仅作版面配图使用。",
-            "网站源代码公开于 GitHub（仓库 AustinLiu5567/ws-lab，experiments 分支），按仓库内标明的许可提供。",
+            "网站的设计、文字与源代码归 WS ATLAS 团队所有；源代码不公开发布。",
           ],
         },
         {
           heading: "创作者权利",
           paragraphs: [
             "地图收藏与 Mod 档案来自公开的社区记录（原帖、整理后的 Google 文档与 Discord 频道），每条档案标注来源与作者。",
-            "如果你是某张地图或某个 Mod 的作者，认为档案有误或希望下架，请发邮件到 114936306+AdrienRmd@users.noreply.github.com，或在对应档案页使用「报告 / 申请更正或下架」链接。",
+            "如果你是某张地图或某个 Mod 的作者，认为档案有误或希望下架，请通过本站联系表单（stats.warselection.fr/feedback）告知，或在对应档案页使用「报告 / 申请更正或下架」链接。",
             "更正与下架请求会在收到后 7 天内处理；如你同意，可以保留条目并修正署名与描述。",
             "本站不靠这些内容营利：没有广告、没有付费下载，也不虚构数据。",
           ],
@@ -74,21 +74,21 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
     },
     en: {
       title: "Legal notice",
-      updated: "2026-12-02",
+      updated: "2026-12-16",
       intro:
         "This page identifies the publisher of WS ATLAS, its host, and the ownership and credit rules that apply to the site's content.",
       sections: [
         {
           heading: "Publisher",
           paragraphs: [
-            "WS ATLAS is a non-commercial community project created and run on a personal basis by Adrien, and served to the public through the domain stats.warselection.fr.",
-            "Any question, request or complaint about the website can be sent by email to 114936306+AdrienRmd@users.noreply.github.com.",
+            "WS ATLAS is a non-commercial community project published on a non-professional basis by the WS ATLAS team, and served to the public through the domain stats.warselection.fr. Under the French law on confidence in the digital economy (LCEN, law no. 2004-575 of 21 June 2004), individuals publishing a website on a non-professional basis may remain anonymous; the publisher's identification details have been provided to the host named below.",
+            "Any question, request or complaint about the website can be sent through the site's contact form (stats.warselection.fr/feedback). Messages are private; each one gets a reference number to follow its handling and read the reply.",
           ],
         },
         {
           heading: "Publication director",
           paragraphs: [
-            "The publication director is the site operator himself (Adrien), in charge of the editorial management of the content published on the site.",
+            "The publication director is the WS ATLAS team, in charge of the editorial management of the content published on the site, reachable through the contact form above.",
           ],
         },
         {
@@ -109,14 +109,14 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
             "The name, logos, artwork, data and in-game content of War Selection remain the property of their owner (Glyph Worlds). Their use on this site serves only community information and exchange purposes, on an unofficial basis.",
             "Community content (maps, mods, descriptions and test reports) belongs to its authors; archive pages mention the source and credit the authors.",
             "Some illustrations in the archive are AI-generated (flagged by the artwork-notes on the relevant pages) and are used for editorial purposes only.",
-            "The website source code is public on GitHub (repository AustinLiu5567/ws-lab, experiments branch), provided under the license stated in the repository.",
+            "The design, texts and source code of the website belong to the WS ATLAS team; the source code is not publicly released.",
           ],
         },
         {
           heading: "Creators' rights",
           paragraphs: [
             "The map collection and mod library come from public community records (original posts, a curated Google document and a Discord channel); every entry credits its source and author.",
-            "If you authored a map or mod and believe an entry is inaccurate, or you want it removed, email 114936306+AdrienRmd@users.noreply.github.com or use the “Report / request a correction or removal” link on the archive page.",
+            "If you authored a map or mod and believe an entry is inaccurate, or you want it removed, tell us through the site's contact form (stats.warselection.fr/feedback) or use the “Report / request a correction or removal” link on the archive page.",
             "Correction and takedown requests are processed within 7 days; with your agreement the entry can stay with corrected credit and description.",
             "This site does not monetize this content: no ads, no paid downloads, no fabricated figures.",
           ],
@@ -133,21 +133,21 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
     },
     fr: {
       title: "Mentions légales",
-      updated: "2026-12-02",
+      updated: "2026-12-16",
       intro:
         "Cette page présente l'éditeur de WS ATLAS, son hébergeur, ainsi que les règles de propriété et de crédits applicables aux contenus du site.",
       sections: [
         {
           heading: "Éditeur",
           paragraphs: [
-            "WS ATLAS est un projet communautaire non commercial créé et exploité à titre personnel par Adrien, et proposé au public via le domaine stats.warselection.fr.",
-            "Toute question, demande ou réclamation relative au site peut être adressée par courriel à 114936306+AdrienRmd@users.noreply.github.com.",
+            "WS ATLAS est un projet communautaire non commercial édité à titre non professionnel par l'équipe WS ATLAS, et proposé au public via le domaine stats.warselection.fr. Conformément à la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN), les personnes éditant un site à titre non professionnel peuvent conserver l'anonymat ; les éléments d'identification de l'éditeur ont été communiqués à l'hébergeur mentionné ci-dessous.",
+            "Toute question, demande ou réclamation relative au site peut être adressée via le formulaire de contact du site (stats.warselection.fr/feedback). Les messages ne sont pas publics ; chacun reçoit une référence permettant d'en suivre le traitement et de lire la réponse.",
           ],
         },
         {
           heading: "Directeur de la publication",
           paragraphs: [
-            "Le directeur de la publication est l'exploitant du site en personne (Adrien), responsable de la gestion éditoriale des contenus publiés.",
+            "La direction de la publication est assurée par l'équipe WS ATLAS, responsable de la gestion éditoriale des contenus publiés et joignable via le formulaire de contact ci-dessus.",
           ],
         },
         {
@@ -168,14 +168,14 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
             "Le nom, les logos, les visuels, les données et le contenu du jeu War Selection demeurent la propriété de leur titulaire (Glyph Worlds). Leur présence sur ce site répond uniquement à des finalités d'information et d'échange au sein de la communauté des joueurs, à titre non officiel.",
             "Les contenus communautaires (cartes, mods, descriptions et comptes rendus de tests) appartiennent à leurs auteurs ; les pages d'archive mentionnent la source et créditent les auteurs.",
             "Une partie des illustrations de l'archive est générée par IA (signalée par les mentions artwork-notes sur les pages concernées) ; elles servent uniquement d'habillage éditorial.",
-            "Le code source du site est public sur GitHub (dépôt AustinLiu5567/ws-lab, branche experiments) et proposé selon la licence indiquée dans le dépôt.",
+            "La conception, les textes et le code source du site appartiennent à l'équipe WS ATLAS ; le code source n'est pas publié.",
           ],
         },
         {
           heading: "Droits des créateurs",
           paragraphs: [
             "La collection de cartes et la bibliothèque de mods proviennent de relevés communautaires publics (posts d'origine, document Google structuré et canal Discord) ; chaque fiche crédite sa source et son auteur.",
-            "Si vous êtes l'auteur d'une carte ou d'un mod et qu'une fiche est inexacte ou que vous souhaitez son retrait, écrivez à 114936306+AdrienRmd@users.noreply.github.com ou utilisez le lien « Signaler / demander une correction ou un retrait » sur la fiche.",
+            "Si vous êtes l'auteur d'une carte ou d'un mod et qu'une fiche est inexacte ou que vous souhaitez son retrait, écrivez-nous via le formulaire de contact du site (stats.warselection.fr/feedback) ou utilisez le lien « Signaler / demander une correction ou un retrait » sur la fiche.",
             "Les demandes de correction et de retrait sont traitées sous 7 jours ; avec votre accord, la fiche peut être conservée avec un crédit et une description corrigés.",
             "Ce site ne monétise pas ces contenus : ni publicité, ni téléchargement payant, ni chiffres fabriqués.",
           ],
@@ -194,7 +194,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
   privacy: {
     zh: {
       title: "隐私政策",
-      updated: "2026-12-09",
+      updated: "2026-12-16",
       intro: "本政策说明 WS ATLAS 收集哪些个人数据、如何使用它们，以及你依据 GDPR 享有的权利。",
       sections: [
         {
@@ -240,8 +240,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "你的权利",
           paragraphs: [
-            "你可以通过 114936306+AdrienRmd@users.noreply.github.com 行使访问、更正、删除与数据可携带的权利。我们会尽快答复每一项请求。",
-            "数据处理负责人为网站运营者 Adrien（联系邮箱 114936306+AdrienRmd@users.noreply.github.com）。你可以随时在账号页自行更正显示名与头像，或删除账号：账户记录、头像、全部会话以及未发布的投稿会被立即删除（已发布的作品继续以原作者名展示）。如需同时删除联赛认证服务中保存的 Discord 身份，请发邮件告知。",
+            "你可以通过本站的联系表单（stats.warselection.fr/feedback）行使访问、更正、删除与数据可携带的权利；消息不公开，凭提交后获得的参考编号可查看答复。我们会尽快答复每一项请求，最迟不超过 GDPR 规定的一个月期限。",
+            "数据处理负责人为网站编辑者 WS ATLAS 团队（联系方式：本站联系表单）。你可以随时在账号页自行更正显示名与头像，或删除账号：账户记录、头像、全部会话以及未发布的投稿会被立即删除（已发布的作品继续以原作者名展示）。如需同时删除联赛认证服务中保存的 Discord 身份，请通过联系表单告知。",
             "如认为你的权利未得到尊重，你可以向法国数据保护机构 CNIL（www.cnil.fr）提出申诉。",
           ],
         },
@@ -255,7 +255,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
     },
     en: {
       title: "Privacy policy",
-      updated: "2026-12-09",
+      updated: "2026-12-16",
       intro:
         "This policy describes the personal data collected by WS ATLAS, how it is used, and the rights you have under the GDPR.",
       sections: [
@@ -302,8 +302,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "Your rights",
           paragraphs: [
-            "You can exercise your rights of access, rectification, erasure and data portability by writing to 114936306+AdrienRmd@users.noreply.github.com. Every request receives a reply as soon as possible.",
-            "The data controller is the site operator, Adrien (contact: 114936306+AdrienRmd@users.noreply.github.com). You can correct your display name and avatar yourself at any time on your account page, or delete your account: the account record, avatar, all sessions and unpublished submissions are erased immediately (published works stay online under their author name). To also erase the Discord identity kept by the league's authentication service, send an email.",
+            "You can exercise your rights of access, rectification, erasure and data portability through the site's contact form (stats.warselection.fr/feedback); messages are private and the reference number you receive lets you read the reply. Every request receives a reply as soon as possible, and at the latest within the one-month period set by the GDPR.",
+            "The data controller is the site publisher, the WS ATLAS team (contact: the site's contact form). You can correct your display name and avatar yourself at any time on your account page, or delete your account: the account record, avatar, all sessions and unpublished submissions are erased immediately (published works stay online under their author name). To also erase the Discord identity kept by the league's authentication service, tell us through the contact form.",
             "If you believe your rights have not been respected, you can lodge a complaint with the French data protection authority, the CNIL (www.cnil.fr).",
           ],
         },
@@ -317,7 +317,7 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
     },
     fr: {
       title: "Confidentialité",
-      updated: "2026-12-09",
+      updated: "2026-12-16",
       intro:
         "Cette politique décrit les données personnelles collectées par WS ATLAS, leur utilisation et les droits dont vous disposez au titre du RGPD.",
       sections: [
@@ -364,8 +364,8 @@ export const legalDocs: Record<LegalDocKey, Record<Locale, LegalDoc>> = {
         {
           heading: "Vos droits",
           paragraphs: [
-            "Vous pouvez exercer vos droits d'accès, de rectification, d'effacement et de portabilité en écrivant à 114936306+AdrienRmd@users.noreply.github.com. Chaque demande reçoit une réponse dans les meilleurs délais.",
-            "Le responsable du traitement est l'opérateur du site, Adrien (contact : 114936306+AdrienRmd@users.noreply.github.com). Vous pouvez à tout moment rectifier vous-même votre nom d'affichage et votre avatar depuis la page compte, ou supprimer votre compte : la fiche de compte, l'avatar, toutes les sessions et les contributions non publiées sont effacés immédiatement (les œuvres publiées restent en ligne sous leur nom d'auteur). Pour effacer aussi l'identité Discord conservée par le service d'authentification de la ligue, écrivez à l'adresse ci-dessus.",
+            "Vous pouvez exercer vos droits d'accès, de rectification, d'effacement et de portabilité via le formulaire de contact du site (stats.warselection.fr/feedback) ; les messages ne sont pas publics et la référence reçue à l'envoi permet de lire la réponse. Chaque demande reçoit une réponse dans les meilleurs délais, et au plus tard dans le délai d'un mois prévu par le RGPD.",
+            "Le responsable du traitement est l'éditeur du site, l'équipe WS ATLAS (contact : formulaire de contact du site). Vous pouvez à tout moment rectifier vous-même votre nom d'affichage et votre avatar depuis la page compte, ou supprimer votre compte : la fiche de compte, l'avatar, toutes les sessions et les contributions non publiées sont effacés immédiatement (les œuvres publiées restent en ligne sous leur nom d'auteur). Pour effacer aussi l'identité Discord conservée par le service d'authentification de la ligue, signalez-le via le formulaire de contact.",
             "Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la CNIL (www.cnil.fr).",
           ],
         },

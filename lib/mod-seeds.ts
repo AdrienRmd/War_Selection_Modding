@@ -320,8 +320,7 @@ const githubBodies: (ModBody & { id: string })[] = [
     game_version: "",
     mod_code:
       "Diplomacy interface: mod-s2u4EUGfise\nGameplay backend: mod-HmXZrJBjwM6\nUI framework: mod-KbwSsR2og7a",
-    source_url:
-      "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/diplomacy/README.md",
+    source_url: "",
     license: "MIT (repository-level declaration)",
     map_slug: "",
     kind: "bundle",
@@ -337,9 +336,9 @@ const githubBodies: (ModBody & { id: string })[] = [
     summary_en: "Escalating AI waves and recurring blizzards for survival-defense maps.",
       summary_fr: "Vagues d'IA croissantes et blizzards récurrents pour les cartes survie-défense.",
     description:
-      "波次系统让专用 AI 阵营持续进攻玩家基地，随阶段与存活人数调整压力，并支持奇观胜利。寒冬部分降低移动和视野，配合冷蓝光照。可单用 PVE，或使用寒冬双脚本，或全部组合；不是无需配置即可运行的完整地图。\n\nAustin 与 Nuanyang 原作；AdrienRmd 英文化。",
+      "波次系统让专用 AI 阵营持续进攻玩家基地，随阶段与存活人数调整压力，并支持奇观胜利。寒冬部分降低移动和视野，配合冷蓝光照。可单用 PVE，或使用寒冬双脚本，或全部组合；不是无需配置即可运行的完整地图。\n\nAustin 与 Nuanyang 原作。",
     description_en:
-      "Wave PVE sends a dedicated AI faction against player bases, scaling pressure by progression and survivors, with wonder victory support. Winter adds movement and vision penalties with cold-blue lighting. Use PVE alone, the Winter pair, or the full bundle; this is not a preconfigured standalone map.\n\nOriginal work by Austin and Nuanyang; English texts by AdrienRmd.",
+      "Wave PVE sends a dedicated AI faction against player bases, scaling pressure by progression and survivors, with wonder victory support. Winter adds movement and vision penalties with cold-blue lighting. Use PVE alone, the Winter pair, or the full bundle; this is not a preconfigured standalone map.\n\nOriginal work by Austin and Nuanyang.",
     instructions:
       "在地图编辑器打开地图，进入 Mods → Add a modification，逐个添加所需代码，然后保存并发布地图。组合项目须遵循各条目的依赖说明。\n\nPVE 需要进攻阵营、攻守旗标和波次表。寒冬数值效果须搭配视觉脚本并手动同步时间。文档提示 v229+ 移动接口及奇观检测兼容风险。",
     instructions_en:
@@ -350,7 +349,7 @@ const githubBodies: (ModBody & { id: string })[] = [
       "PVE needs an attacker faction, flags, and wave tables. Winter effects need the visual partner and manually matched timings. README notes v229+ movement and wonder-check compatibility concerns.\n\nMod codes match the authors' public documentation. Current in-game availability and compatibility have not been tested. Stable is the source's label, not a WS ATLAS certification.",
     game_version: "",
     mod_code: "Wave PVE: mod-MtNRIa6lil4\nWinter: mod-RzcO3BQ8KF9\nWinter visual: mod-TbiDQ5Es1k0",
-    source_url: "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/wave/README.md",
+    source_url: "",
     license: "MIT (repository-level declaration)",
     map_slug: "",
     kind: "bundle",
@@ -361,7 +360,7 @@ const githubBodies: (ModBody & { id: string })[] = [
     title: "可配置核弹",
     title_en: "Nuclear Bomb",
       title_fr: "Bombe nucléaire",
-    author: "AdrienRmd",
+    author: "WS ATLAS",
     summary: "让四种后期飞机获得可配置成本与威力的核弹能力。",
     summary_en: "Configurable nuclear-bomb capability for four late-game aircraft.",
       summary_fr: "Bombe nucléaire configurable pour 4 appareils de fin de partie.",
@@ -379,8 +378,7 @@ const githubBodies: (ModBody & { id: string })[] = [
       "Add the single code. Enter displayed values, not raw engine-scaled numbers. ATLAS advice: test research unlocks and interactions with other aircraft mods.\n\nMod codes match the authors' public documentation. Current in-game availability and compatibility have not been tested. Stable is the source's label, not a WS ATLAS certification.",
     game_version: "",
     mod_code: "mod-ObN4zEbPvC6",
-    source_url:
-      "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/nuclear_bomb/README.md",
+    source_url: "",
     license: "MIT (repository-level declaration)",
     map_slug: "",
     kind: "gameplay",
@@ -396,9 +394,9 @@ const githubBodies: (ModBody & { id: string })[] = [
     summary_en: "Tune gatherable food, minerals, and wood across a map.",
       summary_fr: "Règle les ressources récoltables (nourriture, minerais, bois) d'une carte.",
     description:
-      "开局时统一重设浆果、鱼群、小麦、石矿和铁矿的单点资源量；树木使用百分比缩放储量。它改变地图经济的起始条件，不是玩家初始国库设置，也不提供资源再生。\n\nAustin 原作，AdrienRmd 修改英文文本。",
+      "开局时统一重设浆果、鱼群、小麦、石矿和铁矿的单点资源量；树木使用百分比缩放储量。它改变地图经济的起始条件，不是玩家初始国库设置，也不提供资源再生。\n\nAustin 原作。",
     description_en:
-      "At match start, sets per-node quantities for berries, fish, wheat, stone, and iron, while scaling tree wood by a percentage. It changes the map's resource supply, not the player's starting treasury, and does not regenerate exhausted resources.\n\nOriginal by Austin; English-text modifications by AdrienRmd.",
+      "At match start, sets per-node quantities for berries, fish, wheat, stone, and iron, while scaling tree wood by a percentage. It changes the map's resource supply, not the player's starting treasury, and does not regenerate exhausted resources.\n\nOriginal by Austin.",
     instructions:
       "在地图编辑器打开地图，进入 Mods → Add a modification，逐个添加所需代码，然后保存并发布地图。组合项目须遵循各条目的依赖说明。\n\n添加单个代码。作用范围是全图且只执行一次；树木 100 表示保持原量，并非增加树木数量。",
     instructions_en:
@@ -409,8 +407,7 @@ const githubBodies: (ModBody & { id: string })[] = [
       "Add the single code. Applies once, map-wide. Tree value 100 preserves the original wood quantity; it does not add trees.\n\nMod codes match the authors' public documentation. Current in-game availability and compatibility have not been tested. Stable is the source's label, not a WS ATLAS certification.",
     game_version: "",
     mod_code: "mod-w5wFJbOcfL6",
-    source_url:
-      "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/adjust_resources/README.md",
+    source_url: "",
     license: "MIT (repository-level declaration)",
     map_slug: "",
     kind: "gameplay",
@@ -421,7 +418,7 @@ const githubBodies: (ModBody & { id: string })[] = [
     title: "采集与仓储工具组",
     title_en: "Economy Gather",
       title_fr: "Récolte économique",
-    author: "AdrienRmd",
+    author: "WS ATLAS",
     summary: "按需调整工人与渔船效率，以及农田、码头、神庙和仓库储量。",
     summary_en: "Independent gathering, carrying, and building-storage adjustments.",
       summary_fr: "Réglages indépendants de récolte, transport et stockage dans les bâtiments.",
@@ -440,8 +437,7 @@ const githubBodies: (ModBody & { id: string })[] = [
     game_version: "",
     mod_code:
       "Farm: mod-2CvqnwKDhjl\nFisher: mod-hodZDbghDU6\nQuays: mod-ZssXoR5h0V3\nTemple: mod-ryi4ZIRtmsh\nWarehouse: mod-lBzk9Z47Gu3\nWorker: mod-SUkAWpj8Eqe",
-    source_url:
-      "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/economy_gather/README.md",
+    source_url: "",
     license: "MIT (repository-level declaration)",
     map_slug: "",
     kind: "bundle",
@@ -489,7 +485,7 @@ export type SourceReference = {
 export const sourceReferences: Record<string, SourceReference> = {
   "github-diplomacy": {
     author: "ShiJueXiangGuan, UIXlangGuan, WaiJiaoMod",
-    url: "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/diplomacy/README.md",
+    url: "",
     codes: [
       {
         label: "Diplomacy interface",
@@ -509,7 +505,7 @@ export const sourceReferences: Record<string, SourceReference> = {
   },
   "github-wave-winter": {
     author: "Austin & Nuanyang",
-    url: "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/wave/README.md",
+    url: "",
     codes: [
       {
         label: "Wave PVE",
@@ -528,8 +524,8 @@ export const sourceReferences: Record<string, SourceReference> = {
     testedInGame: false,
   },
   "github-nuclear-bomb": {
-    author: "AdrienRmd",
-    url: "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/nuclear_bomb/README.md",
+    author: "WS ATLAS",
+    url: "",
     codes: [
       {
         label: "Nuclear Bomb",
@@ -541,7 +537,7 @@ export const sourceReferences: Record<string, SourceReference> = {
   },
   "github-adjust-resources": {
     author: "Austin",
-    url: "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/adjust_resources/README.md",
+    url: "",
     codes: [
       {
         label: "Adjust Resources",
@@ -552,8 +548,8 @@ export const sourceReferences: Record<string, SourceReference> = {
     testedInGame: false,
   },
   "github-economy-gather": {
-    author: "AdrienRmd",
-    url: "https://github.com/AdrienRmd/War_Selection_Modding/blob/main/mods/economy_gather/README.md",
+    author: "WS ATLAS",
+    url: "",
     codes: [
       {
         label: "Farm",
