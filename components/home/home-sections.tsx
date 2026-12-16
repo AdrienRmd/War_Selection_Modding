@@ -12,6 +12,7 @@ import { AmbientField, Counter, Reveal, Spotlight, Tilt } from "@/components/mot
 import type { HomeLeaders, HomeMatch, HomeStats } from "@/lib/home-live";
 import type { AnnouncementView } from "@/lib/announcements";
 import { formatDuration, LOCALE_TAG, regionKey, relativeTime } from "./format";
+import { replayHref } from "@/lib/replay-url";
 
 function SectionHead({ id, eyebrow, title, action }: { id: string; eyebrow: string; title: string; action?: React.ReactNode }) {
   return (
@@ -176,7 +177,7 @@ export function HomeRecentSection({ matches, now }: { matches: HomeMatch[] | nul
                 )}
                 <a
                   className="home-match-link"
-                  href={`/replay?code=${encodeURIComponent(m.code)}`}
+                  href={replayHref(m.code)}
                   aria-label={t("home.recent.analyseMatch", { code: m.code })}
                 >
                   {t("home.recent.analyse")} <ArrowUpRight size={15} aria-hidden="true" />

@@ -7,6 +7,7 @@ import { useBilingual } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/components/i18n-catalog";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
+import { replayHref } from "@/lib/replay-url";
 
 interface ReplaySubmissionView {
   code: string;
@@ -154,7 +155,7 @@ export function ReplayModeration({ admin = false }: { admin?: boolean }) {
                 />
               )}
               <div className={admin ? "adm-card-id" : undefined}>
-                <a className="rp-mono" href={`/replay?code=rep-${encodeURIComponent(item.code)}`}>
+                <a className="rp-mono" href={replayHref(item.code)}>
                   rep-{item.code}
                 </a>
                 <span className="rp-recent-mode">

@@ -1,6 +1,7 @@
 /** Formateurs d'affichage de replay-v2 (purs, locale explicite). */
 import type { BenchmarkMetric } from "@/lib/replay/rating";
 import type { CatalogLocale } from "@/lib/i18n/catalog";
+import { replayHref } from "@/lib/replay-url";
 
 export const LOCALE_TAG: Record<CatalogLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN" };
 
@@ -63,9 +64,8 @@ export function fmtMetric(
 /** Note 0–10 à une décimale (« 7,4 » en fr). */
 export const fmtScore = (score: number, locale: CatalogLocale) => fmtDec(score, locale, 1);
 
-/** URL partageable d'une fiche joueur. */
+/** URL partageable d'une fiche joueur : /replay/<code>[?p=…] (SEO 16/12,
+ *  lib/replay-url.ts) ; une saisie non normalisée garde /replay?code=…. */
 export function sheetHref(code: string, player?: string | null): string {
-  const q = new URLSearchParams({ code });
-  if (player) q.set("p", player);
-  return `/replay?${q.toString()}`;
+  return replayHref(code, player);
 }

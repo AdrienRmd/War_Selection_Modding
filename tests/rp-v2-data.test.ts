@@ -38,10 +38,10 @@ describe("C1 — état dérivé du code demandé", () => {
     const s = deriveReplayState(`rep-${A}`, ready(A), 0);
     expect(s.status).toBe("ready");
     expect(canonicalReplayHref(s, { code: `rep-${A}`, player: "[TIR] kaktus183" })).toBe(
-      `/replay?code=${A}&p=%5BTIR%5D+kaktus183`,
+      `/replay/${A}?p=%5BTIR%5D+kaktus183`, // URL propre (SEO 16/12)
     );
     expect(canonicalReplayHref(deriveReplayState(`${A}6v6`, ready(A), 0), { code: `${A}6v6`, player: null })).toBe(
-      `/replay?code=${A}`,
+      `/replay/${A}`,
     );
     // Déjà canonique : rien à réécrire.
     expect(canonicalReplayHref(deriveReplayState(A, ready(A), 0), { code: A, player: null })).toBeNull();

@@ -7,6 +7,7 @@ import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { HeroCanvas, type HeroArcInput } from "@/components/hero3d/hero-canvas";
 import { relativeTime } from "./format";
+import { replayHref } from "@/lib/replay-url";
 
 export function HomeHero({
   matches,
@@ -48,7 +49,7 @@ export function HomeHero({
             <span className="home-live-sep" aria-hidden="true">·</span>
             <span>
               {t("home.hero.lastHarvest")}{" "}
-              <a href={`/replay?code=${encodeURIComponent(last.code)}`} className="ds-mono home-live-code">
+              <a href={replayHref(last.code)} className="ds-mono home-live-code">
                 {last.code}
               </a>{" "}
               <time dateTime={last.createdAt} className="home-live-ago">

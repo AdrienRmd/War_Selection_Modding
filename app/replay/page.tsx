@@ -50,21 +50,27 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<Params>;
 }): Promise<Metadata> {
-  const base = await pageMetadata("replay");
   const params = await searchParams;
   const code = clean(params.code, 24);
-  if (!code) return base;
-  // Pages de partie / fiche : partageables (titre parlant) mais rendues côté
-  // client depuis l'API officielle → non indexées, canonical /replay conservé.
+  if (!code) return pageMetadata("replay");
+  // SEO 16/12 : /replay/<code> (rewrite next.config → ?code=) est l'URL
+  // canonique d'une partie, JAMAIS la forme query (bloquée par robots.txt).
+  // Vue match nue au code canonique = indexable (déclarée par
+  // /sitemap-replays-<n>.xml) ; fiche joueur (?p=), vue classique, saisie
+  // non normalisée (rep-…, badge de mode) ou code invalide : noindex,follow.
+  const normalized = normalizeReplayCode(code);
+  const base = await pageMetadata("replay", normalized ? `/replay/${normalized}` : undefined);
   const t = makeT(await requestLocale());
   const player = clean(params.p, 60);
+  const shown = normalized ?? code;
   const title = player
-    ? `${t("replay.ui.sheet.region", { name: player })} · ${code}`
-    : t("replay.ui.match.title", { code });
+    ? `${t("replay.ui.sheet.region", { name: player })} · ${shown}`
+    : t("replay.ui.match.title", { code: shown });
+  const indexable = normalized === code && !player && params.view === undefined;
   return {
     ...base,
     title,
-    robots: { index: false, follow: true },
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
     openGraph: { ...base.openGraph, title },
   };
 }

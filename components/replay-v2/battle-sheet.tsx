@@ -1,5 +1,5 @@
 "use client";
-/** Page « ego » : fiche de combat d'un joueur (/replay?code=X&p=pseudo). */
+/** Page « ego » : fiche de combat d'un joueur (/replay/X?p=pseudo). */
 import { useRef, useState } from "react";
 import { ArrowLeft, Check, Download, Link2, ScrollText } from "lucide-react";
 import { useI18n } from "@/components/i18n";
@@ -27,6 +27,7 @@ import { DecisiveEvents } from "./decisive-events";
 import { buildCardSvg, cardFilename, downloadSvgAsPng, readPalette } from "./export-card";
 import { fmtMetric, fmtScore, sheetHref } from "./format";
 import { readVs, withVs } from "./compare-selection";
+import { replayHref } from "@/lib/replay-url";
 
 function SheetTabs({
   sheet,
@@ -223,7 +224,7 @@ export function BattleSheet({
                 : t("replay.ui.card.export")}
         </button>
         <a
-          href={`/replay?code=${encodeURIComponent(sheet.code)}&view=classic`}
+          href={replayHref(sheet.code, null, { view: "classic" })}
           className="rv-btn rv-btn--ghost"
         >
           <ScrollText size={16} aria-hidden="true" />

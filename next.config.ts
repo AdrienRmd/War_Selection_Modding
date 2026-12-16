@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/sitemap.xml", destination: "/api/sitemap" },
       { source: "/sitemap-players-:n(\\d+).xml", destination: "/api/sitemap/players/:n" },
+      // URL propre d'un replay (SEO 16/12/2026) : /replay/<code> sert la page
+      // /replay inchangée (?code=). Code canonique uniquement ; la forme query
+      // reste servie mais bloquée par robots.txt et canonisée vers celle-ci.
+      { source: "/replay/:code([A-Za-z0-9]{11})", destination: "/replay?code=:code" },
     ];
   },
 };

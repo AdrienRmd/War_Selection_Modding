@@ -1,5 +1,5 @@
 "use client";
-/** Vue de match (/replay?code=X) : en-tête de partie + roster des deux
+/** Vue de match (/replay/X) : en-tête de partie + roster des deux
  *  équipes avec la note de chacun ; chaque ligne ouvre la fiche de combat. */
 import { ArrowRight, Crown, ScrollText } from "lucide-react";
 import { useI18n } from "@/components/i18n";
@@ -14,6 +14,7 @@ import { modeKeyLabel } from "./landing";
 import { MatchMeta } from "./match-meta";
 import { MvpPodium } from "./mvp-podium";
 import { XpChip } from "./xp-award";
+import { replayHref } from "@/lib/replay-url";
 
 function Row({
   sheet,
@@ -106,7 +107,7 @@ export function MatchRoster({
           </div>
         </dl>
         <a
-          href={`/replay?code=${encodeURIComponent(sheet.code)}&view=classic`}
+          href={replayHref(sheet.code, null, { view: "classic" })}
           className="rv-btn rv-btn--ghost"
         >
           <ScrollText size={16} aria-hidden="true" />

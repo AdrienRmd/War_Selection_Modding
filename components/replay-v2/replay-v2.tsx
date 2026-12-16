@@ -1,8 +1,8 @@
 "use client";
 /** Racine de l'UI replay-v2 (mission M3) — trois vues pilotées par l'URL :
  *  /replay                  → landing (recherche + flux vivant)
- *  /replay?code=X           → match (roster noté)
- *  /replay?code=X&p=pseudo  → fiche de combat (page « ego », partageable)
+ *  /replay/X                → match (roster noté) ; rewrite → /replay?code=X
+ *  /replay/X?p=pseudo       → fiche de combat (page « ego », partageable)
  *  Navigation client par history.pushState (retour navigateur géré). */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw, TriangleAlert } from "lucide-react";
@@ -15,6 +15,7 @@ import { MatchRoster } from "./match-roster";
 import { BattleSheet } from "./battle-sheet";
 import { sheetHref } from "./format";
 import { readVs, withVs } from "./compare-selection";
+import { isCanonicalReplayCode, replayCodeFromLocation } from "@/lib/replay-url";
 
 // Revue M8 P2 : le chargement du code de l'URL démarre à l'évaluation du
 // module (avant l'hydratation) ; useReplay reprend la même promesse.
@@ -27,7 +28,10 @@ interface Route {
 
 function readRoute(): Route {
   const q = new URLSearchParams(window.location.search);
-  return { code: q.get("code")?.slice(0, 24) || null, player: q.get("p")?.slice(0, 60) || null };
+  return {
+    code: replayCodeFromLocation(window.location.pathname, window.location.search),
+    player: q.get("p")?.slice(0, 60) || null,
+  };
 }
 
 function SheetSkeleton() {
@@ -79,6 +83,14 @@ export function ReplayV2({
     // m15 : la sélection « Se mesurer à » (?vs=) survit à la canonisation.
     if (href) window.history.replaceState(null, "", withVs(href, readVs(window.location.search)));
   }, [state, route]);
+
+  // SEO 16/12 : arrivée par la forme query (/replay?code=X, liens anciens,
+  // formulaire GET) avec un code déjà canonique → URL propre /replay/X.
+  useEffect(() => {
+    if (window.location.pathname !== "/replay" || !isCanonicalReplayCode(route.code)) return;
+    const href = withVs(sheetHref(route.code, route.player), readVs(window.location.search));
+    window.history.replaceState(window.history.state, "", href + window.location.hash);
+  }, [route]);
 
   // Titre du document : suit la vue (partage, historique).
   useEffect(() => {

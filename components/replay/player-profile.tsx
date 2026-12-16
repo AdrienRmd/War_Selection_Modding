@@ -4,7 +4,7 @@
  *  01/11) : pennant (rang toutes périodes, pseudo, MMR, tuiles Points /
  *  Impact médian / Win rate + W/L « Based on N games »), historique de
  *  saisons, onglets de période (chips), courbe cumulée de points avec dates
- *  (points cliquables → /replay?code=), Médailles (icônes + compte), parties
+ *  (points cliquables → /replay/<code>), Médailles (icônes + compte), parties
  *  récentes (badge Win/Loss, impact %, nation, médailles, View replay),
  *  Details (faits saillants, nations/pays préférés avec barres), Fastest
  *  times (Timing/Record/Replay), Favourite units per age (icônes du dataset
@@ -26,6 +26,7 @@ import {
   unitIconUrl,
 } from "@/lib/replay/wsva-view";
 import { compactNumber } from "@/lib/replay/wsva-view";
+import { replayHref } from "@/lib/replay-url";
 
 export function PlayerProfileView({ profile }: { profile: PlayerProfile }) {
   const { locale } = useI18n();
@@ -260,7 +261,7 @@ export function PlayerProfileView({ profile }: { profile: PlayerProfile }) {
                       <span className="recent-date label-text">{daysAgo(g.at)}</span>
                       <Link
                         className="button-text recent-replay-link"
-                        href={`/replay?code=${encodeURIComponent(g.code)}`}
+                        href={replayHref(g.code)}
                       >
                         {l("查看回放", "View replay")}
                       </Link>
@@ -379,7 +380,7 @@ export function PlayerProfileView({ profile }: { profile: PlayerProfile }) {
                             <td>
                               <Link
                                 className="button-text"
-                                href={`/replay?code=${encodeURIComponent(f.code)}`}
+                                href={replayHref(f.code)}
                               >
                                 {l("查看回放", "View replay")}
                               </Link>
@@ -454,7 +455,7 @@ export function PlayerProfileView({ profile }: { profile: PlayerProfile }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Courbe de points (SVG, points cliquables → /replay?code=)           */
+/* Courbe de points (SVG, points cliquables → /replay/<code>)          */
 /* ------------------------------------------------------------------ */
 
 function PointsChart({
@@ -540,7 +541,7 @@ function PointsChart({
         {steps.map((s, i) => (
           <a
             key={s.code}
-            href={`/replay?code=${encodeURIComponent(s.code)}`}
+            href={replayHref(s.code)}
             aria-label={l("${d}\uff1a\u7b2c ${n} \u573a\u540e ${p} \u5206\u3002\u6253\u5f00\u56de\u653e\u3002", "${d}: ${p} points after game ${n}. Open the replay.")
               .replace("${d}", dateFmt.format(new Date(s.at)))
               .replace("${n}", String(i + 1))
