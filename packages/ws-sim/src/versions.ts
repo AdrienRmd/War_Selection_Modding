@@ -22,6 +22,7 @@
 import { fnv1a32 } from "./rng.ts";
 import { UNITS } from "./data/units.ts";
 import { ROSTER_V5_META, UNITS_V5 } from "./data/units-v5.ts";
+import { UNITS_EXT, UNITS_V5_EXT } from "./data/units-ext.ts";
 import { RULES_VERSION_V1 } from "./v1/rules.ts";
 import { RULES_VERSION_V2 } from "./v2/rules.ts";
 import { RULES_VERSION_V3 } from "./v3/rules.ts";
@@ -51,6 +52,15 @@ export const DATASET_SNAPSHOT: string = fnv1a32(JSON.stringify(UNITS))
 /** Snapshot du roster v5 (hash fnv1a32 du roster BRUT, hex 8) — porté par
  *  les logs v5 : un patch du jeu change le hash → divergence détectable. */
 export const DATASET_SNAPSHOT_V5: string = fnv1a32(JSON.stringify(UNITS_V5))
+  .toString(16)
+  .padStart(8, "0");
+
+/** Snapshot de l'extension roster-v3 (aplati + brut, hex 8). NON porté par
+ *  les logs existants (DATASET_SNAPSHOT/_V5 couvrent le roster historique,
+ *  inchangé) : à intégrer au prochain bump de rulesVersion. */
+export const DATASET_SNAPSHOT_EXT: string = fnv1a32(
+  JSON.stringify([UNITS_EXT, UNITS_V5_EXT]),
+)
   .toString(16)
   .padStart(8, "0");
 

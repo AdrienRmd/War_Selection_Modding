@@ -83,6 +83,27 @@ public wsunitstats servi par le site (115 unités de combat terrestre des
 coût d'une unité (F3 : ancrage réel). Régénérer après bump de dataset :
 `node tools/gen-roster.mjs` → bump `RULES_VERSION` (T3).
 
+**roster-v3 (16/12/2026) — toutes les unités terrestres du jeu.** Le
+générateur lit aussi les armes de **tourelle** (chars, blindés, archers
+montés « tourelle ») et les armes à **dégâts bonus seuls** (bélier à main,
+mortier à gaz, Dévastateur de Div), auparavant rejetées comme « sans arme ».
+Les 44 unités ajoutées vivent dans `src/data/units-ext.ts` (aplati + brut
+v5), pas dans `units.ts` : les 115 unités historiques, `DATASET_SNAPSHOT(_V5)`,
+les goldens et le **pool du défi** (`idsOfAge`) restent identiques à
+l'octet. `roster`/`rosterV5`/`getUnit` couvrent les 159 unités ;
+`allIdsOfAge(age)` = pool complet ; `DATASET_SNAPSHOT_EXT` = hash de
+l'extension (pas encore porté par les logs : au prochain bump de règles).
+Exclusions restantes (test `roster-v3.test.ts`) : unités sans arme
+(éclaireurs, opérateurs, saboteur, forme de transport de Wonder Emma),
+posture immobile (sniper « in_position »), aviation, flotte, bâtiments,
+ouvriers, faune et horde (hors âges).
+
+**Âges.** `age` (1-5) = dossier du gameId = bucket du lab. Le jeu a
+7 âges (rangs 0-6) : `gameAgeOf(id)` (`src/data/game-age.ts`, généré
+depuis `lib/replay/unit-age.json`) donne le rang réel. Mapping :
+1→0 pierre · 2→1 bronze / 2 fer · 3→3 Moyen Âge / 4 Moyen Âge tardif
+(+ `3/ee/ram` → 2 fer) · 4→5 RI 1 · 5→6 RI 2.
+
 ## Outils (hors bundle)
 
 | Script | Usage | Sortie |

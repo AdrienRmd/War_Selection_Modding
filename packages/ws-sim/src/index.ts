@@ -34,7 +34,7 @@ import type {
   SimulateInput,
 } from "./types.ts";
 
-export { ACTIVE_RULES_VERSION, DATASET_SNAPSHOT, DATASET_SNAPSHOT_V5, GAME_VERSION_V5, LEGACY_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from "./versions.ts";
+export { ACTIVE_RULES_VERSION, DATASET_SNAPSHOT, DATASET_SNAPSHOT_EXT, DATASET_SNAPSHOT_V5, GAME_VERSION_V5, LEGACY_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from "./versions.ts";
 export { simulateV1 } from "./v1/combat.ts";
 export { dailyChallengeV1, DAILY_PILOT_AGE_V1 } from "./v1/challenge.ts";
 export { RULES_VERSION_V1 } from "./v1/rules.ts";
@@ -100,6 +100,9 @@ export {
   rosterV5,
   rosterV5Meta,
   idsOfAge,
+  allIdsOfAge,
+  gameAgeOf,
+  rosterExtMeta,
   rosterAges,
 } from "./roster.ts";
 export { mulberry32, fnv1a32 } from "./rng.ts";
