@@ -19,6 +19,7 @@ import {
   roster,
   RULES_V4,
   RULES_VERSION_V4,
+  RULES_VERSION_V4_0,
   simulate,
   SUPPORTED_RULES_VERSIONS,
   type SimLogV4,
@@ -47,7 +48,7 @@ const duel = (
     seed,
     armyA: { units: A.map(([id, count]) => ({ id: W(id), count })) },
     armyB: { units: B.map(([id, count]) => ({ id: W(id), count })) },
-    rulesVersion: RULES_VERSION_V4,
+    rulesVersion: RULES_VERSION_V4_0,
     budgetSupply: budget,
   }) as SimLogV4;
 
@@ -589,7 +590,7 @@ describe("simultanéité, conservation, débordements, déterminisme v4", () => 
       seed: 42,
       armyA: { units: DIORAMA[0].map(([id, count]) => ({ id: W(id), count })) },
       armyB: { units: DIORAMA[1].map(([id, count]) => ({ id: W(id), count })) },
-      rulesVersion: RULES_VERSION_V4,
+      rulesVersion: RULES_VERSION_V4_0,
     };
     expect(JSON.stringify(simulateV4With(input, RULES_V4))).toBe(JSON.stringify(simulate(input)));
   });
@@ -597,8 +598,10 @@ describe("simultanéité, conservation, débordements, déterminisme v4", () => 
 
 describe("dispatch et défi v4", () => {
   it("v4 dispatchée par simulate ; supportée mais PAS active", () => {
-    expect(RULES_VERSION_V4).toBe("4");
+    expect(RULES_VERSION_V4).toBe("4.2");
+    expect(RULES_VERSION_V4_0).toBe("4");
     expect(SUPPORTED_RULES_VERSIONS).toContain("4");
+    expect(SUPPORTED_RULES_VERSIONS).toContain("4.2");
     expect(ACTIVE_RULES_VERSION).toBe("2");
     expect(duel(1, [["2/e/archer", 10]], [["2/e/swordman", 10]]).rulesVersion).toBe("4");
   });

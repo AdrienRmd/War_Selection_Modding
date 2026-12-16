@@ -28,6 +28,7 @@ import {
   resolveFormation,
   roster,
   RULES_VERSION_V4,
+  RULES_VERSION_V4_0,
   simulate,
   SimError,
   SUPPORTED_RULES_VERSIONS,
@@ -56,7 +57,7 @@ const one = (
   b: [string, number, string | null, number | null],
 ): SimulateInput => ({
   seed,
-  rulesVersion: RULES_VERSION_V4,
+  rulesVersion: RULES_VERSION_V4_0,
   armyA: { units: [{ id: W(a[0]), count: a[1], formation: a[2], x: a[3] }] },
   armyB: { units: [{ id: W(b[0]), count: b[1], formation: b[2], x: b[3] }] },
 });
@@ -249,7 +250,7 @@ describe("table FORMATIONS — entiers, bornes, rapports relatifs", () => {
     const taken = (f: string) => {
       const l = v4({
         seed: 77,
-        rulesVersion: RULES_VERSION_V4,
+        rulesVersion: RULES_VERSION_V4_0,
         armyA: {
           units: [
             { id: W("2/e/swordman"), count: 20 },
@@ -354,7 +355,7 @@ describe("positions initiales libres — validation (SimError invalid-position, 
   it("x ne remplace l'autoPlacement QUE pour sa stack", () => {
     const log = v4({
       seed: 5,
-      rulesVersion: RULES_VERSION_V4,
+      rulesVersion: RULES_VERSION_V4_0,
       armyA: {
         units: [
           { id: W("2/e/swordman"), count: 10, x: 40 },
@@ -413,7 +414,7 @@ describe("formations — validation", () => {
 
   it("formation / x refusés (unsupported-option) par les versions ≠ 4 ; nuls acceptés", () => {
     for (const ver of SUPPORTED_RULES_VERSIONS) {
-      if (ver === RULES_VERSION_V4) continue;
+      if (ver === RULES_VERSION_V4 || ver === RULES_VERSION_V4_0) continue;
       const base = one(1, ["2/e/swordman", 10, null, null], ["2/e/archer", 10, null, null]);
       expect(codeOf(() => simulate({ ...base, rulesVersion: ver }))).toBeNull();
       const withF = one(1, ["2/e/swordman", 10, "testudo", null], ["2/e/archer", 10, null, null]);
@@ -523,7 +524,7 @@ describe("liens du labo — rétrocompatibilité de l'encodage", () => {
     const dec = decodeLab(hash, supply);
     expect(dec.ok).toBe(true);
     if (!dec.ok) return;
-    const input = toSimInput(dec.lab, RULES_VERSION_V4);
+    const input = toSimInput(dec.lab, RULES_VERSION_V4_0);
     for (const u of [...input.armyA.units, ...input.armyB.units]) {
       expect(Object.keys(u).sort()).toEqual(["count", "id"]);
     }

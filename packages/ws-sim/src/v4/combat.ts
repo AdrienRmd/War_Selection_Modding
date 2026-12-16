@@ -56,9 +56,11 @@
  *    AUCUNE arithmétique n'est ajoutée au chemin de calcul. */
 import {
   AGE_REFS,
+  paramsOfV4,
   RULES_V4,
   ROLE_TARGETS,
   SCALE,
+  V4_EXTRAS,
   type ParamsV4,
 } from "./rules.ts";
 import { mulberry32 } from "../rng.ts";
@@ -113,6 +115,12 @@ interface Stack {
   readonly kite: number;
   /** position initiale demandée (fixe, mm) — null = placement auto */
   readonly xIn: number | null;
+  /** volées tirées (L6 munitions) */
+  volleys: number;
+  /** distance de sprint de charge restante (L7, fixe) ; 0 = épuisée */
+  sprint: number;
+  /** a déjà frappé au contact (fin du sprint) */
+  contacted: boolean;
 }
 
 const isCloser = (s: Stack) => s.band.role === "melee" || s.band.role === "shock";
@@ -197,6 +205,93 @@ export function kiteStepV4(spec: UnitSpec, p: ParamsV4 = RULES_V4): number {
 /** Largeur de front (unités engagées au contact) : emplacements / supply. */
 export function frontWidthV4(spec: UnitSpec, p: ParamsV4 = RULES_V4): number {
   return Math.max(1, Math.floor(p.FRONT_LIMIT / Math.max(1, spec.supply)));
+}
+
+/** L1 — profondeur (rangs) de la ligne serrée ordinaire d'une unité. */
+export function depthOfV4(spec: UnitSpec, p: ParamsV4 = RULES_V4): number {
+  if (spec.cls === "siege") return p.DEPTH_SIEGE;
+  if (spec.cls === "cavalry") return p.DEPTH_CAVALRY;
+  if (spec.cls === "ranged") return p.DEPTH_SHOOTER;
+  return spec.supply >= p.HEAVY_SUPPLY ? p.DEPTH_HEAVY : p.DEPTH_INFANTRY;
+}
+
+/** Largeur d'une file (fixe) = diamètre de collision du dataset. */
+function fileWidthV4(spec: UnitSpec): number {
+  return 2 * Math.max(1, (V4_EXTRAS[spec.id] ?? { size: 2500 }).size);
+}
+
+/** L1 — files présentées au contact (largeur de formation comprise). */
+export function filesV4(spec: UnitSpec, count: number, widthFx: number, p: ParamsV4 = RULES_V4): number {
+  const depth = Math.max(1, depthOfV4(spec, p));
+  return Math.max(1, scaleBy(Math.ceil(count / depth), widthFx));
+}
+
+/** L1 — rangs qui frappent : ⌊allonge / (2 × size)⌋, borné [1, profondeur]. */
+export function strikeRanksV4(spec: UnitSpec, p: ParamsV4 = RULES_V4): number {
+  // tireur / engin pris au contact : son allonge n'est pas une arme d'hast
+  if (spec.range > p.CONTACT_BAND) return 1;
+  return Math.min(Math.max(1, depthOfV4(spec, p)), Math.max(1, Math.floor(spec.range / fileWidthV4(spec))));
+}
+
+/** L1 — frappeurs au contact : files de l'attaquant, bornées par le front
+ *  adverse (converti en files de l'attaquant) + enveloppement, × rangs qui
+ *  frappent ; jamais moins que le front v4 (plancher). */
+export function contactStrikersV4(
+  atk: UnitSpec,
+  atkCount: number,
+  atkWidth: number,
+  tgt: UnitSpec,
+  tgtCount: number,
+  tgtWidth: number,
+  p: ParamsV4 = RULES_V4,
+): number {
+  const own = filesV4(atk, atkCount, atkWidth, p);
+  const frontage = filesV4(tgt, tgtCount, tgtWidth, p) * fileWidthV4(tgt);
+  const cap = Math.ceil(frontage / fileWidthV4(atk)) + p.FRONT_WRAP;
+  const deep = Math.min(own, cap) * strikeRanksV4(atk, p);
+  const floor = scaleBy(frontWidthV4(atk, p), atkWidth);
+  return Math.min(atkCount, Math.max(1, floor, deep));
+}
+
+/** L2 — victimes par coup d'une arme de mêlée de zone (dataset), en 1D :
+ *  ⌊rayon / size cible⌋, × angle/180° si arc frontal < 180°, [1, count]. */
+export function meleeVictimsV4(atk: UnitSpec, tgt: UnitSpec, count: number): number {
+  const aoe = (V4_EXTRAS[atk.id] ?? { aoe: null }).aoe;
+  if (!aoe || count <= 1) return 1;
+  const size = Math.max(1, (V4_EXTRAS[tgt.id] ?? { size: 2500 }).size);
+  let v = Math.floor(aoe.radius / size);
+  if (aoe.area === "frontal" && aoe.angle > 0 && aoe.angle < 180 * SCALE) {
+    v = Math.floor((v * aoe.angle) / (180 * SCALE));
+  }
+  return Math.min(count, Math.max(1, v));
+}
+
+/** Charge TENUE par la cible ? Unité arc-boutée du dataset dont la
+ *  formation tient au moins comme le défaut, OU formation tenue (carré,
+ *  hérisson). L3b : une cible ÉBRANLÉE (pertes ≥ SHAKEN_PCT % de son
+ *  effectif engagé) ne tient plus (v6 §3.5). */
+export function chargeHeldV4(
+  target: {
+    readonly spec: UnitSpec;
+    readonly band: RangeBandV4;
+    readonly fx: FormationEffects;
+    readonly engaged: number;
+    readonly count: number;
+  },
+  p: ParamsV4 = RULES_V4,
+): boolean {
+  if (p.SHAKEN_PCT > 0 && (target.engaged - target.count) * 100 >= p.SHAKEN_PCT * target.engaged) {
+    return false;
+  }
+  const tfx = target.fx;
+  const datasetHeld = target.band.role === "melee" && isBracedV4(target.spec, p) && tfx.brace >= SCALE;
+  const formationHeld = !tfx.neutral && FORMATIONS[tfx.family][tfx.formation].brace >= HOLD_BRACE_MIN;
+  return datasetHeld || formationHeld;
+}
+
+/** Gros gabarit de mêlée (éléphants) — L1/L3. */
+export function isHeavyV4(spec: UnitSpec, p: ParamsV4 = RULES_V4): boolean {
+  return spec.cls === "melee" && spec.supply >= p.HEAVY_SUPPLY;
 }
 
 /** Bonus de choc (‰) dérivé de la vitesse (v3). */
@@ -311,8 +406,19 @@ function buildStacks(army: ArmyInput, side: "A" | "B", x0: number, p: ParamsV4):
         holding: false,
         fx,
         step,
-        kite: Math.floor((step * p.KITE_STEP_PCT) / 100),
+        kite: Math.floor(
+          (step * (p.FOOT_KITE_PCT > 0 && spec.cls === "ranged" ? p.FOOT_KITE_PCT : p.KITE_STEP_PCT)) / 100,
+        ),
         xIn: inputX(entry),
+        volleys: 0,
+        sprint:
+          spec.range <= p.CONTACT_BAND &&
+          (spec.cls === "cavalry" || spec.supply >= p.HEAVY_SUPPLY
+            ? p.CHARGE_SPRINT_CAV_PCT
+            : p.CHARGE_SPRINT_INF_PCT) > 0
+            ? p.CHARGE_DIST
+            : 0,
+        contacted: false,
       };
     });
 }
@@ -363,6 +469,20 @@ function contactIntake(target: Stack, flank: boolean): number {
   return clampFactor(Math.floor((SCALE * SCALE) / target.fx.def));
 }
 
+/** L7 — pas de marche du round, sprint de charge compris : actif si la
+ *  stack n'a jamais frappé au contact, qu'il lui reste du budget et que sa
+ *  cible est à ≤ CHARGE_DIST + pas sprinté. */
+function chargeStep(s: Stack, d: number, p: ParamsV4): number {
+  if (s.sprint <= 0 || s.contacted) return s.step;
+  const pct =
+    s.spec.cls === "cavalry" || s.spec.supply >= p.HEAVY_SUPPLY
+      ? p.CHARGE_SPRINT_CAV_PCT
+      : p.CHARGE_SPRINT_INF_PCT;
+  const fast = Math.floor((s.step * pct) / 100);
+  if (d - s.band.max > p.CHARGE_DIST + fast) return s.step;
+  return Math.max(s.step, Math.min(fast, s.step + s.sprint));
+}
+
 /** Rapproche `s` de la position `tx` jusqu'à la distance `stop` (pas max). */
 function approach(s: Stack, tx: number, stop: number, step: number): number {
   const d = Math.abs(tx - s.x);
@@ -409,7 +529,7 @@ function echoStack(u: StackInput): { id: string; count: number; formation?: stri
 
 /** SIMULATE v4 — déterministe octet près (golden hash outcome + log). */
 export function simulateV4(input: SimulateInput): SimLogV4 {
-  return simulateV4With(input, RULES_V4);
+  return simulateV4With(input, paramsOfV4(input.rulesVersion) ?? RULES_V4);
 }
 
 /** Variante paramétrée — OUTILLAGE D'ÉQUILIBRAGE UNIQUEMENT (tools/). */
@@ -505,7 +625,8 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
         for (const e of enemies) {
           // une mêlée accrochée par la nôtre n'est pas une menace
           if (!isCloser(e) || pinned(e)) continue;
-          if (d0(s, e) - e.step < s.band.hold) {
+          const estep = e.sprint > 0 ? chargeStep(e, d0(s, e), p) : e.step;
+          if (d0(s, e) - estep < s.band.hold) {
             if (!threat || d0(s, e) < d0(s, threat)) threat = e;
           }
         }
@@ -548,11 +669,13 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       if (!isCloser(s)) continue;
       const g = goal.get(s);
       if (!g || pinned(s)) continue;
-      const step = s.step;
       const gx = isCloser(g) ? x0.get(g)! : g.x;
+      const step = s.sprint > 0 ? chargeStep(s, Math.abs(gx - s.x), p) : s.step;
       const mutual = isCloser(g) && goal.get(g) === s && !pinned(g);
       if (!mutual) {
-        newX.set(s, approach(s, gx, s.band.max, step));
+        const nx = approach(s, gx, s.band.max, step);
+        if (step > s.step) s.sprint = Math.max(0, s.sprint - Math.abs(nx - s.x));
+        newX.set(s, nx);
         continue;
       }
       // Approche mutuelle : partage de l'écart jusqu'à la PLUS LONGUE
@@ -560,12 +683,13 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       const [a, b] = s.side === "A" ? [s, g] : [g, s];
       const stop = Math.max(a.band.max, b.band.max);
       const need = Math.max(0, d0(a, b) - stop);
-      const sa = a.step;
-      const sb = b.step;
+      const sa = a.sprint > 0 ? chargeStep(a, d0(a, b), p) : a.step;
+      const sb = b.sprint > 0 ? chargeStep(b, d0(a, b), p) : b.step;
       let ma = Math.min(sa, Math.floor((need + 1) / 2));
       const mb = Math.min(sb, need - ma);
       ma = Math.min(sa, need - mb);
       const mine = s === a ? ma : mb;
+      if (mine > s.step) s.sprint = Math.max(0, s.sprint - mine);
       const dir = gx >= s.x ? 1 : -1;
       newX.set(s, s.x + dir * mine);
     }
@@ -598,6 +722,9 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
           target = pickTarget(atk, close, p);
           cause = "melee-tireur";
           dpsPct = role === "siege" ? p.SIEGE_MELEE_PCT : p.SHOOTER_MELEE_PCT;
+        } else if (p.AMMO_VOLLEYS > 0 && atk.volleys >= p.AMMO_VOLLEYS) {
+          // L6 : carquois / giberne vides — plus de volée.
+          continue;
         } else {
           target = pickTarget(
             atk,
@@ -629,7 +756,14 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
         hits[atk.side] += h;
         const { pMax } = curveParams(role, p);
         const perHit = Math.floor((dps * SCALE) / pMax);
+        atk.volleys++;
         let dmg = h > 0 ? roundDamage(atk, target, h, perHit, 100, dispersion, SCALE, p) : 0;
+        if (dmg > 0 && p.RANGED_ARMOR_TYPED && role === "shooter") {
+          // L5 : armorTyped « ranged » du dataset (cavalerie, éléphants…).
+          const ex = V4_EXTRAS[atk.spec.id];
+          const pct = (V4_EXTRAS[target.spec.id] ?? { rangedTypedPct: 100 }).rangedTypedPct;
+          if (ex && ex.rangedDmgType === "ranged" && pct !== 100) dmg = Math.floor((dmg * pct) / 100);
+        }
         if (dmg > 0) {
           const intake = role === "siege" ? target.fx.art : target.fx.missile;
           dmg = scaleBy(dmg, factorProduct(role === "siege" ? atk.fx.focus : SCALE, intake));
@@ -655,16 +789,11 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
 
       // Contact : choc au premier coup de la cavalerie de choc.
       let shockPct = SCALE;
-      if (role === "shock" && !atk.charged) {
+      const charger = role === "shock" || (p.HEAVY_CHARGE > 0 && isHeavyV4(atk.spec, p));
+      if (charger && !atk.charged && dpsPct === 100) {
         atk.charged = true;
         const tfx = target.fx;
-        // Charge TENUE : unité arc-boutée du dataset dont la formation tient
-        // au moins comme le défaut, OU formation tenue (carré, hérisson).
-        const datasetHeld =
-          target.band.role === "melee" && isBracedV4(target.spec, p) && tfx.brace >= SCALE;
-        const formationHeld =
-          !tfx.neutral && FORMATIONS[tfx.family][tfx.formation].brace >= HOLD_BRACE_MIN;
-        if (datasetHeld || formationHeld) {
+        if (chargeHeldV4(target, p)) {
           cause = "choc-tenu";
         } else {
           const bonus = shockBonusV4(atk.spec, p);
@@ -680,9 +809,24 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
           cause = "choc";
         }
       }
-      const width = scaleBy(frontWidthV4(atk.spec, p), atk.fx.width);
-      const strikers = front ? Math.min(atk.count, Math.max(1, width)) : atk.count;
+      atk.contacted = true;
+      let strikers: number;
+      if (p.FRONT_BY_DEPTH > 0 && (role === "melee" || role === "shock")) {
+        // L1 : fronts de MÊLÉE seulement (un tireur pris au contact garde
+        // le front v4 — il se bat mal, SHOOTER_MELEE_PCT).
+        strikers = contactStrikersV4(
+          atk.spec, atk.count, atk.fx.width, target.spec, target.count, target.fx.width, p,
+        );
+      } else {
+        const width = scaleBy(frontWidthV4(atk.spec, p), atk.fx.width);
+        strikers = front ? Math.min(atk.count, Math.max(1, width)) : atk.count;
+      }
       let dmg = roundDamage(atk, target, strikers, dps, dpsPct, dispersion, shockPct, p);
+      if (p.MELEE_AOE > 0 && dpsPct === 100 && dmg > 0) {
+        // L2 : arme de zone du dataset — victimes supplémentaires par coup.
+        const v = meleeVictimsV4(atk.spec, target.spec, target.count);
+        if (v > 1) dmg += Math.floor((dmg * (v - 1) * p.AOE_PCT) / 100);
+      }
       const nth = contactHits.get(target) ?? 0;
       contactHits.set(target, nth + 1);
       if (!atk.fx.neutral || !target.fx.neutral) {

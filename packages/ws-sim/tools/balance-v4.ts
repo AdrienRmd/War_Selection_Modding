@@ -13,7 +13,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RULES_V4, RULES_VERSION_V3, RULES_VERSION_V4, simulate } from "../src/index";
+import { RULES_V4, RULES_VERSION_V3, RULES_VERSION_V4_0 as RULES_VERSION_V4, simulate } from "../src/index";
+// Rapport de la v4 d'ORIGINE (« 4 », gelée) — la 4.2 a son banc : tools/balance-melee-v4-2.ts.
 import { simulateV4With } from "../src/v4/combat";
 import type { ParamsV4 } from "../src/v4/rules";
 import {

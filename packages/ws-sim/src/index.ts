@@ -19,7 +19,7 @@ import { dailyChallengeV3 } from "./v3/challenge.ts";
 import { RULES_VERSION_V3 } from "./v3/rules.ts";
 import { simulateV4 } from "./v4/combat.ts";
 import { dailyChallengeV4 } from "./v4/challenge.ts";
-import { RULES_VERSION_V4 } from "./v4/rules.ts";
+import { RULES_VERSION_V4, RULES_VERSION_V4_0 } from "./v4/rules.ts";
 import { simulateV5 } from "./v5/combat.ts";
 import { dailyChallengeV5 } from "./v5/challenge.ts";
 import { RULES_VERSION_V5 } from "./v5/rules.ts";
@@ -61,7 +61,7 @@ export {
 export type { FormationFamily, FormationParams, FormationEffects, AtypicalKind } from "./formations.ts";
 export { dailyChallengeV4, DAILY_PILOT_AGE_V4 } from "./v4/challenge.ts";
 // v4 : constantes regroupées (précision, standoff).
-export { RULES_VERSION_V4, RULES_V4 } from "./v4/rules.ts";
+export { RULES_VERSION_V4, RULES_VERSION_V4_0, RULES_V4, RULES_V4_2 } from "./v4/rules.ts";
 export {
   simulateV5,
   rangeBandV5,
@@ -177,7 +177,9 @@ function rejectPlacementOptions(input: SimulateInput): void {
 export function simulate(
   input: SimulateInput,
 ): SimLog | SimLogV2 | SimLogV3 | SimLogV4 | SimLogV5 {
-  if (input.rulesVersion !== RULES_VERSION_V4) rejectPlacementOptions(input);
+  if (input.rulesVersion !== RULES_VERSION_V4 && input.rulesVersion !== RULES_VERSION_V4_0) {
+    rejectPlacementOptions(input);
+  }
   switch (input.rulesVersion) {
     case RULES_VERSION_V1:
       return simulateV1(input);
@@ -185,13 +187,14 @@ export function simulate(
       return simulateV2(input);
     case RULES_VERSION_V3:
       return simulateV3(input);
+    case RULES_VERSION_V4_0:
     case RULES_VERSION_V4:
       return simulateV4(input);
     case RULES_VERSION_V5:
       return simulateV5(input);
     default:
       throw new SimError(
-        `rulesVersion ${input.rulesVersion} non supportée (actives : 1, 2, 3, 4, 5)`,
+        `rulesVersion ${input.rulesVersion} non supportée (actives : 1, 2, 3, 4, 4.2, 5)`,
         "unsupported-rules-version",
       );
   }
@@ -209,8 +212,9 @@ export function dailyChallenge(
       return dailyChallengeV2(dateUTC);
     case RULES_VERSION_V3:
       return dailyChallengeV3(dateUTC);
+    case RULES_VERSION_V4_0:
     case RULES_VERSION_V4:
-      return dailyChallengeV4(dateUTC);
+      return dailyChallengeV4(dateUTC, rulesVersion);
     case RULES_VERSION_V5:
       return dailyChallengeV5(dateUTC);
     default:

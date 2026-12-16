@@ -3,7 +3,7 @@
  *  de dégâts effectifs EN DIRECT (squadReportAt). */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { RULES_VERSION_V4, getUnit, rangeBandV4, roster, simulateV4 } from "@ws/sim";
+import { RULES_VERSION_V4, RULES_VERSION_V4_0, getUnit, rangeBandV4, roster, simulateV4 } from "@ws/sim";
 import { CAVALRY_TAG, STRONG_COUNTER_RATIO } from "../../packages/ws-sim/src/v4/rules";
 import type { SimLogV4 } from "@ws/sim";
 import {
@@ -172,9 +172,10 @@ describe("bilan de fin par escouade", () => {
       const lost = rep.filter((r) => r.side === side).reduce((s, r) => s + r.lost, 0);
       expect(lost).toBe(DUEL.outcome[side].totalLost);
     }
-    const cat = rep.find((r) => r.key === "A:WarSelection/3/ee/catapult")!;
-    expect(cat.lost).toBe(0);
-    expect(cat.wipedAt).toBe(null);
+    // duel.json (4.2, seed 18) : A anéanti, la baliste de B intacte.
+    const bal = rep.find((r) => r.key === "B:WarSelection/3/aw/ballista")!;
+    expect(bal.lost).toBe(0);
+    expect(bal.wipedAt).toBe(null);
   });
 
   it("dégâts : infligés d'un camp = reçus de l'autre = stats du log", () => {
@@ -214,8 +215,8 @@ describe("bilan de fin par escouade", () => {
     expect(s.A).toHaveLength(DUEL.rounds.length + 1);
     expect(s.A[0]).toBe(67);
     expect(s.B[0]).toBe(58);
-    expect(s.A.at(-1)).toBe(3);
-    expect(s.B.at(-1)).toBe(0);
+    expect(s.A.at(-1)).toBe(0);
+    expect(s.B.at(-1)).toBe(18);
     for (let i = 1; i < s.A.length; i++) expect(s.A[i]).toBeLessThanOrEqual(s.A[i - 1]);
   });
 });
@@ -341,7 +342,10 @@ describe("compteurs EN DIRECT : dégâts effectifs (squadReportAt)", () => {
   });
 
   it("Charge contre piques (seed 11) : overkill avéré, corrigé par les effectifs", () => {
-    const log = logs.find((x) => x.key === "charge-piques")!.log;
+    // Capture du cadrage : log v4 d'ORIGINE (« 4 », gelée) — teste la tenue
+    // de compte (bruts / effectifs), pas l'équilibrage.
+    const pr = LAB_PRESETS.find((x) => x.key === "charge-piques")!;
+    const log = simulateV4(toSimInput(pr.lab, RULES_VERSION_V4_0));
     const fin = squadReportAt(log, log.rounds.length, hpOf);
     const by = (id: string) => fin.find((r) => r.id.endsWith(id))!;
     const musk = by("ew/musketeer");

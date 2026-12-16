@@ -8,11 +8,12 @@ import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DATASET_SNAPSHOT, simulate, RULES_VERSION_V4, type SimulateInput } from "../src/index";
+import { DATASET_SNAPSHOT, simulate, RULES_VERSION_V4_0, type SimulateInput } from "../src/index";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const W = (s: string) => `WarSelection/${s}`;
-const v = RULES_VERSION_V4;
+/** Golden des formations : v4 d'ORIGINE (« 4 », gelée). */
+const v = RULES_VERSION_V4_0;
 
 export const CASES_V4_FORM: Array<{ name: string; input: SimulateInput }> = [
   {
@@ -158,7 +159,7 @@ export const CASES_V4_FORM: Array<{ name: string; input: SimulateInput }> = [
 
 async function main() {
   const golden = {
-    rulesVersion: RULES_VERSION_V4,
+    rulesVersion: RULES_VERSION_V4_0,
     dataset: DATASET_SNAPSHOT,
     generatedAt: new Date().toISOString(),
     cases: [] as unknown[],
