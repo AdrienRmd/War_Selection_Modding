@@ -758,6 +758,9 @@ export const en = {
       editEyebrow: "Creator hub · Mod editor",
       editTitle: "Edit mod record",
       editLead: "Maintain share codes, instructions and files so players get a reliable current version.",
+      emptyTitle: "No published mods yet",
+      emptyBody: "The library is empty: mods published by players will appear here once reviewed.",
+      emptyCta: "Submit a mod",
     },
     creators: {
     countCreators: "{n} creators",

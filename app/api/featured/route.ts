@@ -1,7 +1,11 @@
 import { getFeaturedMap, featuredRow } from "@/lib/featured-server";
 import { bindings, json } from "@/lib/atlas-server";
+import { STALINGRAD_FEATURE_PUBLIC } from "@/lib/catalog-exposure";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
+  // Fiche éditoriale Stalingrad (JSON + zip + couverture) retirée du site
+  // (16/12/2026, lib/catalog-exposure.ts) : 404 sans lecture D1/R2.
+  if (!STALINGRAD_FEATURE_PUBLIC) return json({ error: "文件不存在" }, 404);
   try {
     const type = new URL(req.url).searchParams.get("asset");
     if (!type) return json(await getFeaturedMap());

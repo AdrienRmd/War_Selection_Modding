@@ -11,12 +11,16 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Dossier } from "@/components/dossier";
 import { getFeaturedMap } from "@/lib/featured-server";
 import { identity } from "@/lib/atlas-server";
+import { notFound } from "next/navigation";
+import { STALINGRAD_FEATURE_PUBLIC } from "@/lib/catalog-exposure";
 import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("mapsStalingrad");
 }
 export default async function Stalingrad() {
+  // Fiche éditoriale retirée du site (16/12/2026, lib/catalog-exposure.ts).
+  if (!STALINGRAD_FEATURE_PUBLIC) notFound();
   const { admin } = await identity();
   let m;
   try {

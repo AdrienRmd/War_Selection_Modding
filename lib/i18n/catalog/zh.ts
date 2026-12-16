@@ -746,6 +746,9 @@ export const zh: CatalogShape = {
       editEyebrow: "创作中心 · Mod 编辑",
       editTitle: "编辑 Mod 档案",
       editLead: "维护分享码、使用说明与文件，让玩家看到可靠的当前版本。",
+      emptyTitle: "暂无已发布的 Mod",
+      emptyBody: "资料库目前为空：玩家发布的 Mod 经审核后将显示在这里。",
+      emptyCta: "提交 Mod",
     },
     creators: {
     countCreators: "{n} 位创作者",
