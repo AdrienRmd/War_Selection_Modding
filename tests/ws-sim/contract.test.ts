@@ -93,6 +93,11 @@ describe("contrat d'API @ws/sim (T1)", () => {
         "validateArmy",
         "validateBudget",
         "validateRulesVersion",
+        // roster-v3 : extension du roster (toutes les unités terrestres)
+        "allIdsOfAge",
+        "gameAgeOf",
+        "rosterExtMeta",
+        "DATASET_SNAPSHOT_EXT",
       ].sort(),
     );
   });

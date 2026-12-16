@@ -47,10 +47,16 @@ const DATASET =
 const OUT_DIR = path.join(ROOT, "src", "data");
 const SCALE = 1000;
 
-const SIEGE_TABLE = path.join(
-  process.env.HOME,
-  "war_selecion/lib/replay/unit-siege.json",
-);
+/** Tables du site, lues DANS le dépôt (racine = ../../ du package) — la
+ *  génération ne dépend plus d'un clone ~/war_selecion (roster-v3). */
+const REPO_ROOT = path.dirname(path.dirname(ROOT));
+const SIEGE_TABLE = path.join(REPO_ROOT, "lib/replay/unit-siege.json");
+/** Rangs d'âge du JEU (7 âges, 0-6) des dossiers 2-3 (gen-unit-age.mjs). */
+const AGE_TABLE = path.join(REPO_ROOT, "lib/replay/unit-age.json");
+/** Dossier de gameId → rang d'âge du jeu quand il est univoque
+ *  (1 = pierre, 4 = révolution industrielle 1, 5 = révolution industrielle 2).
+ *  Dossiers 2 (bronze|fer) et 3 (Moyen Âge|Moyen Âge tardif) : table. */
+const AGE_RANK_BY_FOLDER = { 1: 0, 4: 5, 5: 6 };
 
 /** Tags d'exclusion (cf. lib/replay/unit-groups.ts, localisé fr.json). */
 const TAG_BUILDING = 2;
@@ -100,6 +106,41 @@ function mainWeapon(fiche) {
     if (dmgW !== dmgBest) return dmgW > dmgBest ? w : best;
     return (w.weaponId ?? 0) < (best.weaponId ?? 0) ? w : best;
   });
+}
+
+/** Armes de TOURELLE (chars, blindés, archers montés « tourelle »…) :
+ *  ignorées jusqu'au roster v2 → ces unités étaient rejetées « unarmed ».
+ *  roster-v3 : repli UNIQUEMENT quand la coque n'a aucune arme à dégâts
+ *  (les 115 unités historiques gardent strictement leur arme). */
+function turretWeapons(fiche) {
+  return (fiche.turrets ?? []).flatMap((t) =>
+    (t.weapons ?? []).filter(
+      (w) => w?.damage?.damages && w.enabled !== false && w.autoAttack !== false,
+    ),
+  );
+}
+
+/** Meilleure arme (dégâts de base max, puis plus gros bonus, puis id). */
+function pickWeapon(weapons) {
+  if (weapons.length === 0) return null;
+  return weapons.reduce((best, w) => {
+    const b = baseDamage(best);
+    const x = baseDamage(w);
+    if (x !== b) return x > b ? w : best;
+    const bb = maxBonus(best);
+    const xb = maxBonus(w);
+    if (xb !== bb) return xb > bb ? w : best;
+    return (w.weaponId ?? 0) < (best.weaponId ?? 0) ? w : best;
+  });
+}
+
+/** Plus gros bonus de dégâts par tag (damageTypeTag > 0) d'une arme. */
+function maxBonus(weapon) {
+  let m = 0;
+  for (const d of weapon?.damage?.damages ?? []) {
+    if (tagIdOf(d.type) !== null && d.value > m) m = d.value;
+  }
+  return m;
 }
 
 function baseDamage(weapon) {
@@ -227,6 +268,22 @@ function toV5(fiche, base) {
   };
 }
 
+/** Rang d'âge du JEU (0-6) d'une unité du lab : dossier univoque (1/4/5)
+ *  ou table du site (dossiers 2-3, graphe de prérequis). Absent = erreur
+ *  (jamais de rang inventé). */
+function gameAgeRank(gameId, folder, table) {
+  if (folder in AGE_RANK_BY_FOLDER) return AGE_RANK_BY_FOLDER[folder];
+  const r = table[gameId];
+  if (!Number.isInteger(r)) throw new Error(`rang d'âge introuvable : ${gameId}`);
+  return r;
+}
+
+function countBy(list, key) {
+  const out = {};
+  for (const u of list) out[u[key]] = (out[u[key]] ?? 0) + 1;
+  return out;
+}
+
 async function readStatus() {
   const p = path.join(path.dirname(DATASET), "status.json");
   if (!existsSync(p)) return { datasetId: "inconnu", gameVersion: "inconnu" };
@@ -269,7 +326,11 @@ async function main() {
   const files = await walk(unitsDir);
   const roster = [];
   const rosterV5 = [];
-  const rejected = { buildings: 0, eco: 0, air: 0, fleet: 0, fauna: 0, unarmed: 0, other: 0 };
+  const rosterExt = [];
+  const rosterV5Ext = [];
+  const ageRank = {};
+  const ageTable = JSON.parse(await readFile(AGE_TABLE, "utf8"));
+  const rejected = { buildings: 0, eco: 0, air: 0, fleet: 0, fauna: 0, unarmed: 0, static: 0, other: 0 };
 
   for (const file of files.sort()) {
     const fiche = JSON.parse(await readFile(file, "utf8"));
@@ -318,11 +379,28 @@ async function main() {
       }
     }
 
-    const weapon = mainWeapon(fiche);
+    // Roster historique (v1-v2) : arme de coque à dégâts de base > 0.
+    // Extension roster-v3 : arme de tourelle en repli, ou arme dont les
+    // seuls dégâts sont des bonus par tag (bélier à main, mortier à gaz…).
+    let weapon = mainWeapon(fiche);
+    let legacy = !!weapon && baseDamage(weapon) > 0;
+    if (!legacy) {
+      const hull = (fiche.weapons ?? []).filter(
+        (w) => w?.damage?.damages && w.autoAttack !== false && w.enabled !== false,
+      );
+      weapon = pickWeapon(hull.length > 0 ? hull : turretWeapons(fiche));
+      if (weapon && baseDamage(weapon) <= 0 && maxBonus(weapon) <= 0) weapon = null;
+    }
     const base = baseDamage(weapon);
-    if (!weapon || base <= 0) {
+    if (!weapon) {
       rejected.unarmed++;
-      continue; // king sans arme, décor controllable, etc.
+      if (process.env.GEN_TRACE) console.log("unarmed:", gameId);
+      continue; // éclaireur/pisteur sans arme, saboteur (capacité), etc.
+    }
+    if (!legacy && speed <= 0) {
+      rejected.static++;
+      continue; // posture déployée immobile (sniper « in_position ») : la
+      // forme mobile est l'unité jouable ; vitesse 0 = fermeture impossible.
     }
 
     const recharge = weapon.rechargePeriod ?? 0;
@@ -336,7 +414,8 @@ async function main() {
     else if (weaponType === "weaponTypeMelee") cls = "melee";
     else if (
       weaponType === "weaponTypeRange" ||
-      weaponType === "weaponTypeAerialBomb"
+      weaponType === "weaponTypeAerialBomb" ||
+      weaponType === "weaponTypeTurret"
     )
       cls = "ranged";
     else {
@@ -357,7 +436,7 @@ async function main() {
       dpsByTag[String(tagId)] = dpsFixe(base + d.value, recharge);
     }
 
-    roster.push({
+    (legacy ? roster : rosterExt).push({
       id: gameId,
       age,
       nation: fiche.nation?.nationId ?? 0,
@@ -371,7 +450,9 @@ async function main() {
       dps: dpsFixe(base, recharge),
       dpsByTag,
     });
-    rosterV5.push(toV5(fiche, roster[roster.length - 1]));
+    const flat = legacy ? roster[roster.length - 1] : rosterExt[rosterExt.length - 1];
+    (legacy ? rosterV5 : rosterV5Ext).push(toV5(fiche, flat));
+    ageRank[gameId] = gameAgeRank(gameId, age, ageTable);
   }
 
   const byAge = {};
@@ -427,6 +508,41 @@ async function main() {
     "export const UNITS_V5 = " + JSON.stringify(rosterV5) + " as const;\n";
   const v5Changed = await writeIfChanged(path.join(OUT_DIR, "units-v5.ts"), v5Src);
   console.log(`units-v5.ts : ${v5Changed ? "écrit" : "inchangé"} (${metaV5.count} unités, ${metaV5.weapons} armes, ${metaV5.gameVersion})`);
+
+  // Extension roster-v3 (fichier SÉPARÉ : units.ts / units-v5.ts et donc
+  // DATASET_SNAPSHOT(_V5) + goldens restent octet-identiques). Sortie
+  // déterministe, sans horodatage.
+  const metaExt = {
+    datasetId: status.datasetId,
+    gameVersion: status.gameVersion,
+    scale: SCALE,
+    count: rosterExt.length,
+    byAge: countBy(rosterExt, "age"),
+    byCls: countBy(rosterExt, "cls"),
+    weapons: rosterV5Ext.reduce((n, u) => n + u.weapons.length, 0),
+    rejected,
+  };
+  const extSrc =
+    "/** GÉNÉRÉ par tools/gen-roster.mjs — NE PAS ÉDITER À LA MAIN.\n" +
+    " *  Extension roster-v3 : unités de combat terrestres du jeu absentes du\n" +
+    " *  roster historique (armes de tourelle, dégâts bonus seuls). Mêmes\n" +
+    " *  conventions que units.ts (aplati v1-v4) et units-v5.ts (brut v5). */\n" +
+    "export const ROSTER_EXT_META = " + JSON.stringify(metaExt, null, 2) + " as const;\n" +
+    "export const UNITS_EXT = " + JSON.stringify(rosterExt) + " as const;\n" +
+    "export const UNITS_V5_EXT = " + JSON.stringify(rosterV5Ext) + " as const;\n";
+  const extChanged = await writeIfChanged(path.join(OUT_DIR, "units-ext.ts"), extSrc);
+  console.log(`units-ext.ts : ${extChanged ? "écrit" : "inchangé"} (${rosterExt.length} unités, par âge ${JSON.stringify(metaExt.byAge)})`);
+
+  const sortedRank = Object.fromEntries(Object.entries(ageRank).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const rankSrc =
+    "/** GÉNÉRÉ par tools/gen-roster.mjs — NE PAS ÉDITER À LA MAIN.\n" +
+    " *  Rang d'âge du JEU (7 âges : 0 pierre, 1 bronze, 2 fer, 3 Moyen Âge,\n" +
+    " *  4 Moyen Âge tardif, 5 révolution industrielle 1, 6 révolution\n" +
+    " *  industrielle 2) de chaque unité du lab. Dossiers 1/4/5 : univoques ;\n" +
+    " *  dossiers 2-3 : lib/replay/unit-age.json (graphe de prérequis). */\n" +
+    "export const GAME_AGE_RANK: Readonly<Record<string, number>> = " + JSON.stringify(sortedRank, null, 1) + ";\n";
+  const rankChanged = await writeIfChanged(path.join(OUT_DIR, "game-age.ts"), rankSrc);
+  console.log(`game-age.ts : ${rankChanged ? "écrit" : "inchangé"} (${Object.keys(sortedRank).length} unités)`);
 
   console.log(
     `roster: ${roster.length} unités — par âge ${JSON.stringify(byAge)} — par classe ${JSON.stringify(byCls)}`,
