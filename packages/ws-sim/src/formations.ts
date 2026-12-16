@@ -327,7 +327,9 @@ export const DEFAULT_FORMATION: Readonly<Record<FormationFamily, string>> = {
 export const MOUNTED_SHOOTER_MIN_RANGE = 17_000;
 
 const MOUNTED_SHOOTER_ID = /mounted_archer|mounted_crossbow|dragoon|oglan|camel_machinegun/;
-const PRE_POWDER_ID = /archer|bowman|longbow|crossbow|chokonu|slinger/;
+// springald (baliste à torsion, âge 3) : tireur pré-poudre → archer (contrat ;
+// arbitrage intégration compose-v2 16/12 — l'UI le classait déjà ainsi).
+const PRE_POWDER_ID = /archer|bowman|longbow|crossbow|chokonu|slinger|springald/;
 const PIKE_ID = /pike|pikeman|halberd|landsknecht|yari/;
 const CROSSBOW_ID = /crossbow|chokonu/;
 

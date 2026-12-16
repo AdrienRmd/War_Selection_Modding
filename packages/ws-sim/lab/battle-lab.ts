@@ -16,11 +16,24 @@
  *  - `stackStateAt` : état vivant d'une stack après n rounds (effectif,
  *    PV restants avec report des dégâts, position, dernier mouvement). */
 import type { SimLogV4, SimulateInput } from "../src/types.ts";
+import {
+  DEFAULT_FORMATION,
+  FORMATIONS as ENGINE_FORMATIONS,
+  formationFamilyOf,
+  type FormationFamily,
+} from "../src/formations.ts";
 
 export type Side = "A" | "B";
 export interface LabStack {
   readonly id: string;
   readonly count: number;
+  /** CONTRAT inter-lanes (compose-v2 ↔ sim-form-v2) : clé de formation de la
+   *  famille de l'unité ; null / absent = formation de rôle (défaut). */
+  readonly formation?: string | null;
+  /** CONTRAT : position initiale du CENTRE de la troupe, en MÈTRES, sur
+   *  l'axe A→B (0 = bord A, g = ouverture du moteur) ; null / absent =
+   *  placement automatique actuel. */
+  readonly x?: number | null;
 }
 export interface LabSetup {
   readonly seed: number;
@@ -46,11 +59,79 @@ const short = (id: string) => (id.startsWith(PREFIX) ? id.slice(PREFIX.length) :
 const full = (id: string) => (id.startsWith(PREFIX) ? id : PREFIX + id);
 
 /** Hash de partage : `#s=18&b=79&A=3/ee/pikeman*23,…&B=…` (ids sans le
- *  préfixe « WarSelection/ », ordre conservé). */
+ *  préfixe « WarSelection/ », ordre conservé).
+ *  Extension compose-v2 (PUREMENT ADDITIVE) : `&fA=phalanx,,wedge` (clé de
+ *  formation par troupe, vide = défaut) et `&xA=40,,25` (x en mètres,
+ *  vide = placement auto), alignés sur la liste A (idem fB / xB). Émis
+ *  seulement si au moins une valeur est posée dans le camp : une
+ *  composition sans placement donne EXACTEMENT le hash d'avant, et un
+ *  ancien décodeur lit un lien étendu en ignorant ces paramètres. */
 export function encodeLab(lab: LabSetup): string {
   const army = (list: readonly LabStack[]) =>
     list.map((u) => short(u.id) + "*" + u.count).join(",");
-  return "#s=" + lab.seed + "&b=" + (lab.budget ?? 0) + "&A=" + army(lab.A) + "&B=" + army(lab.B);
+  let h = "#s=" + lab.seed + "&b=" + (lab.budget ?? 0) + "&A=" + army(lab.A) + "&B=" + army(lab.B);
+  for (const side of ["A", "B"] as const) {
+    const list = lab[side];
+    if (list.some((u) => u.formation != null)) h += "&f" + side + "=" + list.map((u) => u.formation ?? "").join(",");
+    if (list.some((u) => u.x != null)) h += "&x" + side + "=" + list.map((u) => (u.x == null ? "" : String(u.x))).join(",");
+  }
+  return h;
+}
+
+/* ── Formations et familles (CONTRAT inter-lanes, figé) ─────────────── */
+
+export type Family = FormationFamily;
+/** Formations autorisées par famille ; la PREMIÈRE est la formation de
+ *  rôle (défaut quand `formation` est null). Dérivé de la table du MOTEUR
+ *  (src/formations.ts) : une seule source pour les clés (intégration 16/12). */
+export const FORMATIONS: Readonly<Record<Family, readonly string[]>> = Object.fromEntries(
+  (Object.keys(ENGINE_FORMATIONS) as Family[]).map((f) => [
+    f,
+    [DEFAULT_FORMATION[f], ...Object.keys(ENGINE_FORMATIONS[f]).filter((k) => k !== DEFAULT_FORMATION[f])],
+  ]),
+) as unknown as Record<Family, readonly string[]>;
+const FORMATION_KEYS = new Set(Object.values(FORMATIONS).flat());
+export const defaultFormation = (f: Family): string => DEFAULT_FORMATION[f];
+
+/** Famille d'une unité = `formationFamilyOf` du MOTEUR (source unique du
+ *  mapping du contrat). `role` est conservé pour compatibilité d'appel
+ *  (gabarits) mais n'est plus lu : le moteur classe la cavalerie qui tire
+ *  par sa portée (> CONTACT_BAND), ce qui coïncide avec le rôle v4 shooter. */
+export function familyOf(
+  u: { readonly id: string; readonly cls: string; readonly range: number },
+  _role?: string, // eslint-disable-line @typescript-eslint/no-unused-vars
+): Family {
+  return formationFamilyOf(u as Parameters<typeof formationFamilyOf>[0]);
+}
+
+/** No man's land central (mètres) : 2 × 5 m autour de g/2 (contrat). */
+export const NO_MANS_LAND_HALF = 5;
+/** Zone de déploiement d'un camp, en mètres, pour une ouverture g (m). */
+export function deployZone(side: Side, g: number): [number, number] {
+  return side === "A" ? [0, g / 2 - NO_MANS_LAND_HALF] : [g / 2 + NO_MANS_LAND_HALF, g];
+}
+export type PlacementIssue =
+  | { readonly side: Side; readonly index: number; readonly why: "zone" }
+  | { readonly side: Side; readonly index: number; readonly why: "formation" };
+/** Vérifie formations et positions d'une composition pour une ouverture g
+ *  (mètres) : formation de la famille de l'unité, x dans la zone du camp.
+ *  null = OK ; sinon la première troupe fautive (la page la nomme). */
+export function checkPlacement(
+  lab: LabSetup,
+  g: number,
+  familyById: (id: string) => Family | undefined,
+): PlacementIssue | null {
+  for (const side of ["A", "B"] as const) {
+    const [lo, hi] = deployZone(side, g);
+    for (let index = 0; index < lab[side].length; index++) {
+      const u = lab[side][index];
+      const fam = familyById(u.id);
+      if (u.formation != null && (!fam || !FORMATIONS[fam].includes(u.formation)))
+        return { side, index, why: "formation" };
+      if (u.x != null && (!Number.isFinite(u.x) || u.x < lo || u.x > hi)) return { side, index, why: "zone" };
+    }
+  }
+  return null;
 }
 
 export type DecodeResult = { ok: true; lab: LabSetup } | { ok: false; error: string | null };
@@ -133,19 +214,47 @@ export function decodeLab(
   if (Number.isNaN(seed)) return { ok: false, error: "lien invalide : seed manquant" };
   if (Number.isNaN(b)) return { ok: false, error: "lien invalide : budget" };
   if (!A || !B) return { ok: false, error: "lien invalide : composition illisible" };
+  /* Extension compose-v2 (fA/xA, fB/xB) : listes alignées, vides = null. */
+  const extend = (side: Side, list: LabStack[]): string | null => {
+    const fRaw = params.get("f" + side),
+      xRaw = params.get("x" + side);
+    const fs = fRaw === undefined ? null : fRaw.split(","),
+      xs = xRaw === undefined ? null : xRaw.split(",");
+    if ((fs && fs.length !== list.length) || (xs && xs.length !== list.length))
+      return "lien invalide : placement illisible";
+    for (let i = 0; i < list.length; i++) {
+      const f = fs ? fs[i] : "",
+        x = xs ? xs[i] : "";
+      if (f && !FORMATION_KEYS.has(f)) return "lien invalide : formation inconnue (" + f + ")";
+      if (x && !/^\d{1,5}$/.test(x)) return "lien invalide : position illisible";
+      if (f || x) list[i] = { ...list[i], ...(f ? { formation: f } : {}), ...(x ? { x: Number(x) } : {}) };
+    }
+    return null;
+  };
+  const extErr = extend("A", A) || extend("B", B);
+  if (extErr) return { ok: false, error: extErr };
   const lab: LabSetup = { seed, budget: b === 0 ? null : b, A, B };
   const err = checkLab(lab, supplyById);
   return err ? { ok: false, error: err } : { ok: true, lab };
 }
 
-/** Entrée moteur (règles v4) d'une composition — aucun réglage ajouté. */
+/** Entrée moteur d'une composition — aucun réglage ajouté. Stack étendu
+ *  du CONTRAT : `formation` et `x` (mètres) ne sont transmis que s'ils sont
+ *  posés ; sans eux l'entrée est octet pour octet celle d'avant. */
 export function toSimInput(lab: LabSetup, rulesVersion: string): SimulateInput {
+  const units = (list: readonly LabStack[]) =>
+    list.map((u) => ({
+      id: u.id,
+      count: u.count,
+      ...(u.formation != null ? { formation: u.formation } : {}),
+      ...(u.x != null ? { x: u.x } : {}),
+    }));
   return {
     seed: lab.seed,
     rulesVersion,
     budgetSupply: lab.budget,
-    armyA: { units: lab.A.map((u) => ({ id: u.id, count: u.count })) },
-    armyB: { units: lab.B.map((u) => ({ id: u.id, count: u.count })) },
+    armyA: { units: units(lab.A) },
+    armyB: { units: units(lab.B) },
   };
 }
 
