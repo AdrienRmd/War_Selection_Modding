@@ -97,7 +97,7 @@ body:has(.sw-footer) .sw-footer {
   max-height: min(88vh, 720px);
   overflow: hidden;
   border-radius: var(--ds-radius-xl);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .feedback-sheet-head {
   display: flex;
@@ -184,9 +184,9 @@ body:has(.sw-footer) .sw-footer {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   cursor: pointer;
   font-size: var(--ds-text-sm);
   color: var(--ds-ink);
@@ -206,8 +206,8 @@ body:has(.sw-footer) .sw-footer {
   font-size: 16px; /* L11 : anti-zoom iOS au focus */
   font-family: inherit;
   color: var(--ds-ink-strong);
-  background: var(--ds-surface-1);
-  border: 1px solid var(--ds-line);
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
   padding: 10px 12px;
 }
@@ -246,7 +246,7 @@ body:has(.sw-footer) .sw-footer {
   padding: 10px 14px;
   border: 1px dashed var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   color: var(--ds-ink-muted);
   font-size: var(--ds-text-sm);
   cursor: pointer;
@@ -424,8 +424,8 @@ body:has(.sw-footer) .sw-footer {
   font-size: 16px; /* L11 */
   font-family: var(--ds-font-mono);
   color: var(--ds-ink-strong);
-  background: var(--ds-surface-1);
-  border: 1px solid var(--ds-line);
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
   padding: 10px 12px;
 }
@@ -517,7 +517,7 @@ body:has(.sw-footer) .sw-footer {
   border-radius: var(--ds-radius-xl);
   background:
     radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--ds-viz-3) 10%, transparent), transparent 55%),
-    var(--ds-surface-1);
+    var(--ds-surface-2);
   padding: 18px;
   display: grid;
   gap: 10px;
@@ -559,9 +559,9 @@ body:has(.sw-footer) .sw-footer {
   display: grid;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-xl);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .feedback-moderation-item[data-status="answered"] {
   border-color: color-mix(in srgb, var(--ds-viz-3) 30%, transparent);
@@ -625,7 +625,7 @@ body:has(.sw-footer) .sw-footer {
   font-size: 16px; /* L11 */
   font-family: inherit;
   color: var(--ds-ink-strong);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-md);
   padding: 10px 12px;

@@ -8,7 +8,7 @@
 
 .home {
   display: block;
-  background: var(--ds-bg);
+  background: var(--ds-surface-1);
   color: var(--ds-ink);
 }
 
@@ -27,8 +27,8 @@
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(120% 80% at 70% 30%, var(--ds-surface-2) 0%, transparent 60%),
-    var(--ds-bg);
+    radial-gradient(120% 80% at 70% 30%, var(--ds-surface-3) 0%, transparent 60%),
+    var(--ds-surface-1);
 }
 .h3d-poster,
 .h3d-canvas {
@@ -54,8 +54,8 @@
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, var(--ds-bg) 0%, color-mix(in srgb, var(--ds-bg) 82%, transparent) 34%, transparent 68%),
-    linear-gradient(0deg, var(--ds-bg) 0%, transparent 38%);
+    linear-gradient(90deg, var(--ds-surface-1) 0%, color-mix(in srgb, var(--ds-surface-1) 82%, transparent) 34%, transparent 68%),
+    linear-gradient(0deg, var(--ds-surface-1) 0%, transparent 38%);
 }
 .home-hero-inner {
   width: 100%;
@@ -112,7 +112,7 @@
   padding: 0 20px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: color-mix(in srgb, var(--ds-surface-2) 70%, transparent);
+  background: color-mix(in srgb, var(--ds-surface-3) 70%, transparent);
   color: var(--ds-ink-strong);
   font: 500 var(--ds-text-md) / 1 var(--ds-font-sans);
   text-decoration: none;
@@ -392,7 +392,7 @@
   outline-offset: 3px;
 }
 .home-match:hover {
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 
 /* ═══ Entrée REPLAY ═══ */
@@ -459,7 +459,7 @@
   height: 30px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-sm);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   color: var(--ds-amber-400);
   font-size: 15px;
 }
@@ -484,7 +484,7 @@
   padding: 0 16px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-bg);
+  background: var(--ds-surface-1);
   color: var(--ds-ink-strong);
   font-size: var(--ds-text-lg);
   transition: border-color var(--ds-dur) var(--ds-ease), box-shadow var(--ds-dur) var(--ds-ease);
@@ -530,7 +530,7 @@
   border-top: 1px solid var(--ds-line);
 }
 .home-leader:hover {
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .home-leader-rank {
   color: var(--ds-ink-faint);
@@ -583,7 +583,7 @@
   mask-image: radial-gradient(110% 80% at 78% 30%, var(--ds-bg) 0%, transparent 80%);
 }
 .home .home-mods-section .home-mod {
-  background: color-mix(in srgb, var(--ds-surface-1) 86%, transparent);
+  background: color-mix(in srgb, var(--ds-surface-2) 86%, transparent);
 }
 .home-mods {
   list-style: none;
@@ -714,7 +714,7 @@
   border-color: var(--ds-amber-line);
   background:
     radial-gradient(80% 140% at 0% 0%, var(--ds-amber-soft) 0%, transparent 60%),
-    var(--ds-surface-1);
+    var(--ds-surface-2);
 }
 .home .home-lab-card:hover {
   border-color: var(--ds-amber-400);
@@ -858,9 +858,9 @@
   min-height: 48px;
   height: 100%;
   padding: 10px 14px;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   color: var(--ds-ink);
   font-size: var(--ds-text-md);
   text-decoration: none;
@@ -962,7 +962,7 @@
   }
   .home-hero-scrim {
     background:
-      linear-gradient(0deg, var(--ds-bg) 6%, color-mix(in srgb, var(--ds-bg) 72%, transparent) 46%, transparent 70%);
+      linear-gradient(0deg, var(--ds-surface-1) 6%, color-mix(in srgb, var(--ds-surface-1) 72%, transparent) 46%, transparent 70%);
   }
   .home-hero-inner,
   .home-shell {

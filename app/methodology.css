@@ -70,10 +70,10 @@
 .methodology-card {
   min-width: 0;
   padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-3);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-top: 2px solid var(--ds-amber-400);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .methodology-card-title {
   display: block;
@@ -99,7 +99,7 @@
   padding: var(--ds-space-4) var(--ds-space-5);
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .methodology-toc-title {
   margin: 0 0 var(--ds-space-3);
@@ -240,9 +240,9 @@
 .methodology-list--grid > li {
   margin: 0;
   padding: var(--ds-space-3) var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   font-size: var(--ds-text-sm);
 }
 .methodology-list--grid > li::before {
@@ -304,7 +304,7 @@
   margin: var(--ds-space-4) 0;
   padding: var(--ds-space-3) var(--ds-space-4);
   border-left: 3px solid var(--ds-amber-400);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   border-radius: 0 var(--ds-radius-lg) var(--ds-radius-lg) 0;
 }
 .methodology-example-title {
@@ -326,9 +326,9 @@
 .methodology-axis {
   min-width: 0;
   padding: var(--ds-space-3) var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .methodology-axis dt {
   margin-bottom: var(--ds-space-1);
@@ -344,9 +344,9 @@
 /* Détail technique replié */
 .methodology-details {
   margin: var(--ds-space-4) 0 0;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .methodology-details > summary {
   display: flex;

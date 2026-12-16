@@ -15,9 +15,9 @@
   gap: var(--ds-space-2);
   min-width: 0;
   padding: var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 @media (min-width: 640px) {
   .pl-tot-card--wide {

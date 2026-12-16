@@ -229,7 +229,7 @@
   object-fit: contain;
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-sm);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .pl-pref-unit-name {
   min-width: 0;

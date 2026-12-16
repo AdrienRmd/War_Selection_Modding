@@ -47,9 +47,9 @@
 }
 .st-summary-item {
   padding: var(--ds-space-3) var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   min-width: 0;
 }
 .st-summary-item dt {
@@ -102,9 +102,9 @@
   gap: 6px;
   min-width: 0;
   padding: var(--ds-space-4) var(--ds-space-5);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   box-shadow: var(--ds-shadow-1);
 }
 /* Dictée 11/12 — picto encré dans le libellé : lecture d'un premier coup
@@ -135,7 +135,7 @@
    de texte, la valeur reste dans l'encre. */
 .st-card[data-highlight="true"] {
   border-color: var(--ds-amber-line);
-  background: color-mix(in srgb, var(--ds-amber-500) 4%, var(--ds-surface-1));
+  background: color-mix(in srgb, var(--ds-amber-500) 4%, var(--ds-surface-2));
 }
 .st-card[data-highlight="true"] .st-card-icon {
   opacity: 1;
@@ -245,9 +245,9 @@
   gap: var(--ds-space-3);
   min-width: 0;
   padding: var(--ds-space-4) var(--ds-space-5);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   box-shadow: var(--ds-shadow-1);
 }
 .st-age-head {
@@ -385,9 +385,9 @@
 /* Méthode */
 .st-method {
   padding: var(--ds-space-5);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   overflow-wrap: anywhere;
 }
 .st-method h2 {
@@ -414,7 +414,7 @@
   padding: var(--ds-space-4);
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-md);
-  background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent);
+  background: color-mix(in srgb, var(--ds-surface-3) 55%, transparent);
 }
 .st-stats .st-method-h {
   display: flex;

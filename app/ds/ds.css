@@ -13,7 +13,7 @@
 
 /* ═══ 1. Base ═══ */
 html {
-  background: var(--ds-bg);
+  background: var(--ds-surface-1);
 }
 body {
   font-family: var(--ds-font-sans);
@@ -103,7 +103,7 @@ time,
 
 /* Barre de langue historique : bande fine, discrète. */
 .language-bar {
-  background: var(--ds-bg);
+  background: var(--ds-surface-1);
   border-bottom: 1px solid var(--ds-line);
   color: var(--ds-ink-muted);
   font-family: var(--ds-font-mono);
@@ -285,7 +285,7 @@ nav.atlas-nav {
 }
 .atlas-replay-pill[aria-current="page"] {
   box-shadow:
-    0 0 0 2px var(--ds-bg),
+    0 0 0 2px var(--ds-surface-1),
     0 0 0 3px var(--ds-amber-400),
     0 0 22px -2px color-mix(in srgb, #f59e0b 60%, transparent);
 }
@@ -364,7 +364,7 @@ nav.atlas-nav {
 
 /* Menus déroulants (HeaderMenu) : panneaux flottants en verre. */
 .atlas-shell-header .nav-menu-panel {
-  background: color-mix(in srgb, var(--ds-surface-2) 82%, transparent);
+  background: color-mix(in srgb, var(--ds-surface-3) 82%, transparent);
   -webkit-backdrop-filter: blur(var(--ds-blur-glass)) saturate(160%);
   backdrop-filter: blur(var(--ds-blur-glass)) saturate(160%);
   border: 1px solid var(--ds-line-strong);
@@ -445,7 +445,7 @@ nav.atlas-nav {
   margin-left: auto;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   color: var(--ds-ink-strong);
   cursor: pointer;
 }
@@ -460,7 +460,7 @@ nav.atlas-nav {
   max-height: calc(100dvh - var(--ds-nav-h));
   overflow-y: auto;
   padding: var(--ds-space-3) clamp(12px, 3.5vw, 32px) var(--ds-space-5);
-  background: color-mix(in srgb, var(--ds-bg) 94%, transparent);
+  background: color-mix(in srgb, var(--ds-surface-1) 94%, transparent);
   -webkit-backdrop-filter: blur(var(--ds-blur-glass)) saturate(160%);
   backdrop-filter: blur(var(--ds-blur-glass)) saturate(160%);
   border-bottom: 1px solid var(--ds-line-strong);
@@ -645,8 +645,8 @@ nav.atlas-nav {
 /* — Footer — */
 .atlas-footer {
   margin-top: var(--ds-space-8);
-  border-top: 1px solid var(--ds-line);
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ds-surface-1) 70%, transparent));
+  border-top: 1px solid var(--ds-line-strong);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ds-surface-2) 70%, transparent));
   color: var(--ds-ink-muted);
   font-size: 14px;
 }
@@ -772,9 +772,9 @@ nav.atlas-footer-col {
 }
 .ds-card {
   position: relative;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   box-shadow: var(--ds-shadow-1);
   transition:
     border-color var(--ds-dur) var(--ds-ease),
@@ -785,10 +785,10 @@ nav.atlas-footer-col {
   border-color: var(--ds-line-strong);
 }
 .ds-card--raised {
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .ds-glass {
-  background: color-mix(in srgb, var(--ds-surface-2) 78%, transparent);
+  background: color-mix(in srgb, var(--ds-surface-3) 78%, transparent);
   -webkit-backdrop-filter: blur(var(--ds-blur-glass)) saturate(160%);
   backdrop-filter: blur(var(--ds-blur-glass)) saturate(160%);
   border: 1px solid var(--ds-line-strong);
@@ -854,7 +854,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
       transparent 100%
     )
     0 0 / 200% 100% no-repeat,
-    var(--ds-surface-2);
+    var(--ds-surface-3);
   animation: ds-shimmer 1.4s linear infinite;
 }
 @keyframes ds-shimmer {
@@ -934,7 +934,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   .atlas-shell-header .nav-menu-panel,
   .atlas-nav-sheet,
   .ds-glass {
-    background: var(--ds-surface-1);
+    background: var(--ds-surface-2);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -1123,7 +1123,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   padding: 2px 10px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink);
   font-size: var(--ds-text-xs);
   font-weight: 500;
@@ -1230,9 +1230,9 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .segmented-option {
   position: relative;
@@ -1394,9 +1394,9 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   display: grid;
   gap: var(--ds-space-5);
   padding: var(--ds-space-6);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   box-shadow: var(--ds-shadow-1);
 }
 /* En-tête de section : pastille d'icône + titre + description. */
@@ -1454,7 +1454,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   padding: var(--ds-space-4);
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .profile-identity-card .profile-identity {
   display: contents;
@@ -1498,7 +1498,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   min-width: 0;
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   overflow: hidden;
 }
 .hub-table {
@@ -1520,7 +1520,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   border-bottom: 0;
 }
 .hub-table:not(.rp table) thead th {
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   font-weight: 500;
 }
 .hub-table:not(.rp table) thead th:first-child {
@@ -1644,7 +1644,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   margin: 0;
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .account-facts > div {
   display: grid;
@@ -1805,7 +1805,7 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   padding: var(--ds-space-4);
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-md);
-  background: color-mix(in srgb, var(--ds-surface-2) 60%, transparent);
+  background: color-mix(in srgb, var(--ds-surface-3) 60%, transparent);
 }
 .auth-privacy-title {
   display: flex;

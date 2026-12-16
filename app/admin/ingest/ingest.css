@@ -141,7 +141,7 @@
   padding: var(--ds-space-3);
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 
 .ig-counter dt {
@@ -368,7 +368,7 @@
 .ig-page .ig-backfill {
   background:
     radial-gradient(80% 140% at 100% 0%, var(--ds-amber-soft), transparent 60%),
-    var(--ds-surface-1);
+    var(--ds-surface-2);
 }
 
 /* Barres : montée en cascade, dernier créneau marqué (couleur de série

@@ -59,7 +59,7 @@
   color: var(--ds-ink-muted);
 }
 .vote-btn.is-static:hover {
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   border-color: var(--ds-line-strong);
 }
 .vote-msg {
@@ -154,7 +154,7 @@
   padding: 0 8px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-sm);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink);
   font: inherit;
 }

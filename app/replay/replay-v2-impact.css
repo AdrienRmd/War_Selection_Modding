@@ -292,7 +292,7 @@
   height: 28px;
   border-radius: 50%;
   border: 1px solid var(--ds-line-strong);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink-muted);
 }
 .rv-tl-item[data-tone="blue"] .rv-tl-dot {
@@ -378,7 +378,7 @@
   padding: 6px var(--ds-space-2);
   border-radius: var(--ds-radius-sm);
   border-left: 2px solid var(--ds-line-strong);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .rv-step img {
   grid-row: span 2;

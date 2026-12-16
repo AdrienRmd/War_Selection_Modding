@@ -12,15 +12,11 @@
    1,35:1 (trop faible) → filet monté à --ds-line-strong (1,65:1) ; focus
    ambre-400 = 11,3:1 sur surface-1 (> 3:1, WCAG 1.4.11). */
 
-/* Fond de page : le voile fixe d'archive (body::after) et le fond du body
-   passent de --ds-bg à --ds-surface-1 ; halo ambre en tête (10 %). */
+/* Fond de page : surface-1 + voile recomposé + composants historiques
+   remontés d'un cran sont désormais GLOBAUX (tokens.css, pages-ds.css —
+   généralisation du 16/12/2026). Reste propre à /maps, signature de page :
+   le halo ambre en tête (10 %), posé sur le fond global --background. */
 body:has(main.pg-maps) {
-  --atlas-archive-veil: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--ds-surface-1) 88%, transparent) 0%,
-    color-mix(in srgb, var(--ds-surface-1) 94%, transparent) 40%,
-    color-mix(in srgb, var(--ds-surface-1) 97%, transparent) 100%
-  );
   background:
     radial-gradient(
         ellipse 80% 320px at 50% 0,
@@ -28,18 +24,7 @@ body:has(main.pg-maps) {
         transparent
       )
       no-repeat,
-    var(--ds-surface-1);
-}
-html:has(main.pg-maps) {
-  background: var(--ds-surface-1);
-}
-/* Composants historiques posés sur --card (= surface-1) : un cran au-dessus
-   de la nouvelle page, sinon ils s'y fondraient. */
-.pg-page.pg-maps {
-  --card: var(--ds-surface-2);
-  --panel: var(--ds-surface-2);
-  --panel-raised: var(--ds-surface-3);
-  --ws-neutral-900: var(--ds-surface-2);
+    var(--background);
 }
 
 /* Cartes (vitrine, collection, soumissions) : surface-2 + filet neutre ;
@@ -116,12 +101,9 @@ html:has(main.pg-maps) {
 }
 
 /* Vignettes : ratio fixe 16:10 (anti-CLS), aucun voile assombrissant ;
-   le fond des minimaps entières suit la page (plus de bandes noires). */
+   le fond des minimaps entières suit la page (pages-ds.css, global). */
 .pg-maps .pg-showcase-art {
   aspect-ratio: 16 / 10;
-}
-.pg-maps .pg-showcase-art--contain {
-  background: var(--ds-surface-1);
 }
 .pg-maps .map-card-cover {
   height: auto;
@@ -130,7 +112,7 @@ html:has(main.pg-maps) {
 }
 
 /* Champs de la barre d'outils au même cran que les cartes (command.css les
-   pose sur --background = fond le plus profond). Filtres actifs (selects ≠
+   pose sur --background = fond de page). Filtres actifs (selects ≠
    « tous ») : seule « puce » de filtre de /maps. */
 .pg-maps .search-input input {
   background: var(--ds-surface-2);
