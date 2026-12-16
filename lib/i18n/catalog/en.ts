@@ -840,6 +840,11 @@ export const en = {
       modsEmptyHint: "Mods {name} publishes on WS ATLAS will appear here. In the meantime, explore the community mods.",
       modsBrowse: "Browse mods",
       modsEmptyOwn: "Publish a mod",
+      modCredited: "Credited",
+      modKindFallback: "Mod",
+      modGameVersion: "Game {v}",
+      modUpdated: "Updated {date}",
+      modCta: "View the mod",
       categories: {
         historical: "Historical campaign",
         survival: "Survival co-op",

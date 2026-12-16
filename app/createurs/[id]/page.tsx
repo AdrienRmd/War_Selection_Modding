@@ -12,6 +12,14 @@ import { creatorProfile, CREATOR_PLATFORMS } from "@/lib/creators-server";
 import { voteSummary } from "@/lib/votes";
 import { VoteButton } from "@/components/vote-button";
 import { CreatorMapsGallery } from "@/components/creator-maps-gallery";
+import { ShowcaseCard } from "@/components/showcase-card";
+import { ModPlaceholderArt } from "@/components/mod-placeholder-art";
+import {
+  creatorModKind,
+  creatorModSummary,
+  creatorModTitle,
+  formatModDate,
+} from "@/lib/creator-mods";
 import { parseCreatorMapSort, type CreatorMapItem } from "@/lib/creator-maps";
 import { Map as MapIcon, Puzzle, ArrowUpRight, Clock, Heart, Upload } from "lucide-react";
 import "../../pages-ds.css";
@@ -201,25 +209,64 @@ export default async function CreatorProfilePage({
               <span className="pg-count-pill">{profile.modsCount}</span>
             </h2>
             {mods.length ? (
-              <ul className="pg-items">
-                {mods.map((m) => (
-                  <li key={`mod-${m.id}-${m.manual ? "m" : "a"}`}>
-                    <Link className="pg-item" href={`/mods/${m.id}`}>
-                      <strong>{m.title}</strong>
-                      {m.manual ? <span>{t("pages.creators.credited")}</span> : null}
-                    </Link>
-                    <VoteButton
-                      type="mod"
-                      id={m.id}
-                      count={modVotes.counts.get(m.id) ?? 0}
-                      voted={modVotes.voted.has(m.id)}
-                      signedIn={!!user}
-                      own={profile.mine && !m.manual}
-                      name={m.title}
-                      returnTo={`/createurs/${profile.id}`}
-                    />
-                  </li>
-                ))}
+              /* Vague UI-v3 16/12 : carte vitrine (gabarit ShowcaseCard des
+                 cartes) — visuel par défaut (aucun champ image sur les mods),
+                 type, résumé, version du jeu et date si renseignés. Le vote
+                 reste HORS du lien. */
+              <ul className="pg-showcase-grid pg-cmods-grid">
+                {mods.map((m) => {
+                  const key = `${m.id}-${m.manual ? "m" : "a"}`;
+                  const title = creatorModTitle(m, locale);
+                  const summary = creatorModSummary(m, locale);
+                  const date = formatModDate(m.updatedAt, locale);
+                  return (
+                    <li key={`mod-${key}`}>
+                      <ShowcaseCard
+                        idBase={`cmod-${key}`}
+                        href={`/mods/${m.id}`}
+                        art={<ModPlaceholderArt />}
+                        badges={
+                          m.manual ? (
+                            <span className="pg-showcase-tag" title={t("pages.creators.creditedHint")}>
+                              {t("pages.creators.modCredited")}
+                            </span>
+                          ) : null
+                        }
+                        eyebrow={creatorModKind(m, locale) || t("pages.creators.modKindFallback")}
+                        titleAs="h3"
+                        title={title}
+                        summary={summary || undefined}
+                        meta={
+                          m.gameVersion || date ? (
+                            <>
+                              {m.gameVersion ? (
+                                <span>{t("pages.creators.modGameVersion", { v: m.gameVersion })}</span>
+                              ) : null}
+                              {date ? (
+                                <time dateTime={m.updatedAt}>
+                                  {t("pages.creators.modUpdated", { date })}
+                                </time>
+                              ) : null}
+                            </>
+                          ) : undefined
+                        }
+                        cta={t("pages.creators.modCta")}
+                        footer={
+                          <VoteButton
+                            type="mod"
+                            id={m.id}
+                            count={modVotes.counts.get(m.id) ?? 0}
+                            voted={modVotes.voted.has(m.id)}
+                            signedIn={!!user}
+                            own={profile.mine && !m.manual}
+                            name={title}
+                            returnTo={`/createurs/${profile.id}`}
+                          />
+                        }
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <div className="pg-empty pg-empty--inline">

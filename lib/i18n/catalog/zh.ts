@@ -830,6 +830,11 @@ export const zh: CatalogShape = {
       modsEmptyHint: "{name} 在 WS ATLAS 发布的 Mod 会显示在这里。先去看看社区里的其他 Mod 吧。",
       modsBrowse: "浏览 Mod",
       modsEmptyOwn: "发布 Mod",
+      modCredited: "关联作品",
+      modKindFallback: "Mod",
+      modGameVersion: "游戏版本 {v}",
+      modUpdated: "更新于 {date}",
+      modCta: "查看 Mod",
       categories: {
         historical: "历史战役",
         survival: "生存合作",

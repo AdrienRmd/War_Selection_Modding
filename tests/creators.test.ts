@@ -151,7 +151,7 @@ function makeDb(s: CreatorState) {
             return {
               results: s.maps.filter((m) => m.owner_id === args[0] && m.status === "approved"),
             } as T;
-          if (q.startsWith("SELECT id, body FROM community_mods WHERE owner_id = ? AND status = 'approved'"))
+          if (q.startsWith("SELECT id, body, kind_custom, updated_at FROM community_mods WHERE owner_id = ? AND status = 'approved'"))
             return {
               results: s.mods.filter((m) => m.owner_id === args[0] && m.status === "approved"),
             } as T;
