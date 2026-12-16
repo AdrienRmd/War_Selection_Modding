@@ -1341,7 +1341,11 @@ const PROJ = {
   ball: { shape: "shaft", len: 0.55, thick: 0.018, arc: 1.2, slow: 0.6, color: 0xfff2c8, stay: false },
   grenade: { shape: "sphere", len: 0.15, arc: 4.5, slow: 1, color: 0x30343b, stay: false },
   stone: { shape: "rock", len: 0.3, arc: 15, slow: 1.35, color: 0x6e6a62, stay: true, y0: 2.6, spin: 7, dust: 0.9 },
-  heavy: { shape: "shaft", len: 2.0, thick: 0.06, arc: 1.3, slow: 0.68, color: 0x9aa0a8, stay: true, y0: 1.7 },
+  /* Carreau lourd (mineurs-v3) : 2 m × 0,06 gris #9aa0a8 = luminance du
+     terrain (contraste ~1,1:1), ~10 × 1 px au cadrage par défaut → fer
+     sombre #30343b (palette des boulets, ~4:1), trait épaissi et allongé
+     (lisibilité, comme les obus). Trajectoire et calendrier inchangés. */
+  heavy: { shape: "shaft", len: 3.2, thick: 0.16, arc: 1.3, slow: 0.68, color: 0x30343b, stay: true, y0: 1.7 },
   cannonball: { shape: "sphere", len: 0.21, arc: 1.4, slow: 0.7, color: 0x30343b, stay: true, bounce: 1, y0: 1.05, dust: 0.75 },
   bigball: { shape: "sphere", len: 0.34, arc: 2.2, slow: 0.8, color: 0x30343b, stay: true, bounce: 0.7, y0: 1.2, dust: 1.1 },
   smallball: { shape: "sphere", len: 0.12, arc: 1.0, slow: 0.62, color: 0x30343b, stay: true, bounce: 0.6, y0: 1.45, dust: 0.45 },
@@ -3052,6 +3056,21 @@ window.__lab = {
   },
   arrows: () => ({ planHit: arrowsPlan.filter((a) => !a.miss).length, planMiss: arrowsPlan.filter((a) => a.miss).length, ...shotTotals,
     grounded: arrowsPlan.filter((a) => a.miss && a.visible && simT >= a.t0 + a.dur).length }),
+  /* Sonde mineurs-v3 (lecture seule) : projectiles d'un type de PROJ —
+     calendrier (t0, durée) et, à l'instant affiché, position monde + NDC
+     des instances visibles (en vol ou plantées). */
+  projs: (kind) => {
+    const pj = PROJ[kind], v = new THREE.Vector3();
+    const mine = arrowsPlan.filter((a) => a.pj === pj);
+    return { plan: mine.map((a) => ({ t0: a.t0, dur: a.dur, miss: a.miss })), len: pj && pj.len, thick: pj && pj.thick, color: pj && pj.color,
+      vis: mine.filter((a) => a.visible).map((a) => {
+        const q = (simT - a.t0) / a.dur;
+        if (q < 1) trajAt(a, q, v); else v.setFromMatrixPosition(a.groundM);
+        const w = { x: v.x, y: v.y, z: v.z, flying: q < 1 };
+        v.project(camera);
+        return { ...w, nx: v.x, ny: v.y };
+      }) };
+  },
 };
 window.__sceneinfo = () => {
   const ndc = built.map((f) => {

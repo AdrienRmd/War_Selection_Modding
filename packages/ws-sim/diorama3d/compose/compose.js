@@ -391,6 +391,14 @@ const ENGINE_PLACES = (() => {
   });
 
   /* ═══ Étape 2 : Vos armées ═══ */
+  /* Avertissements de taille NON bloquants (LAB_WARN) : mêmes phrases à
+     l'étape 2 (sous la jauge) et au récapitulatif de l'étape 4. */
+  function sizeWarns(s) {
+    const L = draft[s], m = men(L), w = [];
+    if (m > WARN.soldiersPerSide) w.push(`Au-delà de ${WARN.soldiersPerSide} soldats par armée, performance et lisibilité dégradées (${m} ici). La bataille reste jouable.`);
+    if (L.length > WARN.stacksPerSide) w.push(`Au-delà de ${WARN.stacksPerSide} troupes par armée, performance et lisibilité dégradées (${L.length} ici).`);
+    return w;
+  }
   const pips = (n, l) => `<div class="w-gauge"><span>${l}</span><span class="w-pips" role="img" aria-label="${l} ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span></div>`;
   function col(s) {
     const L = draft[s], c = cost(L), b = draft.budget, over = b !== null && c > b, pct = b ? Math.min(100, (c / b) * 100) : 100;
@@ -411,8 +419,7 @@ const ENGINE_PLACES = (() => {
       <button type="button" class="w-btn w-add" data-add="${s}"${L.length >= LIM.maxStacks ? ' aria-disabled="true"' : ""}>+ Ajouter une troupe</button>
       <div class="w-meter w-size${mWarn || nWarn ? " warn" : ""}" data-w-size="${s}"><div class="row"><span>Taille${tipB(`Aucune limite de jeu : composez librement. Au-delà de ${WARN.soldiersPerSide} soldats ou ${WARN.stacksPerSide} troupes par armée, la bataille reste jouable mais l'affichage ralentit et devient moins lisible. Limite technique : ${LIM.maxSoldiersPerSide.toLocaleString("fr-FR")} soldats et ${LIM.maxStacks} troupes.`, "taille")}</span><span class="val">${m} soldats · ${L.length} troupe${L.length > 1 ? "s" : ""}</span></div>
         <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="${WARN.soldiersPerSide}" aria-valuenow="${m}" aria-label="Soldats de ${lowArmy(s)} : ${m}, avertissement au-delà de ${WARN.soldiersPerSide}"><div class="fill" style="width:${Math.min(100, (m / WARN.soldiersPerSide) * 100)}%"></div></div></div>
-      ${mWarn ? `<div class="w-alert w-soft" data-w-warn="${s}"><span aria-hidden="true">⚠</span><span>Au-delà de ${WARN.soldiersPerSide} soldats par armée, performance et lisibilité dégradées (${m} ici). La bataille reste jouable.</span></div>` : ""}
-      ${nWarn ? `<div class="w-alert w-soft" data-w-warn="${s}"><span aria-hidden="true">⚠</span><span>Au-delà de ${WARN.stacksPerSide} troupes par armée, performance et lisibilité dégradées (${L.length} ici).</span></div>` : ""}`;
+      ${sizeWarns(s).map((w) => `<div class="w-alert w-soft" data-w-warn="${s}"><span aria-hidden="true">⚠</span><span>${w}</span></div>`).join("\n      ")}`;
   }
   function view2() {
     const e = checkArmies(draft), b = draft.budget;
@@ -635,9 +642,9 @@ const ENGINE_PLACES = (() => {
           <span class="w-zoom" role="group" aria-label="Zoom du terrain"><button type="button" data-w-zm aria-label="Dézoomer">−</button><span data-w-zv aria-live="polite">×1</span><button type="button" data-w-zp aria-label="Zoomer">+</button></span>
           <span class="hint">Glisser une troupe : déplacer · glisser le terrain ou molette : se déplacer, zoomer · <kbd>←</kbd><kbd>→</kbd> avancer / reculer · <kbd>↑</kbd><kbd>↓</kbd> décaler · <kbd>Maj</kbd> : ×5</span>
         </div>
+        <p class="w-live w-muted" data-w-live aria-live="polite"></p>
         <div class="w-vp" data-w-vp><div class="w-field" data-w-field role="application" aria-roledescription="terrain" aria-label="Terrain vu de dessus, ${fmtN(G)} mètres entre les deux lignes de départ. Zone bleue à gauche, zone rouge à droite." aria-describedby="w-kbdhelp"></div></div>
         <p class="w-sr" id="w-kbdhelp">Tabulation pour choisir une troupe. Flèches gauche et droite : avancer ou reculer d'un mètre, avec Maj : de cinq. Flèches haut et bas : décaler sur le côté.</p>
-        <p class="w-live w-muted" data-w-live aria-live="polite"></p>
       </div>
       <aside class="w-side w-panel" aria-label="Troupe sélectionnée">
         <div data-w-selbox></div>
@@ -930,10 +937,12 @@ const ENGINE_PLACES = (() => {
       ecart(draft),
       "Toutes les troupes sont placées dans leur zone, sans chevauchement.",
     ].filter(Boolean);
+    /* Rappel des avertissements de taille de l'étape 2 (non bloquants). */
+    const warns = SIDES.flatMap((s) => sizeWarns(s).map((w) => `<div class="w-alert w-soft" data-w-warn4="${s}"><span aria-hidden="true">⚠</span><span><b>${SIDE[s].nom}</b> : ${w.charAt(0).toLowerCase() + w.slice(1)}</span></div>`)).join("");
     return q("Prêt ?", "Un dernier coup d'œil avant de lancer la bataille. Vous pouvez revenir sur n'importe quelle étape.") + err +
       `<div class="w-lay4"><section class="w-panel w-mapbox" aria-labelledby="w-hm"><h2 id="w-hm">Le terrain</h2><svg class="w-mini" data-w-mini role="img"></svg>
         <div class="edit"><span class="w-muted" data-w-msum></span><button type="button" data-fix="3">Modifier le terrain</button></div></section>
-      <section class="w-panel w-recap" aria-label="Récapitulatif des armées">${army("A")}${army("B")}<ul class="w-checks" aria-label="Vérifications">${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
+      <section class="w-panel w-recap" aria-label="Récapitulatif des armées">${army("A")}${army("B")}<ul class="w-checks" aria-label="Vérifications">${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>${warns}
       ${ENGINE_PLACES ? "" : `<p class="w-note">Le moteur de cette page ne lit pas encore positions ni formations : elles partent dans le lien, la bataille utilisera le placement auto.</p>`}</section></div>
       <div class="w-cta"><button type="button" class="w-btn primary" data-c-launch${e ? ' aria-disabled="true"' : ""}>Lancer la bataille</button><button type="button" class="w-btn" data-c-copy>Copier le lien</button></div>` + advHtml(false);
   }
