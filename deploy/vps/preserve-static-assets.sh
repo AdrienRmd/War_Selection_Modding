@@ -55,11 +55,16 @@ for _arg in "$@"; do
   esac
 done
 REPO_DIR="${_positional[0]:-$HOME/war_selecion}"
-ARCHIVE_DIR="${_positional[1]:-$HOME/ws-atlas-backups/static-builds}"
+ARCHIVE_DIR="${_positional[1]:-${PRESERVE_ARCHIVE_DIR:-$HOME/ws-atlas-backups/static-builds}}"
 KEEP="${_positional[2]:-5}"
 
-STATIC_DIR="$REPO_DIR/dist/client/_next/static"
-BUILD_ID_FILE="$REPO_DIR/dist/server/BUILD_ID"
+# PRESERVE_DIST_DIR (zero-downtime, 16/12) : arbre lu/écrit à la place de
+# $REPO_DIR/dist. update-vps.sh le pointe sur .releases/current pour
+# archive-current (le build SERVI, qui peut différer de dist/ après un
+# rollback) ; restore-previous reste sur dist/ (zone de build, non servie).
+DIST_DIR="${PRESERVE_DIST_DIR:-$REPO_DIR/dist}"
+STATIC_DIR="$DIST_DIR/client/_next/static"
+BUILD_ID_FILE="$DIST_DIR/server/BUILD_ID"
 
 mkdir -p "$ARCHIVE_DIR"
 LOG_FILE="$ARCHIVE_DIR/preserve.log"

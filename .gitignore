@@ -64,3 +64,9 @@ next-env.d.ts
 /tmp/
 /logs/
 /.openai/hosting.local.json
+
+# releases immuables servies par ws-atlas (deploy/vps/release-lib.sh)
+/.releases/
+# banc local du lead-ops (zero-downtime deploy)
+/.bench/
+/.deploy.lock
