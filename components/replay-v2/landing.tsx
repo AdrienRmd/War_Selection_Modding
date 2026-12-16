@@ -2,16 +2,19 @@
 /** Landing /replay (M3) : recherche par code, derniers replays récoltés
  *  (rafraîchis en continu), mode d'emploi de la fiche. L'emplacement du
  *  hero 3D (M4, three.js) est réservé : `.rv-hero-slot[data-slot="hero3d"]`,
- *  dimensions fixes (pas de CLS), repli statique en CSS. */
+ *  dimensions fixes (pas de CLS), repli = fond animé AmbientField « radar ». */
 import { useId, useState, type FormEvent } from "react";
 import { ArrowRight, Radio, Search } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
-import { Reveal, Spotlight } from "@/components/motion";
+import { AmbientField, Reveal, Spotlight } from "@/components/motion";
 import { useLiveReplays, type LiveReplay } from "./data";
 import { sheetHref } from "./format";
 import type { CatalogKey } from "@/lib/i18n/catalog";
+
+/** Cartes « derniers replays » : 8 (2 rangées de 4 en desktop, 16/12). */
+const LIVE_REPLAYS_COUNT = 8;
 
 export function modeKeyLabel(modeKey: string): CatalogKey {
   const known = [
@@ -152,7 +155,7 @@ export function ReplayLanding({
 }) {
   const t = useT();
   const { locale } = useI18n();
-  const live = useLiveReplays(9);
+  const live = useLiveReplays(LIVE_REPLAYS_COUNT);
   const time = live.updatedAt
     ? new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : locale, {
         hour: "2-digit",
@@ -172,7 +175,7 @@ export function ReplayLanding({
         </div>
         {/* Emplacement réservé au hero 3D (M4) — décoratif, taille fixe. */}
         <div className="rv-hero-slot" data-slot="hero3d" aria-hidden="true">
-          <div className="rv-hero-fallback" />
+          <AmbientField variant="radar" className="rv-hero-fallback" />
         </div>
       </section>
 
@@ -195,7 +198,7 @@ export function ReplayLanding({
         </header>
         {live.items === null && !live.failed ? (
           <ul className="rv-live-grid" aria-busy="true">
-            {Array.from({ length: 6 }, (_, i) => (
+            {Array.from({ length: LIVE_REPLAYS_COUNT }, (_, i) => (
               <li key={i} className="ds-skeleton rv-live-skeleton" aria-hidden="true" />
             ))}
           </ul>

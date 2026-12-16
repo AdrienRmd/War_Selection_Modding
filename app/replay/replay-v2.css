@@ -315,15 +315,12 @@
   border: 1px solid var(--ds-line);
   background: var(--ds-surface-1);
 }
-.rv-hero-fallback {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 58% 44%, var(--ds-amber-soft), transparent 46%),
-    repeating-radial-gradient(circle at 58% 44%, transparent 0 22px, var(--ds-line) 22px 23px),
-    radial-gradient(circle at 30% 76%, var(--ds-team-blue-soft), transparent 40%),
-    radial-gradient(circle at 80% 18%, var(--ds-team-red-soft), transparent 36%);
-  mask-image: radial-gradient(circle at 55% 48%, black 30%, transparent 74%);
+/* Fond animé (ui-v2 16/12) : composant AmbientField « radar » (.ds-ambient,
+   app/ds/ds.css) — halos d'origine en dérive lente, anneaux qui respirent,
+   balayage discret ; figé sous reduced-motion. Masque radial conservé. */
+.rv-hero-slot .rv-hero-fallback {
+  -webkit-mask-image: radial-gradient(circle at 55% 48%, var(--ds-bg) 34%, transparent 76%);
+  mask-image: radial-gradient(circle at 55% 48%, var(--ds-bg) 34%, transparent 76%);
 }
 .rv-section-head {
   display: flex;
@@ -363,10 +360,22 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+/* 8 cartes (16/12) : 4 × 2 en desktop, 2 × 4 en tablette, 1 colonne en
+   mobile — jamais de rangée orpheline. */
 .rv-live-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ds-space-3);
+}
+@media (max-width: 1100px) {
+  .rv-live-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .rv-live-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .rv-live-skeleton {
   height: 128px;
@@ -386,9 +395,11 @@
   gap: var(--ds-space-2);
   height: 100%;
   min-height: 128px;
+  min-width: 0;
   padding: var(--ds-space-4);
   border-radius: inherit;
   color: var(--ds-ink);
+  overflow-wrap: anywhere;
 }
 .rv-live-top {
   display: flex;

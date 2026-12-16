@@ -8,7 +8,7 @@ import { ArrowRight, ArrowUpRight, BarChart3, Boxes, Clock3, Crown, Megaphone, S
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
-import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
+import { AmbientField, Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import type { HomeLeaders, HomeMatch, HomeStats } from "@/lib/home-live";
 import type { AnnouncementView } from "@/lib/announcements";
 import { formatDuration, LOCALE_TAG, regionKey, relativeTime } from "./format";
@@ -393,7 +393,9 @@ export function HomeModsSection() {
     { href: "/stats", icon: BarChart3, title: t("home.mods.statsTitle"), body: t("home.mods.statsBody") },
   ];
   return (
-    <section className="home-section home-half" aria-labelledby="home-mods-title">
+    <section className="home-section home-half home-mods-section" aria-labelledby="home-mods-title">
+      {/* Fond animé discret (ui-v2 16/12) — même famille que le hero /replay. */}
+      <AmbientField className="home-mods-ambient" />
       <SectionHead id="home-mods-title" eyebrow={t("home.mods.eyebrow")} title={t("home.mods.title")} />
       <ul className="home-mods" role="list">
         {items.map(({ href, icon: Icon, title, body }, i) => (

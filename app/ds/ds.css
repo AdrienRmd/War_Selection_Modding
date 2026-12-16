@@ -1867,3 +1867,161 @@ html.ds-js .ds-reveal:not([data-revealed]) {
   background: color-mix(in srgb, var(--ds-warn) 14%, transparent);
   color: var(--ds-warn);
 }
+
+/* ── Fond animé partagé .ds-ambient (ui-v2, 16/12/2026) ──────────────────
+   components/motion/ambient-field.tsx. Jetons existants seulement (halos
+   --ds-amber-soft / --ds-team-*-soft, anneaux --ds-line). Mouvement lent
+   (16–34 s, aller-retour), transform/opacity uniquement, figé sous
+   reduced-motion. « quiet » = derrière du texte : opacité basse, masque
+   qui dégage la zone de lecture. */
+.ds-ambient {
+  /* Centre du champ (anneaux + balayage), surchargeable par contexte. */
+  --ds-ambient-x: 58%;
+  --ds-ambient-y: 46%;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  border-radius: inherit;
+}
+.ds-ambient > span {
+  position: absolute;
+  display: block;
+  will-change: transform, opacity;
+}
+.ds-ambient-rings {
+  inset: -12%;
+  background: repeating-radial-gradient(
+    circle at var(--ds-ambient-x) var(--ds-ambient-y),
+    transparent 0 22px,
+    var(--ds-line) 22px 23px
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at var(--ds-ambient-x) var(--ds-ambient-y),
+    var(--ds-bg) 18%,
+    transparent 62%
+  );
+  mask-image: radial-gradient(
+    circle at var(--ds-ambient-x) var(--ds-ambient-y),
+    var(--ds-bg) 18%,
+    transparent 62%
+  );
+  transform-origin: var(--ds-ambient-x) var(--ds-ambient-y);
+  animation: ds-ambient-breathe 16s var(--ds-ease) infinite alternate;
+}
+.ds-ambient-halo {
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.ds-ambient-halo--amber {
+  left: 22%;
+  top: 8%;
+  background: radial-gradient(circle, var(--ds-amber-soft) 0%, transparent 64%);
+  animation: ds-ambient-drift-a 22s ease-in-out infinite alternate;
+}
+.ds-ambient-halo--blue {
+  left: -14%;
+  top: 44%;
+  width: 62%;
+  background: radial-gradient(circle, var(--ds-team-blue-soft) 0%, transparent 62%);
+  animation: ds-ambient-drift-b 28s ease-in-out infinite alternate;
+}
+.ds-ambient-halo--red {
+  right: -16%;
+  top: -18%;
+  width: 56%;
+  background: radial-gradient(circle, var(--ds-team-red-soft) 0%, transparent 62%);
+  animation: ds-ambient-drift-c 34s ease-in-out infinite alternate;
+}
+.ds-ambient-sweep {
+  left: var(--ds-ambient-x);
+  top: var(--ds-ambient-y);
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 300deg,
+    var(--ds-amber-soft) 352deg,
+    transparent 360deg
+  );
+  -webkit-mask-image: radial-gradient(circle, var(--ds-bg) 0%, transparent 46%);
+  mask-image: radial-gradient(circle, var(--ds-bg) 0%, transparent 46%);
+  transform: translate(-50%, -50%);
+  animation: ds-ambient-sweep 18s linear infinite;
+}
+/* Variante derrière du texte : rien ne sature la zone de lecture. */
+.ds-ambient--quiet {
+  --ds-ambient-x: 78%;
+  --ds-ambient-y: 50%;
+  -webkit-mask-image: radial-gradient(90% 130% at 88% 40%, var(--ds-bg) 0%, transparent 78%);
+  mask-image: radial-gradient(90% 130% at 88% 40%, var(--ds-bg) 0%, transparent 78%);
+}
+.ds-ambient--quiet .ds-ambient-halo--amber {
+  left: 48%;
+}
+.ds-ambient--quiet .ds-ambient-rings {
+  animation-name: ds-ambient-breathe-quiet;
+}
+@keyframes ds-ambient-breathe {
+  from {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@keyframes ds-ambient-breathe-quiet {
+  from {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+@keyframes ds-ambient-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.94);
+  }
+  to {
+    transform: translate3d(-9%, 7%, 0) scale(1.08);
+  }
+}
+@keyframes ds-ambient-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(14%, -10%, 0) scale(1.1);
+  }
+}
+@keyframes ds-ambient-drift-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  to {
+    transform: translate3d(-12%, 12%, 0) scale(0.94);
+  }
+}
+@keyframes ds-ambient-sweep {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-ambient > span {
+    animation: none;
+    will-change: auto;
+  }
+}
+html[data-motion="off"] .ds-ambient > span {
+  animation: none;
+  will-change: auto;
+}
