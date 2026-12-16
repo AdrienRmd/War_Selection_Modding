@@ -271,7 +271,9 @@
 .w-tl .w-ui{width:18px;height:18px}
 .w-pad{display:none}
 .w-note{font-size:11px;color:var(--ink3);padding:8px 10px;border-radius:8px;border:1px dashed var(--l2);margin:0}
-.w-live{min-height:1.5em;margin:8px 2px 0;font-size:12px}
+/* Au-dessus du terrain : toujours visible, même quand la vue atteint sa
+   hauteur max (grandes troupes) et que la barre .w-nav couvre son bas. */
+.w-live{min-height:1.5em;margin:0 2px 8px;font-size:12px}
 
 /* ── Étape 4 : prêt ? ── */
 .w-lay4{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -294,6 +296,7 @@
 .w-checks{display:grid;gap:4px;margin:0;padding:10px 12px;list-style:none;border-radius:8px;background:var(--s1);border:1px solid var(--l1);font-size:12px}
 .w-checks li::before{content:"✓ ";color:var(--ink);font-weight:700}
 .w-checks:empty{display:none}
+.w-recap .w-alert{margin:0}
 .w-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .w-cta .w-btn.primary{min-height:48px;padding:10px 26px;font-size:15px}
 

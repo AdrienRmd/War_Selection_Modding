@@ -157,6 +157,52 @@ for (const [n, stacks] of [[200, 12], [400, 16]]) {
   });
 }
 
+/* ══ 3. Mineurs v3 : rappel au récap, message visible avec de grandes troupes ══ */
+await t("10 récap étape 4 : rappel de l'avertissement > 200 (armée concernée seulement)", async () => {
+  const o = await open(`#s=18&b=0&A=${armyStr(EU, 250, 6)}&B=${armyStr(AS, 120, 6)}`);
+  const p = o.page;
+  await p.locator("[data-open-compose]").click();
+  for (let i = 0; i < 3; i++) await p.locator("[data-w-next]").click();
+  ok((await step(p)) === 4, "étape 4");
+  ok((await p.locator(".w-checks li").count()) >= 2, "vérifications ✓ absentes");
+  const w = p.locator('.w-recap [data-w-warn4="A"]');
+  ok((await w.count()) === 1, "rappel bleu absent du récapitulatif");
+  const txt = await w.innerText();
+  ok(/Armée bleue/.test(txt) && /200 soldats par armée/.test(txt) && /250 ici/.test(txt) && /reste jouable/.test(txt), txt);
+  ok((await p.locator('.w-recap [data-w-warn4="B"]').count()) === 0, "rappel rouge à tort (120 soldats)");
+  ok((await p.locator("[data-c-launch]").getAttribute("aria-disabled")) !== "true", "Lancer bloqué");
+  await p.context().close();
+});
+await t("11 étape 3, 150 archers en ligne dispersée : message de rectification visible (au-dessus de la barre)", async () => {
+  const o = await open("", 1440);
+  const p = o.page;
+  await p.locator("[data-w-next]").click();
+  const d = await draft(p), i = d.A.findIndex((u) => /longbow/.test(u.id));
+  ok(i >= 0, "archers longs absents du preset");
+  const inp = p.locator(`input[data-s="A"][data-i="${i}"][data-n]`);
+  await inp.fill("150"); await inp.press("Enter");
+  await p.locator("[data-w-next]").click();
+  ok((await step(p)) === 3, "étape 3");
+  const key = "A:" + d.A[i].id;
+  await p.locator(`[data-pick="${key}"]`).evaluate((e) => e.click()); // liste latérale : peut passer sous la barre .w-nav
+  await p.locator('input[name=w-form][value="loose_line"]').evaluate((e) => { e.checked = true; e.dispatchEvent(new Event("change", { bubbles: true })); });
+  const vis = () => C(p, () => {
+    const l = document.querySelector("[data-w-live]").getBoundingClientRect(), n = document.querySelector(".w-nav").getBoundingClientRect(), v = document.querySelector("[data-w-vp]").getBoundingClientRect();
+    return { txt: document.querySelector("[data-w-live]").textContent, top: l.top, bot: l.bottom, nav: n.top, vpH: v.height, vpMax: parseFloat(getComputedStyle(document.querySelector("[data-w-vp]")).maxHeight) };
+  });
+  let v = await vis();
+  ok(v.vpH >= v.vpMax - 1, `terrain pas à sa hauteur max (${v.vpH} / ${v.vpMax}) : cas non reproduit`);
+  ok(/Ligne dispersée/.test(v.txt), "message : " + v.txt);
+  ok(v.top >= 0 && v.bot <= v.nav, `message hors écran (${Math.round(v.top)}–${Math.round(v.bot)}, barre à ${Math.round(v.nav)})`);
+  // refus : décaler vers le bas jusqu'au bord du terrain
+  await p.locator(`.w-troop[data-key="${key}"]`).focus();
+  for (let k = 0; k < 80 && !/^Refusé/.test((await vis()).txt); k++) await p.keyboard.press("Shift+ArrowDown");
+  v = await vis();
+  ok(/^Refusé/.test(v.txt), "pas de refus : " + v.txt);
+  ok(v.top >= 0 && v.bot <= v.nav, `refus hors écran (${Math.round(v.top)}–${Math.round(v.bot)}, barre à ${Math.round(v.nav)})`);
+  await p.context().close();
+});
+
 console.log("\nperf navigateur :", JSON.stringify(perf));
 const pass = results.filter((r) => r[0]).length;
 console.log(`\n${pass}/${results.length} OK · erreurs JS : ${jsErrors.length}`);
