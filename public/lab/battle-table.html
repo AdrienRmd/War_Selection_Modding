@@ -199,6 +199,10 @@ body.lab-reporting .lab-journal{display:none}
   --l1:rgba(255,255,255,.08);--l2:rgba(255,255,255,.14);--l3:rgba(255,255,255,.16);
   --glass:color-mix(in srgb,var(--s2) 82%,transparent);--r:10px;
   position:fixed;inset:0;z-index:30;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  /* La barre .w-nav (sticky bottom) recouvre le bas de la vue : tout défilement
+     programmé ou clavier (focus, scrollIntoView) s'arrête au-dessus d'elle.
+     --w-navh = hauteur mesurée en JS (repli : 65 px, barre desktop). */
+  scroll-padding-bottom:calc(var(--w-navh,65px) + 12px);
   color:var(--ink2);font:13px/1.5 var(--mono);letter-spacing:.02em;overflow-wrap:break-word;
   background:
     radial-gradient(900px 500px at 8% -10%,color-mix(in srgb,var(--blue) 10%,transparent),transparent 70%),
@@ -257,6 +261,16 @@ body.lab-reporting .lab-journal{display:none}
 .w-ico-btn:hover{background:var(--s3);color:var(--ink)}
 /* Infobulle « ? » */
 .w-tip{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;border:1px solid var(--l3);background:var(--s1);color:var(--ink3);font-size:10px;font-weight:700;cursor:help;vertical-align:1px;padding:0;text-transform:none;letter-spacing:0}
+/* Zone tactile ≥ 44 × 44 px autour du « ? » de 16 px (visuel inchangé) :
+   pseudo-élément transparent du bouton, donc clic/survol = le bouton.
+   Les contrôles voisins gardent la priorité (z-index 1 : aucun clic volé)
+   et la jauge décorative (.w-meter .bar) laisse passer le pointeur. */
+.w-tip::after{content:"";position:absolute;inset:-20px -16px}
+/* Réglages avancés : champ juste dessous (n° de bataille) ou sommaire juste
+   dessus (règles) → la zone déborde du côté libre. */
+.w-fld>.w-tip::after{top:-30px}
+.w-fld>span>.w-tip::after{bottom:-30px}
+.w-add,.w-pad button,.w-adv summary,.w-fld .row,.w-fld>input,.w-chk{position:relative;z-index:1}
 .w-tip .tt{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:240px;padding:8px 10px;border-radius:8px;background:var(--s3);border:1px solid var(--l3);color:var(--ink2);font-size:11px;font-weight:400;line-height:1.45;text-align:left;letter-spacing:.01em;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s;z-index:40;white-space:normal}
 .w-tip:hover .tt,.w-tip:focus-visible .tt,.w-tip[aria-expanded=true] .tt{opacity:1;visibility:visible}
 /* Jauges 1–5 */
@@ -331,7 +345,7 @@ body.lab-reporting .lab-journal{display:none}
 .w-meter{display:grid;gap:6px}
 .w-meter .row{display:flex;justify-content:space-between;font-size:12px}
 .w-meter .val{color:var(--ink);font-weight:700;font-size:14px}
-.w-meter .bar{height:10px;border-radius:5px;background:var(--s1);border:1px solid var(--l1);overflow:hidden;position:relative}
+.w-meter .bar{height:10px;border-radius:5px;background:var(--s1);border:1px solid var(--l1);overflow:hidden;position:relative;pointer-events:none}
 .w-meter .fill{height:100%;border-radius:4px;transition:width .25s}
 .w-col.A .fill{background:var(--blue)}.w-col.B .fill{background:var(--red)}
 .w-meter.over .bar{border-color:var(--warn)}
@@ -404,7 +418,7 @@ body.lab-reporting .lab-journal{display:none}
 .w-zoom button{width:34px;height:32px;border:0;background:var(--s1);color:var(--ink2);cursor:pointer;padding:0}
 .w-zoom button:hover{background:var(--s3)}
 .w-zoom span{display:grid;place-items:center;padding:0 8px;font-size:11px;border-left:1px solid var(--l1);border-right:1px solid var(--l1);background:var(--s1)}
-.w-vp{position:relative;overflow:auto;border-radius:10px;border:1px solid var(--l2);background:var(--s0);max-height:calc(100vh - 260px)}
+.w-vp{position:relative;overflow:auto;border-radius:10px;border:1px solid var(--l2);background:var(--s0);max-height:calc(100vh - 286px - var(--w-navh,65px))}
 .w-field{position:relative;width:100%;background:
   linear-gradient(90deg,var(--l1) 1px,transparent 1px) var(--gx,0) 0/var(--g10,40px) 100%,
   linear-gradient(0deg,var(--l1) 1px,transparent 1px) 0 0/100% var(--g10,40px),var(--s0b);touch-action:pan-x pan-y}
@@ -465,7 +479,11 @@ body.lab-reporting .lab-journal{display:none}
 .w-live{min-height:1.5em;margin:0 2px 8px;font-size:12px}
 
 /* ── Étape 4 : prêt ? ── */
-.w-lay4{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.w-lay4{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:16px;align-items:start}
+/* Étape 4 : CTA sous la mini-carte (au-dessus de la barre .w-nav), le
+   récapitulatif occupe toute la hauteur à droite. */
+.w-lay4>.w-recap{grid-column:2;grid-row:1 / span 2}
+.w-lay4>.w-cta{grid-column:1;grid-row:2;margin-top:0}
 .w-mapbox{padding:14px}
 .w-mapbox h2,.w-recap h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600}
 .w-mini{display:block;width:100%;height:auto;margin-top:10px;border-radius:8px;border:1px solid var(--l1)}
@@ -493,7 +511,7 @@ body.lab-reporting .lab-journal{display:none}
   .w-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .w-lay{grid-template-columns:minmax(0,1fr)}.w-side{position:static;max-height:none}
 }
-@media (max-width:900px){.w-lay4{grid-template-columns:1fr}.w-adv .in{grid-template-columns:1fr}}
+@media (max-width:900px){.w-lay4{grid-template-columns:1fr;grid-template-rows:none}.w-lay4>.w-recap,.w-lay4>.w-cta{grid-column:auto;grid-row:auto}.w-adv .in{grid-template-columns:1fr}}
 @media (max-width:720px){
   .w-top{flex-wrap:wrap;gap:8px;padding:8px 12px}
   .w-brand{flex:1}
@@ -8004,6 +8022,11 @@ const ENGINE_PLACES = (() => {
   }
   $c("[data-w-prev]").addEventListener("click", () => { if (step > 1) goTo(step - 1); });
   $c("[data-w-next]").addEventListener("click", () => { if (step < 4) goTo(step + 1); });
+  /* Hauteur réelle de la barre collante .w-nav (variable selon la largeur :
+     elle passe sur deux lignes en mobile) → --w-navh, lue par le CSS pour
+     dégager la zone qu'elle recouvre (scroll-padding, hauteur de la vue). */
+  const navEl = $c(".w-nav");
+  if (navEl && window.ResizeObserver) new ResizeObserver(() => { if (navEl.offsetHeight) compose.style.setProperty("--w-navh", navEl.offsetHeight + "px"); }).observe(navEl);
   compose.addEventListener("click", (e) => { const b = e.target.closest("[data-fix]"); if (b) goTo(+b.dataset.fix); });
 
   const alertHtml = (msg, fix) => `<div class="w-alert" data-w-err role="alert" tabindex="-1"><span aria-hidden="true">⚠</span><span>${msg}${fix ? ` <button type="button" class="w-link" data-fix="${fix}">${fix === 2 ? "Revenir aux armées" : "Revenir au terrain"}</button>` : ""}</span></div>`;
@@ -8416,6 +8439,7 @@ const ENGINE_PLACES = (() => {
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       zoomAt(zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     }, { passive: false });
+    vpEl.addEventListener("scroll", () => { if (!drag) ruler(); }, { passive: true }); // l'étiquette de distance suit la vue
     wireField(field);
     layout(); center();
   }
@@ -8478,8 +8502,25 @@ const ENGINE_PLACES = (() => {
     const x0 = Math.min(b.x, ne.ex), x1 = Math.max(b.x, ne.ex);
     r.hidden = lab.hidden = false;
     r.style.cssText = `left:${px(x0)}px;width:${(x1 - x0) * kpx}px;top:${pz(b.z)}px`;
-    lab.style.left = px((x0 + x1) / 2) + "px"; lab.style.top = pz(b.z - b.d.W / 2) + "px";
-    lab.textContent = `${Math.round(ne.d)} m → ${tName(x.side === "A" ? "B" : "A", ne.t)}`;
+    lab.dataset.ax = px((x0 + x1) / 2); lab.dataset.ay = pz(b.z - b.d.W / 2);
+    distText(`${Math.round(ne.d)} m → ${tName(x.side === "A" ? "B" : "A", ne.t)}`);
+  }
+  /* Étiquette de distance : texte puis ancrage borné à la partie VISIBLE du
+     terrain (vue défilée, écran étroit) — le milieu de la règle peut tomber
+     hors champ sur mobile ; l'étiquette glisse alors le long du bord. */
+  function distText(txt) {
+    const lab = $c("[data-w-dist]"), vp = $c("[data-w-vp]"), field = $c("[data-w-field]"); if (!lab) return;
+    lab.textContent = txt;
+    let ax = +lab.dataset.ax, ay = +lab.dataset.ay;
+    if (vp && field && !lab.hidden) {
+      const M = 4, w = lab.offsetWidth, h = lab.offsetHeight, fr = field.getBoundingClientRect(), vr = vp.getBoundingClientRect();
+      const visL = Math.max(vr.left + vp.clientLeft, 0) - fr.left, visR = Math.min(vr.left + vp.clientLeft + vp.clientWidth, document.documentElement.clientWidth) - fr.left;
+      const visT = vr.top + vp.clientTop - fr.top;
+      ax = Math.max(visL + M + w / 2, Math.min(visR - M - w / 2, ax)); // translate(-50%) : ax = centre
+      if (visR - visL < w + 2 * M) ax = visL + M + w / 2;
+      ay = Math.max(visT + M + 1.3 * h, ay); // translate(-130%) : ay = bas + 0,3 h
+    }
+    lab.style.left = ax + "px"; lab.style.top = ay + "px";
   }
   function measHtml(x) {
     const b = boxOf(x.side, x.t), ne = nearestEnemy(x.side, b.x), rg = rangeM(x.t.id), shoot = rg.role === "shooter" || rg.role === "siege";
@@ -8603,7 +8644,7 @@ const ENGINE_PLACES = (() => {
       }
       drag.cand = cand; drag.bad = v;
       ruler(cand);
-      const lab = $c("[data-w-dist]"); if (lab && v) lab.textContent = refusal(x, v).replace("Refusé : ", "");
+      if (v) distText(refusal(x, v).replace("Refusé : ", ""));
     });
     const end = (e) => {
       if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
@@ -8674,12 +8715,16 @@ const ENGINE_PLACES = (() => {
     ].filter(Boolean);
     /* Rappel des avertissements de taille de l'étape 2 (non bloquants). */
     const warns = SIDES.flatMap((s) => sizeWarns(s).map((w) => `<div class="w-alert w-soft" data-w-warn4="${s}"><span aria-hidden="true">⚠</span><span><b>${SIDE[s].nom}</b> : ${w.charAt(0).toLowerCase() + w.slice(1)}</span></div>`)).join("");
+    /* Le bouton Lancer vit DANS la grille .w-lay4 : en desktop il se place
+       sous la mini-carte (colonne gauche, sinon vide), donc au-dessus de la
+       barre collante .w-nav dès l'arrivée à l'étape ; en une colonne il
+       reste après le récapitulatif (ordre du DOM = ordre de lecture). */
     return q("Prêt ?", "Un dernier coup d'œil avant de lancer la bataille. Vous pouvez revenir sur n'importe quelle étape.") + err +
       `<div class="w-lay4"><section class="w-panel w-mapbox" aria-labelledby="w-hm"><h2 id="w-hm">Le terrain</h2><svg class="w-mini" data-w-mini role="img"></svg>
         <div class="edit"><span class="w-muted" data-w-msum></span><button type="button" data-fix="3">Modifier le terrain</button></div></section>
       <section class="w-panel w-recap" aria-label="Récapitulatif des armées">${army("A")}${army("B")}<ul class="w-checks" aria-label="Vérifications">${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>${warns}
-      ${ENGINE_PLACES ? "" : `<p class="w-note">Le moteur de cette page ne lit pas encore positions ni formations : elles partent dans le lien, la bataille utilisera le placement auto.</p>`}</section></div>
-      <div class="w-cta"><button type="button" class="w-btn primary" data-c-launch${e ? ' aria-disabled="true"' : ""}>Lancer la bataille</button><button type="button" class="w-btn" data-c-copy>Copier le lien</button></div>` + advHtml(false);
+      ${ENGINE_PLACES ? "" : `<p class="w-note">Le moteur de cette page ne lit pas encore positions ni formations : elles partent dans le lien, la bataille utilisera le placement auto.</p>`}</section>
+      <div class="w-cta"><button type="button" class="w-btn primary" data-c-launch${e ? ' aria-disabled="true"' : ""}>Lancer la bataille</button><button type="button" class="w-btn" data-c-copy>Copier le lien</button></div></div>` + advHtml(false);
   }
   function mount4() {
     const g = gapOf(draft);
