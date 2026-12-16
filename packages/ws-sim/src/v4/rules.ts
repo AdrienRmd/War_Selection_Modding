@@ -27,15 +27,11 @@
  *  Le reste (choc asymétrique, front en supply, armure plancher, ciblage
  *  par rôle et contres réels) est repris de v3.
  *
- *  v4.1 (rework mêlée, 16/12) : FRONT_LIMIT 8 → 12 et BOUCLIER DE MARCHE
- *  (MARCH_SHIELD_PCT) — cf. tools/output/balance-rules-v4.1.md. Les logs
- *  « 4 » ne sont plus rejouables (version retirée, jamais promue active).
- *
  *  Bump : incrémenter RULES_VERSION_V4 → régénérer golden v4 + rapports
  *  d'équilibrage (jamais silencieusement — T4/T6). */
 import { UNITS } from "../data/units.ts";
 
-export const RULES_VERSION_V4 = "4.1";
+export const RULES_VERSION_V4 = "4";
 
 /** Échelle de virgule fixe (×1000) — identique v1..v3. */
 export const SCALE = 1000;
@@ -118,17 +114,8 @@ export const SIEGE_MELEE_PCT = 10;
 export const SHOCK_SPEED_REF = 50_000;
 export const SHOCK_VS_MELEE_PCT = 50;
 
-/** Largeur de front en emplacements de supply. v4.1 : 8 → 12 (rework
- *  mêlée 16/12 — à 8, 21 janissaires n'alignaient que 8 frappeurs alors
- *  que les tireurs tirent à effectif plein : mêlées 2k–26k/unité contre
- *  60k–970k pour tireurs et siège sur la bataille témoin). */
-export const FRONT_LIMIT = 12;
-
-/** BOUCLIER DE MARCHE (v4.1) : dégâts des VOLÉES (tir et siège) reçus par
- *  une stack de mêlée/choc qui n'a encore AUCUN ennemi dans son allonge
- *  (positions d'après mouvement) × MARCH_SHIELD_PCT %. Compense l'approche
- *  sous le feu (MARCH_PCT inchangé : 20 → explosion âge 4). 100 = neutre. */
-export const MARCH_SHIELD_PCT = 65;
+/** Largeur de front en emplacements de supply (identique v3). */
+export const FRONT_LIMIT = 8;
 
 /** Dispersion des dégâts par round (‰, ±15 %) — identique v3. */
 export const DISPERSION_MIN = 850;
@@ -200,7 +187,6 @@ export const RULES_V4 = {
   SHOCK_SPEED_REF,
   SHOCK_VS_MELEE_PCT,
   FRONT_LIMIT,
-  MARCH_SHIELD_PCT,
   DISPERSION_MIN,
   DISPERSION_MAX,
   ARMOR_FLOOR_PCT,

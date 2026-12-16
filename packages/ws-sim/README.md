@@ -116,17 +116,13 @@ en emplacements de supply, repli des tireurs purs. Constantes : `RULES_V3`.
 Chaque acte du log v3 porte sa cause (`tir`, `choc`, `choc-tenu`,
 `melee`, `melee-tireur`) et chaque round sa phase.
 
-v4 (`src/v4/`, `RULES_VERSION_V4 = "4.1"`, supportée, pas encore active) :
+v4 (`src/v4/`, `RULES_VERSION_V4 = "4"`, supportée, pas encore active) :
 positions 1D PAR STACK ; précision par tir (un jet PRNG par tireur et par
 round → touche ou à-côté, pHit dérivée de la distance/portée, de la
 vitesse et du supply de la cible, malus en repli) ; les tireurs tiennent
 leur distance de fiabilité et reculent en tirant devant une mêlée non
 accrochée (bord du champ = acculés) ; le siège ne recule jamais.
 Constantes : `RULES_V4`. Holdout réel NON mesuré en v4 (consommé par v3).
-v4.1 (rework mêlée 16/12) : front de mêlée 8 → 12 emplacements et
-bouclier de marche (volées sur une mêlée/choc sans ennemi dans son allonge
-× `MARCH_SHIELD_PCT` %) ; « 4 » n'est plus supportée. Gates : cf.
-`tools/output/balance-rules-v4.1.md`.
 
 `RULES_VERSION = "1"`. Tout rééquilibrage = bump + régénération golden +
 rapport d'équilibrage. Le moteur garde les N dernières versions actives

@@ -90,10 +90,10 @@ describe("contrat d'API @ws/sim (T1)", () => {
     expect(api.RULES_VERSION_V1).toBe("1");
     expect(api.RULES_VERSION_V2).toBe("2");
     expect(api.RULES_VERSION_V3).toBe("3");
-    expect(api.RULES_VERSION_V4).toBe("4.1");
+    expect(api.RULES_VERSION_V4).toBe("4");
     expect(api.RULES_VERSION_V5).toBe("5");
     expect(api.ACTIVE_RULES_VERSION).toBe("2");
-    expect(api.SUPPORTED_RULES_VERSIONS).toEqual(["1", "2", "3", "4.1", "5"]);
+    expect(api.SUPPORTED_RULES_VERSIONS).toEqual(["1", "2", "3", "4", "5"]);
     // Snapshot du dataset : détecteur de divergence (8 hex).
     expect(api.DATASET_SNAPSHOT).toMatch(/^[0-9a-f]{8}$/);
     expect(api.DATASET_SNAPSHOT_V5).toMatch(/^[0-9a-f]{8}$/);
