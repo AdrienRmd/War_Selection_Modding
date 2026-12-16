@@ -921,7 +921,7 @@ export const fr: CatalogShape = {
       teamRole: "Éditeur du site",
       contributors: "Contributeurs",
       austinRole: "Collaborateur",
-      austinNote: "A démarré le projet et ses idées avec JSuisMort.",
+      austinNote: "A démarré le projet et ses idées avec JSuisMort, pour son travail commun sur les mods.",
       maxfrRole: "Premier bêta-testeur",
       maxfrNote: "Ses retours ont permis d'améliorer le site en continu.",
       feedbackLink: "Formulaire de contact",
