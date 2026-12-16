@@ -26,7 +26,11 @@ export async function AtlasHeader() {
       {/* Empreinte du lecteur (jamais l'id brut) : lie le filet de vote
           localStorage au compte (lib/vote-sync.ts, revue R1). */}
       {user ? <span hidden {...{ [VIEWER_ATTR]: viewerTag(user.userId) }} /> : null}
-      <header className="atlas-shell-header" data-ds-shell="">
+      {/* data-auth (QA R1 n°1, P0) : l'état connecté pilote le budget de
+          largeur de la nav en CSS — le menu compte (avatar + pseudo) fait
+          ~150 px contre 88 px pour « Se connecter » ; libellé « Labo de
+          bataille » raccourci et pseudo borné tant que la place manque. */}
+      <header className="atlas-shell-header" data-ds-shell="" data-auth={user ? "in" : "out"}>
         <div className="atlas-shell-bar">
           <Link className="atlas-shell-brand" href="/" aria-label="WS ATLAS">
             <img className="atlas-emblem" src="/atlas-emblem-96.png" alt="" width={36} height={36} />

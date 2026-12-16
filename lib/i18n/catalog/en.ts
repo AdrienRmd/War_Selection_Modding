@@ -39,7 +39,9 @@ export const en = {
     live: "Live",
     battleLab: "Battle lab",
     battleLabShort: "Battle lab",
-    battleLabTiny: "Battle lab",
+    /* QA R1 n°1 (P0) : libellé minimal de la nav connectée à l'étroit —
+       « Battle lab » n'était pas plus court que le libellé moyen. */
+    battleLabTiny: "Lab",
     beta: "BETA",
     signIn: "Sign in",
     submit: "Submit",

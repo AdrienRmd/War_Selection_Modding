@@ -155,6 +155,14 @@ time,
   margin-inline: auto;
   padding-inline: clamp(12px, 3.5vw, 32px);
 }
+/* QA R1 n°1 : la plage 1100–1180 est la plus juste (nav inline + compte
+   connecté) — le padding de barre se resserre d'un cran, marge rendue à
+   la nav (anonyme compris, sans effet visible autre part). */
+@media (max-width: 1180px) {
+  .atlas-shell-bar {
+    padding-inline: clamp(12px, 3vw, 24px);
+  }
+}
 .atlas-shell-brand {
   display: flex;
   align-items: center;
@@ -329,6 +337,12 @@ nav.atlas-nav {
   font-weight: 600;
   letter-spacing: var(--ds-tracking-caps);
   line-height: 1.4;
+}
+/* QA R1 n°25 : sinogrammes « 测试版 » illisibles à 9,5 px gras — 11 px,
+   sans interlettrage (le tracking-caps est calibré pour le latin). */
+:lang(zh) .atlas-beta {
+  font-size: 11px;
+  letter-spacing: 0;
 }
 .atlas-live-dot {
   width: 7px;
@@ -517,6 +531,42 @@ nav.atlas-nav {
   .atlas-lab-short {
     display: inline;
   }
+}
+
+/* 16/12/2026, QA R1 n°1 (P0) — nav CONNECTÉE : le menu compte (avatar +
+   pseudo, ~150 px et davantage selon le pseudo) dépasse « Se connecter »
+   (88 px) ; le budget ci-dessus n'était mesuré qu'en anonyme et le badge
+   BÊTA passait sous l'avatar (FR : −30 px dès 1381 — la barre est
+   plafonnée à --ds-shell-max — et −21 à 1100 ; EN : −29 à 1100, −2 à
+   1280). Connecté : pseudo borné (ellipsis, par paliers) et libellé du
+   labo réduit au minimum (« Labo »/« Lab ») à toutes les largeurs — le
+   libellé moyen (« Labo de bataille », 182 px) ne tient jamais face au
+   menu compte. Anonyme : inchangé. */
+@media (min-width: 1100px) and (max-width: 1320px) {
+  .atlas-shell-header[data-auth="in"] .atlas-shell-actions .account-name {
+    display: inline-block;
+    max-width: 8ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+}
+@media (min-width: 1321px) {
+  .atlas-shell-header[data-auth="in"] .atlas-shell-actions .account-name {
+    display: inline-block;
+    max-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+}
+.atlas-shell-header[data-auth="in"] .atlas-lab-long {
+  display: none;
+}
+.atlas-shell-header[data-auth="in"] .atlas-lab-short {
+  display: inline;
 }
 @media (max-width: 1279px) {
   /* Budget de largeur (mesuré FR 1024 px : chevauchement Live/compte) :
