@@ -15,7 +15,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RULES_V5, RULES_VERSION_V4, RULES_VERSION_V5, simulate } from "../src/index";
+import { RULES_V5, RULES_VERSION_V4_0 as RULES_VERSION_V4, RULES_VERSION_V5, simulate } from "../src/index";
 import { simulateV5With } from "../src/v5/combat";
 import type { ParamsV5 } from "../src/v5/rules";
 import {

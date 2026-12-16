@@ -25,7 +25,7 @@ import { ROSTER_V5_META, UNITS_V5 } from "./data/units-v5.ts";
 import { RULES_VERSION_V1 } from "./v1/rules.ts";
 import { RULES_VERSION_V2 } from "./v2/rules.ts";
 import { RULES_VERSION_V3 } from "./v3/rules.ts";
-import { RULES_VERSION_V4 } from "./v4/rules.ts";
+import { RULES_VERSION_V4, RULES_VERSION_V4_0 } from "./v4/rules.ts";
 import { RULES_VERSION_V5 } from "./v5/rules.ts";
 
 /** Versions actives (les N dernières — bornées). */
@@ -33,6 +33,7 @@ export const SUPPORTED_RULES_VERSIONS: readonly string[] = [
   RULES_VERSION_V1,
   RULES_VERSION_V2,
   RULES_VERSION_V3,
+  RULES_VERSION_V4_0,
   RULES_VERSION_V4,
   RULES_VERSION_V5,
 ];

@@ -2,7 +2,7 @@
  *  Sel distinct de v1/v2 (le défi change avec les règles) ; porte la version.
  *  v0.5 : âge pilote 2 (bronze), pool = unités de combat de l'âge, bornes
  *  identiques v1 ; contraintes optionnelles et rotation viennent en R2. */
-import { RULES_VERSION_V4 } from "./rules.ts";
+import { RULES_VERSION_V4, RULES_VERSION_V4_0 } from "./rules.ts";
 import { fnv1a32, mulberry32 } from "../rng.ts";
 import { getUnit, idsOfAge } from "../roster.ts";
 import type { DailyChallenge } from "../types.ts";
@@ -30,7 +30,7 @@ export function dailyChallengeV4(
   rulesVersion: string = RULES_VERSION_V4,
 ): DailyChallenge {
   assertDateUTC(dateUTC);
-  if (rulesVersion !== RULES_VERSION_V4) {
+  if (rulesVersion !== RULES_VERSION_V4 && rulesVersion !== RULES_VERSION_V4_0) {
     throw new Error(`rulesVersion non supportée : ${rulesVersion}`);
   }
   const seed = fnv1a32(`${dateUTC}|${rulesVersion}|${DAILY_SALT}`);

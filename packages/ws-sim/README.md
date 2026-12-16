@@ -124,6 +124,25 @@ leur distance de fiabilité et reculent en tirant devant une mêlée non
 accrochée (bord du champ = acculés) ; le siège ne recule jamais.
 Constantes : `RULES_V4`. Holdout réel NON mesuré en v4 (consommé par v3).
 
+v4.2 (`RULES_VERSION_V4 = "4.2"`, balance-v3 16/12 — **version du labo**) :
+même moteur `src/v4/`, paramètres `RULES_V4_2` = v4 + leviers d'équilibrage
+de la mêlée (feedback « les tireurs règnent, les éléphants ne font rien »).
+La v4 d'origine reste supportée et rejouée bit-à-bit sous
+`RULES_VERSION_V4_0 = "4"` (`RULES_V4`, leviers à 0 ; golden v4 / v4-form
+inchangées). Leviers, sources et valeurs : `src/v4/rules.ts` § 4.2 —
+L1 front par profondeur (files ⌈n/rangs⌉ bornées par le front adverse,
+rangs qui frappent = allonge/2·size ; le front v4 reste un plancher),
+L2 armes de mêlée de zone du dataset (½ des victimes ⌊rayon/size⌋),
+L3 choc des éléphants + ligne ébranlée (≥ 35 % de pertes) qui ne tient
+plus la charge, L4 repli des tireurs À PIED à ½ pas, L5 `armorTyped`
+« ranged » du dataset (cavalerie/éléphants ×0,8), L7 sprint de charge de
+la cavalerie (×1,87 sur 100 m). Munitions (L6) et sprint d'infanterie :
+évalués, écartés (0). Banc : `npx tsx tools/balance-melee-v4-2.ts
+[--levers] [--gates]` → `tools/output/balance-melee-v4.2.md` ; golden :
+`src/data/golden-v4.2.json` (`tools/regen-golden-v4.ts --v4.2`).
+**Breaking change d'équilibrage assumé (BÊTA)** : les liens du labo (sans
+version dans le hash) rejouent désormais en 4.2 — issues différentes.
+
 `RULES_VERSION = "1"`. Tout rééquilibrage = bump + régénération golden +
 rapport d'équilibrage. Le moteur garde les N dernières versions actives
 (support multi-versions : prévu au premier bump, v0 = "1" strict).
