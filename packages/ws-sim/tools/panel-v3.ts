@@ -12,7 +12,13 @@
  *  les sens (biais d'ordre annulé), seeds de paire tirés d'un PRNG par
  *  âge (PANEL_SEED + âge) — reproductible bit à bit.
  *  Le moteur est injecté (Engine) : v2, v3 figée ou variante de réglage. */
-import { getUnit, mulberry32, roster, type UnitClass } from "../src/index";
+import { getUnit, mulberry32, type UnitClass } from "../src/index";
+import { UNITS } from "../src/data/units";
+
+/** Panel GELÉ sur le roster HISTORIQUE (115 unités, units.ts) : depuis
+ *  roster-v3, `roster` inclut l'extension (units-ext.ts) — la lire
+ *  décalerait les unités médianes, donc les gates (intégration vague 3). */
+const roster = UNITS;
 import type { SimulateInput } from "../src/index";
 
 export const BUDGET = 100;

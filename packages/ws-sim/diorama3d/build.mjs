@@ -71,7 +71,10 @@ const COMPOSE_HTML = readFileSync(join(HERE, "compose", "compose.html"), "utf8")
 /* Noms FR officiels (index du site, lib/units-index.json), nation et
    libellés de tags, pour les SEULES unités du roster de simulation. */
 const UNITS_SRC = readFileSync(join(HERE, "..", "src", "data", "units.ts"), "utf8").split("\n").find((l) => l.startsWith("export const UNITS"));
-const ALL_UNITS = JSON.parse(UNITS_SRC.slice(UNITS_SRC.indexOf("["), UNITS_SRC.lastIndexOf("]") + 1));
+/* roster-v3 : + les 44 unités de l'extension (src/data/units-ext.ts,
+   UNITS_EXT) — sinon chars, blindés, motos… sans nom FR ni nation. */
+const EXT_SRC = readFileSync(join(HERE, "..", "src", "data", "units-ext.ts"), "utf8").split("\n").find((l) => l.startsWith("export const UNITS_EXT"));
+const ALL_UNITS = [UNITS_SRC, EXT_SRC].flatMap((src) => JSON.parse(src.slice(src.indexOf("["), src.lastIndexOf("]") + 1)));
 const INDEX = JSON.parse(readFileSync(join(HERE, "..", "..", "..", "lib", "units-index.json"), "utf8"));
 const byIndexId = new Map(INDEX.units.map((u) => [u.id, u]));
 const CATALOG = {};
@@ -337,7 +340,7 @@ function kindOf(id) {
   /* diorama-v3 : CHAQUE pièce d'artillerie a sa silhouette (cf. MODELS). */
   const art = artilleryKind(s);
   if (art) return art;
-  if (/camel_machinegun/.test(s)) return "horsearcher";
+  if (/camel_machinegun|horse_archer|tachanka|motorcycle/.test(s)) return "horsearcher";
   if (/pike/.test(b)) return "pikeman";
   if (/azap|yari|asigaru/.test(b)) return "spear";
   if (/crossbow|chokonu/.test(b)) return "crossbow";
@@ -367,6 +370,15 @@ function artilleryKind(s) {
   if (/mortus/.test(s)) return "mortar";
   if (/mortar|grenadetrower/.test(s)) return "lightmortar";
   if (/semovente/.test(s)) return "spgun";
+  /* roster-v3 (intégration vague 3) : blindés de l'extension, sinon
+     rendus en fantassins (repli âges 4-5 = fusils). Approximations par
+     silhouette existante : chasseurs de chars / canons d'assaut → automoteur,
+     chars lourds → char, blindés à roues / APC → tankette. */
+  if (/destroyer|zrinyi|hu\/tank$/.test(s)) return "spgun";
+  if (/churchill|gephest/.test(s)) return "tank";
+  if (/apc|armored_car|aad_truck|tank_wheeled/.test(s)) return "tankette";
+  if (/handram/.test(s)) return "ram";
+  if (/camel_granedeer/.test(s)) return "camelgun";
   if (/tank_light|pl\/tank_heavy/.test(s)) return "tankette";
   if (/tank/.test(s)) return "tank";
   if (/bombard/.test(s)) return "bombard";

@@ -170,9 +170,16 @@ describe("CONTRAT — clés, familles, défauts de rôle", () => {
         expect(resolveFormation(u, k), id + " " + k).toBeNull();
     }
     expect(FORMATIONS.unformed.none.label).toBe("Sans formation");
-    // exactement ces 11 unités dans le roster
+    // exactement ces 11 unités dans le roster HISTORIQUE, + 10 de l'extension
+    // roster-v3 (même règle : chars de l'âge 4, éléphants, bélier) —
+    // intégration vague 3, 16/12/2026.
+    const EXT = [
+      "4/chn/tank_ft", "4/chn/tank_light", "4/de/tank_heavy", "4/de/tank_medium", "4/fr/tank_light",
+      "4/ind/elephant", "4/ind/elephant_armored", "4/it/tank_light", "4/it/tank_medium", "4/ps/ram",
+    ];
+    for (const id of EXT) expect(resolveFormation(U(id), null), id).toBe("none");
     expect(roster.filter((u) => formationFamilyOf(u) === "unformed").map((u) => u.id).sort()).toEqual(
-      ATYP.map(([id]) => W(id)).sort(),
+      [...ATYP.map(([id]) => W(id)), ...EXT.map(W)].sort(),
     );
   });
 

@@ -703,6 +703,19 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
     const incoming = new Map<Stack, number>();
     // Attaquants de CONTACT déjà reçus ce round (le 1er = face, puis flanc).
     const contactHits = new Map<Stack, number>();
+    // L8 : budget de frappeurs partagé par les copies d'une même unité
+    // (clé camp|unité|cible) + nth de flanc de la 1re copie.
+    const dupCount = new Map<string, number>();
+    const dupMulti = new Set<string>();
+    if (p.DUP_FRONT_POOL > 0) {
+      for (const s of live) {
+        const k = s.side + "|" + s.spec.id;
+        if (dupCount.has(k)) dupMulti.add(k);
+        dupCount.set(k, (dupCount.get(k) ?? 0) + s.count);
+      }
+    }
+    const dupUsed = new Map<string, number>();
+    const dupNth = new Map<string, number>();
     for (const atk of live) {
       const enemies = enemiesOf(atk);
       if (enemies.length === 0) continue;
@@ -811,12 +824,24 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       }
       atk.contacted = true;
       let strikers: number;
+      let poolKey: string | null = null;
       if (p.FRONT_BY_DEPTH > 0 && (role === "melee" || role === "shock")) {
         // L1 : fronts de MÊLÉE seulement (un tireur pris au contact garde
         // le front v4 — il se bat mal, SHOOTER_MELEE_PCT).
         strikers = contactStrikersV4(
           atk.spec, atk.count, atk.fx.width, target.spec, target.count, target.fx.width, p,
         );
+        const dk = atk.side + "|" + atk.spec.id;
+        if (dupMulti.has(dk)) {
+          // L8 : copies d'une même unité sur la même cible = une troupe.
+          poolKey = dk + "|" + target.key;
+          const pool = contactStrikersV4(
+            atk.spec, dupCount.get(dk) ?? atk.count, atk.fx.width, target.spec, target.count, target.fx.width, p,
+          );
+          const used = dupUsed.get(poolKey) ?? 0;
+          strikers = Math.max(0, Math.min(strikers, pool - used));
+          dupUsed.set(poolKey, used + strikers);
+        }
       } else {
         const width = scaleBy(frontWidthV4(atk.spec, p), atk.fx.width);
         strikers = front ? Math.min(atk.count, Math.max(1, width)) : atk.count;
@@ -827,8 +852,14 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
         const v = meleeVictimsV4(atk.spec, target.spec, target.count);
         if (v > 1) dmg += Math.floor((dmg * (v - 1) * p.AOE_PCT) / 100);
       }
-      const nth = contactHits.get(target) ?? 0;
-      contactHits.set(target, nth + 1);
+      let nth: number;
+      const firstNth = poolKey !== null ? dupNth.get(poolKey) : undefined;
+      if (firstNth !== undefined) nth = firstNth;
+      else {
+        nth = contactHits.get(target) ?? 0;
+        contactHits.set(target, nth + 1);
+        if (poolKey !== null) dupNth.set(poolKey, nth);
+      }
       if (!atk.fx.neutral || !target.fx.neutral) {
         dmg = scaleBy(dmg, factorProduct(atk.fx.atk, contactIntake(target, nth > 0)));
       }

@@ -163,6 +163,13 @@ la cavalerie (×1,87 sur 100 m). Munitions (L6) et sprint d'infanterie :
 `src/data/golden-v4.2.json` (`tools/regen-golden-v4.ts --v4.2`).
 **Breaking change d'équilibrage assumé (BÊTA)** : les liens du labo (sans
 version dans le hash) rejouent désormais en 4.2 — issues différentes.
+**L8 front partagé entre doublons** (intégration vague 3) : les copies
+d'une même unité (limits-v3, stackIds `id#n`) qui frappent la même cible
+au contact partagent le budget de frappeurs de la troupe fusionnée — scinder
+une troupe ne multiplie plus ses frappeurs. Sans doublon : aucun effet
+(goldens inchangées). Banc : `tools/split-front-v4-2.ts` →
+`tools/output/split-front-v4.2.md`. Le panel des gates (`tools/panel-v3.ts`)
+reste figé sur le roster historique (`units.ts`), pas sur l'extension.
 
 `RULES_VERSION = "1"`. Tout rééquilibrage = bump + régénération golden +
 rapport d'équilibrage. Le moteur garde les N dernières versions actives

@@ -180,6 +180,18 @@ export const DEPTH_SIEGE = 1;
  *  PUR des fronts (v6 §3.0) — 2 (une par aile) évalué : gate 1 âge 4
  *  59 → 70 %, écarté. */
 export const FRONT_WRAP = 0;
+/** L8 FRONT PARTAGÉ ENTRE DOUBLONS (1 = actif ; intégration vague 3,
+ *  arbitrage limits-v3 × balance-v3). Depuis limits-v3, la même unité peut
+ *  occuper plusieurs stacks ; le front L1 (et son plancher v4) étant calculé
+ *  PAR STACK, scinder une troupe en N copies multipliait ses frappeurs
+ *  (banc tools/split-front-v4-2.ts : 100 piquiers vs 60 lansquenets
+ *  0-16 en 1 troupe → 16-0 en 5). Actif : les copies vivantes d'une même
+ *  unité, d'un même camp, qui frappent la MÊME cible au contact ce round
+ *  partagent le budget de frappeurs de la troupe fusionnée
+ *  (contactStrikersV4 sur l'effectif cumulé des copies), servi dans l'ordre
+ *  des stacks ; une copie suivante n'ouvre pas de flanc (même nth que la
+ *  1re). Sans doublon : aucun effet (goldens 4 / 4.2 inchangées). */
+export const DUP_FRONT_POOL = 0;
 /** Supply à partir duquel une mêlée est un « gros gabarit » (éléphants :
  *  supply 4–6 dans le dataset, toute autre mêlée ≤ 1). */
 export const HEAVY_SUPPLY = 4;
@@ -328,6 +340,7 @@ export const RULES_V4 = {
   DEPTH_SHOOTER,
   DEPTH_SIEGE,
   FRONT_WRAP,
+  DUP_FRONT_POOL,
   HEAVY_SUPPLY,
   MELEE_AOE,
   AOE_PCT,
@@ -348,6 +361,7 @@ export const RULES_V4_2 = {
   ...RULES_V4,
   version: RULES_VERSION_V4,
   FRONT_BY_DEPTH: 1,
+  DUP_FRONT_POOL: 1,
   MELEE_AOE: 1,
   AOE_PCT: 50,
   CHARGE_SPRINT_CAV_PCT: 187,

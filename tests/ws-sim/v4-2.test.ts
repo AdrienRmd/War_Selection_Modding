@@ -54,6 +54,7 @@ const battle = (
 
 const LEVERS = [
   "FRONT_BY_DEPTH",
+  "DUP_FRONT_POOL",
   "MELEE_AOE",
   "HEAVY_CHARGE",
   "SHAKEN_PCT",
