@@ -435,6 +435,12 @@ nav.atlas-nav {
   justify-content: center;
   width: 40px;
   height: 40px;
+  /* QA R2 n°1 (P0) : le bouton ne rétrécit plus — c'était le seul enfant
+     flexible de la barre : connecté, [emblème 36][REPLAY 86][compte 146]
+     [Soumettre 36][≡ 40] + gaps dépassaient les ~366 px utiles, le bouton
+     était écrasé à 20×40 (390/375) et entièrement hors écran à 360.
+     (nav.atlas-nav est en display:contents ≤ 1099 → flex-item direct.) */
+  flex: none;
   margin-left: auto;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
@@ -560,6 +566,17 @@ nav.atlas-nav {
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: bottom;
+  }
+}
+/* QA R2 n°1 (P0) : sous 420 px connecté, seul l'avatar identifie le compte
+   (pseudo masqué) — le bouton Menu (flex:none) doit rester DANS l'écran
+   sur les téléphones courants : à 360 px, 344 px de contenu + gaps
+   débordaient et le menu — donc « Laboratoire de bataille · BÊTA » — était
+   inaccessible. Le déclencheur garde son aria-label (menu Compte) et son
+   chevron ; anonyme : inchangé (88 px de « Se connecter » tient à 360). */
+@media (max-width: 419px) {
+  .atlas-shell-header[data-auth="in"] .atlas-shell-actions .account-name {
+    display: none;
   }
 }
 .atlas-shell-header[data-auth="in"] .atlas-lab-long {
