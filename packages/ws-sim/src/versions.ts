@@ -9,6 +9,9 @@
  *  v4 ("4") : précision par tir (jet touché/à-côté), tirailleurs à
  *  distance de fiabilité, positions 1D par stack (src/v4/) — SUPPORTÉE,
  *  pas active (même règle de promotion que v3).
+ *  v5 ("5") : stats EXACTES du dataset (roster brut units-v5.ts, cycle
+ *  d'attaque réel, armure zonale tirée par coup, régénération) (src/v5/)
+ *  — SUPPORTÉE, pas active (même règle de promotion).
  *  Les défis/duels sont ÉPINGLÉS à leur version : un duel v1 rejoué après
  *  le bump v2 donne le résultat d'origine (aucune divergence silencieuse).
  *
@@ -18,10 +21,12 @@
  *  Le hash est un détecteur de divergence, pas une sécurité. */
 import { fnv1a32 } from "./rng.ts";
 import { UNITS } from "./data/units.ts";
+import { ROSTER_V5_META, UNITS_V5 } from "./data/units-v5.ts";
 import { RULES_VERSION_V1 } from "./v1/rules.ts";
 import { RULES_VERSION_V2 } from "./v2/rules.ts";
 import { RULES_VERSION_V3 } from "./v3/rules.ts";
 import { RULES_VERSION_V4 } from "./v4/rules.ts";
+import { RULES_VERSION_V5 } from "./v5/rules.ts";
 
 /** Versions actives (les N dernières — bornées). */
 export const SUPPORTED_RULES_VERSIONS: readonly string[] = [
@@ -29,6 +34,7 @@ export const SUPPORTED_RULES_VERSIONS: readonly string[] = [
   RULES_VERSION_V2,
   RULES_VERSION_V3,
   RULES_VERSION_V4,
+  RULES_VERSION_V5,
 ];
 
 /** Version ACTIVE (défaut des nouvelles soumissions, défi du jour). */
@@ -41,6 +47,15 @@ export const LEGACY_RULES_VERSION = RULES_VERSION_V1;
 export const DATASET_SNAPSHOT: string = fnv1a32(JSON.stringify(UNITS))
   .toString(16)
   .padStart(8, "0");
+
+/** Snapshot du roster v5 (hash fnv1a32 du roster BRUT, hex 8) — porté par
+ *  les logs v5 : un patch du jeu change le hash → divergence détectable. */
+export const DATASET_SNAPSHOT_V5: string = fnv1a32(JSON.stringify(UNITS_V5))
+  .toString(16)
+  .padStart(8, "0");
+
+/** Version du jeu du dataset dont est tiré le roster v5. */
+export const GAME_VERSION_V5: string = ROSTER_V5_META.gameVersion;
 
 export function isSupportedRulesVersion(version: string): boolean {
   return SUPPORTED_RULES_VERSIONS.includes(version);

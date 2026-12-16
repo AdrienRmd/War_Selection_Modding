@@ -23,6 +23,13 @@
  *  (siège mobile inclus — béliers, catapultes…), hors bâtiments, ouvriers,
  *  aviation, flotte, faune, décor (v0 = duels terrestres ; documenté).
  *
+ *  ROSTER v5 « stats exactes » (src/data/units-v5.ts, mêmes unités, même
+ *  ordre) : champs BRUTS du dataset, sans agrégation, en virgule fixe ×1000
+ *  (temps en ms, distances en milli-unités) — cf. toV5() pour la table
+ *  champ → source. Les fichiers v1-v4 (units.ts, roster-meta.ts) ne sont
+ *  RÉÉCRITS QUE si leur contenu change (le hash DATASET_SNAPSHOT des
+ *  logs v2-v4 en dépend : zéro diff tant que le dataset ne change pas).
+ *
  *  Usage : node tools/gen-roster.mjs [--dataset <chemin content/>]
  *  Régénérer après un bump de dataset → bump RULES_VERSION (T3/T6).
  */
@@ -113,6 +120,127 @@ function tagIdOf(damageType) {
   return m ? Number(m[1]) : null;
 }
 
+/* ------------------------------------------------------------------ */
+/* ROSTER v5 — champs bruts (×1000), aucune agrégation.                 */
+/* ------------------------------------------------------------------ */
+
+/** ×1000 arrondi à l'entier (frontière flottant → fixe). */
+const fx = (v) => Math.round((v ?? 0) * SCALE);
+
+/** Facteur d'affichage de la vitesse dans l'exporter wsunitstats
+ *  (ModelTransformingServiceImpl : movement.speed = moveSpeed / 16). On
+ *  restitue l'entier MOTEUR `moveSpeed` (milli-unités par tick de 50 ms,
+ *  hypothèse documentée H-vitesse dans src/v5/rules.ts). */
+const MOVEMENT_SPEED_MODIFIER = 16;
+
+/** Types de dégâts (weapon.damage.damageType) → nom du type d'armure
+ *  (armorTyped[].type). 1 = damageTypeRanged (Constants.DAMAGE_TYPE_NAMES
+ *  de l'exporter) ; 2 = damageTypeFire (déduit : seuls les lance-flammes
+ *  ont damageType 2 et seuls eux portent armorTyped Fire 0). */
+const DAMAGE_TYPE_NAMES = { 1: "ranged", 2: "fire" };
+const ARMOR_TYPED_NAMES = { damageTypeRanged: "ranged", damageTypeFire: "fire" };
+const AREA_TYPES = {
+  damageAreaSingle: "single",
+  damageAreaArea: "area",
+  damageAreaFrontal: "frontal",
+};
+
+/** Dégâts d'une arme par tag cible : clé "0" = damageTypeBase (tag 0
+ *  genericUnitTag, porté par toutes les unités), sinon id du tag. Valeurs
+ *  nulles omises (n'ajoutent rien). */
+function damagesV5(weapon) {
+  const out = {};
+  for (const d of weapon?.damage?.damages ?? []) {
+    const key = d.type === "damageTypeBase" ? 0 : tagIdOf(d.type);
+    if (key === null || !d.value) continue;
+    out[String(key)] = (out[String(key)] ?? 0) + fx(d.value);
+  }
+  return out;
+}
+
+/** Une arme v5 (ou null si elle ne peut jamais frapper : désactivée,
+ *  sans attaque automatique, aucun dégât > 0). */
+function weaponV5(w, turretId) {
+  if (w.enabled === false || w.autoAttack === false) return null;
+  const damages = damagesV5(w);
+  if (!Object.values(damages).some((v) => v > 0)) return null;
+  const dmg = w.damage ?? {};
+  const kind = w.weaponType === "weaponTypeMelee" ? "melee" : "range";
+  return {
+    wid: (turretId >= 0 ? `T${turretId}` : "") + `W${w.weaponId ?? 0}`,
+    turret: turretId,
+    kind,
+    min: fx(w.distance?.min),
+    max: fx(w.distance?.max),
+    stop: fx(w.distance?.stop),
+    recharge: fx(w.rechargePeriod),
+    delay: fx(w.attackDelay),
+    time: fx(w.attackTime),
+    apa: w.attacksPerAttack ?? 1,
+    apx: w.attacksPerAction ?? 1,
+    dcount: dmg.damagesCount ?? 1,
+    area: AREA_TYPES[dmg.areaType] ?? "single",
+    radius: fx(dmg.radius),
+    angle: fx(dmg.angle),
+    dmgType: DAMAGE_TYPE_NAMES[dmg.damageType] ?? "",
+    spread: fx(w.spread),
+    projSpeed: fx(w.projectile?.speed),
+    damages,
+  };
+}
+
+/** Fiche v5 complète d'une unité retenue (cls/tags/age identiques v1). */
+function toV5(fiche, base) {
+  const weapons = [];
+  for (const w of fiche.weapons ?? []) {
+    const v = weaponV5(w, -1);
+    if (v) weapons.push(v);
+  }
+  for (const t of fiche.turrets ?? []) {
+    for (const w of t.weapons ?? []) {
+      const v = weaponV5(w, t.turretId ?? 0);
+      if (v) weapons.push(v);
+    }
+  }
+  const armorTyped = {};
+  for (const a of fiche.armorTyped ?? []) {
+    const name = ARMOR_TYPED_NAMES[a.type];
+    if (name) armorTyped[name] = a.probability;
+  }
+  return {
+    id: base.id,
+    age: base.age,
+    nation: base.nation,
+    cls: base.cls,
+    tags: base.tags,
+    health: fx(fiche.health),
+    regen: fx(fiche.regenerationSpeed),
+    speed: fx(fiche.movement?.speed),
+    moveSpeed: Math.round((fiche.movement?.speed ?? 0) * MOVEMENT_SPEED_MODIFIER),
+    supply: base.supply,
+    viewRange: fx(fiche.viewRange),
+    size: fx(fiche.size),
+    // probabilités = POIDS (somme ≠ 100 possible : exporter wsunitstats)
+    armorZonal: (fiche.armorZonal ?? []).map((z) => [fx(z.value), z.probability ?? 1]),
+    armorTyped,
+    weapons,
+  };
+}
+
+async function readStatus() {
+  const p = path.join(path.dirname(DATASET), "status.json");
+  if (!existsSync(p)) return { datasetId: "inconnu", gameVersion: "inconnu" };
+  const s = JSON.parse(await readFile(p, "utf8"));
+  return { datasetId: s.datasetId ?? "inconnu", gameVersion: s.gameVersion ?? "inconnu" };
+}
+
+/** N'écrit que si le contenu change (sortie déterministe, zéro bruit). */
+async function writeIfChanged(file, content) {
+  if (existsSync(file) && (await readFile(file, "utf8")) === content) return false;
+  await writeFile(file, content);
+  return true;
+}
+
 async function walk(dir, out = []) {
   const entries = await readdirSafe(dir);
   for (const e of entries) {
@@ -140,6 +268,7 @@ async function main() {
   const siegeIds = await loadSiegeIds();
   const files = await walk(unitsDir);
   const roster = [];
+  const rosterV5 = [];
   const rejected = { buildings: 0, eco: 0, air: 0, fleet: 0, fauna: 0, unarmed: 0, other: 0 };
 
   for (const file of files.sort()) {
@@ -242,6 +371,7 @@ async function main() {
       dps: dpsFixe(base, recharge),
       dpsByTag,
     });
+    rosterV5.push(toV5(fiche, roster[roster.length - 1]));
   }
 
   const byAge = {};
@@ -264,17 +394,39 @@ async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   // Sortie TypeScript (pas JSON) : importable sans attribut "with" en ESM
   // Node nu ET bundlé Worker/client sans configuration (T1/A2).
-  await writeFile(
-    path.join(OUT_DIR, "units.ts"),
+  const unitsSrc =
     "/** GÉNÉRÉ par tools/gen-roster.mjs — NE PAS ÉDITER À LA MAIN.\n" +
     " *  Frontière de conversion flottant→fixe : entiers ×1000 uniquement. */\n" +
-    "export const UNITS = " + JSON.stringify(roster) + " as const;\n",
-  );
-  await writeFile(
-    path.join(OUT_DIR, "roster-meta.ts"),
-    "/** GÉNÉRÉ par tools/gen-roster.mjs — NE PAS ÉDITER À LA MAIN. */\n" +
-    "export const ROSTER_META = " + JSON.stringify(meta, null, 2) + " as const;\n",
-  );
+    "export const UNITS = " + JSON.stringify(roster) + " as const;\n";
+  // v1-v4 : réécrits SEULEMENT si le roster aplati change (sinon le
+  // generatedAt de roster-meta bougerait sans raison).
+  if (await writeIfChanged(path.join(OUT_DIR, "units.ts"), unitsSrc)) {
+    await writeFile(
+      path.join(OUT_DIR, "roster-meta.ts"),
+      "/** GÉNÉRÉ par tools/gen-roster.mjs — NE PAS ÉDITER À LA MAIN. */\n" +
+      "export const ROSTER_META = " + JSON.stringify(meta, null, 2) + " as const;\n",
+    );
+    console.log("units.ts / roster-meta.ts : MIS À JOUR (roster aplati modifié)");
+  } else {
+    console.log("units.ts / roster-meta.ts : inchangés");
+  }
+  // v5 : champs bruts. Méta SANS horodatage (sortie octet-stable).
+  const status = await readStatus();
+  const metaV5 = {
+    datasetId: status.datasetId,
+    gameVersion: status.gameVersion,
+    scale: SCALE,
+    count: rosterV5.length,
+    weapons: rosterV5.reduce((n, u) => n + u.weapons.length, 0),
+  };
+  const v5Src =
+    "/** GÉNÉRÉ par tools/gen-roster.mjs — NE PAS ÉDITER À LA MAIN.\n" +
+    " *  Roster v5 « stats exactes » : champs bruts du dataset wsunitstats,\n" +
+    " *  entiers ×1000 (temps en ms, distances en milli-unités). */\n" +
+    "export const ROSTER_V5_META = " + JSON.stringify(metaV5) + " as const;\n" +
+    "export const UNITS_V5 = " + JSON.stringify(rosterV5) + " as const;\n";
+  const v5Changed = await writeIfChanged(path.join(OUT_DIR, "units-v5.ts"), v5Src);
+  console.log(`units-v5.ts : ${v5Changed ? "écrit" : "inchangé"} (${metaV5.count} unités, ${metaV5.weapons} armes, ${metaV5.gameVersion})`);
 
   console.log(
     `roster: ${roster.length} unités — par âge ${JSON.stringify(byAge)} — par classe ${JSON.stringify(byCls)}`,

@@ -20,6 +20,9 @@ import { RULES_VERSION_V3 } from "./v3/rules.ts";
 import { simulateV4 } from "./v4/combat.ts";
 import { dailyChallengeV4 } from "./v4/challenge.ts";
 import { RULES_VERSION_V4 } from "./v4/rules.ts";
+import { simulateV5 } from "./v5/combat.ts";
+import { dailyChallengeV5 } from "./v5/challenge.ts";
+import { RULES_VERSION_V5 } from "./v5/rules.ts";
 import { SimError } from "./types.ts";
 import type {
   DailyChallenge,
@@ -27,10 +30,11 @@ import type {
   SimLogV2,
   SimLogV3,
   SimLogV4,
+  SimLogV5,
   SimulateInput,
 } from "./types.ts";
 
-export { ACTIVE_RULES_VERSION, DATASET_SNAPSHOT, LEGACY_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from "./versions.ts";
+export { ACTIVE_RULES_VERSION, DATASET_SNAPSHOT, DATASET_SNAPSHOT_V5, GAME_VERSION_V5, LEGACY_RULES_VERSION, SUPPORTED_RULES_VERSIONS } from "./versions.ts";
 export { simulateV1 } from "./v1/combat.ts";
 export { dailyChallengeV1, DAILY_PILOT_AGE_V1 } from "./v1/challenge.ts";
 export { RULES_VERSION_V1 } from "./v1/rules.ts";
@@ -45,6 +49,18 @@ export { simulateV4, rangeBandV4, hitChanceV4 } from "./v4/combat.ts";
 export { dailyChallengeV4, DAILY_PILOT_AGE_V4 } from "./v4/challenge.ts";
 // v4 : constantes regroupées (précision, standoff).
 export { RULES_VERSION_V4, RULES_V4 } from "./v4/rules.ts";
+export {
+  simulateV5,
+  rangeBandV5,
+  rawDamageV5,
+  hitDamageV5,
+  victimsV5,
+  cycleMsV5,
+  shotTimesV5,
+} from "./v5/combat.ts";
+export { dailyChallengeV5, DAILY_PILOT_AGE_V5 } from "./v5/challenge.ts";
+// v5 : constantes regroupées (hypothèses de modélisation nommées).
+export { RULES_VERSION_V5, RULES_V5 } from "./v5/rules.ts";
 // Constantes v1 gelées (RANGED_THRESHOLD spécifique v1) + v2 actives.
 export { RANGED_THRESHOLD, SCALE } from "./v1/rules.ts";
 export {
@@ -63,7 +79,16 @@ export {
   ROUND_SECONDS,
   STRONG_COUNTER_RATIO,
 } from "./v2/rules.ts";
-export { getUnit, roster, rosterMeta, idsOfAge, rosterAges } from "./roster.ts";
+export {
+  getUnit,
+  getUnitV5,
+  roster,
+  rosterMeta,
+  rosterV5,
+  rosterV5Meta,
+  idsOfAge,
+  rosterAges,
+} from "./roster.ts";
 export { mulberry32, fnv1a32 } from "./rng.ts";
 export {
   validateArmy,
@@ -76,30 +101,39 @@ export type {
   ActionCauseV4,
   ArmyInput,
   MoveV4,
+  MoveV5,
   DailyChallenge,
   RangeBandV3,
   RangeBandV4,
+  RangeBandV5,
   RangeRoleV3,
   RoundAction,
   RoundActionV3,
   RoundActionV4,
+  RoundActionV5,
   RoundLog,
   RoundLogV2,
   RoundLogV3,
   RoundLogV4,
+  RoundLogV5,
   RoundPhaseV3,
   SideOutcome,
   SimLog,
   SimLogV2,
   SimLogV3,
   SimLogV4,
+  SimLogV5,
   SimulateInput,
   UnitClass,
   UnitSpec,
+  UnitSpecV5,
+  WeaponSpecV5,
 } from "./types.ts";
 
 /** SIMULATE — dispatch UNIQUE par version de règles (T3). */
-export function simulate(input: SimulateInput): SimLog | SimLogV2 | SimLogV3 | SimLogV4 {
+export function simulate(
+  input: SimulateInput,
+): SimLog | SimLogV2 | SimLogV3 | SimLogV4 | SimLogV5 {
   switch (input.rulesVersion) {
     case RULES_VERSION_V1:
       return simulateV1(input);
@@ -109,9 +143,11 @@ export function simulate(input: SimulateInput): SimLog | SimLogV2 | SimLogV3 | S
       return simulateV3(input);
     case RULES_VERSION_V4:
       return simulateV4(input);
+    case RULES_VERSION_V5:
+      return simulateV5(input);
     default:
       throw new SimError(
-        `rulesVersion ${input.rulesVersion} non supportée (actives : 1, 2, 3, 4)`,
+        `rulesVersion ${input.rulesVersion} non supportée (actives : 1, 2, 3, 4, 5)`,
         "unsupported-rules-version",
       );
   }
@@ -131,6 +167,8 @@ export function dailyChallenge(
       return dailyChallengeV3(dateUTC);
     case RULES_VERSION_V4:
       return dailyChallengeV4(dateUTC);
+    case RULES_VERSION_V5:
+      return dailyChallengeV5(dateUTC);
     default:
       throw new Error(`rulesVersion non supportée : ${rulesVersion}`);
   }

@@ -603,19 +603,19 @@ describe("dispatch et défi v4", () => {
     expect(duel(1, [["2/e/archer", 10]], [["2/e/swordman", 10]]).rulesVersion).toBe("4");
   });
 
-  it("défi du jour v4 : stable, distinct de v3, rejette « 5 »", () => {
+  it("défi du jour v4 : stable, distinct de v3, rejette « 6 »", () => {
     const a = dailyChallenge("2026-12-16", "4");
     expect(a).toEqual(dailyChallenge("2026-12-16", "4"));
     expect(a.rulesVersion).toBe("4");
     expect(a.seed).not.toBe(dailyChallenge("2026-12-16", "3").seed);
     expect(() => dailyChallengeV4("2026-12-16", "5")).toThrow();
-    expect(() => dailyChallenge("2026-12-16", "5")).toThrow();
+    expect(() => dailyChallenge("2026-12-16", "6")).toThrow();
     expect(() =>
       simulate({
         seed: 1,
         armyA: { units: [{ id: W("2/e/archer"), count: 1 }] },
         armyB: { units: [{ id: W("2/e/archer"), count: 1 }] },
-        rulesVersion: "5",
+        rulesVersion: "6",
       }),
     ).toThrow(/non supportée/);
   });

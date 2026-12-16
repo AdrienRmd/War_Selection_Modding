@@ -16,12 +16,15 @@ describe("contrat d'API @ws/sim (T1)", () => {
         "ARMOR_FLOOR_PCT",
         "CHARGE_K",
         "DATASET_SNAPSHOT",
+        "DATASET_SNAPSHOT_V5",
+        "GAME_VERSION_V5",
         "DISPERSION_MAX",
         "DISPERSION_MIN",
         "DAILY_PILOT_AGE_V1",
         "DAILY_PILOT_AGE_V2",
         "DAILY_PILOT_AGE_V3",
         "DAILY_PILOT_AGE_V4",
+        "DAILY_PILOT_AGE_V5",
         "FRONT_LIMIT",
         "INITIAL_GAP",
         "LEGACY_RULES_VERSION",
@@ -39,6 +42,8 @@ describe("contrat d'API @ws/sim (T1)", () => {
         "RULES_V3",
         "RULES_VERSION_V4",
         "RULES_V4",
+        "RULES_VERSION_V5",
+        "RULES_V5",
         "SCALE",
         "SUPPORTED_RULES_VERSIONS",
         "STRONG_COUNTER_RATIO",
@@ -48,13 +53,17 @@ describe("contrat d'API @ws/sim (T1)", () => {
         "dailyChallengeV2",
         "dailyChallengeV3",
         "dailyChallengeV4",
+        "dailyChallengeV5",
         "fnv1a32",
         "getUnit",
+        "getUnitV5",
         "idsOfAge",
         "mulberry32",
         "roster",
         "rosterAges",
         "rosterMeta",
+        "rosterV5",
+        "rosterV5Meta",
         "simulate",
         "simulateV1",
         "simulateV2",
@@ -63,6 +72,13 @@ describe("contrat d'API @ws/sim (T1)", () => {
         "simulateV4",
         "rangeBandV4",
         "hitChanceV4",
+        "simulateV5",
+        "rangeBandV5",
+        "rawDamageV5",
+        "hitDamageV5",
+        "victimsV5",
+        "cycleMsV5",
+        "shotTimesV5",
         "validateArmy",
         "validateBudget",
         "validateRulesVersion",
@@ -70,15 +86,17 @@ describe("contrat d'API @ws/sim (T1)", () => {
     );
   });
 
-  it("versions de règles : v1 gelée + v2 active + v3/v4 supportées, dispatch unique", () => {
+  it("versions de règles : v1 gelée + v2 active + v3/v4/v5 supportées, dispatch unique", () => {
     expect(api.RULES_VERSION_V1).toBe("1");
     expect(api.RULES_VERSION_V2).toBe("2");
     expect(api.RULES_VERSION_V3).toBe("3");
     expect(api.RULES_VERSION_V4).toBe("4");
+    expect(api.RULES_VERSION_V5).toBe("5");
     expect(api.ACTIVE_RULES_VERSION).toBe("2");
-    expect(api.SUPPORTED_RULES_VERSIONS).toEqual(["1", "2", "3", "4"]);
+    expect(api.SUPPORTED_RULES_VERSIONS).toEqual(["1", "2", "3", "4", "5"]);
     // Snapshot du dataset : détecteur de divergence (8 hex).
     expect(api.DATASET_SNAPSHOT).toMatch(/^[0-9a-f]{8}$/);
+    expect(api.DATASET_SNAPSHOT_V5).toMatch(/^[0-9a-f]{8}$/);
   });
 
   it("zéro dépendance runtime (package.json sans dependencies)", () => {

@@ -16,7 +16,7 @@ export interface SimulateInput {
   readonly seed: number;
   readonly armyA: ArmyInput;
   readonly armyB: ArmyInput;
-  /** "1" (gelée), "2" (active), "3" (bandes de portée) ou "4" (précision) — sinon SimError (T3 : les duels sont
+  /** "1" (gelée), "2" (active), "3" (bandes de portée), "4" (précision) ou "5" (stats exactes) — sinon SimError (T3 : les duels sont
    *  épinglés à leur version, rejoués à l'identique). */
   readonly rulesVersion: string;
   /** Budget supply commun aux deux armées (F3) — null/absent = illimité. */
@@ -224,6 +224,141 @@ export interface SimLogV4 extends Omit<SimLog, "rounds" | "stats"> {
     readonly hitsA: number;
     readonly shotsB: number;
     readonly hitsB: number;
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* v5 « stats exactes » — roster brut + log à la milliseconde.          */
+/* ------------------------------------------------------------------ */
+
+/** Arme v5 : champs BRUTS du dataset (×1000 ; temps en ms). */
+export interface WeaponSpecV5 {
+  /** « W0 » (arme) ou « T1W0 » (arme de la tourelle 1) */
+  readonly wid: string;
+  /** −1 = arme principale ; ≥ 0 = id de tourelle (tir indépendant) */
+  readonly turret: number;
+  readonly kind: "melee" | "range";
+  /** distance.min / max / stop */
+  readonly min: number;
+  readonly max: number;
+  readonly stop: number;
+  /** rechargePeriod, attackDelay, attackTime (ms) */
+  readonly recharge: number;
+  readonly delay: number;
+  readonly time: number;
+  /** attacksPerAttack, attacksPerAction, damage.damagesCount */
+  readonly apa: number;
+  readonly apx: number;
+  readonly dcount: number;
+  /** damage.areaType / radius / angle (degrés ×1000) */
+  readonly area: "single" | "area" | "frontal";
+  readonly radius: number;
+  readonly angle: number;
+  /** damage.damageType : "ranged" | "fire" | "" */
+  readonly dmgType: string;
+  /** spread (% ×1000) — conservé, non appliqué (H-dispersion) */
+  readonly spread: number;
+  /** projectile.speed (milli-unités/s) ; 0 = impact immédiat */
+  readonly projSpeed: number;
+  /** dégâts par tag cible ("0" = base, porté par toutes les unités) */
+  readonly damages: Readonly<Record<string, number>>;
+}
+
+/** Fiche v5 : champs bruts du dataset (×1000). */
+export interface UnitSpecV5 {
+  readonly id: string;
+  readonly age: number;
+  readonly nation: number;
+  readonly cls: UnitClass;
+  readonly tags: readonly number[];
+  readonly health: number;
+  /** regenerationSpeed (milli-PV/s) */
+  readonly regen: number;
+  /** movement.speed ×1000 (affichage du site) */
+  readonly speed: number;
+  /** entier moteur = movement.speed × 16 (milli-unités / tick, H-vitesse) */
+  readonly moveSpeed: number;
+  readonly supply: number;
+  readonly viewRange: number;
+  readonly size: number;
+  /** armorZonal : [épaisseur ×1000, poids] — distribution COMPLÈTE */
+  readonly armorZonal: ReadonlyArray<readonly [number, number]>;
+  /** armorTyped : type de dégâts → multiplicateur (%) */
+  readonly armorTyped: Readonly<Record<string, number>>;
+  readonly weapons: readonly WeaponSpecV5[];
+}
+
+/** Bande v5 d'une unité : rôle + bande de son arme principale de plus
+ *  longue portée ; hold = distance d'arrêt (= max). */
+export interface RangeBandV5 {
+  readonly role: "melee" | "shooter";
+  readonly min: number;
+  readonly max: number;
+  readonly stop: number;
+  readonly hold: number;
+}
+
+/** Action v5 : agrégat, sur un round, des impacts d'UNE arme d'une stack
+ *  sur UNE cible. Chaque coup a tiré sa zone d'armure (zones = décompte
+ *  par zone, dans l'ordre de armorZonal de la cible). */
+export interface RoundActionV5 {
+  readonly side: "A" | "B";
+  readonly src: string;
+  readonly wid: string;
+  readonly tgt: string;
+  readonly cause: "tir" | "melee";
+  /** ms (depuis le début du round) du premier impact */
+  readonly t: number;
+  /** distance tireur → cible au premier impact */
+  readonly dist: number;
+  /** impacts (tirs × attacksPerAttack × damagesCount × frappeurs) */
+  readonly impacts: number;
+  /** coups résolus (impacts × victimes) — un tirage d'armure chacun */
+  readonly hits: number;
+  /** dégâts avant armure zonale (après armorTyped), après armure */
+  readonly raw: number;
+  readonly dmg: number;
+  readonly zones: readonly number[];
+}
+
+export interface MoveV5 {
+  readonly side: "A" | "B";
+  readonly id: string;
+  readonly kind: "avance" | "halte";
+  readonly from: number;
+  readonly to: number;
+  /** ms de marche (le tir principal ne commence qu'après) */
+  readonly ms: number;
+}
+
+export interface RoundLogV5 {
+  readonly r: number;
+  readonly dist: number;
+  readonly phase: RoundPhaseV3;
+  readonly pos: Readonly<Record<string, number>>;
+  readonly moves: readonly MoveV5[];
+  readonly acts: readonly RoundActionV5[];
+  readonly losses: Readonly<Record<string, number>>;
+  /** PV rendus par la régénération (milli-PV), clé « A:id » */
+  readonly regen: Readonly<Record<string, number>>;
+  /** impacts perdus (cible anéantie ou au-delà de stop), par camp */
+  readonly lost: { readonly A: number; readonly B: number };
+}
+
+/** Log v5 : temps à la milliseconde, armure tirée par coup. */
+export interface SimLogV5 extends Omit<SimLog, "rounds" | "stats"> {
+  readonly dataset: string;
+  readonly gameVersion: string;
+  readonly roundMs: number;
+  readonly openingGap: number;
+  readonly bands: Readonly<Record<string, RangeBandV5>>;
+  readonly start: Readonly<Record<string, number>>;
+  readonly rounds: readonly RoundLogV5[];
+  readonly stats: SimLog["stats"] & {
+    readonly hitsA: number;
+    readonly hitsB: number;
+    readonly rawA: number;
+    readonly rawB: number;
   };
 }
 

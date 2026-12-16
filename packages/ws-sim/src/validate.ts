@@ -7,14 +7,14 @@ import {
   MAX_TOTAL_UNITS,
 } from "./v2/rules.ts";
 import { getUnit } from "./roster.ts";
-import { isSupportedRulesVersion } from "./versions.ts";
+import { isSupportedRulesVersion, SUPPORTED_RULES_VERSIONS } from "./versions.ts";
 import type { ArmyInput } from "./types.ts";
 import { SimError } from "./types.ts";
 
 export function validateRulesVersion(rulesVersion: string): void {
   if (!isSupportedRulesVersion(rulesVersion)) {
     throw new SimError(
-      `rulesVersion ${rulesVersion} non supportée (actives : 1, 2, 3, 4)`,
+      `rulesVersion ${rulesVersion} non supportée (actives : ${SUPPORTED_RULES_VERSIONS.join(", ")})`,
       "unsupported-rules-version",
     );
   }
