@@ -219,6 +219,7 @@
 .w-field{position:relative;width:100%;background:
   linear-gradient(90deg,var(--l1) 1px,transparent 1px) var(--gx,0) 0/var(--g10,40px) 100%,
   linear-gradient(0deg,var(--l1) 1px,transparent 1px) 0 0/100% var(--g10,40px),var(--s0b);touch-action:pan-x pan-y}
+.w-field.panning{cursor:grabbing}
 .w-zone{position:absolute;top:0;bottom:0;pointer-events:none}
 .w-zone.A{background:color-mix(in srgb,var(--blue) 13%,transparent);border-right:1px dashed color-mix(in srgb,var(--blue) 60%,transparent)}
 .w-zone.B{background:color-mix(in srgb,var(--red) 12%,transparent);border-left:1px dashed color-mix(in srgb,var(--red) 60%,transparent)}
