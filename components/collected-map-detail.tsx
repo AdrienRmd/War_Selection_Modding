@@ -207,27 +207,18 @@ export function CollectedMapDetail({
         )}
       </section>
       {/* Finitions 01/11, chantier 8 — procédure correction/retrait pour les
-          auteurs (MVP mailto assumé : pas de système de tickets en base dans
-          ce lot). Sujet et corps pré-remplis avec le code et le nom affiché. */}
+          auteurs. Demande RGPD 16/12/2026 : plus d'e-mail nominatif, le canal
+          est le formulaire du site (/feedback, messages privés suivis). */}
       <p className="map-author-rights">
-        <a
-          className="text-link"
-          href={`mailto:114936306+AdrienRmd@users.noreply.github.com?subject=${encodeURIComponent(
-            l("更正/下架地图 ${code}", "Map correction/removal — ${code}").replaceAll(
-              "${code}",
-              m.map_code,
-            ),
-          )}&body=${encodeURIComponent(
-            l(
-              "地图码：${code}\n名称：${name}\n请说明需要更正或下架的原因：",
-              "Map code: ${code}\nName: ${name}\nPlease describe what should be corrected or removed:",
-            )
-              .replaceAll("${code}", m.map_code)
-              .replaceAll("${name}", title),
-          )}`}
-        >
+        <Link className="text-link" href="/feedback">
           {l("报告 / 申请更正或下架", "Report / request a correction or removal")}
-        </a>
+        </Link>{" "}
+        <span>
+          {l("（请在消息中注明地图码 ${code}）", "(mention map code ${code} in your message)").replaceAll(
+            "${code}",
+            m.map_code,
+          )}
+        </span>
       </p>
     </>
   );

@@ -2038,9 +2038,7 @@ export const english: Record<string, string> = {
     "In War Selection, open the matching entry: map sharing for maps, mod loading for mods.",
   "粘贴代码并确认，开一局私房测试。": "Paste the code, confirm, and start a private match to try it.",
   "自己做一张？简单工坊 — 三步导出": "Build your own? Simple workbench — 3-step export",
-  "更正/下架地图 ${code}": "Map correction/removal — ${code}",
-  "地图码：${code}\n名称：${name}\n请说明需要更正或下架的原因：":
-    "Map code: ${code}\nName: ${name}\nPlease describe what should be corrected or removed:",
+  "（请在消息中注明地图码 ${code}）": "(mention map code ${code} in your message)",
   "报告 / 申请更正或下架": "Report / request a correction or removal",
   "In-game captures": "In-game captures",
   "In-game capture": "In-game capture",
@@ -3000,6 +2998,7 @@ export const english: Record<string, string> = {
   "你可以随时在账号页删除账号及其数据。": "You can delete your account and its data at any time from your account page.",
   "依据 GDPR，你享有访问、更正与删除个人数据的权利。数据处理负责人：": "Under the GDPR you have the right to access, rectify and erase your personal data. Data controller:",
   "阅读隐私政策": "Read the privacy policy",
+  "WS ATLAS 团队（联系表单）": "The WS ATLAS team (contact form)",
   // Carte : version facultative + liste « Mods requis et ordre de chargement » ; libellés « X / Y » (garde texte mixte, 09/12/2026)
   "每行一个 Mod，按加载顺序排列；可从本站 Mod 中选择，或直接输入名称。": "One mod per line, in load order: pick one of the site's mods or type a name.",
   "输入或选择 Mod 名称": "Type or pick a mod",

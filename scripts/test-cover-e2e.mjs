@@ -73,7 +73,8 @@ const a1 = account(`e2e-a1-${rand}@example.test`, "E2E Cover Author");
 check("session auteur seedée", a1.cookie.startsWith("atlas_session="));
 const thief = account(`e2e-thief-${rand}@example.test`, "E2E Thief");
 check("session voleur seedée", thief.cookie.startsWith("atlas_session="));
-const adminMail = process.env.E2E_ADMIN_EMAIL || "114936306+AdrienRmd@users.noreply.github.com";
+const adminMail = process.env.E2E_ADMIN_EMAIL;
+if (!adminMail) throw new Error("E2E_ADMIN_EMAIL requis (e-mail présent dans ADMIN_EMAILS de la base scratch).");
 // L'email admin doit être EXACTEMENT celui d'ADMIN_EMAILS (isAdmin compare
 // l'email de session à la liste) — compte seedé sur la base scratch locale.
 const adminExact = account(adminMail, "E2E Admin Run");

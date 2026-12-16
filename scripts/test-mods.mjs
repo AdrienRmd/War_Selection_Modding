@@ -87,7 +87,7 @@ const syntheticBody = {
   compatibility_en: "No game compatibility was tested.",
   game_version: "Not tested — local API fixture",
   mod_code: "",
-  source_url: "https://github.com/AdrienRmd/War_Selection_Modding",
+  source_url: "https://example.test/mod-source",
   license: "",
   map_slug: "",
   kind: "tutorial",

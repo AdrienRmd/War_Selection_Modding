@@ -120,9 +120,11 @@ export function ModDetail({
                     "The original source snapshot was checked; edited entry values are not automatically re-verified. This is not a current-game test and does not change the GitHub source.",
                   )}
                 </p>
-                <a href={reference.url} target="_blank" rel="noreferrer" className="text-link">
-                  {l("原始来源", "Original source")} ↗
-                </a>
+                {reference.url && (
+                  <a href={reference.url} target="_blank" rel="noreferrer" className="text-link">
+                    {l("原始来源", "Original source")} ↗
+                  </a>
+                )}
                 {reference.codes.length > 0 && (
                   <details className="source-snapshot">
                     <summary>
