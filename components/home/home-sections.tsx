@@ -297,12 +297,6 @@ export function HomeAnnouncements({ items }: { items: AnnouncementView[] }) {
             ))}
           </ul>
         </div>
-        <div className="home-ann-cta">
-          <p className="home-ann-hint">{t("announcements.home.analyzeHint")}</p>
-          <a className="home-btn home-btn--primary" href="/replay">
-            {t("announcements.home.analyzeCta")} <ArrowRight size={18} aria-hidden="true" />
-          </a>
-        </div>
       </Spotlight>
     </section>
   );
