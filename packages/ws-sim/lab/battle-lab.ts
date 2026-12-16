@@ -441,6 +441,130 @@ export function stackStateAt(log: SimLogV4, key: string, done: number, unitHp: n
   };
 }
 
+/* ── Profil lisible d'une unité (fiche « Profil », lot L2) ───────────── */
+
+/** Jauge 1–5, RELATIVE À L'ÂGE de l'unité (même méthode pour les trois). */
+export type ProfileLevel = 1 | 2 | 3 | 4 | 5;
+/** Portée en mots : contact (mêlée, choc), puis bornes ABSOLUES (même
+ *  champ de bataille pour tous) : courte < 100, moyenne < 160, longue. */
+export type ProfileReach = "contact" | "courte" | "moyenne" | "longue";
+/** Familles nommées par « Fort contre / Faible contre » — chacune
+ *  correspond à une règle v4 précise (voir `unitProfile`). */
+export type ProfileFoe =
+  | "cavalerie"
+  | "tireurs"
+  | "engins"
+  | "lents"
+  | "contact"
+  | "anti-cavalerie"
+  | "tireurs-rapides";
+export type ProfileRole = "melee" | "shock" | "shooter" | "siege";
+export interface UnitProfile {
+  readonly attack: ProfileLevel;
+  readonly protection: ProfileLevel;
+  readonly speed: ProfileLevel;
+  readonly reach: ProfileReach;
+  readonly strong: readonly ProfileFoe[];
+  readonly weak: readonly ProfileFoe[];
+}
+/** Champs de fiche roster utiles au profil (sous-ensemble de UnitSpec). */
+export interface ProfileUnit {
+  readonly id: string;
+  readonly age: number;
+  readonly hp: number;
+  readonly armor: number;
+  readonly speed: number;
+  readonly range: number;
+  readonly dps: number;
+  readonly tags: readonly number[];
+  readonly dpsByTag: Readonly<Record<string, number>>;
+}
+/** Constantes v4 relues (rules.ts) — passées par l'appelant pour que la
+ *  brique reste sans import du moteur. */
+export interface ProfileRules {
+  readonly cavalryTag: number;
+  readonly strongRatio: number;
+}
+
+export const REACH_SHORT_MAX = 100_000;
+export const REACH_MEDIUM_MAX = 160_000;
+
+/** Niveau 1–5 d'une valeur dans les valeurs de son âge : rang médian
+ *  (strictement inférieurs + moitié des égaux) / effectif, par quintile. */
+export function ageLevel(value: number, pool: readonly number[]): ProfileLevel {
+  if (!pool.length) return 3;
+  let below = 0,
+    equal = 0;
+  for (const v of pool) {
+    if (v < value) below++;
+    else if (v === value) equal++;
+  }
+  const q = (below + equal / 2) / pool.length;
+  return Math.min(5, Math.max(1, 1 + Math.floor(q * 5))) as ProfileLevel;
+}
+
+/** Profil lisible : 3 jauges relatives à l'âge, portée en mots, contres.
+ *  - Attaque = dégâts/s par soldat ; Vitesse = vitesse ; Protection =
+ *    moyenne des rangs (PV par soldat, armure), puis même quintile.
+ *  - Fort / Faible contre ne nomme QUE des règles du moteur v4 :
+ *    anti-cavalerie (contre du dataset ≥ ratio fort → brise la charge) ;
+ *    choc plein sur tireurs et engins ; tireur/engin pris au contact (dps
+ *    réduit) ; tireur plus rapide que son poursuivant = intouchable en
+ *    reculant (et l'inverse pour les troupes de contact). */
+export function unitProfile(
+  u: ProfileUnit,
+  role: ProfileRole,
+  roster: readonly ProfileUnit[],
+  roleOf: (u: ProfileUnit) => ProfileRole,
+  rules: ProfileRules,
+): UnitProfile {
+  const pool = roster.filter((x) => x.age === u.age);
+  const same = pool.length ? pool : [u];
+  const rank = (v: number, vals: number[]) => {
+    let below = 0,
+      equal = 0;
+    for (const x of vals) {
+      if (x < v) below++;
+      else if (x === v) equal++;
+    }
+    return (below + equal / 2) / vals.length;
+  };
+  const hps = same.map((x) => x.hp),
+    arms = same.map((x) => x.armor);
+  const prot = (x: ProfileUnit) => (rank(x.hp, hps) + rank(x.armor, arms)) / 2;
+  const braced = (x: ProfileUnit) => {
+    const v = x.dpsByTag[String(rules.cavalryTag)];
+    return v !== undefined && v >= x.dps * rules.strongRatio;
+  };
+  const shooting = role === "shooter" || role === "siege";
+  const reach: ProfileReach = !shooting
+    ? "contact"
+    : u.range < REACH_SHORT_MAX
+      ? "courte"
+      : u.range < REACH_MEDIUM_MAX
+        ? "moyenne"
+        : "longue";
+  const strong: ProfileFoe[] = [];
+  const weak: ProfileFoe[] = [];
+  if (role === "melee" && braced(u)) strong.push("cavalerie");
+  if (role === "shock") strong.push("tireurs", "engins");
+  else if (role === "melee") strong.push("tireurs");
+  if (shooting && pool.some((x) => x !== u && !["shooter", "siege"].includes(roleOf(x)) && x.speed < u.speed))
+    strong.push("lents");
+  if (shooting) weak.push("contact");
+  if ((role === "shock" || u.tags.includes(rules.cavalryTag)) && pool.some((x) => roleOf(x) === "melee" && braced(x)))
+    weak.push("anti-cavalerie");
+  if (!shooting && pool.some((x) => roleOf(x) === "shooter" && x.speed > u.speed)) weak.push("tireurs-rapides");
+  return {
+    attack: ageLevel(u.dps, same.map((x) => x.dps)),
+    protection: ageLevel(prot(u), same.map(prot)),
+    speed: ageLevel(u.speed, same.map((x) => x.speed)),
+    reach,
+    strong,
+    weak,
+  };
+}
+
 /* ── Placement automatique ───────────────────────────────────────────── */
 
 const ROLE_ORDER: Record<string, number> = { melee: 0, shock: 0, shooter: 1, siege: 2 };
@@ -598,3 +722,7 @@ export function sameBattle(a: LabSetup, b: LabSetup): boolean {
     norm(a.B) === norm(b.B)
   );
 }
+
+/* Constantes v4 du profil (relues, pas recopiées) — exposées au bundle
+   page par `export *` (lab/entry.ts) pour `unitProfile`. */
+export { CAVALRY_TAG, STRONG_COUNTER_RATIO } from "../src/v4/rules.ts";

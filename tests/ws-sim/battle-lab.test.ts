@@ -3,11 +3,13 @@
  *  de dégâts effectifs EN DIRECT (squadReportAt). */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { RULES_VERSION_V4, getUnit, rangeBandV4, simulateV4 } from "@ws/sim";
+import { RULES_VERSION_V4, getUnit, rangeBandV4, roster, simulateV4 } from "@ws/sim";
+import { CAVALRY_TAG, STRONG_COUNTER_RATIO } from "../../packages/ws-sim/src/v4/rules";
 import type { SimLogV4 } from "@ws/sim";
 import {
   LAB_LIMITS,
   LAB_PRESETS,
+  ageLevel,
   aliveSeries,
   autoPlacement,
   checkLab,
@@ -19,6 +21,7 @@ import {
   squadReportAt,
   stackStateAt,
   toSimInput,
+  unitProfile,
   type LabSetup,
 } from "../../packages/ws-sim/lab/battle-lab";
 
@@ -376,5 +379,67 @@ describe("compteurs EN DIRECT : dégâts effectifs (squadReportAt)", () => {
 
   it("PV inconnus refusés", () => {
     expect(() => squadReportAt(DUEL, 1, () => undefined)).toThrow(/PV inconnus/);
+  });
+});
+
+describe("unitProfile — fiche épurée (L2) : jauges relatives à l'âge, portée en mots, contres v4", () => {
+  const RULES = { cavalryTag: CAVALRY_TAG, strongRatio: STRONG_COUNTER_RATIO };
+  const roleOf = (u: { id: string }) => rangeBandV4(getUnit(u.id)!).role;
+  const prof = (id: string) => unitProfile(getUnit(id)!, roleOf(getUnit(id)!), roster, roleOf, RULES);
+  const byName = (re: RegExp) => roster.find((u) => re.test(u.id))!;
+
+  it("ageLevel : quintiles du rang médian, bornés 1–5, pool vide = 3", () => {
+    const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    expect(ageLevel(1, pool)).toBe(1);
+    expect(ageLevel(10, pool)).toBe(5);
+    expect(ageLevel(5, pool)).toBe(3);
+    expect(ageLevel(7, [7, 7, 7])).toBe(3);
+    expect(ageLevel(42, [])).toBe(3);
+  });
+
+  it("toutes les unités : jauges entières 1–5, portée cohérente avec le rôle moteur", () => {
+    for (const u of roster) {
+      const p = prof(u.id);
+      for (const v of [p.attack, p.protection, p.speed]) expect(Number.isInteger(v) && v >= 1 && v <= 5).toBe(true);
+      const role = roleOf(u);
+      if (role === "melee" || role === "shock") expect(p.reach).toBe("contact");
+      else expect(["courte", "moyenne", "longue"]).toContain(p.reach);
+      // tireur / engin : toujours faible au contact (dps réduit en mêlée, v4)
+      if (role === "shooter" || role === "siege") expect(p.weak).toContain("contact");
+      else expect(p.weak).not.toContain("contact");
+    }
+  });
+
+  it("échelle cohérente : dans un âge, plus de dps ⇒ jauge Attaque ≥ ; plus rapide ⇒ Vitesse ≥", () => {
+    for (const age of [1, 2, 3, 4, 5]) {
+      const pool = roster.filter((u) => u.age === age);
+      for (const a of pool)
+        for (const b of pool) {
+          if (a.dps > b.dps) expect(prof(a.id).attack).toBeGreaterThanOrEqual(prof(b.id).attack);
+          if (a.speed > b.speed) expect(prof(a.id).speed).toBeGreaterThanOrEqual(prof(b.id).speed);
+        }
+    }
+  });
+
+  it("piquiers : fort contre la cavalerie (règle « mêlée arc-boutée ») ; cavalerie de choc : faible contre eux", () => {
+    const pike = roster.find((u) => {
+      const v = u.dpsByTag[String(CAVALRY_TAG)];
+      return roleOf(u) === "melee" && v !== undefined && v >= u.dps * STRONG_COUNTER_RATIO;
+    })!;
+    expect(pike).toBeDefined();
+    expect(prof(pike.id).strong).toContain("cavalerie");
+    const shock = roster.find((u) => u.age === pike.age && roleOf(u) === "shock")!;
+    expect(prof(shock.id).strong).toEqual(expect.arrayContaining(["tireurs", "engins"]));
+    expect(prof(shock.id).weak).toContain("anti-cavalerie");
+  });
+
+  it("portées en mots : arbalétrier courte, mousquetaire moyenne, arc long et siège longue", () => {
+    expect(prof(byName(/\/crossbow$/).id).reach).toBe("courte");
+    expect(prof(byName(/musket/).id).reach).toBe("moyenne");
+    for (const u of roster.filter((x) => roleOf(x) === "siege")) expect(prof(u.id).reach).toBe("longue");
+  });
+
+  it("déterministe : même entrée, même profil", () => {
+    for (const u of roster.slice(0, 20)) expect(prof(u.id)).toEqual(prof(u.id));
   });
 });

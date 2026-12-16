@@ -728,7 +728,14 @@ const other = (side) => (side === "A" ? "B" : "A");
    vitesse 0,5×/1×/2×, pas de boucle à la fin. ═══ */
 const ROUNDS = DUEL.rounds;
 const fem = (id) => !!nameOf(id)[2];
-const nom = (id, side) => nameOf(id)[1] + " de " + side;
+/* L2 : armées nommées par leur couleur (« les piquiers rouges »), plus
+   par une lettre — accord en genre et en nombre. */
+const armyAdj = (id, side, pl) => (side === "A" ? "bleu" + (fem(id) ? "e" : "") : "rouge") + (pl ? "s" : "");
+const nom = (id, side) => nameOf(id)[1] + " " + armyAdj(id, side, true);
+const nom1 = (id, side) => nameOf(id)[0] + " " + armyAdj(id, side, false);
+const ARMY = { A: "armée bleue", B: "armée rouge" };
+/* Portée en mots — mêmes bornes que unitProfile (lab/battle-lab.ts). */
+const reachWord = (max) => (max < ENGINE.REACH_SHORT_MAX ? "courte" : max < ENGINE.REACH_MEDIUM_MAX ? "moyenne" : "longue");
 const plural = (n, id) => n + " " + (n > 1 ? nameOf(id)[1] : nameOf(id)[0]) + (n > 1 ? " tombent" : " tombe");
 const article = (id) => (fem(id) ? "aucune" : "aucun");
 
@@ -795,23 +802,28 @@ const SCALE_T = Math.min(1.5, Math.max(0.5, (TARGET_TOTAL - IDLE - FIN) / RAW));
 const phases = [];
 let acc = 0;
 const addPhase = (p) => { p.t0 = acc; acc += p.ms; p.t1 = acc; phases.push(p); return p; };
-addPhase({ t: "idle", ms: IDLE, label: "Ouverture · hors de portée · distance " + fmtD(LOG_W0) });
+/* L2 : statut EN PHRASES (plus de « distance 0,5 », ni de règles/seed). */
+addPhase({ t: "idle", ms: IDLE, label: "Les deux armées se font face, encore hors de portée" });
 for (const pl of plan) {
   const R = ROUNDS[pl.r];
   const head = "Round " + (pl.r + 1) + " · ";
-  const distNow = fmtD(R.dist / 1000);
   if (pl.close) {
     const kiting = (R.moves || []).some((m) => m.kind === "repli");
-    const what = R.phase === "approche" ? "hors de portée, approche" : !pl.movers.size ? "halte, zone de fiabilité" : kiting ? "manœuvre, repli en tirant" : "manœuvre";
-    addPhase({ t: "close", ms: pl.close * SCALE_T, movers: pl.movers, round: pl.r, label: head + what + " · distance " + distNow });
+    const what = R.phase === "approche" ? "les armées marchent l'une vers l'autre" : !pl.movers.size ? "les tireurs s'arrêtent pour viser" : kiting ? "des tireurs reculent en tirant" : "les troupes se déplacent";
+    addPhase({ t: "close", ms: pl.close * SCALE_T, movers: pl.movers, round: pl.r, label: head + what });
   }
   if (pl.fight) {
-    const bits = [pl.has("tir") && "tir", pl.has("choc") && "CHOC", pl.has("melee") && "mêlée"].filter(Boolean).join(" · ");
-    addPhase({ t: pl.has("choc") ? "charge" : pl.has("melee") ? "melee" : "volley", ms: pl.fight * SCALE_T, round: pl.r, label: head + bits + " · distance " + distNow });
+    const tir = pl.has("tir"), choc = pl.has("choc"), mel = pl.has("melee");
+    const what = choc
+      ? "la cavalerie charge" + (tir ? ", les tireurs continuent de tirer" : "")
+      : mel
+        ? "les deux armées se battent au contact" + (tir ? ", les tireurs continuent de tirer" : "")
+        : "échange de tirs à distance";
+    addPhase({ t: choc ? "charge" : mel ? "melee" : "volley", ms: pl.fight * SCALE_T, round: pl.r, label: head + what });
   }
 }
-const VERDICT = DUEL.result.winner === "draw" ? "Match nul" : "Victoire " + DUEL.result.winner;
-const finPhase = addPhase({ t: "fin", ms: FIN, label: VERDICT });
+const VERDICT = DUEL.result.winner === "draw" ? "Match nul" : "Victoire de l'" + ARMY[DUEL.result.winner];
+const finPhase = addPhase({ t: "fin", ms: FIN, label: "Fin de la bataille" }); // le verdict est dans le bandeau (un seul endroit)
 const TOTAL = acc;
 
 /* Position (log, fixe ×1000) d'une stack à l'instant t : départ, puis
@@ -979,15 +991,14 @@ const deadText = (dead) => {
 const firstShot = new Set(), shooterInMelee = new Set(), absorbLogged = new Set();
 const haltLogged = new Set(), retreatLogged = new Set(), cornerLogged = new Set(), overrun = new Set();
 const shotTotals = { hits: 0, misses: 0 };
-const bilans = [];
 for (const p of phases) {
   const r = p.round;
   const R = r === undefined ? null : ROUNDS[r];
   const acts = R ? R.acts : [];
   const T = (q) => p.t0 + q * p.ms;
-  if (p.t === "idle") logAt(0, "Les armées se font face, hors de portée — distance " + fmtD(LOG_W0) + " · A " + built.filter((f) => f.side === "A").length + " types · B " + built.filter((f) => f.side === "B").length + " types");
+  if (p.t === "idle") logAt(0, "Les deux armées se font face, encore hors de portée");
   if (p.t === "close" && R.phase === "approche" && r === 0) {
-    logAt(p.t0, "Round 1 : hors de portée, les armées s'approchent — distance " + fmtD(R.dist / 1000));
+    logAt(p.t0, "Les armées marchent l'une vers l'autre");
   }
   if (p.t === "close") {
     // halte à la zone de fiabilité, repli en tirant, acculés (par formation).
@@ -999,10 +1010,8 @@ for (const p of phases) {
       const icon = iconOf(f);
       if (m.kind === "halte" && !haltLogged.has(keyOf(f))) {
         haltLogged.add(keyOf(f));
-        const n = near(keyOf(f), R.pos);
-        const d = fmtD(n ? n.d / 1000 : 0);
-        if (f.role === "siege") logAt(T(0.8), "Les " + nom(m.id, m.side) + " s'immobilisent à distance " + d + " — " + (fem(m.id) ? "elles" : "ils") + " ne bougeront plus", icon, true);
-        else logAt(T(0.8), "Les " + nom(m.id, m.side) + " s'arrêtent à portée " + d + " — zone de fiabilité", icon, true);
+        if (f.role === "siege") logAt(T(0.8), "Les " + nom(m.id, m.side) + " s'immobilisent pour tirer — " + (fem(m.id) ? "elles" : "ils") + " ne bougeront plus", icon, true);
+        else logAt(T(0.8), "Les " + nom(m.id, m.side) + " s'arrêtent à bonne distance pour tirer juste", icon, true);
       }
       if (m.kind === "repli" && !retreatLogged.has(keyOf(f))) {
         retreatLogged.add(keyOf(f));
@@ -1014,7 +1023,7 @@ for (const p of phases) {
       }
       if (m.kind === "accule" && !cornerLogged.has(keyOf(f))) {
         cornerLogged.add(keyOf(f));
-        logAt(T(0.15), "Les " + nom(m.id, m.side) + " sont " + (fem(m.id) ? "acculées" : "acculés") + " au bord du champ — plus de repli possible", icon, true);
+        logAt(T(0.15), "Les " + nom(m.id, m.side) + " sont " + (fem(m.id) ? "acculées" : "acculés") + " au bord du champ et ne peuvent plus reculer", icon, true);
       }
     }
     continue;
@@ -1024,7 +1033,9 @@ for (const p of phases) {
       const w = DUEL.result.winner, surv = (DUEL.outcome && DUEL.outcome[w] && DUEL.outcome[w].survivors) || [];
       const n = surv.reduce((s, u) => s + u.count, 0);
       const list = surv.map((u) => u.count + " " + (u.count > 1 ? nameOf(u.id)[1] : nameOf(u.id)[0])).join(", ");
-      logAt(p.t0, VERDICT + " (" + (DUEL.result.reason === "timeout" ? "temps écoulé" : DUEL.result.reason) + ") en " + DUEL.stats.rounds + " rounds" + (n ? " — " + n + (n > 1 ? " survivants : " : " survivant : ") + list : ""), null, true);
+      /* L2 : le verdict est dans le bandeau ; la carte dit COMMENT ça finit. */
+      const how = w === "draw" ? "Temps écoulé, aucune armée ne l'emporte" : DUEL.result.reason === "timeout" ? "Temps écoulé après " + DUEL.stats.rounds + " rounds : l'" + ARMY[w] + " garde le plus de soldats" : "L'" + ARMY[other(w)] + " est entièrement détruite en " + DUEL.stats.rounds + " rounds";
+      logAt(p.t0, how + (n ? " — " + n + (n > 1 ? " soldats encore debout : " : " soldat encore debout : ") + list : ""), null, true);
     }
     continue;
   }
@@ -1083,16 +1094,15 @@ for (const p of phases) {
     });
     shotTotals.hits += nHit;
     shotTotals.misses += nMiss;
-    const dist = fmtD((a.dist ?? R.dist) / 1000);
     const score = nHit + (nHit > 1 ? " touches" : " touche") + ", " + nMiss + " à côté";
-    const how = a.repli ? " en repli" : "";
+    const how = a.repli ? " en reculant" : "";
     if (!firstShot.has(sf.key)) {
       firstShot.add(sf.key);
       if (sf.role === "siege") {
         const many = sf.total > 1;
-        logAt(launch, (many ? "Les " + nom(a.src, a.side) + " bombardent" : (fem(a.src) ? "La " : "Le ") + nameOf(a.src)[0] + " de " + a.side + " bombarde") + " à distance " + dist + " — " + score + deadText(dead), iconOf(sf), true);
+        logAt(launch, (many ? "Les " + nom(a.src, a.side) + " ouvrent le feu" : (fem(a.src) ? "La " : "Le ") + nom1(a.src, a.side) + " ouvre le feu") + " — " + score + deadText(dead), iconOf(sf), true);
       } else {
-        logAt(launch, "Les " + nom(a.src, a.side) + " tirent à distance " + dist + how + " — première frappe : " + score + deadText(dead), iconOf(sf), true);
+        logAt(launch, "Les " + nom(a.src, a.side) + " tirent pour la première fois" + how + " — " + score + deadText(dead), iconOf(sf), true);
       }
     } else {
       const g = agg[a.side];
@@ -1103,7 +1113,7 @@ for (const p of phases) {
   for (const side of ["A", "B"]) {
     const g = agg[side];
     if (!g.dead.length) continue; // volées sans perte : visibles, non journalisées
-    logAt(T(0.5), "Volées de " + side + " (" + g.src.map((f) => nameOf(f.id)[1]).join(", ") + ") : " + g.h + (g.h > 1 ? " touches, " : " touche, ") + g.m + " à côté" + deadText(g.dead), iconOf(g.src[0]));
+    logAt(T(0.5), "Tirs de l'" + ARMY[side] + " (" + g.src.map((f) => nameOf(f.id)[1]).join(", ") + ") : " + g.h + (g.h > 1 ? " touches, " : " touche, ") + g.m + " à côté" + deadText(g.dead), iconOf(g.src[0]));
   }
   // Gros gabarit qui ENCAISSE : ≥ 4 touches dans le round, aucune perte.
   for (const [tf, h] of hitsOn) {
@@ -1117,7 +1127,7 @@ for (const p of phases) {
     const role = roleOf(a.tgt);
     if ((role !== "shooter" && role !== "siege") || overrun.has(a.side + a.tgt)) continue;
     overrun.add(a.side + a.tgt);
-    logAt(T(0.12), "Débordés ! Les " + nom(a.src, a.side) + " joignent les " + nom(a.tgt, other(a.side)), iconOf(formOfId(a.src, a.side)), true);
+    logAt(T(0.12), "Les " + nom(a.src, a.side) + " rattrapent les " + nom(a.tgt, other(a.side)) + " : les tireurs sont débordés", iconOf(formOfId(a.src, a.side)), true);
   }
   for (const a of acts.filter((x) => grp(x.cause) === "choc")) {
     const tf = formOfId(a.tgt, other(a.side));
@@ -1129,7 +1139,7 @@ for (const p of phases) {
     const src = formOfId(a.src, a.side);
     if (a.cause === "choc") {
       makeBurst(T(0.08), at, "choc");
-      logAt(T(0.08), "CHOC : les " + nom(a.src, a.side) + " chargent les " + nom(a.tgt, tf.side) + (dead.length ? " — " + plural(dead.length, a.tgt) : ""), iconOf(src), true);
+      logAt(T(0.08), "Charge ! Les " + nom(a.src, a.side) + " percutent les " + nom(a.tgt, tf.side) + (dead.length ? " — " + plural(dead.length, a.tgt) : ""), iconOf(src), true);
     } else {
       makeBurst(T(0.08), at, "melee");
       logAt(T(0.08), "Les " + nom(a.tgt, tf.side) + " tiennent le choc — la charge des " + nom(a.src, a.side) + " se brise sur les piques", iconOf(tf), true);
@@ -1161,15 +1171,13 @@ for (const p of phases) {
     const ctr = counterOf(a.src, a.tgt);
     const bracing = charged && bs && bt && bs.role === "melee" && bt.role === "shock";
     const outreach = bs && bt && bt.role !== "shooter" && bt.role !== "siege" && Math.abs((R.pos[a.side + ":" + a.src] ?? 0) - (R.pos[tf.side + ":" + a.tgt] ?? 0)) > bt.max;
-    if (ctr === "anti-cavalerie") logAt(T(0.34), "Les " + nom(a.src, a.side) + " embrochent les " + nom(a.tgt, tf.side) + " — contre anti-cavalerie : " + plural(dead.length, a.tgt), icon, true);
-    else if (outreach) logAt(T(0.34), "Les " + nom(a.src, a.side) + " frappent les premiers (allonge " + fmtD(bs.max / 1000) + ") — " + plural(dead.length, a.tgt), icon, true);
+    if (ctr === "anti-cavalerie") logAt(T(0.34), "Les " + nom(a.src, a.side) + " embrochent les " + nom(a.tgt, tf.side) + ", leurs armes sont faites contre les chevaux — " + plural(dead.length, a.tgt), icon, true);
+    else if (outreach) logAt(T(0.34), "Les " + nom(a.src, a.side) + " frappent les premiers grâce à leurs longues armes — " + plural(dead.length, a.tgt), icon, true);
     else if (bracing) logAt(T(0.34), "Les " + nom(a.src, a.side) + " tiennent le choc — " + plural(dead.length, a.tgt), icon, true);
-    else logAt(T(0.34), "Mêlée : les " + nom(a.src, a.side) + " frappent les " + nom(a.tgt, tf.side) + (ctr ? " (contre)" : "") + " — " + plural(dead.length, a.tgt), icon);
+    else logAt(T(0.34), "Corps à corps : les " + nom(a.src, a.side) + " frappent les " + nom(a.tgt, tf.side) + (ctr ? ", avec l'avantage" : "") + " — " + plural(dead.length, a.tgt), icon);
   });
   // Pertes non attribuées (report de dégâts) : tombent aussi.
   for (const g of ["tir", "choc", "melee"]) kills[g].forEach((x, j) => fall(x.f, x.idx, T(0.6) + j * 0.15));
-  const lossN = fallenByRound[r].length;
-  if (R.phase === "contact" && lossN >= 6) bilans.push({ t: T(0.97), r });
 }
 /* Garde-fou : toute perte du log non encore planifiée tombe en fin de round. */
 for (let r = 0; r < ROUNDS.length; r++) {
@@ -1178,16 +1186,14 @@ for (let r = 0; r < ROUNDS.length; r++) {
   const last = ps[ps.length - 1];
   for (const x of fallenByRound[r]) fall(x.f, x.idx, end - (last ? 0.1 * last.ms : 0.3));
 }
-for (const b of bilans) {
-  const s = standingAt(b.t);
-  logAt(b.t, "Bilan round " + (b.r + 1) + " — A " + s.a + " debout · B " + s.b + " debout");
-}
+/* L2 : plus de carte « Bilan round » — le score en direct (haut droite)
+   porte déjà les effectifs (une information = un endroit). */
 /* Formation ANÉANTIE : au dernier soldat tombé (pertes du log). */
 for (const f of built) {
   const ts = soldiers[f.key].map((x) => x.fallT);
   if (!ts.every(isFinite)) continue;
   const t = Math.max(...ts) + 0.25;
-  logAt(Math.min(t, finPhase.t0 - 0.05), (f.total > 1 ? "Les " + nom(f.id, f.side) + " sont " + (fem(f.id) ? "anéanties" : "anéantis") : (fem(f.id) ? "La " : "Le ") + nameOf(f.id)[0] + " de " + f.side + " est " + (fem(f.id) ? "détruite" : "abattu")), iconOf(f), true);
+  logAt(Math.min(t, finPhase.t0 - 0.05), (f.total > 1 ? "Les " + nom(f.id, f.side) + " sont " + (fem(f.id) ? "anéanties" : "anéantis") : (fem(f.id) ? "La " : "Le ") + nom1(f.id, f.side) + " est " + (fem(f.id) ? "détruite" : "abattu")), iconOf(f), true);
 }
 events.sort((a, b) => a.t - b.t);
 
@@ -1202,7 +1208,7 @@ function actionAt(t) {
   return new THREE.Vector3((Math.min(...xs) + Math.max(...xs)) / 2, 1.5, 0);
 }
 
-/* ── Journal (overlay, 4 dernières lignes, UNE ligne par événement) ──── */
+/* ── Journal (overlay, 3 dernières cartes — L2 —, UNE par événement) ─── */
 const journal = document.querySelector("[data-journal]");
 const fmtT = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 function journalRow(ev) {
@@ -1230,7 +1236,7 @@ function renderJournal(t) {
   if (n === journalShown) return;
   const grew = n === journalShown + 1;
   journalShown = n;
-  journal.replaceChildren(...events.slice(Math.max(0, n - 4), n).map(journalRow));
+  journal.replaceChildren(...events.slice(Math.max(0, n - 3), n).map(journalRow));
   if (!grew) for (const row of journal.children) row.style.animation = "none";
 }
 /* Légende des types (panneau « ? ») : pictogramme + nom + effectif. */
@@ -1241,7 +1247,7 @@ function renderJournal(t) {
       const row = document.createElement("div");
       row.className = "lab-leg-row";
       row.innerHTML = glyphSvg(f.kind, f.side);
-      row.append(" " + f.side + " · " + f.count + " " + (f.count > 1 ? nameOf(f.id)[1] : nameOf(f.id)[0]));
+      row.append(" " + f.count + " " + (f.count > 1 ? nom(f.id, f.side) : nom1(f.id, f.side)));
       leg.append(row);
     }
   }
@@ -1432,25 +1438,30 @@ const status = document.querySelector("[data-status]");
 const banner = document.querySelector("[data-banner]");
 const bannerText = banner.querySelector("span");
 bannerText.textContent = VERDICT;
+/* L2 : SCORE EN DIRECT — une barre d'effectif par armée (soldats debout
+   / effectif de départ) + le nombre ; c'est le seul endroit des effectifs
+   de camp (la carte « Bilan round » du journal a disparu). */
+const scoreBarA = document.querySelector("[data-score-bar-a]");
+const scoreBarB = document.querySelector("[data-score-bar-b]");
 let lastCounters = "";
 const setCounters = (a, b) => {
   const key = a + "/" + b;
   if (key === lastCounters) return;
   lastCounters = key;
-  counterA.textContent = "A : " + a + " debout";
-  counterB.textContent = "B : " + b + " debout";
+  counterA.textContent = String(a);
+  counterB.textContent = String(b);
+  scoreBarA.style.width = ((100 * a) / Math.max(1, countA)).toFixed(1) + "%";
+  scoreBarB.style.width = ((100 * b) / Math.max(1, countB)).toFixed(1) + "%";
 };
 setCounters(countA, countB);
 let lastStatus = "";
 function renderStatus(t) {
   const p = phases.find((x) => t < x.t1) || finPhase;
-  const key = p.label + "|" + DUEL.rulesVersion + "|" + DUEL.seed;
-  if (key !== lastStatus) {
-    lastStatus = key;
-    /* QA R1 n°22 : « règles v4 · seed N » dans un span masqué ≤ 900 px — la
-       pastille se tronquait en plein mot (« … · se ») sur tablette ; ces
-       infos figurent déjà dans le composeur et le lien de partage. */
-    status.innerHTML = esc(p.label) + ' <span class="lab-st-meta">· règles v' + DUEL.rulesVersion + " · seed " + DUEL.seed + "</span>";
+  /* L2 : une ligne EN PHRASES ; règles et n° de bataille restent dans le
+     composeur et le lien de partage (QA R1 n°22 : plus de troncature). */
+  if (p.label !== lastStatus) {
+    lastStatus = p.label;
+    status.textContent = p.label;
   }
 }
 function renderVictory(t) {
@@ -1736,12 +1747,10 @@ if (!REDUCED && DUEL.bands) {
     g.rotation.y = f.side === "A" ? 0 : Math.PI; // ouvert vers l'ennemi
     g.visible = false;
     scene.add(g);
-    const role = { melee: "mêlée", shock: "cavalerie de choc", shooter: "tir", siege: "siège" }[band.role] || band.role;
-    const rr = (v) => String(Math.round(v / 1000));
-    const range = band.min > 0
-      ? "portée " + rr(band.min) + "–" + rr(band.max) + (band.relHi > band.relLo ? " · fiabilité ~" + rr(band.relLo) + "–" + rr(band.relHi) : "")
-      : "allonge " + fmtD(band.max / 1000);
-    arcOf.set(f, { g, text: nameOf(f.id)[1] + " de " + f.side + " · " + role + " · " + range });
+    /* L2 : infobulle en mots (valeurs brutes : fiche › Détails techniques). */
+    const role = { melee: "infanterie", shock: "cavalerie de choc", shooter: "tireurs", siege: "engin de siège" }[band.role] || band.role;
+    const range = band.min > 0 || band.role === "shooter" || band.role === "siege" ? "portée " + reachWord(band.max) : "au contact";
+    arcOf.set(f, { g, text: cap(nom(f.id, f.side)) + " · " + role + " · " + range });
   }
 }
 let hovered = null;
@@ -1882,11 +1891,12 @@ function fitHome() {
   // NDC de la vue courante ; le « Charge contre piques » y démarrait A
   // entièrement caché. Sur ≤ 520 px le journal remonte à 56 px.
   const sw = stage.clientWidth || innerWidth, sh = stage.clientHeight || innerHeight;
-  const jTop = matchMedia("(max-width:520px)").matches ? 56 : 100;
+  /* L2 : colonne gauche (marque + statut + 3 cartes de journal) et score
+     en direct (haut droite, 230 px ; 132 px sous 520 px). */
+  const mob = matchMedia("(max-width:520px)").matches;
   const hudPx = [
-    [16, Math.min(432, Math.max(188, sw - 202)), jTop, jTop + 168], // journal
-    [16, 250, 56, 88], // pastille d'état (521–900 px, visible sous le journal)
-    [sw - 166, sw - 16, 14, 122], // compteur A/B
+    [16, mob ? sw - 16 : Math.min(446, Math.max(188, sw - 282)), 14, mob ? 176 : 226], // marque, statut, journal (2 cartes sur mobile)
+    [sw - (mob ? 166 : 246), sw - 16, 14, mob ? 50 : 92], // score en direct
   ];
   const hud = hudPx.map(([l, r, tp, bt]) => [(l / sw) * 2 - 1, (r / sw) * 2 - 1, 1 - (bt / sh) * 2, 1 - (tp / sh) * 2]);
   const inHud = (p) => hud.some(([x0, x1, y0, y1]) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1);
@@ -1964,12 +1974,7 @@ const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const fmtInt = (v) => Math.round(v).toLocaleString("fr-FR");
 const kv = (v) => fmtD(v / 1000); // valeur ×1000 → affichage (1 décimale)
 const CLS_FR = { melee: "mêlée", ranged: "tir", cavalry: "cavalerie", siege: "siège" };
-const ROLE_FR = { melee: "mêlée", shock: "cavalerie de choc", shooter: "tireur", siege: "siège" };
-const MOVE_FR = { avance: "avance", halte: "halte en zone de fiabilité", repli: "repli en tirant", accule: "acculée au bord du champ" };
-const ACT_FR = { tir: "tire", "tir-repli": "tire en reculant", "a-cote": "tire, tout à côté", choc: "charge (choc)", "choc-tenu": "charge brisée sur les piques", melee: "en mêlée", "melee-tireur": "se défend au contact" };
-const GENERIC_TAGS = new Set([0, 4, 10, 31, 32]); // libellés techniques non parlants
 const FIELD_TAGS = new Set(ENGINE.roster.flatMap((u) => u.tags)); // contres utiles sur ce champ (pas « Bâtiment »)
-const roleText = (u, band) => (band.role === "shock" ? "cavalerie de choc" : u.cls === "cavalry" ? "cavalerie, " + ROLE_FR[band.role] : u.cls === "siege" && band.role !== "siege" ? "siège, " + ROLE_FR[band.role] : CLS_FR[u.cls]);
 const unitName = (id, n) => cap(n === 1 ? nameOf(id)[0] : nameOf(id)[1]);
 const nationOf = (id) => (CATALOG[id] ? CATALOG[id][1] : "");
 /* Contres du dataset, lisibles : « Cavalier 20 (×2,6) ». */
@@ -2028,6 +2033,57 @@ function bar(v, max, color) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (100 * v) / max)) : 0;
   return '<span class="lab-bar"><span style="width:' + pct.toFixed(1) + "%;background:" + color + '"></span></span>';
 }
+/* ── FICHE ÉPURÉE (lot L2, cadrage §4.3) : 3 blocs + repli technique.
+   En-tête (icône, nom, armée, rôle en une phrase) · MAINTENANT (soldats,
+   santé, action, formation, dégâts effectifs depuis le début — UNE SEULE
+   HORLOGE roundsDoneAt(t), celle de L1) · PROFIL (3 jauges relatives à
+   l'âge, portée en mots, fort / faible contre : unitProfile, testé).
+   « Détails techniques » : <details> FERMÉ par défaut, état conservé
+   d'un rendu à l'autre (la fiche se redessine à chaque round). ── */
+const FOE_FR = { cavalerie: "la cavalerie", tireurs: "les tireurs", engins: "les engins de siège", lents: "les troupes plus lentes", contact: "le corps à corps", "anti-cavalerie": "les piquiers (armes anti-cavalerie)", "tireurs-rapides": "les tireurs plus rapides" };
+const profileCache = new Map();
+const profileOf = (id) => {
+  if (!profileCache.has(id)) {
+    const role = (x) => ENGINE.rangeBandV4(x).role;
+    profileCache.set(id, ENGINE.unitProfile(UNIT[id], role(UNIT[id]), ENGINE.roster, role, { cavalryTag: ENGINE.CAVALRY_TAG, strongRatio: ENGINE.STRONG_COUNTER_RATIO }));
+  }
+  return profileCache.get(id);
+};
+function rolePhrase(u, band, prof) {
+  if (band.role === "shock") return "Cavalerie de choc : charge vite et fort, redoutable contre les tireurs.";
+  if (band.role === "melee" && prof.strong.includes("cavalerie")) return "Infanterie à armes longues : brise les charges de cavalerie.";
+  if (band.role === "melee") return u.cls === "cavalry" ? "Cavalerie de mêlée : se bat au contact." : "Infanterie de mêlée : avance et se bat au contact.";
+  if (band.role === "siege") return "Engin de siège à longue portée : frappe de loin, presque sans défense au contact.";
+  return (u.cls === "cavalry" ? "Tireurs montés" : "Tireurs") + " à portée " + prof.reach + ", fragiles au contact.";
+}
+function actionText(st, rep, done) {
+  if (st.alive <= 0) return "Anéantie au round " + ((rep && rep.wipedAt) || done);
+  if (done === 0) return "En position, attend le début de la bataille";
+  const m = st.move, a = st.act;
+  if (a === "choc") return "Charge l'ennemi";
+  if (a === "choc-tenu") return "Sa charge se brise sur les piques";
+  if (a === "melee") return "Se bat au corps à corps";
+  if (a === "melee-tireur") return "Prise au contact, se défend mal";
+  if (a === "tir-repli" || m === "repli") return "Recule en tirant";
+  if (m === "accule") return a ? "Acculée au bord du champ, tire encore" : "Acculée au bord du champ";
+  if (a === "tir" || a === "a-cote") return m === "halte" ? "S'arrête à bonne distance et tire" : m === "avance" ? "Avance en tirant" : "Tire sur l'ennemi";
+  if (m === "avance") return "Avance vers l'ennemi";
+  if (m === "halte") return "S'arrête à bonne distance";
+  return "Tient sa position";
+}
+function formationText(f) {
+  const front = Math.min(f.total, f.cols), rows = Math.ceil(f.total / Math.max(1, f.cols));
+  return rows <= 1 ? "En ligne, " + front + " de front" : "En bloc : " + rows + " rangs de " + front;
+}
+function gauge(label, lvl, hint) {
+  let segs = "";
+  for (let i = 1; i <= 5; i++) segs += '<i class="' + (i <= lvl ? "lab-on" : "") + '"></i>';
+  return '<div class="lab-g" title="' + esc(hint) + '"><span class="lab-g-k">' + label + '</span><span class="lab-g-v" role="img" aria-label="' + label + " : " + lvl + ' sur 5">' + segs + "</span></div>";
+}
+const row2 = (k, v) => '<div class="lab-in-row"><span class="lab-in-k">' + k + '</span><span class="lab-in-v">' + v + "</span></div>";
+/* État du repli lu dans le DOM juste avant chaque redessin (l'événement
+   « toggle » est asynchrone : un redessin dans la même frame le perdait). */
+let detailsOpen = false;
 function renderInspect(t) {
   if (!selected) { if (!inspect.hidden) inspect.hidden = true; inspectKey = ""; return; }
   const f = selected, u = UNIT[f.id];
@@ -2038,30 +2094,51 @@ function renderInspect(t) {
   const st = ENGINE.stackStateAt(DUEL, f.key, done, u.hp);
   const rep = reportAt(done).find((r) => r.key === f.key);
   const band = ENGINE.rangeBandV4(u);
-  const tags = u.tags.filter((x) => !GENERIC_TAGS.has(x) && TAGS_FR[x]).map((x) => TAGS_FR[x]);
-  let state;
-  if (st.alive <= 0) state = "anéantie au round " + (rep || {}).wipedAt;
-  else if (done === 0) state = "en position · à " + kv(st.nearest || 0) + " de l'ennemi";
-  else {
-    const bits = [st.move ? MOVE_FR[st.move] || st.move : "tient sa position", st.act ? ACT_FR[st.act] || st.act : null].filter(Boolean);
-    state = bits.join(" · ") + (st.nearest !== null ? " · à " + kv(st.nearest) + " de l'ennemi" : "");
-  }
-  inspectHead.innerHTML = glyphSvg(f.kind, f.side) + '<span class="lab-in-title">' + esc(unitName(f.id, 2)) + ' <span class="lab-muted">· camp ' + f.side + "</span></span>";
-  const rows = [
-    ["Fiche", "âge " + u.age + " · " + esc(nationOf(f.id)) + " · " + roleText(u, band)],
-    ["Effectif", st.alive + " / " + f.total + " debout" + bar(st.alive, f.total, CAMP[f.side])],
-    ["PV", fmtInt(st.hp / 1000) + " / " + fmtInt(st.hpMax / 1000) + ' <span class="lab-muted" style="white-space:nowrap">(' + kv(u.hp) + " par soldat)</span>" + bar(st.hp, st.hpMax, "#f0f3f7")],
-    ["Armure", kv(u.armor) + ' · <span style="white-space:nowrap">vitesse ' + kv(u.speed) + '</span> · <span style="white-space:nowrap">supply ' + u.supply + "</span>"],
-    ["Portée", rangeText(f.id)],
+  const prof = profileOf(f.id);
+  inspectHead.innerHTML = glyphSvg(f.kind, f.side) + '<span class="lab-in-title">' + esc(unitName(f.id, 2)) + "</span>" +
+    '<span class="lab-army"><span class="dot" style="background:' + CAMP[f.side] + '"></span>' + cap(ARMY[f.side]) + ' <span class="lab-muted">' + f.side + "</span></span>";
+  const hpPct = st.hpMax > 0 ? Math.round((100 * st.hp) / st.hpMax) : 0;
+  const now =
+    row2("Soldats", st.alive + " / " + f.total + " debout" + bar(st.alive, f.total, CAMP[f.side])) +
+    row2("Santé", hpPct + " %" + ' <span class="lab-muted">(' + fmtInt(st.hp / 1000) + " / " + fmtInt(st.hpMax / 1000) + " PV)</span>" + bar(st.hp, st.hpMax, "#f0f3f7")) +
+    row2("Action", esc(actionText(st, rep, done))) +
+    row2("Formation", esc(formationText(f))) +
+    row2("Dégâts", '<span style="white-space:nowrap">infligés ' + fmtInt((rep ? rep.dealtEff : 0) / 1000) + '</span> · <span style="white-space:nowrap">subis ' + fmtInt((rep ? rep.takenEff : 0) / 1000) + '</span> <span class="lab-muted" style="white-space:nowrap">depuis le début</span>');
+  const foes = (list) => (list.length ? esc(list.map((x) => FOE_FR[x] || x).join(", ")) : '<span class="lab-muted">—</span>');
+  const profile =
+    '<div class="lab-gauges">' +
+    gauge("Attaque", prof.attack, "dégâts par seconde d'un soldat, comparés aux unités du même âge") +
+    gauge("Protection", prof.protection, "points de vie et armure d'un soldat, comparés aux unités du même âge") +
+    gauge("Vitesse", prof.speed, "vitesse de marche, comparée aux unités du même âge") +
+    "</div>" +
+    row2("Portée", prof.reach === "contact" ? "au contact" : prof.reach) +
+    row2("Fort contre", foes(prof.strong)) +
+    row2("Faible contre", foes(prof.weak));
+  /* Détails techniques : valeurs brutes (×1000 → 1 décimale). */
+  const prec = rep && rep.shots ? Math.round((100 * rep.hits) / rep.shots) + " % (" + rep.hits + " touches / " + rep.shots + " tirs)" : "—";
+  const shooting = band.role === "shooter" || band.role === "siege";
+  const tech = [
+    ["Âge", String(u.age)],
+    ["Nation", esc(nationOf(f.id) || "—")],
+    ["Coût", u.supply + " par soldat · " + u.supply * f.total + " pour la troupe"],
+    ["PV par soldat", kv(u.hp)],
+    ["Armure", kv(u.armor)],
+    ["Vitesse", kv(u.speed)],
     ["Dégâts/s", kv(u.dps) + (countersText(u) ? ' <span class="lab-muted">· contre</span> ' + esc(countersText(u)) : "")],
-    ["Tags", tags.length ? esc(tags.join(", ")) : "—"],
-    [done ? "Fin du round " + done : "Départ", esc(state)],
+    [shooting ? "Portée" : "Allonge", shooting ? kv(band.min) + "–" + kv(band.max) : kv(band.max)],
+    ...(shooting ? [["Tir précis", "de " + kv(band.relLo) + " à " + kv(band.relHi)]] : []),
+    ["Précision", prec],
+    ["Distance tenue", rep && rep.meanDist !== null ? "~" + kv(rep.meanDist) + ' <span class="lab-muted">(distance moyenne de tir)</span>' : "—"],
+    ["Ennemi le plus proche", st.alive > 0 && st.nearest !== null ? kv(st.nearest) : "—"],
+    ["Dégâts bruts", rep ? "infligés " + fmtInt(rep.dealt / 1000) + " · subis " + fmtInt(rep.taken / 1000) + ' <span class="lab-muted">(surplus au-delà de la mort compris)</span>' : "—"],
   ];
-  if (rep && done > 0) {
-    const sh = rep.shots ? " · précision " + Math.round((100 * rep.hits) / rep.shots) + " %" : "";
-    rows.push(["Bataille", "infligés " + fmtInt(rep.dealtEff / 1000) + " · reçus " + fmtInt(rep.takenEff / 1000) + sh + ' <span class="lab-muted" style="white-space:nowrap">(dégâts effectifs, au round ' + done + ")</span>"]);
-  }
-  inspectBody.innerHTML = rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("");
+  const prevDet = inspectBody.querySelector("details");
+  if (prevDet) detailsOpen = prevDet.open;
+  inspectBody.innerHTML =
+    '<p class="lab-in-role">' + esc(rolePhrase(u, band, prof)) + "</p>" +
+    '<section class="lab-in-sec"><h3>Maintenant <span class="lab-muted">· ' + (done ? "fin du round " + done : "départ") + "</span></h3>" + now + "</section>" +
+    '<section class="lab-in-sec"><h3>Profil <span class="lab-muted">· comparé à l\'âge ' + u.age + "</span></h3>" + profile + "</section>" +
+    '<details class="lab-in-det"' + (detailsOpen ? " open" : "") + "><summary>Détails techniques</summary>" + tech.map(([k, v]) => row2(k, v)).join("") + "</details>";
   inspect.hidden = false;
 }
 inspect.querySelector("[data-inspect-close]").addEventListener("click", () => select(null));
@@ -2104,34 +2181,39 @@ let reportDismissed = false;
      à y = 18) — la polyline barrait le libellé « A 67 · B 58 » posé à y = 9. */
   const line = (arr) => arr.map((v, i) => (4 + (i * (W - 8)) / n).toFixed(1) + "," + (H - 14 - (v * (H - 32)) / top).toFixed(1)).join(" ");
   const chart =
-    '<svg class="lab-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Soldats debout par round : A ' + SERIES.A[0] + " → " + SERIES.A[n] + ", B " + SERIES.B[0] + " → " + SERIES.B[n] + '">' +
+    '<svg class="lab-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Soldats debout par round : armée bleue ' + SERIES.A[0] + " → " + SERIES.A[n] + ", armée rouge " + SERIES.B[0] + " → " + SERIES.B[n] + '">' +
     '<line x1="4" y1="' + (H - 14) + '" x2="' + (W - 4) + '" y2="' + (H - 14) + '" stroke="rgba(255,255,255,.22)"/>' +
     '<polyline fill="none" stroke="' + CAMP.A + '" stroke-width="2" points="' + line(SERIES.A) + '"/>' +
     '<polyline fill="none" stroke="' + CAMP.B + '" stroke-width="2" points="' + line(SERIES.B) + '"/>' +
     '<text x="4" y="' + (H - 2) + '">départ</text><text x="' + (W - 4) + '" y="' + (H - 2) + '" text-anchor="end">round ' + n + "</text>" +
-    '<text x="4" y="9">A ' + SERIES.A[0] + " · B " + SERIES.B[0] + '</text><text x="' + (W - 4) + '" y="9" text-anchor="end">A ' + SERIES.A[n] + " · B " + SERIES.B[n] + "</text></svg>";
+    '<text x="4" y="9">bleue ' + SERIES.A[0] + " · rouge " + SERIES.B[0] + '</text><text x="' + (W - 4) + '" y="9" text-anchor="end">bleue ' + SERIES.A[n] + " · rouge " + SERIES.B[n] + "</text></svg>";
+  /* L2 : colonnes Dégâts infligés · Dégâts subis · Pertes ; précision et
+     distance de tir passent en « Détails » (colonnes .lab-opt masquées
+     tant que le bouton Détails n'est pas pressé) ; troupe anéantie =
+     badge « anéantie » (plus de nom barré). */
   const table = (REP, side) => {
     const maxDealt = Math.max(1, ...REP.map((r) => r.dealtEff));
     const rows = REP.filter((r) => r.side === side).map((r) => {
       const f = formOfKey(r.key);
       const prec = r.shots ? Math.round((100 * r.hits) / r.shots) + " %" : "—";
       const held = r.meanDist !== null ? "~" + kv(r.meanDist) : "contact";
+      const wiped = r.lost >= r.count;
       const tip =
-        unitName(r.id, 2) + " de " + side + " : " + (r.count - r.lost) + " / " + r.count + " debout" +
+        cap(r.count > 1 ? nom(r.id, side) : nom1(r.id, side)) + " : " + (r.count - r.lost) + " / " + r.count + " debout" +
         (r.wipedAt ? " · anéantie au round " + r.wipedAt : "") +
-        " · infligés " + fmtInt(r.dealtEff / 1000) + (r.dealt > r.dealtEff ? " (bruts " + fmtInt(r.dealt / 1000) + ")" : "") + (r.dealtShot && r.dealtShot < r.dealt ? " (dont tir " + fmtInt(r.dealtShot / 1000) + " bruts)" : "") +
-        " · reçus " + fmtInt(r.takenEff / 1000) + (r.taken > r.takenEff ? " (bruts " + fmtInt(r.taken / 1000) + ")" : "") +
-        (r.shots ? " · " + r.hits + " touches / " + r.shots + " jets" + (r.meanDist !== null ? " · tirs de " + kv(r.minDist) + " à " + kv(r.maxDist) : "") : "");
-      return '<tr data-key="' + esc(r.key) + '" title="' + esc(tip) + '"' + (r.lost >= r.count ? ' class="lab-wiped"' : "") + ">" +
-        '<th scope="row">' + (f ? glyphSvg(f.kind, side) : "") + "<span>" + esc(unitName(r.id, r.count)) + "</span></th>" +
+        " · dégâts infligés " + fmtInt(r.dealtEff / 1000) + (r.dealt > r.dealtEff ? " (bruts " + fmtInt(r.dealt / 1000) + ")" : "") + (r.dealtShot && r.dealtShot < r.dealt ? " (dont tir " + fmtInt(r.dealtShot / 1000) + " bruts)" : "") +
+        " · subis " + fmtInt(r.takenEff / 1000) + (r.taken > r.takenEff ? " (bruts " + fmtInt(r.taken / 1000) + ")" : "") +
+        (r.shots ? " · " + r.hits + " touches / " + r.shots + " tirs" + (r.meanDist !== null ? " · tirs de " + kv(r.minDist) + " à " + kv(r.maxDist) : "") : "");
+      return '<tr data-key="' + esc(r.key) + '" title="' + esc(tip) + '">' +
+        '<th scope="row">' + (f ? glyphSvg(f.kind, side) : "") + "<span>" + esc(unitName(r.id, r.count)) + "</span>" + (wiped ? '<span class="lab-badge">anéantie</span>' : "") + "</th>" +
         '<td class="lab-num">' + fmtInt(r.dealtEff / 1000) + bar(r.dealtEff, maxDealt, CAMP[side]) + "</td>" +
         '<td class="lab-num">' + fmtInt(r.takenEff / 1000) + "</td>" +
         '<td class="lab-num lab-loss">' + (r.lost ? "−" + r.lost : "0") + '<span class="lab-muted">/' + r.count + "</span></td>" +
         '<td class="lab-num lab-opt">' + prec + "</td>" +
         '<td class="lab-num lab-opt">' + held + "</td></tr>";
     }).join("");
-    return '<table class="lab-rep-t"><caption><span class="dot" style="background:' + CAMP[side] + '"></span>Camp ' + side + "</caption>" +
-      '<thead><tr><th scope="col">Escouade</th><th scope="col">Infligés</th><th scope="col">Reçus</th><th scope="col">Pertes</th><th scope="col" class="lab-opt">Précision</th><th scope="col" class="lab-opt" title="distance moyenne de tir">Portée tenue</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    return '<table class="lab-rep-t"><caption><span class="dot" style="background:' + CAMP[side] + '"></span>' + cap(ARMY[side]) + ' <span class="lab-muted">' + side + "</span></caption>" +
+      '<thead><tr><th scope="col">Troupe</th><th scope="col" title="Dégâts infligés"><span class="lab-dg">Dégâts </span>infligés</th><th scope="col" title="Dégâts subis"><span class="lab-dg">Dégâts </span>subis</th><th scope="col">Pertes</th><th scope="col" class="lab-opt">Précision</th><th scope="col" class="lab-opt" title="distance moyenne de tir">Distance</th></tr></thead><tbody>' + rows + "</tbody></table>";
   };
   /* Bilan = squadReportAt au round affiché (en fin de bataille : le même
      chiffre que la fiche à la dernière seconde) ; rendu à la demande. */
@@ -2142,8 +2224,8 @@ let reportDismissed = false;
     reportDone = done;
     const REP = reportAt(done);
     reportBody.innerHTML =
-      '<div class="lab-rep-top"><p class="lab-muted">Dégâts effectifs en PV, toutes causes (rien n\'est compté au-delà de la mort ; bruts au survol) · précision = touches / jets · portée tenue = distance moyenne de tir · survol ou toucher d\'une ligne : détail et formation surlignée.</p>' + chart + "</div>" +
-      '<div class="lab-rep-grid">' + table(REP, "A") + table(REP, "B") + "</div>";
+      '<div class="lab-rep-grid">' + table(REP, "A") + table(REP, "B") + "</div>" +
+      '<div class="lab-rep-top">' + chart + '<p class="lab-muted lab-rep-note">Dégâts en points de vie, toutes causes, sans compter les coups portés après la mort. Survolez une ligne pour le détail ; « Détails » ajoute la précision et la distance de tir.</p></div>';
   };
   report.addEventListener("pointerover", (e) => {
     const tr = e.target.closest && e.target.closest("tr[data-key]");
@@ -2151,18 +2233,37 @@ let reportDismissed = false;
     if (f !== hovered) { hovered = f; renderArcs(distAt(simT)); }
   });
   report.addEventListener("pointerleave", () => { hovered = null; renderArcs(distAt(simT)); });
-  report.querySelector("[data-report-close]").addEventListener("click", () => { reportDismissed = true; renderReport(simT); btnReport.focus(); });
+  /* L2 : panneau latéral RÉTRACTABLE — la poignée replie le panneau sur
+     le bord droit (la scène reste visible), le bouton « Bilan » de la
+     barre fait de même ; « Détails » montre précision et distance. */
+  const fold = report.querySelector("[data-report-fold]");
+  fold.addEventListener("click", () => { reportDismissed = !reportDismissed; renderReport(simT); });
   btnReport.addEventListener("click", () => { reportDismissed = !reportDismissed; renderReport(simT); });
+  const detBtn = report.querySelector("[data-report-details]");
+  detBtn.addEventListener("click", () => {
+    const on = !report.classList.contains("lab-rep-more");
+    report.classList.toggle("lab-rep-more", on);
+    detBtn.setAttribute("aria-pressed", String(on));
+  });
 }
 function renderReport(t) {
   const end = t >= finPhase.t0;
   const show = end && !reportDismissed;
-  if (show) renderReportBody(roundsDoneAt(t));
-  if (report.hidden === show) report.hidden = !show;
+  if (end) renderReportBody(roundsDoneAt(t));
+  if (report.hidden === end) report.hidden = !end;
+  report.classList.toggle("lab-rep-folded", end && !show);
+  report.querySelector(".lab-rep-main").inert = !show;
+  const fold = report.querySelector("[data-report-fold]");
+  fold.setAttribute("aria-expanded", String(show));
+  fold.setAttribute("aria-label", show ? "Replier le bilan" : "Déplier le bilan");
+  fold.firstElementChild.textContent = show ? "›" : "‹";
   if (btnReport.hidden === end) btnReport.hidden = !end;
   btnReport.setAttribute("aria-pressed", String(show));
+  /* « Reprendre » n'a plus de sens une fois la bataille finie (L2). */
+  if (btnPause.hidden !== end) btnPause.hidden = end;
   banner.classList.toggle("lab-with-report", show);
   document.body.classList.toggle("lab-reporting", show);
+  document.body.classList.toggle("lab-rep-docked", end && !show);
   syncCtlFade(); /* QA R2 n°2 : « Bilan » apparaît/disparaît → largeur défilable recalculée */
 }
 function labRender(t) {
@@ -2578,14 +2679,33 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:var(--mono)
 .stage{position:fixed;inset:0}
 .stage canvas{display:block;touch-action:none}
 .lab-ui{position:fixed;z-index:10;color:#c9d1dc;font-size:12px;letter-spacing:.03em}
-.lab-count{top:calc(14px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:5px;padding:9px 12px;border-radius:10px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);color:#fff;max-width:calc(100vw - 32px)}
-.lab-count .pill{display:block;white-space:nowrap;font-size:12px;line-height:1.3}
-@media (max-width:420px){.lab-count{padding:7px 9px}.lab-count .pill{font-size:11px}}
+/* L2 : deux colonnes HUD — gauche (marque, statut, journal), droite
+   (score en direct, fiche SOUS le score). Colonnes transparentes aux clics. */
+.lab-hud-l,.lab-hud-r{display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.lab-hud-l>*,.lab-hud-r>*{pointer-events:auto}
+.lab-hud-l{top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));align-items:flex-start;max-width:min(430px,calc(100vw - 32px - 250px))}
+.lab-hud-r{top:calc(14px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));align-items:flex-end;gap:8px;width:min(340px,calc(100vw - 32px))}
+.lab-count{display:grid;gap:6px;width:230px;padding:9px 12px;border-radius:10px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);color:#fff}
+.lab-sc{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:8px;font-size:12px;line-height:1.3;white-space:nowrap}
+.lab-sc b{font-weight:600;color:#f0f3f7;font-variant-numeric:tabular-nums}
+.lab-sc-bar{grid-column:1/-1;display:block;height:5px;margin-top:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.lab-sc-bar>span{display:block;height:100%;opacity:.9;transition:width .3s ease-out}
+/* mobile : score sur UNE ligne (pastille + nombre + barre par armée, noms
+   lus par les lecteurs d'écran) ; marque à gauche, statut et journal en
+   pleine largeur dessous. */
+@media (max-width:520px){
+  .lab-hud-r{width:auto}
+  .lab-count{width:150px;grid-template-columns:1fr 1fr;column-gap:10px;padding:6px 9px}
+  .lab-sc{font-size:11px;grid-template-columns:auto 1fr;column-gap:4px}
+  .lab-sc .dot{margin-right:0}
+  .lab-sc-bar{margin-top:2px;height:4px}
+  .lab-sc-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
 .lab-scrub{position:fixed;bottom:calc(58px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));z-index:10;display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:8px;background:rgba(8,10,14,.62);backdrop-filter:blur(6px);color:#fff;font-size:11px}
 .lab-scrub input{flex:1;min-width:0;accent-color:#fbbf24}.lab-scrub output{flex:none;font-variant-numeric:tabular-nums;min-width:9ch;text-align:right}
 .lab-controls select{font:500 12px/1 var(--mono);color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:7px 6px;backdrop-filter:blur(6px)}
 .lab-count .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:baseline}
-.lab-status{top:calc(56px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));padding:8px 12px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;max-width:calc(100vw - 230px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-status{padding:8px 12px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;max-width:100%;line-height:1.4}
 .lab-controls{bottom:calc(14px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(60px + env(safe-area-inset-right));display:flex;flex-wrap:wrap;gap:8px}
 .lab-controls button,.lab-help{
   font:500 12px/1 var(--mono);color:#c9d1dc;background:color-mix(in srgb,#141a23 85%,transparent);
@@ -2601,8 +2721,8 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:var(--mono)
 .lab-legend{display:grid;grid-template-columns:repeat(2,auto);gap:2px 14px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
 .lab-leg-row{display:flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.5}
 .lab-j-icon svg,.lab-leg-row svg{display:block;flex:none}
-@media (max-width:520px){.lab-journal .lab-j-row:nth-last-child(n+4){display:none}.lab-status{display:none}.lab-journal{top:calc(56px + env(safe-area-inset-top))!important}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}.lab-controls{gap:6px}.lab-controls button{padding-left:9px!important;padding-right:9px!important}.lab-scrub{bottom:calc(96px + env(safe-area-inset-bottom))}}
-.lab-journal{position:fixed;top:calc(100px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;z-index:10;max-width:min(400px,calc(100vw - 32px - 170px))}
+@media (max-width:520px){.lab-hud-l{max-width:calc(100vw - 32px)}.lab-hud-l .lab-brand{max-width:calc(100vw - 32px - 160px)}.lab-brand h1{min-width:0}.lab-status{font-size:11px;padding:6px 9px}.lab-journal .lab-j-row:nth-last-child(n+3){display:none}.lab-j-row{font-size:10px;padding:6px 9px}.lab-help-panel{max-width:66vw}.lab-controls{gap:6px}.lab-controls button{padding-left:9px!important;padding-right:9px!important}.lab-scrub{bottom:calc(96px + env(safe-area-inset-bottom))}}
+.lab-journal{display:flex;flex-direction:column;gap:6px;max-width:100%}
 .lab-j-strong{border-color:rgba(255,196,107,.65)!important;background:rgba(46,28,8,.88)!important;color:#ffe3b0!important}
 .lab-tip{position:fixed;left:0;top:0;z-index:12;pointer-events:none;padding:5px 9px;border-radius:6px;background:rgba(8,10,14,.85);border:1px solid rgba(255,255,255,.16);color:#f0f3f7;font-size:11px;white-space:nowrap}
 .lab-tip[hidden]{display:none}
@@ -2616,7 +2736,7 @@ html,body{height:100%;background:#07090c;overflow:hidden;font-family:var(--mono)
 
 const CSS_LAB = String.raw`
 /* ═══ Laboratoire de bataille (BÊTA) — palette WS ATLAS existante ═══ */
-.lab-brand{top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);max-width:calc(100vw - 200px);white-space:nowrap}
+.lab-brand{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:8px;background:rgba(8,10,14,.8);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);max-width:100%;white-space:nowrap}
 .lab-brand h1{font:600 13px/1.2 var(--mono);color:#f0f3f7;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
 .lab-back{color:#8b96a5;text-decoration:none;font-size:11px;letter-spacing:.06em;padding-right:10px;border-right:1px solid rgba(255,255,255,.14)}
 .lab-back:hover{color:#f0f3f7}
@@ -2633,17 +2753,36 @@ const CSS_LAB = String.raw`
 .lab-bar>span{display:block;height:100%;opacity:.85}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 /* Inspection (haut droite ; mobile : feuille repliable en bas) */
-.lab-inspect{top:calc(84px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 220px);overflow:auto;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#0d1117 92%,transparent);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);color:#c9d1dc;font-size:11.5px;line-height:1.45}
+.lab-inspect{width:100%;max-height:calc(100vh - 230px);overflow:auto;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#0d1117 92%,transparent);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);color:#c9d1dc;font-size:11.5px;line-height:1.45}
 .lab-inspect[hidden]{display:none}
-.lab-in-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.lab-in-bar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .lab-in-head{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
 .lab-in-head svg{flex:none;width:18px;height:18px}
-.lab-in-title{font-weight:600;color:#f0f3f7;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lab-in-body{display:grid;grid-template-columns:auto 1fr;gap:5px 10px}
-.lab-in-body dt{color:#8b96a5}
-.lab-in-body dd{color:#f0f3f7;min-width:0}
+.lab-in-title{font-weight:600;color:#f0f3f7;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* Fiche épurée (L2) : pastille d'armée, phrase de rôle, 3 blocs */
+.lab-army{flex:none;display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:color-mix(in srgb,#141a23 80%,transparent);font-size:10.5px;color:#c9d1dc;white-space:nowrap}
+.lab-army .dot{width:8px;height:8px;margin-right:5px}
+.lab-army .lab-muted{margin-left:4px;font-size:10px}
+.lab-in-role{margin:0 0 8px;color:#c9d1dc;font-size:11.5px;line-height:1.45}
+.lab-in-sec{padding-top:7px;margin-top:7px;border-top:1px solid rgba(255,255,255,.08)}
+.lab-in-sec h3{margin:0 0 5px;font:600 10.5px/1.3 var(--mono);color:#f0f3f7;letter-spacing:.08em;text-transform:uppercase}
+.lab-in-sec h3 .lab-muted{text-transform:none;letter-spacing:.02em;font-weight:400}
+.lab-in-row{display:grid;grid-template-columns:8.8em minmax(0,1fr);gap:8px;padding:2px 0}
+.lab-in-k{color:#8b96a5}
+.lab-in-v{color:#f0f3f7;min-width:0}
+.lab-gauges{display:grid;gap:3px;margin-bottom:3px}
+.lab-g{display:grid;grid-template-columns:8.8em auto;gap:8px;align-items:center}
+.lab-g-k{color:#8b96a5}
+.lab-g-v{display:inline-flex;gap:3px}
+.lab-g-v i{display:block;width:18px;height:7px;border-radius:2px;background:rgba(255,255,255,.08)}
+.lab-g-v i.lab-on{background:color-mix(in srgb,#f0f3f7 85%,transparent)}
+.lab-in-det{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px}
+.lab-in-det summary{cursor:pointer;color:#8b96a5;font-size:11px;letter-spacing:.04em;padding:4px 0;list-style-position:inside}
+.lab-in-det summary:hover{color:#f0f3f7}
+.lab-in-det summary:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+.lab-in-det[open] summary{color:#c9d1dc;margin-bottom:3px}
 @media (max-width:640px){
-  .lab-inspect{top:auto;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));width:auto;max-height:46vh}
+  .lab-inspect{position:fixed;top:auto;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));width:auto;max-height:46vh;z-index:11}
   /* QA R1 n°20 : le tap sur l'en-tête repliable ne sélectionne plus le
      texte (bande bleu-vert hors palette) ni n'esquisse de tap-highlight. */
   .lab-in-head{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -2654,18 +2793,37 @@ const CSS_LAB = String.raw`
    à droite du bilan, fragments lisibles derrière) ; le class part avec la
    fermeture → l'inspection revient, sans perdre la sélection. */
 body.lab-reporting .lab-inspect{display:none}
-/* Bilan de fin (sous le bandeau de victoire) */
+/* Bilan de fin (L2) : PANNEAU LATÉRAL droit, rétractable par sa poignée
+   (replié : seule la poignée reste, la scène est dégagée). */
 .lab-banner{grid-template-rows:auto;align-content:center;justify-items:center;gap:14px}
-.lab-banner.lab-with-report{align-content:start;padding-top:calc(60px + env(safe-area-inset-top))}
-.lab-report{pointer-events:auto;width:min(1120px,calc(100vw - 32px));max-height:calc(100vh - 240px);overflow:auto;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#0d1117 94%,transparent);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);color:#c9d1dc;font-size:11.5px;animation:lab-fade .6s ease-out}
+.lab-banner>span{max-width:calc(100vw - 32px);text-align:center;line-height:1.25}
+.lab-banner.lab-with-report{align-content:start;padding-top:calc(150px + env(safe-area-inset-top));padding-right:min(600px,calc(100vw - 32px))}
+.lab-report{position:fixed;top:calc(104px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));max-height:calc(100vh - 204px - env(safe-area-inset-top) - env(safe-area-inset-bottom));z-index:21;display:flex;width:min(580px,calc(100vw - 32px));pointer-events:auto;border-radius:12px;background:color-mix(in srgb,#0d1117 94%,transparent);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);color:#c9d1dc;font-size:11.5px;animation:lab-fade .6s ease-out}
 .lab-report[hidden]{display:none}
+/* replié : le contenu part, il ne reste que la poignée (bord droit) */
+.lab-report.lab-rep-folded{width:34px;height:96px;animation:none}
+.lab-report.lab-rep-folded .lab-rep-main{display:none}
+.lab-report.lab-rep-folded .lab-rep-fold{border-right:0;border-radius:12px}
+.lab-report.lab-rep-more{width:min(780px,calc(100vw - 32px))}
+.lab-banner.lab-with-report:has(.lab-rep-more){padding-right:min(800px,calc(100vw - 32px))}
+@media (min-width:641px){body.lab-rep-docked .lab-inspect{width:calc(100% - 42px);margin-right:42px}}
+.lab-rep-fold{flex:none;width:34px;border:0;border-right:1px solid rgba(255,255,255,.08);border-radius:12px 0 0 12px;background:transparent;color:#c9d1dc;font:500 18px/1 var(--mono);cursor:pointer}
+.lab-rep-fold:hover{background:rgba(255,255,255,.04);color:#f0f3f7}
+.lab-rep-fold:focus-visible,.lab-rep-det:focus-visible{outline:2px solid #fbbf24;outline-offset:-2px}
+.lab-rep-main{flex:1;min-width:0;overflow:auto;padding:12px 14px}
+.lab-rep-det{font:500 11px/1 var(--mono);color:#c9d1dc;background:#141a23;border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:6px 10px;cursor:pointer}
+.lab-rep-det:hover{background:#1b2330;color:#f0f3f7}
+.lab-rep-det[aria-pressed="true"]{border-color:#fbbf24;color:#fbbf24}
+.lab-report:not(.lab-rep-more) .lab-opt{display:none}
+.lab-badge{flex:none;margin-left:2px;padding:1px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#8b96a5;font-size:10px;letter-spacing:.04em}
+.lab-rep-note{margin-top:2px}
 .lab-rep-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .lab-rep-head h2{font:600 13px/1.2 var(--mono);color:#f0f3f7;letter-spacing:.06em;text-transform:uppercase}
-.lab-rep-top{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.lab-rep-top{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
 .lab-rep-top p{flex:1 1 260px;font-size:11px;line-height:1.5}
 .lab-chart{flex:none;width:300px;max-width:100%;height:auto}
 .lab-chart text{fill:#8b96a5;font:10px ui-monospace,monospace}
-.lab-rep-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.lab-rep-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .lab-rep-grid>table{min-width:0}
 body.lab-reporting .lab-journal{display:none}
 .lab-rep-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -2677,7 +2835,6 @@ body.lab-reporting .lab-journal{display:none}
 .lab-rep-t tbody tr:hover{background:rgba(255,255,255,.04)}
 .lab-num{text-align:right!important;white-space:nowrap}
 .lab-loss .lab-muted{font-size:10px}
-.lab-wiped th span{color:#8b96a5;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.3)}
 @media (max-width:1040px){.lab-rep-grid{grid-template-columns:minmax(0,1fr)}}
 /* QA R1 n°24 : hauteurs de ligne uniformes entre camps A et B. La cause :
    la grille étirait la table la plus courte à la hauteur de l'autre
@@ -2685,7 +2842,20 @@ body.lab-reporting .lab-journal{display:none}
    tables restent à leur hauteur naturelle + hauteur de ligne fixe. */
 .lab-rep-grid>table{align-self:start}
 .lab-rep-t tbody th,.lab-rep-t tbody td{height:34px;vertical-align:middle}
-@media (max-width:520px){.lab-opt{display:none}.lab-report{max-height:calc(100vh - 225px)}.lab-banner.lab-with-report{padding-top:calc(76px + env(safe-area-inset-top))}.lab-banner.lab-with-report>span{font-size:18px;padding:10px 18px}}
+@media (max-width:640px){
+  /* mobile : le bilan devient une feuille du bas, repliée sur sa poignée */
+  .lab-report{flex-direction:column;top:auto;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));width:auto;max-height:58vh}
+  .lab-dg{display:none}
+  .lab-rep-t th,.lab-rep-t td{padding:4px 4px}
+  .lab-rep-t tbody th{white-space:normal;flex-wrap:wrap;row-gap:2px}
+  .lab-report.lab-rep-folded{width:auto;height:34px}
+  .lab-report.lab-rep-folded .lab-rep-fold{border-bottom:0}
+  .lab-report.lab-rep-more{width:auto}
+  .lab-rep-fold{width:auto;height:34px;border-right:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:12px 12px 0 0}
+  .lab-rep-fold>span{display:inline-block;transform:rotate(90deg)}
+  .lab-banner.lab-with-report{padding-right:0;padding-top:calc(120px + env(safe-area-inset-top))}
+}
+@media (max-width:520px){.lab-report{bottom:calc(132px + env(safe-area-inset-bottom))}.lab-banner.lab-with-report>span{font-size:18px;padding:10px 18px}}
 /* Composeur */
 .lab-compose{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(7,9,12,.55);backdrop-filter:blur(2px)}
 .lab-compose[hidden]{display:none}
@@ -2862,15 +3032,9 @@ body.lab-reporting .lab-journal{display:none}
      encore coupé (ellipse) faute de largeur. */
   .lab-c-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "place" "cat"}
   .lab-scrub{bottom:calc(56px + env(safe-area-inset-bottom))}
-  /* QA R1 n°5 : bilan ouvert — la pastille d'état (qui répète « Victoire A »)
-     n'est plus recouverte par le bandeau sur tablette. */
-  body.lab-reporting .lab-status{display:none}
-  /* QA R1 n°22 : pastille d'état sans « règles v4 · seed N » sous 900 px
-     (sinon tronquée en plein mot) — infos déjà dans le composeur et le lien. */
-  .lab-st-meta{display:none}
 }
 @media (max-width:520px){
-  .lab-brand{max-width:calc(100vw - 150px);gap:7px;padding:6px 9px}.lab-back span{display:none}.lab-brand h1{font-size:12px}.lab-share-out{display:none}
+  .lab-brand{gap:7px;padding:6px 9px}.lab-back span{display:none}.lab-brand h1{font-size:12px}.lab-share-out{display:none}
   .lab-long{display:none}.lab-short{display:inline}
 }
 @media (prefers-reduced-motion:reduce){.lab-report,.lab-j-row,.lab-banner>span{animation:none!important}}
@@ -2886,21 +3050,25 @@ const html = `<!doctype html>
 </head>
 <body>
 <div class="stage" id="stage"></div>
-<header class="lab-ui lab-brand">
+<div class="lab-ui lab-hud-l">
+<header class="lab-brand">
   <a href="/" class="lab-back" aria-label="Retour aux stats WS ATLAS">← <span>WS ATLAS</span></a>
   <h1><span class="lab-long">Laboratoire</span><span class="lab-short">Labo</span> de bataille</h1>
   <span class="lab-beta" title="Version bêta : moteur expérimental, résultats indicatifs">BÊTA</span>
 </header>
-<div class="lab-ui lab-journal" data-journal aria-live="polite"></div>
-<div class="lab-ui lab-status" data-status>Ouverture · hors de portée</div>
-<div class="lab-ui lab-count" data-counts>
-  <span class="pill"><span class="dot" style="background:${CAMP_A}"></span><span data-count-a>A : ${COUNT_A} debout</span></span>
-  <span class="pill"><span class="dot" style="background:${CAMP_B}"></span><span data-count-b>B : ${COUNT_B} debout</span></span>
+<div class="lab-status" data-status>Les deux armées se font face, encore hors de portée</div>
+<div class="lab-journal" data-journal aria-live="polite"></div>
 </div>
-<aside class="lab-ui lab-inspect" data-inspect hidden aria-label="Fiche de l'escouade sélectionnée" aria-live="polite">
+<div class="lab-ui lab-hud-r">
+<div class="lab-count" data-counts role="group" aria-label="Score en direct : soldats debout par armée">
+  <div class="lab-sc"><span><span class="dot" style="background:${CAMP_A}"></span><span class="lab-sc-name">Armée bleue</span></span><b data-count-a>${COUNT_A}</b><span class="lab-sc-bar"><span data-score-bar-a style="width:100%;background:${CAMP_A}"></span></span></div>
+  <div class="lab-sc"><span><span class="dot" style="background:${CAMP_B}"></span><span class="lab-sc-name">Armée rouge</span></span><b data-count-b>${COUNT_B}</b><span class="lab-sc-bar"><span data-score-bar-b style="width:100%;background:${CAMP_B}"></span></span></div>
+</div>
+<aside class="lab-inspect" data-inspect hidden aria-label="Fiche de la troupe sélectionnée" aria-live="polite">
   <div class="lab-in-bar"><div class="lab-in-head" data-inspect-head></div><button type="button" class="lab-x" data-inspect-close aria-label="Fermer la fiche">×</button></div>
-  <dl class="lab-in-body" data-inspect-body></dl>
+  <div class="lab-in-body" data-inspect-body></div>
 </aside>
+</div>
 <div class="lab-ui lab-controls" data-controls>
   <button data-open-compose type="button" class="lab-primary">Composer</button>
   <button data-replay type="button">Rejouer</button>
@@ -2924,16 +3092,19 @@ const html = `<!doctype html>
   Zoom vers le curseur ; déplacer : clic droit (ou Maj) + glisser / deux doigts<br>
   Clavier : flèches, ZQSD / WASD ; E monte, A (AZERTY) / Q (QWERTY) descend<br>
   « Suivre l'action » (désactivé par défaut) : tout geste le coupe.<br>
-  Survol d'une formation : sa bande de portée au sol (trait = max, tireté = min, pointillé = zone de fiabilité).<br>
-  Clic / tap sur une formation : sa fiche (PV, armure, vitesse, portée, état au round affiché).<br>
+  Survol d’une troupe : sa portée au sol (trait = portée max, tireté = min, pointillé = zone de tir précis).<br>
+  Clic / tap sur une troupe : sa fiche (soldats, santé, action, profil ; valeurs brutes dans « Détails techniques »).<br>
   Raccourcis : espace = pause · ←/→ = −5 s / +5 s · R = rejouer · Échap = fermer.<br>
   <strong class="lab-beta-txt">BÊTA</strong> : moteur de simulation v4 expérimental (ligne de front 1D, règles en réglage) — résultats indicatifs, pas une prédiction du jeu.
   <div class="lab-legend" data-legend aria-label="Types engagés"></div>
 </div>
 <div class="lab-banner" data-banner><span></span>
   <section class="lab-report" data-report hidden aria-labelledby="lab-rep-title">
-    <div class="lab-rep-head"><h2 id="lab-rep-title">Bilan par escouade</h2><button type="button" class="lab-x" data-report-close aria-label="Masquer le bilan">×</button></div>
-    <div data-report-body></div>
+    <button type="button" class="lab-rep-fold" data-report-fold aria-expanded="true" aria-label="Replier le bilan" title="Replier / déplier le bilan"><span>›</span></button>
+    <div class="lab-rep-main">
+      <div class="lab-rep-head"><h2 id="lab-rep-title">Bilan par troupe</h2><button type="button" class="lab-rep-det" data-report-details aria-pressed="false">Détails</button></div>
+      <div data-report-body></div>
+    </div>
   </section>
 </div>
 <div class="lab-compose" data-compose hidden role="dialog" aria-modal="true" aria-labelledby="lab-c-title">
