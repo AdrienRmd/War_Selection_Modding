@@ -75,16 +75,20 @@ describe("lien de partage (hash)", () => {
     expect(bad("#A=3/ee/pikeman*3&B=3/aw/azap*3")).toMatch(/seed/);
     expect(bad("#s=1&A=3/ee/pikeman*x&B=3/aw/azap*3")).toMatch(/illisible/);
     expect(bad("#s=1&A=3/ee/nope*3&B=3/aw/azap*3")).toMatch(/inconnue/);
-    expect(bad("#s=1&A=3/ee/pikeman*3,3/ee/pikeman*2&B=3/aw/azap*3")).toMatch(/double/);
-    expect(bad("#s=1&A=3/ee/pikeman*61&B=3/aw/azap*3")).toMatch(/effectif/);
+    // limits-v3 : doublon ADMIS (tests/ws-sim/limits-v3.test.ts) ; effectif
+    // borné par le seuil technique (1 000), plus par l'ancien 60.
+    expect(decodeLab("#s=1&A=3/ee/pikeman*3,3/ee/pikeman*2&B=3/aw/azap*3", supply).ok).toBe(true);
+    expect(decodeLab("#s=1&A=3/ee/pikeman*61&B=3/aw/azap*3", supply).ok).toBe(true);
+    expect(bad("#s=1&A=3/ee/pikeman*1001&B=3/aw/azap*3")).toMatch(/effectif/);
     expect(bad("#s=1&A=3/ee/pikeman*3&B=")).toMatch(/aucune/);
     expect(bad("#s=1&b=10&A=3/ee/pikeman*11&B=3/aw/azap*3")).toMatch(/budget/);
     expect(bad("#s=1&A=3/ee/pikeman*3&B=3/aw/azap*3;alert(1)")).toMatch(/illisible/);
   });
 
   it("bornes du composeur jamais plus larges que celles du moteur", () => {
+    // doublons admis : 65 troupes (> 64) d'une poignée d'unités
     const many = Array.from({ length: LAB_LIMITS.maxStacks + 1 }, (_, i) => ({
-      id: getIdOfIndex(i),
+      id: getIdOfIndex(i % 9),
       count: 1,
     }));
     expect(
@@ -93,11 +97,7 @@ describe("lien de partage (hash)", () => {
         supply,
       ),
     ).toMatch(/escouades/);
-    const big = [
-      { id: "WarSelection/3/ee/pikeman", count: 60 },
-      { id: "WarSelection/3/ee/crossbow", count: 60 },
-      { id: "WarSelection/3/ee/grenadier", count: 60 },
-    ];
+    const big = Array.from({ length: 11 }, (_, i) => ({ id: getIdOfIndex(i % 9), count: 1_000 }));
     expect(checkLab({ seed: 1, budget: null, A: big, B: big }, supply)).toMatch(/soldats/);
   });
 

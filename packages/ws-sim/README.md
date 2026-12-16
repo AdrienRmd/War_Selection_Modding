@@ -165,9 +165,22 @@ distante) :
   dans le hash d'URL (`#s=<seed>&b=<budget|0>&A=<id*n,…>&B=…`, ids sans
   `WarSelection/`, ordre = placement latéral). Même lien → même bataille.
 - `lab/battle-lab.ts` (hors moteur, testé par `tests/ws-sim/battle-lab.test.ts`) :
-  sérialisation du lien, bornes du composeur (8 escouades, 60 par escouade,
-  160 soldats par camp), bilan par escouade, effectifs par round, état
-  vivant d'une stack (report des dégâts = règle moteur), presets.
+  sérialisation du lien, seuils du composeur, bilan par escouade, effectifs
+  par round, état vivant d'une stack (report des dégâts = règle moteur),
+  presets.
+- **Troupes illimitées + doublons** (limits-v3) : plus de plafond de jeu.
+  `LAB_WARN` = avertissements NON bloquants (jauge ambre + phrase) au-delà
+  de 200 soldats ou 16 troupes par armée (200 contre 200 : aucun
+  avertissement) ; `LAB_LIMITS` = seuils techniques DURS (64 troupes,
+  1 000 / troupe, 10 000 / armée, budget libre ou 1–100 000). Le moteur v4
+  admet la même unité dans plusieurs stacks : stackId `id` (1re
+  occurrence), puis `id#2`, `id#3`… (`src/stacks.ts` : `stackIdsOf`,
+  `unitIdOf`) ; clés du log `A:id#2`, stats partagées (`bands[id#2]` =
+  alias), bilan distinct par stack (« Archers n°2 »). 64 stacks / camp en
+  v4 ; v1/v2/v3/v5 inchangées (doublon refusé, 12 stacks). Lien : l'id
+  répété est accepté ; un lien sans doublon est inchangé octet près. Banc :
+  `node --expose-gc --experimental-strip-types tools/perf-limits-v3.ts` ;
+  QA navigateur : `diorama3d/qa/limits-v3.test.mjs`.
 - Sans hash : la page s'ouvre sur le composeur, chargé avec la grande
   bataille (seed 18, `diorama/data/duel.json`, identique au caractère près).
 - **Composer la bataille** (compose-v2) : assistant en 4 étapes (Bataille ·

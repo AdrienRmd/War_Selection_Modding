@@ -28,7 +28,10 @@ const ENGINE_PLACES = (() => {
 {
   const $c = (s) => compose.querySelector(s);
   const $$c = (s, r = compose) => [...r.querySelectorAll(s)];
-  const LIM = ENGINE.LAB_LIMITS;
+  /* limits-v3 : LIM = seuils techniques DURS (64 troupes, 1 000 / troupe,
+     10 000 / armée) ; WARN = seuils d'avertissement NON bloquants (jauge
+     ambre + phrase) — lab/battle-lab.ts. */
+  const LIM = ENGINE.LAB_LIMITS, WARN = ENGINE.LAB_WARN;
   const SIDES = ["A", "B"];
   const SIDE = { A: { nom: "Armée bleue", court: "bleue" }, B: { nom: "Armée rouge", court: "rouge" } };
   const lowArmy = (s) => "l'armée " + SIDE[s].court;
@@ -137,18 +140,43 @@ const ENGINE_PLACES = (() => {
     const cp = (l) => l.map((u) => ({ id: u.id, count: u.count, formation: u.formation ?? null, x: u.x ?? null }));
     return { seed: lab.seed, budget: lab.budget, A: cp(lab.A), B: cp(lab.B) };
   };
-  const keyOf = (side, t) => side + ":" + t.id;
-  const troops = () => SIDES.flatMap((s) => draft[s].map((t, i) => ({ key: keyOf(s, t), side: s, i, t })));
+  /* Clé d'une troupe = clé de stack du moteur : « A:id », et « A:id#n » pour
+     la n-ième troupe de la même unité (doublons, limits-v3). Elle dépend de
+     l'ORDRE : toute mutation de liste passe par rekey() (zpos, sélection). */
+  const sidOf = (side, t) => { const L = draft[side], i = L.indexOf(t); return i < 0 ? t.id : ENGINE.stackIdsOf(L)[i]; };
+  const keyOf = (side, t) => side + ":" + sidOf(side, t);
+  const troops = () => SIDES.flatMap((s) => { const ids = ENGINE.stackIdsOf(draft[s]); return draft[s].map((t, i) => ({ key: s + ":" + ids[i], side: s, i, t })); });
   const troopOf = (key) => troops().find((x) => x.key === key);
+  function rekey(fn) {
+    const before = new Map(troops().map((x) => [x.t, x.key]));
+    const r = fn();
+    const nz = {};
+    for (const x of troops()) {
+      const k = before.get(x.t);
+      if (k === undefined) continue;
+      if (zpos[k] !== undefined) nz[x.key] = zpos[k];
+      if (sel === k) sel = x.key;
+    }
+    zpos = nz;
+    return r;
+  }
+  /* Nom d'une troupe : « Archers », et « Archers n°2 » quand l'unité figure
+     plusieurs fois dans l'armée (la 1re devient « n°1 »). */
+  const nthOf = (side, t) => {
+    const L = draft[side], i = L.indexOf(t);
+    if (i < 0 || L.filter((u) => u.id === t.id).length < 2) return "";
+    return " n°" + L.slice(0, i + 1).filter((u) => u.id === t.id).length;
+  };
+  const tName = (side, t) => plural(t.id) + nthOf(side, t);
 
   /* ── Vérifications en phrases claires (étape fautive) ── */
   function checkArmies(d) {
     for (const s of SIDES) {
       const L = d[s], nm = lowArmy(s);
       if (!L.length) return { side: s, msg: `L'${nm.slice(2)} n'a aucune troupe. Ajoutez-en au moins une.` };
-      if (L.length > LIM.maxStacks) return { side: s, msg: `L'${nm.slice(2)} a ${L.length} troupes : ${LIM.maxStacks} au plus. Retirez-en ${L.length - LIM.maxStacks}.` };
+      if (L.length > LIM.maxStacks) return { side: s, msg: `L'${nm.slice(2)} a ${L.length} troupes : ${LIM.maxStacks} au plus (limite technique). Retirez-en ${L.length - LIM.maxStacks}.` };
       const m = men(L);
-      if (m > LIM.maxSoldiersPerSide) return { side: s, msg: `L'${nm.slice(2)} compte ${m} soldats : ${LIM.maxSoldiersPerSide} au plus.` };
+      if (m > LIM.maxSoldiersPerSide) return { side: s, msg: `L'${nm.slice(2)} compte ${m} soldats : ${LIM.maxSoldiersPerSide} au plus (limite technique).` };
       const c = cost(L);
       if (d.budget !== null && c > d.budget) return { side: s, msg: `L'${nm.slice(2)} dépasse son budget de ${pts(c - d.budget)} (${c} / ${d.budget}). Retirez des soldats ou augmentez le budget.` };
     }
@@ -171,7 +199,8 @@ const ENGINE_PLACES = (() => {
     const sig = ENGINE.encodeLab(lab);
     if (!gCache.has(sig)) {
       let g = null;
-      try { g = ENGINE.simulateV4(ENGINE.toSimInput(lab, ENGINE.RULES_VERSION_V4)).openingGap / 1000; } catch { g = null; }
+      // openingGapV4 = log.openingGap, sans simuler (grandes armées : limits-v3)
+      try { const inp = ENGINE.toSimInput(lab, ENGINE.RULES_VERSION_V4); g = ENGINE.openingGapV4(inp.armyA, inp.armyB) / 1000; } catch { g = null; }
       gCache.set(sig, g);
     }
     return gCache.get(sig);
@@ -185,8 +214,8 @@ const ENGINE_PLACES = (() => {
     if (!is) return null;
     const t = d[is.side][is.index];
     return is.why === "zone"
-      ? { side: is.side, key: keyOf(is.side, t), msg: `Les ${plural(t.id)} doivent rester dans la zone ${SIDE[is.side].court} (avec ces armées, le terrain mesure ${fmtN(g)} m : la zone ${SIDE[is.side].court} va de ${fmtN(zoneOf(is.side, g)[0])} à ${fmtN(zoneOf(is.side, g)[1])} m). Déplacez-les ou utilisez le placement auto.` }
-      : { side: is.side, key: keyOf(is.side, t), msg: `La formation choisie pour les ${plural(t.id)} n'existe pas pour leur famille : choisissez-en une autre.` };
+      ? { side: is.side, key: keyOf(is.side, t), msg: `Les ${tName(is.side, t)} doivent rester dans la zone ${SIDE[is.side].court} (avec ces armées, le terrain mesure ${fmtN(g)} m : la zone ${SIDE[is.side].court} va de ${fmtN(zoneOf(is.side, g)[0])} à ${fmtN(zoneOf(is.side, g)[1])} m). Déplacez-les ou utilisez le placement auto.` }
+      : { side: is.side, key: keyOf(is.side, t), msg: `La formation choisie pour les ${tName(is.side, t)} n'existe pas pour leur famille : choisissez-en une autre.` };
   }
   const errAt = (n) => (n === 2 ? checkArmies(draft) : n === 3 ? (checkArmies(draft) ? null : checkTerrain(draft)) : null);
   const firstErr = () => { for (const n of [2, 3]) { const e = errAt(n); if (e) return { step: n, ...e }; } return null; };
@@ -345,12 +374,14 @@ const ENGINE_PLACES = (() => {
   const pips = (n, l) => `<div class="w-gauge"><span>${l}</span><span class="w-pips" role="img" aria-label="${l} ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span></div>`;
   function col(s) {
     const L = draft[s], c = cost(L), b = draft.budget, over = b !== null && c > b, pct = b ? Math.min(100, (c / b) * 100) : 100;
+    const m = men(L), mWarn = m > WARN.soldiersPerSide, nWarn = L.length > WARN.stacksPerSide;
     const rows = L.map((t, i) => {
-      const u = UNIT[t.id];
-      return `<li class="w-tr">${ico(t.id, s)}<span class="nm" title="${esc(plural(t.id))}">${esc(plural(t.id))}<span class="sub">${esc(nationOf(t.id) || "—")} · ${pts(u.supply)} / soldat</span></span>
+      const u = UNIT[t.id], nm = tName(s, t);
+      return `<li class="w-tr">${ico(t.id, s)}<span class="nm" title="${esc(nm)}">${esc(nm)}<span class="sub">${esc(nationOf(t.id) || "—")} · ${pts(u.supply)} / soldat</span></span>
         <span class="w-stepper" role="group" aria-label="Effectif des ${esc(plural(t.id))}"><button type="button" data-s="${s}" data-i="${i}" data-d="-1" aria-label="Un ${esc(single(t.id).toLowerCase())} de moins">−</button><input type="number" inputmode="numeric" min="1" max="${LIM.maxCount}" value="${t.count}" data-s="${s}" data-i="${i}" data-n="1" aria-label="Nombre de ${esc(plural(t.id).toLowerCase())}"><button type="button" data-s="${s}" data-i="${i}" data-d="1" aria-label="Un ${esc(single(t.id).toLowerCase())} de plus">+</button></span>
         <span class="co"><b>${u.supply * t.count}</b> pts</span>
-        <button type="button" class="w-ico-btn rm" data-rm="${s}" data-i="${i}" aria-label="Retirer les ${esc(plural(t.id))} de ${lowArmy(s)}">✕</button></li>`;
+        <button type="button" class="w-ico-btn dup" data-dup="${s}" data-i="${i}" title="Ajouter une autre troupe de ${esc(plural(t.id).toLowerCase())}" aria-label="Ajouter une autre troupe de ${esc(plural(t.id).toLowerCase())} à ${lowArmy(s)}"${L.length >= LIM.maxStacks ? ' aria-disabled="true"' : ""}>+</button>
+        <button type="button" class="w-ico-btn rm" data-rm="${s}" data-i="${i}" aria-label="Retirer les ${esc(nm)} de ${lowArmy(s)}">✕</button></li>`;
     }).join("");
     return `<div class="hd"><h2 id="w-h${s}"><span class="w-dot ${s}"></span>${SIDE[s].nom} <span class="w-ab">${s}</span></h2><span class="w-muted">${L.length} troupe${L.length > 1 ? "s" : ""}</span></div>
       <div class="w-meter${over ? " over" : ""}"><div class="row"><span>Coût${tipB("Ce que coûte l'armée, en points. Dans le jeu, on parle de « supply ».", "coût")}</span><span class="val">${c} / ${b ?? "∞"}</span></div>
@@ -358,7 +389,10 @@ const ENGINE_PLACES = (() => {
       ${over ? `<div class="w-alert"><span aria-hidden="true">⚠</span><span>Dépasse le budget de <b>${c - b}</b> point${c - b > 1 ? "s" : ""}.</span></div>` : ""}
       ${L.length ? `<ul class="w-list">${rows}</ul>` : `<p class="w-empty">Aucune troupe pour l'instant.</p>`}
       <button type="button" class="w-btn w-add" data-add="${s}"${L.length >= LIM.maxStacks ? ' aria-disabled="true"' : ""}>+ Ajouter une troupe</button>
-      <div class="w-tot"><span>${men(L)} soldats</span><span>${L.length} / ${LIM.maxStacks} troupes</span></div>`;
+      <div class="w-meter w-size${mWarn || nWarn ? " warn" : ""}" data-w-size="${s}"><div class="row"><span>Taille${tipB(`Aucune limite de jeu : composez librement. Au-delà de ${WARN.soldiersPerSide} soldats ou ${WARN.stacksPerSide} troupes par armée, la bataille reste jouable mais l'affichage ralentit et devient moins lisible. Limite technique : ${LIM.maxSoldiersPerSide.toLocaleString("fr-FR")} soldats et ${LIM.maxStacks} troupes.`, "taille")}</span><span class="val">${m} soldats · ${L.length} troupe${L.length > 1 ? "s" : ""}</span></div>
+        <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="${WARN.soldiersPerSide}" aria-valuenow="${m}" aria-label="Soldats de ${lowArmy(s)} : ${m}, avertissement au-delà de ${WARN.soldiersPerSide}"><div class="fill" style="width:${Math.min(100, (m / WARN.soldiersPerSide) * 100)}%"></div></div></div>
+      ${mWarn ? `<div class="w-alert w-soft" data-w-warn="${s}"><span aria-hidden="true">⚠</span><span>Au-delà de ${WARN.soldiersPerSide} soldats par armée, performance et lisibilité dégradées (${m} ici). La bataille reste jouable.</span></div>` : ""}
+      ${nWarn ? `<div class="w-alert w-soft" data-w-warn="${s}"><span aria-hidden="true">⚠</span><span>Au-delà de ${WARN.stacksPerSide} troupes par armée, performance et lisibilité dégradées (${L.length} ici).</span></div>` : ""}`;
   }
   function view2() {
     const e = checkArmies(draft), b = draft.budget;
@@ -383,8 +417,16 @@ const ENGINE_PLACES = (() => {
     const b = e.target.closest("button");
     if (!b || !$c("[data-w-main]").contains(b)) return;
     if (b.dataset.d) { const t = draft[b.dataset.s][+b.dataset.i]; t.count = Math.max(1, Math.min(LIM.maxCount, t.count + +b.dataset.d)); render2(fkey(b)); }
-    else if (b.dataset.rm) { const s = b.dataset.rm, [t] = draft[s].splice(+b.dataset.i, 1); delete zpos[keyOf(s, t)]; render2(); toast(`${plural(t.id)} retirés de ${lowArmy(s)}.`); const a = $c(`[data-add="${s}"]`); if (a) a.focus(); }
-    else if (b.dataset.add) { if (b.getAttribute("aria-disabled") === "true") { toast(`${SIDE[b.dataset.add].nom} : ${LIM.maxStacks} troupes au plus. Retirez-en une pour en ajouter une autre.`); return; } openDrawer(b.dataset.add, b); }
+    else if (b.dataset.rm) { const s = b.dataset.rm, i = +b.dataset.i, nm = tName(s, draft[s][i]); rekey(() => draft[s].splice(i, 1)); render2(); toast(`${nm} retirés de ${lowArmy(s)}.`); const a = $c(`[data-add="${s}"]`); if (a) a.focus(); }
+    else if (b.dataset.dup) {
+      /* Doublon : nouvelle troupe de la même unité, même effectif, juste après. */
+      const s = b.dataset.dup, i = +b.dataset.i, L = draft[s], t = L[i];
+      if (b.getAttribute("aria-disabled") === "true" || L.length >= LIM.maxStacks) { toast(`${SIDE[s].nom} : ${LIM.maxStacks} troupes au plus (limite technique).`); return; }
+      const c = { id: t.id, count: t.count, formation: t.formation ?? null, x: null };
+      rekey(() => L.splice(i + 1, 0, c));
+      render2(s + (i + 1) + "n"); toast(`${tName(s, c)} ajoutés à ${lowArmy(s)} (${c.count} soldats).`);
+    }
+    else if (b.dataset.add) { if (b.getAttribute("aria-disabled") === "true") { toast(`${SIDE[b.dataset.add].nom} : ${LIM.maxStacks} troupes au plus (limite technique). Retirez-en une pour en ajouter une autre.`); return; } openDrawer(b.dataset.add, b); }
     else if (b.dataset.b) { draft.budget = Math.max(1, Math.min(LIM.maxBudget, (draft.budget ?? 40) + +b.dataset.b)); render2(fkey(b)); }
     else if (b.matches("[data-w-cap]")) { draft.budget = Math.max(1, Math.min(LIM.maxBudget, Math.max(40, cost(draft.A), cost(draft.B)))); render2("bud"); }
   });
@@ -429,7 +471,7 @@ const ENGINE_PLACES = (() => {
       const g = list.filter((u) => fams.includes(familyOfId(u.id)));
       if (!g.length) return "";
       return `<section class="w-fam" aria-label="${label}"><h3><span>${label}</span><span>${g.length}</span></h3><ul>${g.map((u) => {
-        const open = openId === u.id, inA = L.find((t) => t.id === u.id), cid = "w-c-" + u.id.replace(/\W/g, "_");
+        const open = openId === u.id, same = L.filter((t) => t.id === u.id), inA = same[0], cid = "w-c-" + u.id.replace(/\W/g, "_");
         let card = "";
         if (open) {
           const prof = profileOf(u.id), fam = familyOfId(u.id), n = addN;
@@ -438,11 +480,12 @@ const ENGINE_PLACES = (() => {
             ${pips(prof.attack, "Attaque")}${pips(prof.protection, "Protection")}${pips(prof.speed, "Vitesse")}
             <div class="w-gauge"><span>Portée${tipB("Distance à laquelle la troupe peut frapper : courte = au contact, longue = tir de loin.", "portée")}</span><span style="color:var(--ink)">${reachTxt(prof.reach)}</span></div>
             <div class="vs"><div><b>Fort contre</b>${esc(cap(foes(prof.strong)))}</div><div><b>Faible contre</b>${esc(cap(foes(prof.weak)))}</div></div>
-            ${!inA && full ? `<p class="w-muted" style="margin:0">${SIDE[dSide].nom} : ${LIM.maxStacks} troupes au plus. Retirez-en une pour ajouter celle-ci.</p>` : `<div class="go"><span class="w-stepper" role="group" aria-label="Nombre à ajouter"><button type="button" data-k="-1" aria-label="Un de moins">−</button><input data-w-addn type="number" inputmode="numeric" min="1" max="${LIM.maxCount}" value="${n}" aria-label="Nombre de soldats à ajouter"><button type="button" data-k="1" aria-label="Un de plus">+</button></span>
-              <button type="button" class="w-btn primary" data-addu="${esc(u.id)}"><span>${inA ? "Renforcer" : "Ajouter"} (<span data-w-addv>${n}</span>)</span></button></div>
+            ${full && !inA ? `<p class="w-muted" style="margin:0">${SIDE[dSide].nom} : ${LIM.maxStacks} troupes au plus (limite technique). Retirez-en une pour ajouter celle-ci.</p>` : `<div class="go"><span class="w-stepper" role="group" aria-label="Nombre à ajouter"><button type="button" data-k="-1" aria-label="Un de moins">−</button><input data-w-addn type="number" inputmode="numeric" min="1" max="${LIM.maxCount}" value="${n}" aria-label="Nombre de soldats à ajouter"><button type="button" data-k="1" aria-label="Un de plus">+</button></span>
+              ${full ? "" : `<button type="button" class="w-btn primary" data-addu="${esc(u.id)}"><span>${inA ? "+ Nouvelle troupe" : "Ajouter"} (<span data-w-addv>${n}</span>)</span></button>`}
+              ${inA ? `<button type="button" class="w-btn sm" data-addu="${esc(u.id)}" data-merge="1">Renforcer ${same.length > 1 ? "la n°1" : "la troupe"}${full ? ` (<span data-w-addv>${n}</span>)` : ""}</button>` : ""}</div>
             <span class="w-muted" style="font-size:11px">Coût : <span data-w-addc>${u.supply * n}</span> points pour ${lowArmy(dSide)}.</span>`}</div>`;
         }
-        return `<li><button type="button" class="w-u" aria-expanded="${open}" aria-controls="${cid}" data-u="${esc(u.id)}">${ico(u.id, dSide)}<span><span class="nm">${esc(plural(u.id))}</span><br><span class="nat">${esc(nationOf(u.id) || "—")}${inA ? ` · déjà ${inA.count} dans l'armée` : ""}</span></span><span class="c">${pts(u.supply)}</span></button>${card}</li>`;
+        return `<li><button type="button" class="w-u" aria-expanded="${open}" aria-controls="${cid}" data-u="${esc(u.id)}">${ico(u.id, dSide)}<span><span class="nm">${esc(plural(u.id))}</span><br><span class="nat">${esc(nationOf(u.id) || "—")}${inA ? ` · déjà ${same.length > 1 ? same.length + " troupes, " : ""}${same.reduce((k, t) => k + t.count, 0)} dans l'armée` : ""}</span></span><span class="c">${pts(u.supply)}</span></button>${card}</li>`;
       }).join("")}</ul></section>`;
     }).join("") || `<p class="w-empty">Aucune troupe ne correspond à « ${esc(dq.value)} » à l'âge ${dAge}.</p>`;
   }
@@ -461,13 +504,17 @@ const ENGINE_PLACES = (() => {
     if (k) { addN = Math.max(1, Math.min(LIM.maxCount, addN + +k.dataset.k)); syncAdd(); return; }
     const a = e.target.closest("[data-addu]");
     if (a) {
-      const id = a.dataset.addu, L = draft[dSide], ex = L.find((t) => t.id === id), n = addN;
+      /* « + » réutilisable (limits-v3) : chaque clic ajoute une NOUVELLE troupe,
+         même si l'unité est déjà dans l'armée (doublon) ; « Renforcer » grossit
+         la première troupe de cette unité. */
+      const id = a.dataset.addu, L = draft[dSide], ex = a.dataset.merge ? L.find((t) => t.id === id) : null, n = addN;
+      let added = null;
       if (ex) ex.count = Math.min(LIM.maxCount, ex.count + n);
       else if (L.length >= LIM.maxStacks) return;
-      else L.push({ id, count: n, formation: null, x: null });
+      else { added = { id, count: n, formation: null, x: null }; L.push(added); }
       render2(); renderCat();
       const b = dbody.querySelector(`[data-u="${CSS.escape(id)}"]`); if (b) b.focus();
-      toast(`${n} ${unitName(id, n).toLowerCase()} ${ex ? "en renfort dans" : "ajoutés à"} ${lowArmy(dSide)}.`);
+      toast(ex ? `${n} ${unitName(id, n).toLowerCase()} en renfort dans ${lowArmy(dSide)}.` : `${n} ${unitName(id, n).toLowerCase()} ajoutés à ${lowArmy(dSide)}${nthOf(dSide, added) ? " (troupe" + nthOf(dSide, added) + ")" : ""}.`);
     }
   });
   function syncAdd() {
@@ -540,7 +587,7 @@ const ENGINE_PLACES = (() => {
   }
   /* L'ordre des troupes d'un camp suit leur position latérale (haut → bas) :
      c'est lui que le lien et le rendu 3D utilisent (couloirs). */
-  const sortSide = (side) => draft[side].sort((a, b) => zpos[keyOf(side, a)] - zpos[keyOf(side, b)]);
+  const sortSide = (side) => rekey(() => { const z = new Map(draft[side].map((t) => [t, zpos[keyOf(side, t)]])); draft[side].sort((a, b) => z.get(a) - z.get(b)); });
   function nearestEnemy(side, x) {
     let best = null;
     for (const t of draft[side === "A" ? "B" : "A"]) { const ex = effX(side === "A" ? "B" : "A", t, G), d = Math.abs(ex - x); if (!best || d < best.d) best = { t, d, ex }; }
@@ -620,9 +667,9 @@ const ENGINE_PLACES = (() => {
       const ne = nearestEnemy(x.side, b.x);
       const w = Math.max(6, d.D * kpx), hh = Math.max(6, d.W * kpx);
       h += `<button type="button" class="w-troop ${x.side}${isSel ? " sel" : ""}" data-key="${x.key}" style="left:${px(b.x)}px;top:${pz(b.z)}px;width:${w}px;height:${hh}px;--dx:${w / d.ranks}px;--dz:${hh / d.front}px"
-        aria-pressed="${isSel}" aria-label="${esc(plural(x.t.id))}, ${SIDE[x.side].nom.toLowerCase()}, ${x.t.count} soldats, ${esc(F.nom)}, ${x.t.x == null ? "placement auto" : "à " + x.t.x + " mètres du bord bleu"}${ne ? ", à " + Math.round(ne.d) + " mètres de l'ennemi le plus proche" : ""}"></button>`;
+        aria-pressed="${isSel}" aria-label="${esc(tName(x.side, x.t))}, ${SIDE[x.side].nom.toLowerCase()}, ${x.t.count} soldats, ${esc(F.nom)}, ${x.t.x == null ? "placement auto" : "à " + x.t.x + " mètres du bord bleu"}${ne ? ", à " + Math.round(ne.d) + " mètres de l'ennemi le plus proche" : ""}"></button>`;
       const lx = x.side === "A" ? `left:${px(b.x) + w / 2 + (isSel ? 10 : 6)}px` : `right:${field.clientWidth - px(b.x) + w / 2 + (isSel ? 10 : 6)}px`;
-      h += `<span class="w-flbl${isSel ? " sel" : ""}" style="top:${pz(b.z)}px;${lx}" aria-hidden="true">${esc(plural(x.t.id))} ${x.t.count}</span>`;
+      h += `<span class="w-flbl${isSel ? " sel" : ""}" style="top:${pz(b.z)}px;${lx}" aria-hidden="true">${esc(tName(x.side, x.t))} ${x.t.count}</span>`;
     }
     h += `<div class="w-ruler" data-w-ruler hidden></div><span class="w-dist" data-w-dist hidden></span>`;
     field.innerHTML = h;
@@ -641,13 +688,13 @@ const ENGINE_PLACES = (() => {
     r.hidden = lab.hidden = false;
     r.style.cssText = `left:${px(x0)}px;width:${(x1 - x0) * kpx}px;top:${pz(b.z)}px`;
     lab.style.left = px((x0 + x1) / 2) + "px"; lab.style.top = pz(b.z - b.d.W / 2) + "px";
-    lab.textContent = `${Math.round(ne.d)} m → ${plural(ne.t.id)}`;
+    lab.textContent = `${Math.round(ne.d)} m → ${tName(x.side === "A" ? "B" : "A", ne.t)}`;
   }
   function measHtml(x) {
     const b = boxOf(x.side, x.t), ne = nearestEnemy(x.side, b.x), rg = rangeM(x.t.id), shoot = rg.role === "shooter" || rg.role === "siege";
     const own = x.side === "A" ? b.x : G - b.x;
     return `<div class="w-meas" aria-live="polite"><span>${x.t.x == null ? "Placement auto : sur sa ligne de départ" : `À <b>${Math.round(own)} m</b> de sa ligne de départ`}</span>
-      ${ne ? `<span>À <b>${Math.round(ne.d)} m</b> de l'ennemi le plus proche (${esc(plural(ne.t.id))})${tipB("Distance d'un centre de troupe à l'autre, le long de l'axe de la bataille : celle que le moteur compare à la portée.", "distance")}</span>` : ""}
+      ${ne ? `<span>À <b>${Math.round(ne.d)} m</b> de l'ennemi le plus proche (${esc(tName(x.side === "A" ? "B" : "A", ne.t))})${tipB("Distance d'un centre de troupe à l'autre, le long de l'axe de la bataille : celle que le moteur compare à la portée.", "distance")}</span>` : ""}
       ${shoot && ne ? `<span>Portée ${Math.round(rg.max)} m : ${ne.d <= rg.max ? "<b>à portée de tir</b> dès le départ" : "hors de portée au départ"}</span>` : ""}</div>`;
   }
   function side3() {
@@ -655,7 +702,7 @@ const ENGINE_PLACES = (() => {
     if (!x) { box.innerHTML = ""; $c("[data-w-formbox]").innerHTML = ""; }
     else {
       const d = dimsOf(x.t), fam = familyOfId(x.t.id), keys = ENGINE.FORMATIONS[fam], cur = formKeyOf(x.t), F = formOf(x.t);
-      box.innerHTML = `<h2 style="margin-bottom:8px">Troupe sélectionnée</h2><div class="w-selhd">${ico(x.t.id, x.side)}<div><b>${esc(plural(x.t.id))}</b><br><span class="w-tag"><span class="w-dot ${x.side}"></span>${SIDE[x.side].nom}</span> <span class="w-muted" style="font-size:12px">${x.t.count} soldats · ${cost1(x.t.id) * x.t.count} pts</span></div></div>
+      box.innerHTML = `<h2 style="margin-bottom:8px">Troupe sélectionnée</h2><div class="w-selhd">${ico(x.t.id, x.side)}<div><b>${esc(tName(x.side, x.t))}</b><br><span class="w-tag"><span class="w-dot ${x.side}"></span>${SIDE[x.side].nom}</span> <span class="w-muted" style="font-size:12px">${x.t.count} soldats · ${cost1(x.t.id) * x.t.count} pts</span></div></div>
         <p class="w-pos">Front ${d.front} × ${d.ranks} rang${d.ranks > 1 ? "s" : ""} · ${fmtN(d.W)} m de large, ${fmtN(d.D)} m de profondeur</p>${measHtml(x)}`;
       $c("[data-w-formbox]").innerHTML = `<fieldset class="w-forms"><legend><h2>Formation${tipB("La façon dont les soldats se rangent. Elle change ce que la troupe fait bien et ce qu'elle craint.", "formation")}</h2></legend>
         ${keys.map((k, i) => { const f = FORM[fam][k]; return `<label class="w-fo">${schem(f, x.side)}<span><input class="w-sr" type="radio" name="w-form" value="${k}" ${k === cur ? "checked" : ""}><span class="nm">${esc(f.nom)}</span>${i === 0 ? `<span class="df">par défaut</span>` : ""}</span></label>`; }).join("")}
@@ -663,7 +710,7 @@ const ENGINE_PLACES = (() => {
         <div class="w-what" aria-live="polite"><p>${esc(F.ph)}</p><ul><li class="p">${esc(F.p)}</li><li class="m">${esc(F.m)}</li></ul><span class="ref">Inspiré de : ${esc(F.ref)}</span></div>`;
     }
     const tl = $c("[data-w-tl]");
-    if (tl) tl.innerHTML = troops().map((t) => `<li><button type="button" data-pick="${t.key}" aria-pressed="${t.key === sel}"><span class="w-dot ${t.side}"></span>${ico(t.t.id, t.side)}<span>${esc(plural(t.t.id))}</span><span class="x w-muted">${t.t.count}</span></button></li>`).join("");
+    if (tl) tl.innerHTML = troops().map((t) => `<li><button type="button" data-pick="${t.key}" aria-pressed="${t.key === sel}"><span class="w-dot ${t.side}"></span>${ico(t.t.id, t.side)}<span>${esc(tName(t.side, t.t))}</span><span class="x w-muted">${t.t.count}</span></button></li>`).join("");
   }
   const say = (m) => { const l = $c("[data-w-live]"); if (l) l.textContent = m; };
   function refreshErr() {
@@ -671,9 +718,9 @@ const ENGINE_PLACES = (() => {
     if (old) old.remove();
     if (e) main.querySelector(".w-q").insertAdjacentHTML("afterend", alertHtml(e.msg));
   }
-  const refusal = (x, v) => v.why === "zone" ? `Refusé : les ${plural(x.t.id)} doivent rester dans la zone ${SIDE[x.side].court}.`
-    : v.why === "bord" ? `Refusé : les ${plural(x.t.id)} sortiraient du terrain.`
-    : `Refusé : les ${plural(x.t.id)} chevaucheraient les ${plural(v.o.t.id)}.`;
+  const refusal = (x, v) => v.why === "zone" ? `Refusé : les ${tName(x.side, x.t)} doivent rester dans la zone ${SIDE[x.side].court}.`
+    : v.why === "bord" ? `Refusé : les ${tName(x.side, x.t)} sortiraient du terrain.`
+    : `Refusé : les ${tName(x.side, x.t)} chevaucheraient les ${tName(v.o.side, v.o.t)}.`;
   function flash(x, v) {
     const e = $c(`.w-troop[data-key="${x.key}"]`);
     if (e) e.classList.add("bad");
@@ -690,9 +737,10 @@ const ENGINE_PLACES = (() => {
     if (cand.formation !== undefined) x.t.formation = cand.formation;
     if (cand.z !== undefined) zpos[x.key] = cand.z;
     sortSide(x.side);
+    x.key = keyOf(x.side, x.t); // doublons : la clé suit l'ordre (rekey)
     draw(); focusTroop(x.key);
     const ne = nearestEnemy(x.side, effX(x.side, x.t, G));
-    say(`${plural(x.t.id)} : ${how}${ne ? ` · ${Math.round(ne.d)} m de l'ennemi le plus proche` : ""}.`);
+    say(`${tName(x.side, x.t)} : ${how}${ne ? ` · ${Math.round(ne.d)} m de l'ennemi le plus proche` : ""}.`);
     renderSteps(); renderNav(); refreshErr();
     return true;
   }
@@ -788,7 +836,7 @@ const ENGINE_PLACES = (() => {
     const x = troopOf(sel); if (!x) return;
     const fam = familyOfId(x.t.id), k = e.target.value, f = k === ENGINE.defaultFormation(fam) ? null : k, F = FORM[fam][k];
     const ok = tryMove(x, { formation: f }, `formation ${F.nom}`);
-    if (!ok) { side3(); say(`Refusé : en ${F.nom}, les ${plural(x.t.id)} n'ont pas la place ici. Déplacez-les d'abord.`); }
+    if (!ok) { side3(); say(`Refusé : en ${F.nom}, les ${tName(x.side, x.t)} n'ont pas la place ici. Déplacez-les d'abord.`); }
     const r = $c(`input[name=w-form][value="${ok ? k : formKeyOf(x.t)}"]`); if (r) r.focus({ preventScroll: true });
   });
   window.addEventListener("resize", () => { if (!compose.hidden && step === 3) layout(); });
@@ -799,7 +847,7 @@ const ENGINE_PLACES = (() => {
     const err = e ? alertHtml(e.msg, e.step) : "";
     const army = (s) => `<div class="w-rarmy ${s}"><div class="hd"><h3><span class="w-dot ${s}"></span>${SIDE[s].nom} <span class="w-ab">${s}</span></h3><span class="w-muted">${men(draft[s])} soldats · coût <b style="color:var(--ink)">${cost(draft[s])}</b> / ${draft.budget ?? "∞"}</span></div>
       <table><thead><tr><th scope="col">Troupe</th><th scope="col" class="n">Soldats</th><th scope="col" class="n co">Coût</th><th scope="col">Formation</th><th scope="col" class="n">Départ</th></tr></thead><tbody>
-      ${draft[s].map((t) => `<tr><td>${ico(t.id, s)}<span style="color:var(--ink)">${esc(plural(t.id))}</span></td><td class="n">${t.count}</td><td class="n co">${cost1(t.id) * t.count}</td><td>${esc(formOf(t).nom)}</td><td class="n">${t.x == null ? "auto" : (s === "A" ? t.x : Math.round((G - t.x) * 10) / 10) + " m"}</td></tr>`).join("")}</tbody></table></div>`;
+      ${draft[s].map((t) => `<tr><td>${ico(t.id, s)}<span style="color:var(--ink)">${esc(tName(s, t))}</span></td><td class="n">${t.count}</td><td class="n co">${cost1(t.id) * t.count}</td><td>${esc(formOf(t).nom)}</td><td class="n">${t.x == null ? "auto" : (s === "A" ? t.x : Math.round((G - t.x) * 10) / 10) + " m"}</td></tr>`).join("")}</tbody></table></div>`;
     const checks = e ? [] : [
       `Les deux armées respectent le budget${draft.budget ? ` (${draft.budget} points)` : " (budget libre)"}.`,
       ecart(draft),
@@ -825,11 +873,11 @@ const ENGINE_PLACES = (() => {
     for (const x of troops()) {
       const b = boxOf(x.side, x.t), c = x.side === "A" ? "blue" : "red";
       s += `<rect x="${sx(b.x0)}" y="${b.z0}" width="${b.d.D}" height="${b.d.W}" fill="var(--${c})" fill-opacity=".7" stroke="var(--${c}L)" stroke-width=".5"/>`;
-      s += `<text x="${x.side === "A" ? sx(b.x1) + 2 : sx(b.x0) - 2}" y="${b.z + fs / 3}" font-size="${fs}" text-anchor="${x.side === "A" ? "start" : "end"}" fill="var(--ink2)" font-family="var(--mono)">${esc(plural(x.t.id))}</text>`;
+      s += `<text x="${x.side === "A" ? sx(b.x1) + 2 : sx(b.x0) - 2}" y="${b.z + fs / 3}" font-size="${fs}" text-anchor="${x.side === "A" ? "start" : "end"}" fill="var(--ink2)" font-family="var(--mono)">${esc(tName(x.side, x.t))}</text>`;
     }
     mini.setAttribute("viewBox", `0 0 ${W} ${LAT}`);
     mini.innerHTML = s;
-    mini.setAttribute("aria-label", "Mini-carte du déploiement : " + SIDES.map((sd) => SIDE[sd].nom + " : " + draft[sd].map((t) => plural(t.id)).join(", ")).join(" ; "));
+    mini.setAttribute("aria-label", "Mini-carte du déploiement : " + SIDES.map((sd) => SIDE[sd].nom + " : " + draft[sd].map((t) => tName(sd, t)).join(", ")).join(" ; "));
     $c("[data-w-msum]").textContent = `${fmtN(G)} m entre les lignes de départ · ${draft.A.length + draft.B.length} troupes`;
   }
 

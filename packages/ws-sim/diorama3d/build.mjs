@@ -129,6 +129,21 @@ const PLACEMENT = FROM_LINK
   ? linked.lab
   : { ...ENGINE.labOfLog(DUEL), A: ENGINE.autoPlacement(DUEL.armyA, roleOfUnit), B: ENGINE.autoPlacement(DUEL.armyB, roleOfUnit) };
 const CURRENT_HASH = ENGINE.encodeLab(PLACEMENT);
+/* limits-v3 — DOUBLONS : la n-ième troupe d'une même unité est la stack
+   « id#n » du log (src/stacks.ts : src, tgt, moves, clés « A:id#n »). Ses
+   fiches (roster, catalogue) sont des ALIAS de l'unité (stats partagées) ;
+   son nom reçoit « n°k » dès que l'unité figure plusieurs fois dans le camp. */
+const DUP_TAG = {};
+for (const [army, side] of [[DUEL.armyA, "A"], [DUEL.armyB, "B"]]) {
+  const sids = ENGINE.stackIdsOf(army), copies = {};
+  for (const u of army) copies[u.id] = (copies[u.id] || 0) + 1;
+  army.forEach((u, i) => {
+    const sid = sids[i];
+    if (copies[u.id] > 1) DUP_TAG[side + ":" + sid] = " n°" + ENGINE.stackOrdinalOf(sid);
+    if (sid !== u.id) { UNIT[sid] = UNIT[u.id]; if (CATALOG[u.id]) CATALOG[sid] = CATALOG[u.id]; }
+  });
+}
+const dupTag = (id, side) => DUP_TAG[side + ":" + id] || "";
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CAMP = { A: __CA__, B: __CB__ };
 const GAP0 = 120, GAP = 14;
@@ -313,7 +328,7 @@ scene.add(ground);
    soldats ; SILHOUETTE PAR TYPE (géométries fusionnées par matériau →
    une poignée d'InstancedMesh par formation, une matrice par soldat). ═══ */
 const BAND = DUEL.bands || {};
-const base = (id) => id.split("/").pop();
+const base = (id) => ENGINE.unitIdOf(id).split("/").pop(); // « …/longbow#2 » → « longbow »
 const roleOf = (id) => (BAND[id] || {}).role || "melee";
 function kindOf(id) {
   const b = base(id), s = id.toLowerCase();
@@ -616,7 +631,9 @@ const glyphSvg = (kind, side) =>
 const ROLE_ORDER = { melee: 0, shock: 0, shooter: 1, siege: 2 };
 const formations = [];
 for (const [units, side] of [[DUEL.armyA, "A"], [DUEL.armyB, "B"]]) {
-  units.forEach((unit, ui) => {
+  const sids = ENGINE.stackIdsOf(units); // doublons : id#n (limits-v3)
+  units.forEach((u0, ui) => {
+    const unit = { ...u0, id: sids[ui] };
     const kind = kindOf(unit.id), k = KIND[kind];
     const rows = Math.max(1, Math.round(Math.sqrt(unit.count / k.aspect)));
     const cols = Math.ceil(unit.count / rows);
@@ -628,7 +645,7 @@ const LANE_GAP = 3.2;
    la caméra d'accueil) vers le bas (+z), centrés. Présentation pure : le
    moteur v4 est 1D, toutes les stacks d'un camp partent de la même ligne. */
 for (const side of ["A", "B"]) {
-  const order = PLACEMENT[side].map((u) => u.id);
+  const order = ENGINE.stackIdsOf(PLACEMENT[side]);
   const list = formations.filter((f) => f.side === side).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const tot = list.reduce((s2, f) => s2 + f.width, 0) + LANE_GAP * Math.max(0, list.length - 1);
   let z = -tot / 2;
@@ -743,8 +760,8 @@ const fem = (id) => !!nameOf(id)[2];
 /* L2 : armées nommées par leur couleur (« les piquiers rouges »), plus
    par une lettre — accord en genre et en nombre. */
 const armyAdj = (id, side, pl) => (side === "A" ? "bleu" + (fem(id) ? "e" : "") : "rouge") + (pl ? "s" : "");
-const nom = (id, side) => nameOf(id)[1] + " " + armyAdj(id, side, true);
-const nom1 = (id, side) => nameOf(id)[0] + " " + armyAdj(id, side, false);
+const nom = (id, side) => nameOf(id)[1] + " " + armyAdj(id, side, true) + dupTag(id, side);
+const nom1 = (id, side) => nameOf(id)[0] + " " + armyAdj(id, side, false) + dupTag(id, side);
 const ARMY = { A: "armée bleue", B: "armée rouge" };
 /* Portée en mots — mêmes bornes que unitProfile (lab/battle-lab.ts). */
 const reachWord = (max) => (max < ENGINE.REACH_SHORT_MAX ? "courte" : max < ENGINE.REACH_MEDIUM_MAX ? "moyenne" : "longue");
@@ -2107,7 +2124,7 @@ function renderInspect(t) {
   const rep = reportAt(done).find((r) => r.key === f.key);
   const band = ENGINE.rangeBandV4(u);
   const prof = profileOf(f.id);
-  inspectHead.innerHTML = glyphSvg(f.kind, f.side) + '<span class="lab-in-title">' + esc(unitName(f.id, 2)) + "</span>" +
+  inspectHead.innerHTML = glyphSvg(f.kind, f.side) + '<span class="lab-in-title">' + esc(unitName(f.id, 2) + dupTag(f.id, f.side)) + "</span>" +
     '<span class="lab-army"><span class="dot" style="background:' + CAMP[f.side] + '"></span>' + cap(ARMY[f.side]) + ' <span class="lab-muted">' + f.side + "</span></span>";
   const hpPct = st.hpMax > 0 ? Math.round((100 * st.hp) / st.hpMax) : 0;
   const now =
@@ -2211,13 +2228,13 @@ let reportDismissed = false;
       const held = r.meanDist !== null ? "~" + kv(r.meanDist) : "contact";
       const wiped = r.lost >= r.count;
       const tip =
-        cap(r.count > 1 ? nom(r.id, side) : nom1(r.id, side)) + " : " + (r.count - r.lost) + " / " + r.count + " debout" +
+        cap(r.count > 1 ? nom(r.stackId, side) : nom1(r.stackId, side)) + " : " + (r.count - r.lost) + " / " + r.count + " debout" +
         (r.wipedAt ? " · anéantie au round " + r.wipedAt : "") +
         " · dégâts infligés " + fmtInt(r.dealtEff / 1000) + (r.dealt > r.dealtEff ? " (bruts " + fmtInt(r.dealt / 1000) + ")" : "") + (r.dealtShot && r.dealtShot < r.dealt ? " (dont tir " + fmtInt(r.dealtShot / 1000) + " bruts)" : "") +
         " · subis " + fmtInt(r.takenEff / 1000) + (r.taken > r.takenEff ? " (bruts " + fmtInt(r.taken / 1000) + ")" : "") +
         (r.shots ? " · " + r.hits + " touches / " + r.shots + " tirs" + (r.meanDist !== null ? " · tirs de " + kv(r.minDist) + " à " + kv(r.maxDist) : "") : "");
       return '<tr data-key="' + esc(r.key) + '" title="' + esc(tip) + '">' +
-        '<th scope="row">' + (f ? glyphSvg(f.kind, side) : "") + "<span>" + esc(unitName(r.id, r.count)) + "</span>" + (wiped ? '<span class="lab-badge">anéantie</span>' : "") + "</th>" +
+        '<th scope="row">' + (f ? glyphSvg(f.kind, side) : "") + "<span>" + esc(unitName(r.id, r.count) + dupTag(r.stackId, side)) + "</span>" + (wiped ? '<span class="lab-badge">anéantie</span>' : "") + "</th>" +
         '<td class="lab-num">' + fmtInt(r.dealtEff / 1000) + bar(r.dealtEff, maxDealt, CAMP[side]) + "</td>" +
         '<td class="lab-num">' + fmtInt(r.takenEff / 1000) + "</td>" +
         '<td class="lab-num lab-loss">' + (r.lost ? "−" + r.lost : "0") + '<span class="lab-muted">/' + r.count + "</span></td>" +
