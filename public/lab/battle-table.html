@@ -418,7 +418,9 @@ body.lab-reporting .lab-journal{display:none}
 .w-zoom button{width:34px;height:32px;border:0;background:var(--s1);color:var(--ink2);cursor:pointer;padding:0}
 .w-zoom button:hover{background:var(--s3)}
 .w-zoom span{display:grid;place-items:center;padding:0 8px;font-size:11px;border-left:1px solid var(--l1);border-right:1px solid var(--l1);background:var(--s1)}
-.w-vp{position:relative;overflow:auto;border-radius:10px;border:1px solid var(--l2);background:var(--s0);max-height:calc(100vh - 286px - var(--w-navh,65px))}
+/* 312 px = 286 (mineurs-ui) + 26 px de la ligne .w-live remontée AU-DESSUS du
+   terrain par mineurs-v3 (1,5em + 8 px) : le bas de la vue reste au-dessus de .w-nav. */
+.w-vp{position:relative;overflow:auto;border-radius:10px;border:1px solid var(--l2);background:var(--s0);max-height:calc(100vh - 312px - var(--w-navh,65px))}
 .w-field{position:relative;width:100%;background:
   linear-gradient(90deg,var(--l1) 1px,transparent 1px) var(--gx,0) 0/var(--g10,40px) 100%,
   linear-gradient(0deg,var(--l1) 1px,transparent 1px) 0 0/100% var(--g10,40px),var(--s0b);touch-action:pan-x pan-y}
