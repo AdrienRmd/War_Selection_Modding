@@ -8,7 +8,8 @@
  *  décision d'orchestration : défi du jour et soumissions basculeraient).
  *  v4 ("4") : précision par tir (jet touché/à-côté), tirailleurs à
  *  distance de fiabilité, positions 1D par stack (src/v4/) — SUPPORTÉE,
- *  pas active (même règle de promotion que v3).
+ *  pas active (même règle de promotion que v3). v4.1 ("4.1", 16/12) :
+ *  front de mêlée 12 + bouclier de marche — remplace "4" (jamais active).
  *  v5 ("5") : stats EXACTES du dataset (roster brut units-v5.ts, cycle
  *  d'attaque réel, armure zonale tirée par coup, régénération) (src/v5/)
  *  — SUPPORTÉE, pas active (même règle de promotion).

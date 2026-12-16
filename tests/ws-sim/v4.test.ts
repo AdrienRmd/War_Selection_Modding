@@ -27,6 +27,7 @@ import {
 import {
   distanceCurveV4,
   evasionFactorV4,
+  frontWidthV4,
   kiteStepV4,
   marchStepV4,
   simulateV4With,
@@ -115,8 +116,8 @@ describe("golden v4 — hashs DÉCOUPLÉS (issue stable / log sensible)", () => 
     }>;
   };
 
-  it("la golden porte rulesVersion 4 + le snapshot dataset", () => {
-    expect(golden.rulesVersion).toBe("4");
+  it("la golden porte rulesVersion 4.1 + le snapshot dataset", () => {
+    expect(golden.rulesVersion).toBe("4.1");
     expect(golden.dataset).toBe(DATASET_SNAPSHOT);
     expect(golden.cases.length).toBeGreaterThanOrEqual(20);
   });
@@ -388,7 +389,17 @@ describe("standoff — les tireurs tiennent leur distance de fiabilité", () => 
   });
 
   it("un tireur ne recule pas devant une mêlée déjà ACCROCHÉE par la sienne (halte reprise)", () => {
-    const log = duel(42, ...DIORAMA);
+    // v4.1 : avec le front à 12, les 12 piquiers du diorama tuent les
+    // chevaliers avant que la halte ne reprenne — 8 piquiers (= front v4).
+    const log = duel(
+      42,
+      [
+        ["3/ew/pikeman", 8],
+        ["3/ew/longbow", 12],
+      ],
+      [["3/ee/knight", 8]],
+    );
+    expect(log.rounds.some((r) => r.moves.some((m) => m.id === W("3/ew/longbow") && m.kind === "repli"))).toBe(true);
     const last = log.rounds[log.rounds.length - 1];
     expect(last.moves.find((m) => m.id === W("3/ew/longbow"))?.kind).toBe("halte");
   });
@@ -597,16 +608,16 @@ describe("simultanéité, conservation, débordements, déterminisme v4", () => 
 
 describe("dispatch et défi v4", () => {
   it("v4 dispatchée par simulate ; supportée mais PAS active", () => {
-    expect(RULES_VERSION_V4).toBe("4");
-    expect(SUPPORTED_RULES_VERSIONS).toContain("4");
+    expect(RULES_VERSION_V4).toBe("4.1");
+    expect(SUPPORTED_RULES_VERSIONS).toContain("4.1");
     expect(ACTIVE_RULES_VERSION).toBe("2");
-    expect(duel(1, [["2/e/archer", 10]], [["2/e/swordman", 10]]).rulesVersion).toBe("4");
+    expect(duel(1, [["2/e/archer", 10]], [["2/e/swordman", 10]]).rulesVersion).toBe("4.1");
   });
 
   it("défi du jour v4 : stable, distinct de v3, rejette « 6 »", () => {
-    const a = dailyChallenge("2026-12-16", "4");
-    expect(a).toEqual(dailyChallenge("2026-12-16", "4"));
-    expect(a.rulesVersion).toBe("4");
+    const a = dailyChallenge("2026-12-16", "4.1");
+    expect(a).toEqual(dailyChallenge("2026-12-16", "4.1"));
+    expect(a.rulesVersion).toBe("4.1");
     expect(a.seed).not.toBe(dailyChallenge("2026-12-16", "3").seed);
     expect(() => dailyChallengeV4("2026-12-16", "5")).toThrow();
     expect(() => dailyChallenge("2026-12-16", "6")).toThrow();
@@ -618,5 +629,92 @@ describe("dispatch et défi v4", () => {
         rulesVersion: "6",
       }),
     ).toThrow(/non supportée/);
+  });
+});
+
+describe("v4.1 — rework mêlée (front 12, bouclier de marche)", () => {
+  it("la version « 4 » est retirée : un log 4 n'est plus rejouable", () => {
+    expect(() =>
+      simulate({
+        seed: 1,
+        armyA: { units: [{ id: W("2/e/archer"), count: 1 }] },
+        armyB: { units: [{ id: W("2/e/archer"), count: 1 }] },
+        rulesVersion: "4",
+      }),
+    ).toThrow(/non supportée/);
+  });
+
+  it("FRONT_LIMIT 12 : 12 fantassins (supply 1) frappent, 6 cavaliers (supply 2)", () => {
+    expect(RULES_V4.FRONT_LIMIT).toBe(12);
+    expect(RULES_V4.MARCH_SHIELD_PCT).toBe(65);
+    expect(frontWidthV4(U("3/aw/janissary"))).toBe(12);
+    expect(frontWidthV4(U("3/ee/cuirassier"))).toBe(6);
+    const hit = duel(2, [["3/aw/janissary", 30]], [["3/ew/pikeman", 30]]);
+    const jan = hit.rounds
+      .flatMap((r) => r.acts)
+      .find((a) => a.src === W("3/aw/janissary") && a.cause === "melee")!;
+    const j = U("3/aw/janissary");
+    const p = U("3/ew/pikeman");
+    const base = 12 * (j.dps - p.armor) * 2;
+    expect(jan.dmg).toBeGreaterThanOrEqual(Math.floor(base * 0.85) - 1);
+    expect(jan.dmg).toBeLessThanOrEqual(Math.ceil(base * 1.15) + 1);
+  });
+
+  it("bouclier : seules les volées sur une mêlée SANS ennemi dans son allonge sont réduites", () => {
+    const army = (l: ReadonlyArray<readonly [string, number]>) => ({
+      units: l.map(([id, count]) => ({ id: W(id), count })),
+    });
+    const input = {
+      seed: 11,
+      rulesVersion: RULES_VERSION_V4,
+      budgetSupply: null,
+      armyA: army([
+        ["3/ew/longbow", 20],
+        ["3/ew/pikeman", 20],
+      ]),
+      armyB: army([
+        ["3/aw/janissary", 30],
+        ["3/aw/sarbaz", 10],
+      ]),
+    };
+    // Bouclier total (0 %) : une volée sur une mêlée en marche ne fait rien.
+    const log = simulateV4With(input, { ...RULES_V4, MARCH_SHIELD_PCT: 0 });
+    let marching = 0;
+    let engaged = 0;
+    for (const r of log.rounds) {
+      for (const a of r.acts) {
+        if (a.shots === undefined || !a.hits) continue;
+        const tgt = U(a.tgt.replace("WarSelection/", ""));
+        const tb = rangeBandV4(tgt);
+        if (tb.role !== "melee" && tb.role !== "shock") continue;
+        const side = a.side === "A" ? "B" : "A";
+        const tx = r.pos[`${side}:${a.tgt}`];
+        const inReach = Object.entries(r.pos).some(
+          ([k, x]) =>
+            k.startsWith(`${a.side}:`) &&
+            Math.abs(x - tx) <= tb.max &&
+            log.rounds.slice(0, r.r - 1).reduce((n, rr) => n + (rr.losses[k] ?? 0), 0) <
+              (input[a.side === "A" ? "armyA" : "armyB"].units.find(
+                (u) => `${a.side}:${u.id}` === k,
+              )?.count ?? 0),
+        );
+        if (inReach) {
+          engaged++;
+          expect(a.dmg).toBeGreaterThan(0);
+        } else {
+          marching++;
+          expect(a.dmg).toBe(0);
+        }
+      }
+    }
+    expect(marching).toBeGreaterThan(0);
+    expect(engaged).toBeGreaterThan(0);
+    // 65 % : même tirage, dégâts du premier tir = ⌊100 % × 65 / 100⌋.
+    const off = simulateV4With(input, { ...RULES_V4, MARCH_SHIELD_PCT: 100 });
+    const on = simulateV4With(input, RULES_V4);
+    const firstShot = (l: SimLogV4) =>
+      l.rounds.flatMap((r) => r.acts).find((a) => a.hits && a.tgt === W("3/aw/janissary"))!;
+    expect(firstShot(on).hits).toBe(firstShot(off).hits);
+    expect(firstShot(on).dmg).toBe(Math.floor((firstShot(off).dmg * 65) / 100));
   });
 });
