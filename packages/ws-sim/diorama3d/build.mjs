@@ -913,6 +913,94 @@ const glyphSvg = (kind, side) =>
   '<svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="7" fill="' + CAMP[side] + '"/>' +
   '<path d="' + GLYPH[kind] + '" fill="none" stroke="#f0f3f7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+/* ═══ GÉOMÉTRIE DES FORMATIONS — SOURCE UNIQUE (form-visuelles, 16/12/2026)
+   Partagée par la scène 3D (mise en rang des soldats à t = 0) ET le
+   composeur (aperçu à l'échelle de l'étape 3, schémas, dimsOf), inliné
+   plus bas dans ce même module. Arbitrage : la géométrie VISUELLE est
+   celle du composeur ; FormationParams.ranks du moteur (1D, informatif)
+   n'est PAS utilisé pour le dessin. Clés = contrat (ENGINE.FORMATIONS).
+   lay : ligne (r = rangs) | plein (bloc carré) | creux (carré vide) |
+   coin (triangle, pointe vers l'ennemi) | colonne (f = front) ;
+   sp = espacement × (latéral ET profondeur). ═══ */
+const FORM_GEO = {
+  pike: { phalanx: { nom: "Phalange", lay: "ligne", r: 4 }, hedgehog: { nom: "Hérisson", lay: "plein" }, column: { nom: "Colonne de marche", lay: "colonne", f: 2 } },
+  archer: { loose_line: { nom: "Ligne dispersée", lay: "ligne", r: 1, sp: 1.8 }, deep_ranks: { nom: "Rangs serrés", lay: "ligne", r: 4 } },
+  gunpowder: { fire_line: { nom: "Ligne (3 rangs)", lay: "ligne", r: 3 }, square: { nom: "Carré", lay: "creux" }, assault_column: { nom: "Colonne", lay: "colonne", f: 3 } },
+  melee: { shield_wall: { nom: "Mur de boucliers", lay: "ligne", r: 2 }, testudo: { nom: "Tortue", lay: "plein" }, wedge: { nom: "Coin", lay: "coin" } },
+  cavalry: { wedge: { nom: "Coin", lay: "coin" }, cavalry_line: { nom: "Ligne (en muraille)", lay: "ligne", r: 2 }, column: { nom: "Colonne", lay: "colonne", f: 2 } },
+  light_cav: { skirmish: { nom: "Harcèlement dispersé", lay: "ligne", r: 1, sp: 1.8 } },
+  siege: { battery_grouped: { nom: "Batterie groupée", lay: "ligne", r: 1 }, battery_spread: { nom: "Batterie dispersée", lay: "ligne", r: 1, sp: 2.2 } },
+  /* Atypiques (éléphants, chars, bélier) : formation unique, neutre au moteur. */
+  unformed: { none: { nom: "Sans formation", lay: "ligne", r: 1 } },
+};
+/* Rangs du rectangle « Sans formation » = ceux de l'ancienne formation de
+   rôle (mur de boucliers 2, ligne de feu 3, batterie 1) : emprise au sol
+   inchangée, donc placements des liens existants toujours valides. */
+const FORM_NONE_RANKS = { elephant: 2, tank: 3, ram: 1 };
+const formFamilyOf = (id) => (UNIT[id] ? ENGINE.familyOf(UNIT[id], roleOfUnit(id)) : "melee");
+/* Géométrie d'une troupe : id d'UNITÉ (sans #n) + clé de formation (null =
+   défaut de la famille, clé inconnue = 1re de la famille). */
+function formGeoOf(id, formation) {
+  const fam = formFamilyOf(id), T = FORM_GEO[fam] || FORM_GEO.melee;
+  const key = formation && T[formation] ? formation : T[ENGINE.defaultFormation(fam)] ? ENGINE.defaultFormation(fam) : Object.keys(T)[0];
+  const G0 = T[key];
+  const atyp = fam === "unformed" && UNIT[id] ? ENGINE.atypicalKindOf(UNIT[id]) : null;
+  return { fam, key, ...(fam === "unformed" ? { ...G0, r: FORM_NONE_RANKS[atyp] || 1 } : G0) };
+}
+/* Front (soldats de front, latéral) × rangs (profondeur) pour n soldats. */
+function formGrid(F, count) {
+  const n = Math.max(1, count);
+  let front, ranks;
+  if (F.lay === "ligne") { ranks = Math.min(F.r, n); front = Math.ceil(n / ranks); }
+  else if (F.lay === "plein") { front = Math.ceil(Math.sqrt(n)); ranks = Math.ceil(n / front); }
+  else if (F.lay === "creux") { front = Math.ceil(n / 4) + 1; ranks = front; }
+  else if (F.lay === "coin") { ranks = 1; while ((ranks * (ranks + 1)) / 2 < n) ranks++; front = ranks; }
+  else { front = Math.min(F.f, n); ranks = Math.ceil(n / front); }
+  return { front, ranks };
+}
+/* Emplacements des soldats [colonne, rang] (rang 0 = premier rang, face à
+   l'ennemi ; colonne en unités de front, fractionnaire pour le coin et les
+   rangs incomplets, centrés). ORDRE = premier rang d'abord : l'ordre des
+   chutes (index croissants) éclaircit l'avant, le front reste lisible. */
+function formSlots(F, count) {
+  const { front, ranks } = formGrid(F, count), out = [], n = Math.max(0, count);
+  if (F.lay === "creux") {
+    const s = front, cells = [];
+    for (let c = 0; c < s; c++) cells.push([c, 0]); // face avant
+    for (let r = 1; r < s - 1; r++) { cells.push([0, r]); cells.push([s - 1, r]); } // flancs
+    for (let c = 0; c < s; c++) cells.push([c, s - 1]); // face arrière
+    for (let i = 0; i < n; i++) out.push(cells[i] || [i % s, Math.floor(i / s)]);
+  } else if (F.lay === "coin") {
+    let i = 0;
+    for (let r = 0; r < ranks && i < n; r++) {
+      const cnt = Math.min(r + 1, n - i);
+      for (let j = 0; j < cnt; j++, i++) out.push([(front - 1) / 2 + j - (cnt - 1) / 2, r]);
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / front), cnt = Math.min(front, n - r * front);
+      out.push([(i % front) + (front - cnt) / 2, r]);
+    }
+  }
+  return { front, ranks, slots: out };
+}
+/* Emprise au sol en mètres : W = largeur du front (latéral, z), D =
+   profondeur (axe de la bataille, x) ; pas des soldats = KIND × sp. */
+function formBox(id, formation, count) {
+  const F = formGeoOf(id, formation), k = KIND[kindOf(id)] || KIND.halberd, m = F.sp || 1;
+  const { front, ranks } = formGrid(F, count);
+  return { F, front, ranks, sp: m, W: front * k.sz * m, D: ranks * k.sx * m };
+}
+/* Libellé d'inspection : « Hérisson — bloc 8×8 ». */
+function formLabel(F, front, ranks) {
+  const tail = F.lay === "plein" ? "bloc " + front + "×" + ranks
+    : F.lay === "creux" ? "carré creux de " + front + " de côté"
+    : F.lay === "coin" ? "coin de " + ranks + " rang" + (ranks > 1 ? "s" : "") + ", pointe en avant"
+    : F.lay === "colonne" ? "colonne de " + front + " de front sur " + ranks + " rang" + (ranks > 1 ? "s" : "")
+    : ranks <= 1 ? "ligne de " + front + " de front" : ranks + " rangs de " + front;
+  return F.nom + " — " + tail + (F.sp && F.sp > 1 ? ", espacée" : "");
+}
+
 /* ── Formations : couloirs (z) par camp, mêlée ET choc au centre (les
    chocs du log se lisent face à face), tireurs puis siège vers les
    ailes ; bloc ∝ effectif. ─────────────────────────────────────────── */
@@ -922,10 +1010,13 @@ for (const [units, side] of [[DUEL.armyA, "A"], [DUEL.armyB, "B"]]) {
   const sids = ENGINE.stackIdsOf(units); // doublons : id#n (limits-v3)
   units.forEach((u0, ui) => {
     const unit = { ...u0, id: sids[ui] };
-    const kind = kindOf(unit.id), k = KIND[kind];
-    const rows = Math.max(1, Math.round(Math.sqrt(unit.count / k.aspect)));
-    const cols = Math.ceil(unit.count / rows);
-    formations.push({ id: unit.id, side, key: side + ":" + unit.id, count: unit.count, kind, role: roleOf(unit.id), ui, rows, cols, width: cols * k.sz });
+    const kind = kindOf(unit.id);
+    /* form-visuelles : mise en rang PAR FORMATION (table partagée avec le
+       composeur) — u0.formation absent/null = formation par défaut. */
+    const fb = formBox(ENGINE.unitIdOf(unit.id), u0.formation ?? null, unit.count);
+    const lay = formSlots(fb.F, unit.count);
+    formations.push({ id: unit.id, side, key: side + ":" + unit.id, count: unit.count, kind, role: roleOf(unit.id), ui,
+      form: fb.F, front: fb.front, ranks: fb.ranks, sp: fb.sp, slots: lay.slots, width: fb.W, depth: fb.D });
   });
 }
 const LANE_GAP = 3.2;
@@ -962,10 +1053,11 @@ function buildFormation(f) {
   const face = f.side === "A" ? 1 : -1; // regarde l'ennemi
   const group = new THREE.Group();
   const spots = [];
+  const sx = k.sx * f.sp, sz = k.sz * f.sp; // pas de la formation (sp)
   for (let i = 0; i < f.count; i++) {
-    const col = i % f.cols, row = Math.floor(i / f.cols);
-    const x = -face * row * k.sx + (rng() - 0.5) * 0.2 * k.sx;
-    const z = f.laneZ + (col - (f.cols - 1) / 2) * k.sz + (rng() - 0.5) * 0.22 * k.sz;
+    const [col, row] = f.slots[i];
+    const x = -face * row * sx + (rng() - 0.5) * 0.2 * k.sx;
+    const z = f.laneZ + (col - (f.front - 1) / 2) * sz + (rng() - 0.5) * 0.22 * k.sz;
     spots.push({ x, z, ry: (rng() - 0.5) * 0.24 + (f.side === "A" ? 0 : Math.PI), fallAngle: (rng() - 0.5) * 0.9, fallSide: rng() < 0.5 ? 1 : -1, walk: rng() * Math.PI * 2 });
   }
   const api = { ...f, k, group, spots, face, total: f.count };
@@ -2628,8 +2720,7 @@ function actionText(st, rep, done) {
   return "Tient sa position";
 }
 function formationText(f) {
-  const front = Math.min(f.total, f.cols), rows = Math.ceil(f.total / Math.max(1, f.cols));
-  return rows <= 1 ? "En ligne, " + front + " de front" : "En bloc : " + rows + " rangs de " + front;
+  return formLabel(f.form, f.front, f.ranks);
 }
 function gauge(label, lvl, hint) {
   let segs = "";

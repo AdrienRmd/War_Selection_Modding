@@ -656,11 +656,63 @@ describe("contrat inter-lanes — UI ≡ moteur", () => {
     expect(src).toMatch(/KIND_ICON = \{ elephant: "wi-elephant"/);
     expect(html).toContain(`<symbol id="wi-elephant"`);
     const none = src.slice(src.indexOf("    unformed: {"), src.indexOf("const formKeyOf"));
-    expect(none).toContain(`nom: "Sans formation"`);
     expect(none).not.toMatch(/\bp: "|\bm: "|\bref: "/);
+    // form-visuelles : nom + géométrie dans la table PARTAGÉE (build.mjs)
+    const build = readFileSync("packages/ws-sim/diorama3d/build.mjs", "utf8");
+    expect(build).toContain(`unformed: { none: { nom: "Sans formation", lay: "ligne", r: 1 } }`);
     // le tiroir range par sorte d'atypique, lue au moteur
     expect(src).toContain("const catOfId = (id) => kindOfId(id) || familyOfId(id);");
     expect(src).toContain("fams.includes(catOfId(u.id))");
+  });
+
+  /* form-visuelles : la géométrie visuelle (scène 3D + aperçu étape 3) vient
+     d'UNE table, FORM_GEO, dans le module de la scène (build.mjs). */
+  const geoSrc = () => {
+    const b = readFileSync("packages/ws-sim/diorama3d/build.mjs", "utf8");
+    return b.slice(b.indexOf("const FORM_GEO = {"), b.indexOf("/* ── Formations : couloirs (z)"));
+  };
+  it("FORM_GEO (build.mjs) : mêmes clés que le moteur, chaque entrée a nom + lay valide", () => {
+    const FORM_GEO = new Function(geoSrc().slice(0, geoSrc().indexOf("const FORM_NONE_RANKS")) + "; return FORM_GEO;")();
+    for (const fam of Object.keys(ENGINE_FORMATIONS) as (keyof typeof ENGINE_FORMATIONS)[]) {
+      expect(Object.keys(FORM_GEO[fam]).sort(), fam).toEqual(Object.keys(ENGINE_FORMATIONS[fam]).sort());
+      for (const [k, g] of Object.entries(FORM_GEO[fam]) as [string, { nom: string; lay: string; r?: number; f?: number }][]) {
+        expect(g.nom, `${fam}/${k}`).toBeTruthy();
+        expect(["ligne", "plein", "creux", "coin", "colonne"], `${fam}/${k}`).toContain(g.lay);
+        if (g.lay === "ligne") expect(g.r, `${fam}/${k}`).toBeGreaterThan(0);
+        if (g.lay === "colonne") expect(g.f, `${fam}/${k}`).toBeGreaterThan(0);
+      }
+    }
+    // le composeur ne redéfinit plus la géométrie : il la fusionne
+    const compose = readFileSync("packages/ws-sim/diorama3d/compose/compose.js", "utf8");
+    expect(compose).toContain("Object.assign(v, FORM_GEO[fam][k])");
+    expect(compose).not.toMatch(/lay: "(ligne|plein|creux|coin|colonne)"/);
+    expect(compose).toContain("formBox(t.id, formKeyOf(t), t.count)");
+  });
+  it("mise en rang (formSlots) : n soldats, emplacements distincts dans la grille, premier rang d'abord", () => {
+    const src = geoSrc();
+    const fns = src.slice(src.indexOf("function formGrid"), src.indexOf("/* Emprise au sol"));
+    const { formGrid, formSlots } = new Function(fns + "; return { formGrid, formSlots };")();
+    const shapes = [{ lay: "ligne", r: 4 }, { lay: "ligne", r: 1 }, { lay: "plein" }, { lay: "creux" }, { lay: "coin" }, { lay: "colonne", f: 2 }, { lay: "colonne", f: 3 }];
+    for (const F of shapes) for (const n of [1, 2, 3, 7, 12, 48, 60, 61, 200]) {
+      const { front, ranks, slots } = formSlots(F, n);
+      expect({ front, ranks }).toEqual(formGrid(F, n));
+      expect(slots.length, `${F.lay} ${n}`).toBe(n);
+      expect(new Set(slots.map((s: number[]) => s.join(","))).size, `${F.lay} ${n} distincts`).toBe(n);
+      for (const [c, r] of slots) {
+        expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(front - 1);
+        expect(r).toBeGreaterThanOrEqual(0); expect(r).toBeLessThanOrEqual(ranks - 1);
+      }
+      for (let i = 1; i < n; i++) if (F.lay !== "creux") expect(slots[i][1]).toBeGreaterThanOrEqual(slots[i - 1][1]);
+      expect(slots[0][1]).toBe(0);
+    }
+    // formes attendues (piquiers ×60) : phalange 15×4, hérisson 8×8, colonne 2×30 ; coin : pointe = 1 soldat
+    expect(formGrid({ lay: "ligne", r: 4 }, 60)).toEqual({ front: 15, ranks: 4 });
+    expect(formGrid({ lay: "plein" }, 60)).toEqual({ front: 8, ranks: 8 });
+    expect(formGrid({ lay: "colonne", f: 2 }, 60)).toEqual({ front: 2, ranks: 30 });
+    expect(formSlots({ lay: "coin" }, 40).slots.filter((s: number[]) => s[1] === 0)).toHaveLength(1);
+    // carré creux : intérieur vide
+    const sq = formSlots({ lay: "creux" }, 48);
+    expect(sq.slots.every(([c, r]: number[]) => c === 0 || r === 0 || c === sq.front - 1 || r === sq.ranks - 1)).toBe(true);
   });
 
   it("toute formation proposée par l'UI est acceptée par le moteur ; x posé = start moteur", () => {

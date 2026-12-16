@@ -77,65 +77,60 @@ const ENGINE_PLACES = (() => {
 
   /* ── Formations (clés du CONTRAT). Puces + / − : reprises À LA LETTRE de
      ~/missions/20261216-bataille/formations-v7-valeurs.md (mission parallèle) ;
-     phrase « ce que ça fait », nom et référence : maquette étape 3 (design-v3). ──
-     lay : ligne (r = rangs) | plein | creux | coin | colonne (f = front) ; sp = espacement ×. */
+     phrase « ce que ça fait » et référence : maquette étape 3 (design-v3).
+     form-visuelles : NOM et GÉOMÉTRIE (lay/r/f/sp) viennent de la table
+     PARTAGÉE avec la scène 3D (FORM_GEO, build.mjs), fusionnés juste après. ── */
   const FORM = {
     pike: {
-      phalanx: { nom: "Phalange", lay: "ligne", r: 4, ph: "Un mur de pointes qui arrête la cavalerie de face, mais qui s'effondre si on le prend de côté.", p: "Un mur de pointes que ni l'infanterie ni la cavalerie ne percent de face.", m: "Prise de côté ou de dos, elle se désagrège en un instant.", ref: "Phalange macédonienne, carré de piques" },
-      hedgehog: { nom: "Hérisson", lay: "plein", ph: "Des piques sur toutes les faces : aucun cavalier ne passe, mais on n'avance presque plus.", p: "Des piques sur toutes les faces : aucune charge, d'où qu'elle vienne, ne passe.", m: "Il ne bouge presque plus et les archers ennemis le criblent sans risque.", ref: "Schiltron écossais (Bannockburn, 1314)" },
-      column: { nom: "Colonne de marche", lay: "colonne", f: 2, ph: "Pour aller vite d'un point à un autre, en espérant ne croiser personne.", p: "Le moyen le plus rapide d'amener les piques là où il faut.", m: "Piques levées : une cavalerie qui la surprend la taille en pièces.", ref: "Déplacements des tercios" },
+      phalanx: { ph: "Un mur de pointes qui arrête la cavalerie de face, mais qui s'effondre si on le prend de côté.", p: "Un mur de pointes que ni l'infanterie ni la cavalerie ne percent de face.", m: "Prise de côté ou de dos, elle se désagrège en un instant.", ref: "Phalange macédonienne, carré de piques" },
+      hedgehog: { ph: "Des piques sur toutes les faces : aucun cavalier ne passe, mais on n'avance presque plus.", p: "Des piques sur toutes les faces : aucune charge, d'où qu'elle vienne, ne passe.", m: "Il ne bouge presque plus et les archers ennemis le criblent sans risque.", ref: "Schiltron écossais (Bannockburn, 1314)" },
+      column: { ph: "Pour aller vite d'un point à un autre, en espérant ne croiser personne.", p: "Le moyen le plus rapide d'amener les piques là où il faut.", m: "Piques levées : une cavalerie qui la surprend la taille en pièces.", ref: "Déplacements des tercios" },
     },
     archer: {
-      loose_line: { nom: "Ligne dispersée", lay: "ligne", r: 1, sp: 1.8, ph: "Tous les archers tirent et les flèches adverses tombent souvent dans le vide.", p: "Tous les archers tirent et l'ennemi a du mal à les toucher.", m: "Une charge qui les atteint les balaie.", ref: "Archers anglais à Azincourt (1415)" },
-      deep_ranks: { nom: "Rangs serrés", lay: "ligne", r: 4, ph: "Les rangs arrière tirent par-dessus ceux de devant : la volée est concentrée.", p: "Une pluie de flèches concentrée, et un bloc qui encaisse mieux un assaut.", m: "Les rangs arrière tirent à l'aveugle et la masse est une belle cible.", ref: "Volées massives, tir en cloche" },
+      loose_line: { ph: "Tous les archers tirent et les flèches adverses tombent souvent dans le vide.", p: "Tous les archers tirent et l'ennemi a du mal à les toucher.", m: "Une charge qui les atteint les balaie.", ref: "Archers anglais à Azincourt (1415)" },
+      deep_ranks: { ph: "Les rangs arrière tirent par-dessus ceux de devant : la volée est concentrée.", p: "Une pluie de flèches concentrée, et un bloc qui encaisse mieux un assaut.", m: "Les rangs arrière tirent à l'aveugle et la masse est une belle cible.", ref: "Volées massives, tir en cloche" },
     },
     gunpowder: {
-      fire_line: { nom: "Ligne (3 rangs)", lay: "ligne", r: 3, ph: "Le bon compromis : deux tiers des fusils tirent et le troisième rang tient bon.", p: "Le maximum de fusils qui tirent sur un front large.", m: "Une ligne mince : prise de flanc ou chargée par la cavalerie, elle casse.", ref: "Contremarche de Maurice de Nassau (~1594)" },
-      square: { nom: "Carré", lay: "creux", ph: "Le carré tient la charge de cavalerie, mais il avance lentement et tire peu dans chaque direction.", p: "La cavalerie peut charger dix fois : elle ne l'enfonce pas.", m: "Lent, il tire peu dans chaque direction et chaque boulet y fait mouche.", ref: "Carrés de Waterloo (1815)" },
-      assault_column: { nom: "Colonne", lay: "colonne", f: 3, ph: "Rapide et impressionnante au contact, mais elle tire peu et le canon y fait des ravages.", p: "Elle avance vite et frappe fort au contact.", m: "Peu de fusils peuvent tirer et le canon y creuse des sillons.", ref: "Colonnes d'assaut napoléoniennes" },
+      fire_line: { ph: "Le bon compromis : deux tiers des fusils tirent et le troisième rang tient bon.", p: "Le maximum de fusils qui tirent sur un front large.", m: "Une ligne mince : prise de flanc ou chargée par la cavalerie, elle casse.", ref: "Contremarche de Maurice de Nassau (~1594)" },
+      square: { ph: "Le carré tient la charge de cavalerie, mais il avance lentement et tire peu dans chaque direction.", p: "La cavalerie peut charger dix fois : elle ne l'enfonce pas.", m: "Lent, il tire peu dans chaque direction et chaque boulet y fait mouche.", ref: "Carrés de Waterloo (1815)" },
+      assault_column: { ph: "Rapide et impressionnante au contact, mais elle tire peu et le canon y fait des ravages.", p: "Elle avance vite et frappe fort au contact.", m: "Peu de fusils peuvent tirer et le canon y creuse des sillons.", ref: "Colonnes d'assaut napoléoniennes" },
     },
     melee: {
-      shield_wall: { nom: "Mur de boucliers", lay: "ligne", r: 2, ph: "Boucliers serrés au premier rang : la troupe encaisse de face et se protège des flèches.", p: "Un rempart de boucliers qui encaisse les flèches et les assauts de face.", m: "Lent et peu offensif ; une fois percé, il s'effondre d'un coup.", ref: "Skjaldborg viking, Hastings (1066)" },
-      testudo: { nom: "Tortue", lay: "plein", ph: "Boucliers sur toutes les faces et au-dessus : presque rien ne passe, mais on n'attaque plus.", p: "Une carapace où flèches et javelots ricochent.", m: "Elle ne frappe presque plus, avance au pas, et une charge de cavalerie la fait éclater.", ref: "Testudo romaine" },
-      wedge: { nom: "Coin", lay: "coin", ph: "Une pointe pour percer la ligne adverse en un point.", p: "Une pointe qui ouvre une brèche dans la meilleure des lignes.", m: "Si la pointe est bloquée, le coin devient une cohue aux flancs nus.", ref: "Cuneus romain et germanique" },
+      shield_wall: { ph: "Boucliers serrés au premier rang : la troupe encaisse de face et se protège des flèches.", p: "Un rempart de boucliers qui encaisse les flèches et les assauts de face.", m: "Lent et peu offensif ; une fois percé, il s'effondre d'un coup.", ref: "Skjaldborg viking, Hastings (1066)" },
+      testudo: { ph: "Boucliers sur toutes les faces et au-dessus : presque rien ne passe, mais on n'attaque plus.", p: "Une carapace où flèches et javelots ricochent.", m: "Elle ne frappe presque plus, avance au pas, et une charge de cavalerie la fait éclater.", ref: "Testudo romaine" },
+      wedge: { ph: "Une pointe pour percer la ligne adverse en un point.", p: "Une pointe qui ouvre une brèche dans la meilleure des lignes.", m: "Si la pointe est bloquée, le coin devient une cohue aux flancs nus.", ref: "Cuneus romain et germanique" },
     },
     cavalry: {
-      wedge: { nom: "Coin", lay: "coin", ph: "Une pointe qui perce un front, mais qui se défend mal et poursuit trop loin.", p: "Toute la force de la charge sur un point : de quoi percer un front.", m: "Après l'impact, peu de cavaliers frappent et les flancs sont nus.", ref: "Coin des chevaliers teutoniques" },
-      cavalry_line: { nom: "Ligne (en muraille)", lay: "ligne", r: 2, ph: "Une charge large et cohérente, idéale pour frapper un flanc ou une troupe ébranlée.", p: "Beaucoup de cavaliers frappent en même temps sur un large front.", m: "Le choc s'étale : il ne perce pas une troupe solide.", ref: "Hussards ailés à Klouchino (1610) et Vienne (1683)" },
-      column: { nom: "Colonne", lay: "colonne", f: 2, ph: "Pour se déplacer ou poursuivre vite ; la charge en colonne est faible.", p: "Le moyen le plus rapide de déplacer ses cavaliers ou de poursuivre.", m: "En colonne, la charge n'a presque pas de poids et le canon fait mouche.", ref: "Marche et poursuite" },
+      wedge: { ph: "Une pointe qui perce un front, mais qui se défend mal et poursuit trop loin.", p: "Toute la force de la charge sur un point : de quoi percer un front.", m: "Après l'impact, peu de cavaliers frappent et les flancs sont nus.", ref: "Coin des chevaliers teutoniques" },
+      cavalry_line: { ph: "Une charge large et cohérente, idéale pour frapper un flanc ou une troupe ébranlée.", p: "Beaucoup de cavaliers frappent en même temps sur un large front.", m: "Le choc s'étale : il ne perce pas une troupe solide.", ref: "Hussards ailés à Klouchino (1610) et Vienne (1683)" },
+      column: { ph: "Pour se déplacer ou poursuivre vite ; la charge en colonne est faible.", p: "Le moyen le plus rapide de déplacer ses cavaliers ou de poursuivre.", m: "En colonne, la charge n'a presque pas de poids et le canon fait mouche.", ref: "Marche et poursuite" },
     },
     light_cav: {
-      skirmish: { nom: "Harcèlement dispersé", lay: "ligne", r: 1, sp: 1.8, ph: "Insaisissable : elle tire et se replie, mais ne brise pas une troupe en ordre.", p: "Insaisissable : il tire sans cesse et recule dès qu'on l'approche.", m: "Ses traits blessent peu et il ne tient pas une seconde au corps à corps.", ref: "Tir parthe, cercle cantabre" },
+      skirmish: { ph: "Insaisissable : elle tire et se replie, mais ne brise pas une troupe en ordre.", p: "Insaisissable : il tire sans cesse et recule dès qu'on l'approche.", m: "Ses traits blessent peu et il ne tient pas une seconde au corps à corps.", ref: "Tir parthe, cercle cantabre" },
     },
     siege: {
-      battery_grouped: { nom: "Batterie groupée", lay: "ligne", r: 1, ph: "Un feu concentré et terrible, mais une cible facile pour le canon adverse.", p: "Toutes les pièces frappent le même point : de quoi ouvrir une brèche dans une ligne.", m: "Un bloc de canons qui attire la contre-batterie et ne résiste pas à une charge de flanc.", ref: "Grandes batteries napoléoniennes" },
-      battery_spread: { nom: "Batterie dispersée", lay: "ligne", r: 1, sp: 2.2, ph: "Plus difficile à toucher et couvre plus large, mais plus difficile à protéger.", p: "Plus dure à toucher, elle couvre un large secteur du champ.", m: "Les tirs s'éparpillent et chaque pièce isolée est une proie facile.", ref: "Batteries espacées" },
+      battery_grouped: { ph: "Un feu concentré et terrible, mais une cible facile pour le canon adverse.", p: "Toutes les pièces frappent le même point : de quoi ouvrir une brèche dans une ligne.", m: "Un bloc de canons qui attire la contre-batterie et ne résiste pas à une charge de flanc.", ref: "Grandes batteries napoléoniennes" },
+      battery_spread: { ph: "Plus difficile à toucher et couvre plus large, mais plus difficile à protéger.", p: "Plus dure à toucher, elle couvre un large secteur du champ.", m: "Les tirs s'éparpillent et chaque pièce isolée est une proie facile.", ref: "Batteries espacées" },
     },
     /* Atypiques : formation unique, neutre au moteur → aucune puce + / −. */
     unformed: {
-      none: { nom: "Sans formation", lay: "ligne", r: 1, ph: "Cette troupe ne se range pas en formation : elle combat telle quelle, sans bonus ni malus." },
+      none: { ph: "Cette troupe ne se range pas en formation : elle combat telle quelle, sans bonus ni malus." },
     },
   };
-  /* Rangs du rectangle « Sans formation » = ceux de l'ancienne formation de
-     rôle (mur de boucliers 2, ligne de feu 3, batterie 1) : emprise au sol
-     inchangée, donc placements des liens existants toujours valides. */
-  const NONE_RANKS = { elephant: 2, tank: 3, ram: 1 };
+  for (const [fam, T] of Object.entries(FORM)) for (const [k, v] of Object.entries(T)) Object.assign(v, FORM_GEO[fam][k]);
   const formKeyOf = (t) => t.formation || ENGINE.defaultFormation(familyOfId(t.id));
+  /* Fiche de formation = textes du composeur + géométrie partagée (le r
+     « Sans formation » suit la sorte atypique : formGeoOf). */
   const formOf = (t) => {
     const fam = familyOfId(t.id), F = FORM[fam][formKeyOf(t)] || Object.values(FORM[fam])[0];
-    return fam === "unformed" ? { ...F, r: NONE_RANKS[kindOfId(t.id)] || 1 } : F;
+    return { ...F, ...formGeoOf(t.id, formKeyOf(t)) };
   };
   /* Rectangle à l'échelle (mètres) : W = largeur du front (latéral),
-     D = profondeur (axe de la bataille) ; espacements KIND du rendu 3D. */
+     D = profondeur (axe de la bataille) — MÊME calcul que la mise en rang
+     de la scène 3D (formBox, build.mjs) : l'aperçu = le champ de bataille. */
   function dimsOf(t) {
-    const F = formOf(t), k = KIND[kindOf(t.id)] || KIND.halberd, m = F.sp || 1, n = Math.max(1, t.count);
-    let front, ranks;
-    if (F.lay === "ligne") { ranks = Math.min(F.r, n); front = Math.ceil(n / ranks); }
-    else if (F.lay === "plein") { front = Math.ceil(Math.sqrt(n)); ranks = Math.ceil(n / front); }
-    else if (F.lay === "creux") { front = Math.ceil(n / 4) + 1; ranks = front; }
-    else if (F.lay === "coin") { ranks = 1; while ((ranks * (ranks + 1)) / 2 < n) ranks++; front = ranks; }
-    else { front = Math.min(F.f, n); ranks = Math.ceil(n / front); }
-    return { W: front * k.sz * m, D: ranks * k.sx * m, front, ranks };
+    const b = formBox(t.id, formKeyOf(t), t.count);
+    return { W: b.W, D: b.D, front: b.front, ranks: b.ranks };
   }
   /* Schéma miniature en points (teinte claire du camp) */
   function schem(F, side) {
@@ -558,10 +553,17 @@ const ENGINE_PLACES = (() => {
   });
 
   /* ═══ Étape 3 : Votre terrain (placement libre, à l'échelle, en mètres) ═══ */
-  const PAD = 10; // mètres affichés derrière chaque ligne de départ (bord du terrain)
+  /* Marge (m) affichée derrière chaque ligne de départ. form-visuelles :
+     ADAPTÉE à la troupe la plus profonde (demi-profondeur + 2 m, bornée
+     4–10 m) au lieu de 10 m fixes — sur une petite ouverture (g = 57 m),
+     10 m × 2 mangeaient 26 % de la largeur : échelle px/m plus grande. */
+  let PAD = 10;
+  const padOf = () => Math.min(10, Math.max(4, Math.ceil(Math.max(0, ...troops().map((x) => dimsOf(x.t).D / 2)) + 2)));
   const LANE = 4; // écart latéral du placement auto (m)
   let G = 200, sel = null, zoom = 1, kpx = 4, drag = null, hover = null;
-  const ZS = [1, 1.5, 2, 3, 4];
+  /* Paliers des boutons −/+ ; la molette (et le pincer d'un pavé tactile)
+     zoome en continu entre ZMIN et ZMAX, ancrée sous le curseur. */
+  const ZS = [1, 1.5, 2, 3, 4, 6, 8], ZMIN = 1, ZMAX = 8;
   const isNarrow = () => matchMedia("(max-width:720px)").matches;
   function packLanes(side) {
     const L = draft[side], tot = L.reduce((s, t) => s + dimsOf(t).W, 0) + LANE * Math.max(0, L.length - 1);
@@ -609,6 +611,7 @@ const ENGINE_PLACES = (() => {
     for (const s of SIDES) if (anyOverlap(s)) packLanes(s);
     if (!sel || !troopOf(sel)) sel = troops()[0] ? troops()[0].key : null;
     zoom = isNarrow() ? 3 : 1;
+    PAD = padOf();
   }
   /* L'ordre des troupes d'un camp suit leur position latérale (haut → bas) :
      c'est lui que le lien et le rendu 3D utilisent (couloirs). */
@@ -630,7 +633,7 @@ const ENGINE_PLACES = (() => {
           <button type="button" class="w-btn sm" data-w-auto>Placement auto</button>
           <label class="w-switch snap"><input type="checkbox" data-w-snap> Aimanter tous les 5 m</label>
           <span class="w-zoom" role="group" aria-label="Zoom du terrain"><button type="button" data-w-zm aria-label="Dézoomer">−</button><span data-w-zv aria-live="polite">×1</span><button type="button" data-w-zp aria-label="Zoomer">+</button></span>
-          <span class="hint">Glisser : déplacer · <kbd>←</kbd><kbd>→</kbd> avancer / reculer · <kbd>↑</kbd><kbd>↓</kbd> décaler · <kbd>Maj</kbd> : ×5</span>
+          <span class="hint">Glisser une troupe : déplacer · glisser le terrain ou molette : se déplacer, zoomer · <kbd>←</kbd><kbd>→</kbd> avancer / reculer · <kbd>↑</kbd><kbd>↓</kbd> décaler · <kbd>Maj</kbd> : ×5</span>
         </div>
         <div class="w-vp" data-w-vp><div class="w-field" data-w-field role="application" aria-roledescription="terrain" aria-label="Terrain vu de dessus, ${fmtN(G)} mètres entre les deux lignes de départ. Zone bleue à gauche, zone rouge à droite." aria-describedby="w-kbdhelp"></div></div>
         <p class="w-sr" id="w-kbdhelp">Tabulation pour choisir une troupe. Flèches gauche et droite : avancer ou reculer d'un mètre, avec Maj : de cinq. Flèches haut et bas : décaler sur le côté.</p>
@@ -658,11 +661,32 @@ const ENGINE_PLACES = (() => {
       draw(); say("Placement automatique appliqué aux deux armées : chaque armée part de sa ligne de départ.");
       renderSteps(); renderNav(); refreshErr();
     };
-    const setZoom = (z) => { zoom = z; layout(); center(); };
-    $c("[data-w-zp]").onclick = () => setZoom(ZS[Math.min(ZS.length - 1, ZS.indexOf(zoom) + 1)]);
-    $c("[data-w-zm]").onclick = () => setZoom(ZS[Math.max(0, ZS.indexOf(zoom) - 1)]);
+    /* Boutons : palier suivant / précédent, ancrés au centre de la vue. */
+    const vpEl = $c("[data-w-vp]");
+    const midOf = () => { const r = vpEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    $c("[data-w-zp]").onclick = () => zoomAt(ZS.find((z) => z > zoom + 0.01) ?? ZMAX, ...midOf());
+    $c("[data-w-zm]").onclick = () => zoomAt([...ZS].reverse().find((z) => z < zoom - 0.01) ?? ZMIN, ...midOf());
+    /* Molette / pincer : zoom continu sous le curseur (le point du terrain
+       visé reste sous la souris). */
+    vpEl.addEventListener("wheel", (e) => {
+      if (drag) return;
+      e.preventDefault();
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      zoomAt(zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+    }, { passive: false });
     wireField(field);
     layout(); center();
+  }
+  /* Zoom ancré : le mètre (x, z) sous (cx, cy) écran reste sous (cx, cy). */
+  function zoomAt(z, cx, cy) {
+    const vp = $c("[data-w-vp]"), field = $c("[data-w-field]"); if (!vp || !field) return;
+    z = Math.min(ZMAX, Math.max(ZMIN, Math.round(z * 100) / 100));
+    if (Math.abs(z - zoom) < 0.005) return;
+    const r = field.getBoundingClientRect(), mx = (cx - r.left) / kpx - PAD, mz = (cy - r.top) / kpx;
+    zoom = z; layout();
+    const r2 = field.getBoundingClientRect();
+    vp.scrollLeft += (mx + PAD) * kpx - (cx - r2.left);
+    vp.scrollTop += mz * kpx - (cy - r2.top);
   }
   function layout() {
     const field = $c("[data-w-field]"); if (!field) return;
@@ -763,7 +787,9 @@ const ENGINE_PLACES = (() => {
     if (cand.z !== undefined) zpos[x.key] = cand.z;
     sortSide(x.side);
     x.key = keyOf(x.side, x.t); // doublons : la clé suit l'ordre (rekey)
-    draw(); focusTroop(x.key);
+    if (cand.formation !== undefined && padOf() !== PAD) { PAD = padOf(); layout(); } // profondeur changée → marge
+    else draw();
+    focusTroop(x.key);
     const ne = nearestEnemy(x.side, effX(x.side, x.t, G));
     say(`${tName(x.side, x.t)} : ${how}${ne ? ` · ${Math.round(ne.d)} m de l'ennemi le plus proche` : ""}.`);
     renderSteps(); renderNav(); refreshErr();
@@ -776,6 +802,31 @@ const ENGINE_PLACES = (() => {
     if (e && (!a || a === document.body || $c("[data-w-field]").contains(a))) e.focus({ preventScroll: true });
   };
   function wireField(field) {
+    /* Panoramique : glisser le terrain (hors troupe) fait défiler la vue
+       quand elle déborde (zoom > 1 ou terrain plus haut que la vue). */
+    let pan = null;
+    const vp = $c("[data-w-vp]");
+    field.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".w-troop") || e.button > 0 || e.pointerType === "touch") return; // tactile : défilement natif
+      if (vp.scrollWidth <= vp.clientWidth && vp.scrollHeight <= vp.clientHeight) return;
+      pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: vp.scrollLeft, st: vp.scrollTop };
+      field.setPointerCapture(e.pointerId); field.classList.add("panning"); e.preventDefault();
+    });
+    field.addEventListener("pointermove", (e) => {
+      if (!pan || e.pointerId !== pan.id) return;
+      vp.scrollLeft = pan.sl - (e.clientX - pan.x); vp.scrollTop = pan.st - (e.clientY - pan.y);
+    });
+    const endPan = (e) => { if (pan && e.pointerId === pan.id) { pan = null; field.classList.remove("panning"); } };
+    field.addEventListener("pointerup", endPan);
+    field.addEventListener("pointercancel", endPan);
+    /* Déplacement d'une troupe près d'un bord de la vue : la vue suit. */
+    const edgePan = (e) => {
+      const r = vp.getBoundingClientRect(), M = 36, sp = 14;
+      const dx = e.clientX < r.left + M ? -sp : e.clientX > r.right - M ? sp : 0;
+      const dy = e.clientY < r.top + M ? -sp : e.clientY > r.bottom - M ? sp : 0;
+      if (dx) vp.scrollLeft += dx;
+      if (dy) vp.scrollTop += dy;
+    };
     field.addEventListener("pointerdown", (e) => {
       const el = e.target.closest(".w-troop"); if (!el) return;
       const x = troopOf(el.dataset.key); if (!x) return;
@@ -791,6 +842,7 @@ const ENGINE_PLACES = (() => {
         return;
       }
       if (e.pointerId !== drag.id) return;
+      edgePan(e);
       const r = field.getBoundingClientRect(), mx = (e.clientX - r.left) / kpx - PAD - drag.dx, mz = (e.clientY - r.top) / kpx - drag.dz, x = drag.x;
       const nx = Math.abs(mx - drag.bx) >= 0.5 || x.t.x != null ? snapX(mx) : undefined;
       const cand = { z: snapZ(mz), ...(nx !== undefined ? { x: nx } : {}) };
@@ -979,7 +1031,7 @@ const ENGINE_PLACES = (() => {
   window.__compose = {
     step: () => step, reached: () => reached, g: () => G, lat: () => LAT,
     draft: () => JSON.parse(JSON.stringify(draft)), zpos: () => ({ ...zpos }),
-    hash: () => ENGINE.encodeLab(draft), enginePlaces: ENGINE_PLACES, kpx: () => kpx, pad: PAD,
+    hash: () => ENGINE.encodeLab(draft), enginePlaces: ENGINE_PLACES, kpx: () => kpx, get pad() { return PAD; }, zoom: () => zoom,
     box: (key) => { const x = troopOf(key); return x ? boxOf(x.side, x.t) : null; },
     goTo,
   };
