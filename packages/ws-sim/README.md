@@ -128,6 +128,31 @@ Constantes : `RULES_V4`. Holdout réel NON mesuré en v4 (consommé par v3).
 rapport d'équilibrage. Le moteur garde les N dernières versions actives
 (support multi-versions : prévu au premier bump, v0 = "1" strict).
 
+## Vague 2 (v4) — positions initiales libres + formations par troupe
+
+Entrées OPTIONNELLES par stack (`StackInput`), v4 uniquement — les autres
+versions les refusent (`SimError unsupported-option`), sans bump de
+version : sans elles, log bit-à-bit identique (golden v4 rejouées).
+
+- `x` (mètres, centre de la troupe, axe A→B) : remplace le placement auto
+  de CETTE stack. g = ouverture v4 inchangée (`openingGapV4`) ; camp A
+  `[0, g/2 − 5 m]`, camp B `[g/2 + 5 m, g]` (`campBoundsV4`, mm) ; hors
+  champ / hors camp → `SimError invalid-position` (jamais de clamp).
+- `formation` : clé de `FORMATIONS[famille]` (`src/formations.ts`, valeurs
+  de formations-v7, marquées [F]/[S]/[P]) ; null = défaut de rôle ; clé
+  hors famille → `SimError invalid-formation`. Famille :
+  `formationFamilyOf(unit)` (mapping du contrat inter-lanes).
+- Effets = RAPPORT à la formation par défaut du rôle (les stats du roster
+  sont celles de la formation habituelle) : vitesse, frappeurs au contact,
+  attaque, défense de face / de flanc (2e attaquant de contact du round),
+  bonus de choc donné / reçu (carré et hérisson TIENNENT la charge),
+  dégâts de tir / d'artillerie subis, fraction de tir (un tirage PRNG par
+  tireur TIRANT), précision, concentration du siège. Rapports et produits
+  bornés à [0,25 ; 4] ; défaut = ×1 exact, aucune arithmétique ajoutée.
+- Golden dédiées : `src/data/golden-v4-form.json`
+  (`npx tsx tools/regen-golden-v4-form.ts`) ; tests
+  `tests/ws-sim/formations.test.ts`.
+
 ## Laboratoire de bataille (BÊTA) — page publique
 
 `public/lab/battle-table.html` (lien de nav « Labo de bataille · BÊTA ») est

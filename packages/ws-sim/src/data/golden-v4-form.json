@@ -1,0 +1,474 @@
+{
+  "rulesVersion": "4",
+  "dataset": "728031f5",
+  "generatedAt": "2026-12-16T16:28:00.546Z",
+  "cases": [
+    {
+      "name": "pos-archers-a-10m-du-front-vs-chevaliers",
+      "input": {
+        "seed": 42,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 12,
+              "x": 100
+            },
+            {
+              "id": "WarSelection/3/ew/longbow",
+              "count": 12,
+              "x": 90
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 8
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "50d2cc3c42c218794a682d38b032b67f48a420e8cde4214f8565a3a6326f473a",
+      "logHash": "b5b5f8369ead0f7949c4043b0dc9e98d43b7ee76fc918454e803d7efd34564a4",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 5,
+        "killsA": 8,
+        "killsB": 2
+      }
+    },
+    {
+      "name": "pos-archers-a-50m-du-front-vs-chevaliers",
+      "input": {
+        "seed": 42,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 12,
+              "x": 100
+            },
+            {
+              "id": "WarSelection/3/ew/longbow",
+              "count": 12,
+              "x": 50
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 8
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "0267ca2f3c2539e98e629e2794af9b954ca3bfc3504135a9bbeb302474cbebfb",
+      "logHash": "9e62ca1bc41db4f8b6fdc092aa7f2b96f8b1c73f04f0d11f284ae3ec1614dec7",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 5,
+        "killsA": 8,
+        "killsB": 2
+      }
+    },
+    {
+      "name": "pos-bornes-de-camp-inclusives",
+      "input": {
+        "seed": 7,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 30,
+              "x": 68
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/archer",
+              "count": 30,
+              "x": 78
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "c6a628e58a64f9857fec8fa62854d2f9c73405a63503fb23ee4e8e0ee3d17208",
+      "logHash": "7e02a1e6cad2f7e6731d9014ff351ff6c548346e70267df6e6b58bdf37b43f64",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 19,
+        "killsA": 30,
+        "killsB": 11
+      }
+    },
+    {
+      "name": "form-carre-vs-cuirassiers-charge-tenue",
+      "input": {
+        "seed": 1815,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/musketeer",
+              "count": 30,
+              "formation": "square"
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/cuirassier",
+              "count": 15
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "476a8a1118fb97721179e4d8b6620764848ff10914de47cc7280bb8c5fa76d86",
+      "logHash": "5e7f2e148a1759fd4c43f523fdb1d2f0f881763d97b1f01b4b76a376fa1acba8",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 28,
+        "killsA": 0,
+        "killsB": 30
+      }
+    },
+    {
+      "name": "form-ligne-de-feu-vs-cuirassiers-temoin",
+      "input": {
+        "seed": 1815,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/musketeer",
+              "count": 30,
+              "formation": "fire_line"
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/cuirassier",
+              "count": 15
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "e7188bd23d7f40c6d064dd63b0a814f6e068e8b6ef3e2f31b17aaa9d146aa116",
+      "logHash": "ed9d5945a1878ce8fef238c0687c2907d623f061d4cc3428473f9ef00aeb2477",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 28,
+        "killsA": 1,
+        "killsB": 30
+      }
+    },
+    {
+      "name": "form-piquiers-colonne-surpris-par-chevaliers",
+      "input": {
+        "seed": 8,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 12
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 24,
+              "formation": "column"
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "00f681db40a4f7c2841faaaf866adff7dd867bbcc9980cc7c8ed7a84d61b509b",
+      "logHash": "143dd07f0b390f8f9872e6a54c745105c9cf636ce15227e016b098173c858709",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 18,
+        "killsA": 24,
+        "killsB": 7
+      }
+    },
+    {
+      "name": "form-herisson-vs-chevaliers",
+      "input": {
+        "seed": 8,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 12
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 24,
+              "formation": "hedgehog"
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "082282e66d4bcd99f80b7ce73fb8434f02ebc9bd73221421c8358c263cf11f78",
+      "logHash": "409f34768f0777122ca1a166c338c207f44406c4a767bac7aa9f235d3b593d98",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 13,
+        "killsA": 12,
+        "killsB": 12
+      }
+    },
+    {
+      "name": "form-tortue-vs-archers",
+      "input": {
+        "seed": 53,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/legioneer",
+              "count": 30,
+              "formation": "testudo"
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/archer",
+              "count": 30
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "bb8e27a3e0c505ee7c2a0f2be978798a6470d9d756ba0d02af57466bffc70746",
+      "logHash": "9eaade1fe5a125028b9b99dbae1caac8cc750e86af7739806375e885e2467a5b",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 58,
+        "killsA": 30,
+        "killsB": 5
+      }
+    },
+    {
+      "name": "form-coin-vs-mur-de-boucliers",
+      "input": {
+        "seed": 1066,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/axeman",
+              "count": 30,
+              "formation": "wedge"
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/2/e/swordman",
+              "count": 30,
+              "formation": "shield_wall"
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "b984589dcedc785bfb92141ecf157c054269d3dbfef2c7617afbf72d824449a9",
+      "logHash": "e8f76f002dd48b4a8adddf4c30e4e3fd437c74e921d5634a6b13b8f9242ec1c2",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 10,
+        "killsA": 3,
+        "killsB": 30
+      }
+    },
+    {
+      "name": "form-arbaletriers-rangs-serres-vs-longbows-ligne-espacee",
+      "input": {
+        "seed": 1346,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/crossbow",
+              "count": 30,
+              "formation": "deep_ranks"
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/longbow",
+              "count": 30,
+              "formation": "loose_line"
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "460eb70dbd8cdba8af7801b0d51b71a0963b549209986777f073498ee1a44b8e",
+      "logHash": "ad40ae87fb1d6407df345f5aae0f55ed3a05fce98b005d034440aa5e8e1ad495",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 4,
+        "killsA": 0,
+        "killsB": 30
+      }
+    },
+    {
+      "name": "form-batterie-dispersee-vs-batterie-groupee",
+      "input": {
+        "seed": 1807,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/cannon/elevation",
+              "count": 8,
+              "formation": "battery_spread"
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/cannon/elevation",
+              "count": 8
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "801762b199af790314135caaf39be57c5c0855f2ce78cc0e887419a3e0f00d05",
+      "logHash": "b82045dbba78a94ada2d11141a7b348182327dfcc2ad4e82fa464cd30f4630ce",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 16,
+        "killsA": 8,
+        "killsB": 4
+      }
+    },
+    {
+      "name": "form-cavalerie-ligne-vs-colonne",
+      "input": {
+        "seed": 1805,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/cuirassier",
+              "count": 15,
+              "formation": "cavalry_line"
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/cuirassier",
+              "count": 15,
+              "formation": "column"
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "1e6d9597d1d56d21e36a1a4e731cc11697968b3a5cc3cf4f4d401e7012838d47",
+      "logHash": "688df38bde4fe785e4b55e526f3ce30d0a11ff901e4201511944d97f48f368fa",
+      "summary": {
+        "winner": "A",
+        "reason": "annihilation",
+        "rounds": 70,
+        "killsA": 15,
+        "killsB": 10
+      }
+    },
+    {
+      "name": "mixte-positions-et-formations-age3",
+      "input": {
+        "seed": 314159,
+        "armyA": {
+          "units": [
+            {
+              "id": "WarSelection/3/ew/pikeman",
+              "count": 12,
+              "formation": "hedgehog",
+              "x": 95
+            },
+            {
+              "id": "WarSelection/3/ew/longbow",
+              "count": 12,
+              "formation": "deep_ranks",
+              "x": 60
+            },
+            {
+              "id": "WarSelection/3/ew/halberdier",
+              "count": 8,
+              "x": 80
+            }
+          ]
+        },
+        "armyB": {
+          "units": [
+            {
+              "id": "WarSelection/3/ee/knight",
+              "count": 8,
+              "formation": "cavalry_line",
+              "x": 200
+            },
+            {
+              "id": "WarSelection/3/ee/crossbow",
+              "count": 16,
+              "x": 150
+            },
+            {
+              "id": "WarSelection/3/ee/catapult",
+              "count": 4,
+              "formation": "battery_spread"
+            }
+          ]
+        },
+        "rulesVersion": "4"
+      },
+      "outcomeHash": "9040bbe7860192d9cdac68edf93f4f61b87feac606e9f102b0664bbebcfbdb37",
+      "logHash": "34e75d9f4d3e0d6758ffcf0a91296de1ef3598df847f647ae47910427eba7ef2",
+      "summary": {
+        "winner": "B",
+        "reason": "annihilation",
+        "rounds": 20,
+        "killsA": 3,
+        "killsB": 32
+      }
+    }
+  ]
+}

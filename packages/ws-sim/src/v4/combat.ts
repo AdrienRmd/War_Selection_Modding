@@ -32,7 +32,28 @@
  *
  *  ORDRE PRNG (contrat) : par round, stacks A puis B triées par id ; une
  *  stack AGISSANTE consomme 1 tirage de dispersion, puis (volée) un
- *  tirage par tireur vivant, dans l'ordre. Aucun autre tirage. */
+ *  tirage par tireur TIRANT (= tireurs vivants × fraction de tir de la
+ *  formation ; formation par défaut = tous les vivants), dans l'ordre.
+ *  Aucun autre tirage.
+ *
+ *  VAGUE 2 (sim-form-v2, 16/12) — entrées OPTIONNELLES par stack, sans
+ *  bump de version (rétrocompatibilité bit-à-bit prouvée par les golden) :
+ *  - POSITION INITIALE `x` (m) : remplace le placement auto de CETTE stack
+ *    (validée dans [0, g] et dans son camp — SimError invalid-position) ;
+ *  - FORMATION (src/formations.ts) : effets RELATIFS au défaut de rôle,
+ *    entiers ‰, bornés [250 ; 4000] (produit compris) :
+ *      speed → pas de marche et de repli ; width → frappeurs au contact ;
+ *      atk → dégâts de contact infligés ; def → dégâts de contact subis
+ *      de FACE ; flank → subis de FLANC (2e attaquant de contact et
+ *      suivants du même round, dans l'ordre de résolution ; en 360° le
+ *      flanc est une face : intake 1/def) ; impact / brace → bonus de choc donné / reçu (charge TENUE
+ *      si la formation non par défaut a un brace absolu ≥ 2,0 — carré,
+ *      hérisson — ou si l'unité arc-boutée garde un brace ≥ défaut) ;
+ *      missile / art → dégâts de volée subis des tireurs / du siège ;
+ *      fire → fraction des tireurs qui tirent ; accuracy → pHit ; focus
+ *      → dégâts de volée du siège.
+ *    Formation par défaut : tous les facteurs valent exactement 1000 et
+ *    AUCUNE arithmétique n'est ajoutée au chemin de calcul. */
 import {
   AGE_REFS,
   RULES_V4,
@@ -41,6 +62,15 @@ import {
   type ParamsV4,
 } from "./rules.ts";
 import { mulberry32 } from "../rng.ts";
+import {
+  clampFactor,
+  FORMATIONS,
+  HOLD_BRACE_MIN,
+  NO_MANS_LAND,
+  relativeFormationEffects,
+  resolveFormation,
+  type FormationEffects,
+} from "../formations.ts";
 import { getUnit } from "../roster.ts";
 import { validateArmy, validateBudget, validateRulesVersion } from "../validate.ts";
 import { DATASET_SNAPSHOT } from "../versions.ts";
@@ -48,6 +78,7 @@ import type {
   ActionCauseV4,
   ArmyInput,
   MoveV4,
+  StackInput,
   RangeBandV4,
   RoundActionV4,
   RoundLogV4,
@@ -71,6 +102,13 @@ interface Stack {
   charged: boolean;
   /** tireur : a déjà annoncé sa halte (évite de re-logguer à chaque round) */
   holding: boolean;
+  /** effets RELATIFS de la formation (défaut de rôle → neutre) */
+  readonly fx: FormationEffects;
+  /** pas de marche / de repli effectifs (formation comprise) */
+  readonly step: number;
+  readonly kite: number;
+  /** position initiale demandée (fixe, mm) — null = placement auto */
+  readonly xIn: number | null;
 }
 
 const isCloser = (s: Stack) => s.band.role === "melee" || s.band.role === "shock";
@@ -217,6 +255,25 @@ function pickTarget(atk: Stack, pool: Stack[], p: ParamsV4): Stack | null {
   return best;
 }
 
+/** Applique un facteur ‰ (entier) — identité exacte à 1000. */
+const scaleBy = (v: number, f: number) => (f === SCALE ? v : Math.floor((v * f) / SCALE));
+
+/** Produit borné de facteurs ‰ (borne v6/v7 : [250 ; 4000]). */
+function factorProduct(...fs: number[]): number {
+  let f = SCALE;
+  for (const x of fs) if (x !== SCALE) f = Math.floor((f * x) / SCALE);
+  return f === SCALE ? SCALE : clampFactor(f);
+}
+
+/** Position d'entrée (m) → fixe (mm). null/absent = placement auto. */
+function inputX(entry: StackInput): number | null {
+  if (entry.x === null || entry.x === undefined) return null;
+  if (typeof entry.x !== "number" || !Number.isFinite(entry.x)) {
+    throw new SimError(`position x invalide pour ${entry.id} (mètres, nombre fini)`, "invalid-position");
+  }
+  return Math.round(entry.x * SCALE);
+}
+
 function buildStacks(army: ArmyInput, side: "A" | "B", x0: number, p: ParamsV4): Stack[] {
   return army.units
     .slice()
@@ -224,6 +281,15 @@ function buildStacks(army: ArmyInput, side: "A" | "B", x0: number, p: ParamsV4):
     .map((entry) => {
       const spec = getUnit(entry.id);
       if (!spec) throw new SimError(`unité inconnue : ${entry.id}`, "unknown-unit");
+      const formation = resolveFormation(spec, entry.formation);
+      if (formation === null) {
+        throw new SimError(
+          `formation invalide pour ${entry.id} : ${String(entry.formation)}`,
+          "invalid-formation",
+        );
+      }
+      const fx = relativeFormationEffects(spec, formation);
+      const step = scaleBy(marchStepV4(spec, p), fx.speed);
       return {
         side,
         key: `${side}:${spec.id}`,
@@ -235,8 +301,58 @@ function buildStacks(army: ArmyInput, side: "A" | "B", x0: number, p: ParamsV4):
         x: x0,
         charged: false,
         holding: false,
+        fx,
+        step,
+        kite: Math.floor((step * p.KITE_STEP_PCT) / 100),
+        xIn: inputX(entry),
       };
     });
+}
+
+/** OUVERTURE g (fixe) : plus longue portée + plus grand pas de chaque camp
+ *  + marge — pas de BASE (la formation ne change pas g). */
+function openingGapOf(specs: ReadonlyArray<{ side: "A" | "B"; spec: UnitSpec }>, p: ParamsV4): number {
+  let longest = 0;
+  let stepA = 0;
+  let stepB = 0;
+  for (const { side, spec } of specs) {
+    const band = rangeBandV4(spec, p);
+    if (band.max > longest) longest = band.max;
+    const st = marchStepV4(spec, p);
+    if (side === "A" && st > stepA) stepA = st;
+    if (side === "B" && st > stepB) stepB = st;
+  }
+  return longest + stepA + stepB + p.OPENING_MARGIN;
+}
+
+/** Ouverture g (fixe, mm) d'un couple d'armées — pour l'UI (bornes du
+ *  placement libre). Lève SimError sur unité inconnue. */
+export function openingGapV4(armyA: ArmyInput, armyB: ArmyInput, p: ParamsV4 = RULES_V4): number {
+  const specs: Array<{ side: "A" | "B"; spec: UnitSpec }> = [];
+  for (const [side, army] of [["A", armyA], ["B", armyB]] as const) {
+    for (const u of army.units) {
+      const spec = getUnit(u.id);
+      if (!spec) throw new SimError(`unité inconnue : ${u.id}`, "unknown-unit");
+      specs.push({ side, spec });
+    }
+  }
+  return openingGapOf(specs, p);
+}
+
+/** Bornes de placement (fixe, mm, inclusives) de chaque camp pour une
+ *  ouverture g : A ∈ [0, ⌊(g − 10 m)/2⌋], B ∈ [⌈(g + 10 m)/2⌉, g]. */
+export function campBoundsV4(g: number): { A: { min: number; max: number }; B: { min: number; max: number } } {
+  return {
+    A: { min: 0, max: Math.floor((g - NO_MANS_LAND) / 2) },
+    B: { min: Math.ceil((g + NO_MANS_LAND) / 2), max: g },
+  };
+}
+
+/** Facteur ‰ des dégâts de CONTACT subis par `target` (face / flanc). */
+function contactIntake(target: Stack, flank: boolean): number {
+  if (target.fx.neutral) return SCALE;
+  if (flank) return target.fx.flank;
+  return clampFactor(Math.floor((SCALE * SCALE) / target.fx.def));
 }
 
 /** Rapproche `s` de la position `tx` jusqu'à la distance `stop` (pas max). */
@@ -274,6 +390,15 @@ function outcomeOf(stacks: Stack[]): SideOutcome {
   return { survivors, totalLost };
 }
 
+/** Écho d'une stack d'entrée dans le log : `formation`/`x` seulement s'ils
+ *  sont fournis non nuls (log sans option = log historique, octet près). */
+function echoStack(u: StackInput): { id: string; count: number; formation?: string; x?: number } {
+  const out: { id: string; count: number; formation?: string; x?: number } = { id: u.id, count: u.count };
+  if (u.formation !== null && u.formation !== undefined) out.formation = u.formation;
+  if (u.x !== null && u.x !== undefined) out.x = u.x;
+  return out;
+}
+
 /** SIMULATE v4 — déterministe octet près (golden hash outcome + log). */
 export function simulateV4(input: SimulateInput): SimLogV4 {
   return simulateV4With(input, RULES_V4);
@@ -295,19 +420,29 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
     ...buildStacks(input.armyB, "B", 0, p),
   ];
   // OUVERTURE hors de portée : plus longue portée + 2 plus grands pas + marge.
-  let longest = 0;
-  let stepA = 0;
-  let stepB = 0;
-  for (const s of pre) {
-    if (s.band.max > longest) longest = s.band.max;
-    const st = marchStepV4(s.spec, p);
-    if (s.side === "A" && st > stepA) stepA = st;
-    if (s.side === "B" && st > stepB) stepB = st;
-  }
-  const openingGap = longest + stepA + stepB + p.OPENING_MARGIN;
+  const openingGap = openingGapOf(pre, p);
   const stacksA = pre.filter((s) => s.side === "A");
   const stacksB = pre.filter((s) => s.side === "B");
   for (const s of stacksB) s.x = openingGap;
+  // POSITIONS INITIALES LIBRES (vague 2) : validées, jamais clampées.
+  const camps = campBoundsV4(openingGap);
+  for (const s of pre) {
+    if (s.xIn === null) continue;
+    const c = camps[s.side];
+    if (s.xIn < 0 || s.xIn > openingGap) {
+      throw new SimError(
+        `position x hors du champ pour ${s.key} : ${s.xIn} mm ∉ [0, ${openingGap}]`,
+        "invalid-position",
+      );
+    }
+    if (s.xIn < c.min || s.xIn > c.max) {
+      throw new SimError(
+        `position x hors du camp ${s.side} pour ${s.key} : ${s.xIn} mm ∉ [${c.min}, ${c.max}] (no man's land ${NO_MANS_LAND} mm)`,
+        "invalid-position",
+      );
+    }
+    s.x = s.xIn;
+  }
   const all = [...stacksA, ...stacksB];
   const field = { min: -p.FIELD_DEPTH, max: openingGap + p.FIELD_DEPTH };
   const enemiesOf = (s: Stack) => (s.side === "A" ? stacksB : stacksA).filter((e) => e.count > 0);
@@ -358,7 +493,7 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
         for (const e of enemies) {
           // une mêlée accrochée par la nôtre n'est pas une menace
           if (!isCloser(e) || pinned(e)) continue;
-          if (d0(s, e) - marchStepV4(e.spec, p) < s.band.hold) {
+          if (d0(s, e) - e.step < s.band.hold) {
             if (!threat || d0(s, e) < d0(s, threat)) threat = e;
           }
         }
@@ -366,7 +501,7 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       if (threat) {
         // REPLI : s'éloigner de la menace, borné par le champ.
         const dir = x0.get(threat)! > from ? -1 : x0.get(threat)! < from ? 1 : s.side === "A" ? -1 : 1;
-        const target = from + dir * kiteStepV4(s.spec, p);
+        const target = from + dir * s.kite;
         s.x = Math.min(field.max, Math.max(field.min, target));
         if (s.x !== from) {
           kiting.add(s);
@@ -379,7 +514,7 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       }
       const d = d0(s, nearest);
       if (d > s.band.hold) {
-        s.x = approach(s, x0.get(nearest)!, s.band.hold, marchStepV4(s.spec, p));
+        s.x = approach(s, x0.get(nearest)!, s.band.hold, s.step);
         const reached = Math.abs(x0.get(nearest)! - s.x) <= s.band.hold;
         moves.push({
           side: s.side,
@@ -401,7 +536,7 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       if (!isCloser(s)) continue;
       const g = goal.get(s);
       if (!g || pinned(s)) continue;
-      const step = marchStepV4(s.spec, p);
+      const step = s.step;
       const gx = isCloser(g) ? x0.get(g)! : g.x;
       const mutual = isCloser(g) && goal.get(g) === s && !pinned(g);
       if (!mutual) {
@@ -413,8 +548,8 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       const [a, b] = s.side === "A" ? [s, g] : [g, s];
       const stop = Math.max(a.band.max, b.band.max);
       const need = Math.max(0, d0(a, b) - stop);
-      const sa = marchStepV4(a.spec, p);
-      const sb = marchStepV4(b.spec, p);
+      const sa = a.step;
+      const sb = b.step;
       let ma = Math.min(sa, Math.floor((need + 1) / 2));
       const mb = Math.min(sb, need - ma);
       ma = Math.min(sa, need - mb);
@@ -430,6 +565,8 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
     // 4. ACTIONS sur les positions d'après mouvement (effectifs de début).
     const acts: RoundActionV4[] = [];
     const incoming = new Map<Stack, number>();
+    // Attaquants de CONTACT déjà reçus ce round (le 1er = face, puis flanc).
+    const contactHits = new Map<Stack, number>();
     for (const atk of live) {
       const enemies = enemiesOf(atk);
       if (enemies.length === 0) continue;
@@ -468,14 +605,23 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       if (volley) {
         const d = dist(atk, target);
         const moving = kiting.has(atk);
-        const pHit = hitChanceV4(atk.spec, atk.band, target.spec, d, moving, p);
+        let pHit = hitChanceV4(atk.spec, atk.band, target.spec, d, moving, p);
+        if (atk.fx.accuracy !== SCALE) {
+          pHit = Math.min(p.P_CAP, Math.max(p.P_FLOOR, scaleBy(pHit, atk.fx.accuracy)));
+        }
+        // Tireurs TIRANT (fraction de tir de la formation), ≥ 1.
+        const firing = atk.fx.fire === SCALE ? atk.count : Math.max(1, scaleBy(atk.count, atk.fx.fire));
         let h = 0;
-        for (let i = 0; i < atk.count; i++) if (rng.next() % SCALE < pHit) h++;
-        shots[atk.side] += atk.count;
+        for (let i = 0; i < firing; i++) if (rng.next() % SCALE < pHit) h++;
+        shots[atk.side] += firing;
         hits[atk.side] += h;
         const { pMax } = curveParams(role, p);
         const perHit = Math.floor((dps * SCALE) / pMax);
-        const dmg = h > 0 ? roundDamage(atk, target, h, perHit, 100, dispersion, SCALE, p) : 0;
+        let dmg = h > 0 ? roundDamage(atk, target, h, perHit, 100, dispersion, SCALE, p) : 0;
+        if (dmg > 0) {
+          const intake = role === "siege" ? target.fx.art : target.fx.missile;
+          dmg = scaleBy(dmg, factorProduct(role === "siege" ? atk.fx.focus : SCALE, intake));
+        }
         if (dmg > 0) incoming.set(target, (incoming.get(target) ?? 0) + dmg);
         if (atk.side === "A") dmgA += dmg;
         else dmgB += dmg;
@@ -487,9 +633,9 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
           cause: h === 0 ? "a-cote" : moving ? "tir-repli" : "tir",
           dist: d,
           pHit,
-          shots: atk.count,
+          shots: firing,
           hits: h,
-          misses: atk.count - h,
+          misses: firing - h,
           repli: moving,
         });
         continue;
@@ -499,20 +645,37 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
       let shockPct = SCALE;
       if (role === "shock" && !atk.charged) {
         atk.charged = true;
-        if (target.band.role === "melee" && isBracedV4(target.spec, p)) {
+        const tfx = target.fx;
+        // Charge TENUE : unité arc-boutée du dataset dont la formation tient
+        // au moins comme le défaut, OU formation tenue (carré, hérisson).
+        const datasetHeld =
+          target.band.role === "melee" && isBracedV4(target.spec, p) && tfx.brace >= SCALE;
+        const formationHeld =
+          !tfx.neutral && FORMATIONS[tfx.family][tfx.formation].brace >= HOLD_BRACE_MIN;
+        if (datasetHeld || formationHeld) {
           cause = "choc-tenu";
         } else {
           const bonus = shockBonusV4(atk.spec, p);
-          const part =
+          let part =
             target.band.role === "melee" || target.band.role === "shock"
               ? Math.floor((bonus * p.SHOCK_VS_MELEE_PCT) / 100)
               : bonus;
+          if (!atk.fx.neutral || !tfx.neutral) {
+            const brace = clampFactor(Math.floor((SCALE * SCALE) / tfx.brace));
+            part = scaleBy(part, factorProduct(atk.fx.impact, brace));
+          }
           shockPct = SCALE + part;
           cause = "choc";
         }
       }
-      const strikers = front ? Math.min(atk.count, frontWidthV4(atk.spec, p)) : atk.count;
-      const dmg = roundDamage(atk, target, strikers, dps, dpsPct, dispersion, shockPct, p);
+      const width = scaleBy(frontWidthV4(atk.spec, p), atk.fx.width);
+      const strikers = front ? Math.min(atk.count, Math.max(1, width)) : atk.count;
+      let dmg = roundDamage(atk, target, strikers, dps, dpsPct, dispersion, shockPct, p);
+      const nth = contactHits.get(target) ?? 0;
+      contactHits.set(target, nth + 1);
+      if (!atk.fx.neutral || !target.fx.neutral) {
+        dmg = scaleBy(dmg, factorProduct(atk.fx.atk, contactIntake(target, nth > 0)));
+      }
       if (dmg <= 0) continue;
       incoming.set(target, (incoming.get(target) ?? 0) + dmg);
       if (atk.side === "A") dmgA += dmg;
@@ -563,8 +726,8 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
     rulesVersion: input.rulesVersion,
     dataset: DATASET_SNAPSHOT,
     seed: input.seed,
-    armyA: input.armyA.units.map((u) => ({ id: u.id, count: u.count })),
-    armyB: input.armyB.units.map((u) => ({ id: u.id, count: u.count })),
+    armyA: input.armyA.units.map(echoStack),
+    armyB: input.armyB.units.map(echoStack),
     budgetSupply: budget,
     openingGap,
     contactBand: p.CONTACT_BAND,
