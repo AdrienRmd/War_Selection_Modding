@@ -134,6 +134,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
         mvp: g.mvp === 1,
         impactPct: g.impactPct,
         durationS: g.durationS,
+        teamSize: g.teamSize,
         nation: nations.get(g.code) ?? "",
         rating: g.facts?.rating ?? null,
         xp: g.xp,

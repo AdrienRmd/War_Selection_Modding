@@ -11,6 +11,7 @@
 import { bindings } from "@/lib/atlas-server";
 import type { ReplayCategory } from "@/lib/replay-stats";
 import { rankRows, type LadderRow } from "./ladder";
+import { LADDER_MODES, TEAM_SIZE_OF_MODE, isLadderMode, type LadderMode } from "./modes";
 import {
   FORM_WINDOW,
   factsFromDigest,
@@ -46,7 +47,7 @@ const BIND_CHUNK = 90;
 /* ------------------------------------------------------------------ */
 
 const LADDER_TTL_MS = 60_000;
-const LADDER_MAX_ENTRIES = 6;
+const LADDER_MAX_ENTRIES = 9;
 const ladderCache = new Map<string, { at: number; rows: LadderRow[]; index: PointsIndex }>();
 
 export function resetRankingCachesForTests(): void {
@@ -84,15 +85,87 @@ export async function seasonLadder(
   return ranked;
 }
 
-/** Nombre de joueurs classés par mode pour une saison. */
-export async function categoryCounts(season: string): Promise<Record<ReplayCategory, number>> {
+/* ------------------------------------------------------------------ */
+/* Modes du classement : Grandes équipes | Solo | Duo (ui-v2, 16/12)    */
+/* ------------------------------------------------------------------ */
+
+/** Modes affichés par /players. « big » lit player_stats (inchangé) ;
+ *  « solo » (1 joueur par équipe) et « duo » (2 par équipe) sont agrégés
+ *  à la volée depuis le registre replay_player_games, filtré par la taille
+ *  d'équipe de replay_results (index season + PK code) — la catégorie
+ *  stockée « solo » de player_stats regroupe team_size 1 ET 2 et reste
+ *  celle du profil joueur (seasonLadder / playerStandings). */
+export { LADDER_MODES, TEAM_SIZE_OF_MODE, isLadderMode, type LadderMode };
+
+/** Agrégat par pseudo d'une taille d'équipe — mêmes colonnes que
+ *  player_stats (games, wins, mvps, kills, losses, points, last_played). */
+export const TEAM_SIZE_LADDER_SQL = `SELECT p.player_name AS player_name, COUNT(*) AS games, SUM(p.won) AS wins, SUM(p.mvp) AS mvps,
+  SUM(p.kills) AS kills, SUM(p.units_lost) AS losses, SUM(p.points) AS points, MAX(p.started_at) AS last_played
+FROM replay_results r JOIN replay_player_games p ON p.code = r.code
+WHERE r.season = ? AND r.team_size = ?
+GROUP BY p.player_name`;
+
+/** Classement d'un mode affiché (big → player_stats ; solo/duo → registre). */
+export async function modeLadder(
+  season: string,
+  mode: LadderMode,
+): Promise<{ rows: LadderRow[]; index: PointsIndex }> {
+  if (mode === "big") return seasonLadder(season, "big");
+  const key = `${season}|ts:${mode}`;
+  const hit = ladderCache.get(key);
+  if (hit && Date.now() - hit.at < LADDER_TTL_MS) return hit;
   const res = await db()
+    .prepare(TEAM_SIZE_LADDER_SQL)
+    .bind(season, TEAM_SIZE_OF_MODE[mode])
+    .all<LadderSourceRow>();
+  const ranked = rankRows(
+    (res.results ?? []).map((r) => ({
+      player_name: r.player_name,
+      games: Number(r.games) || 0,
+      wins: Number(r.wins) || 0,
+      mvps: Number(r.mvps) || 0,
+      kills: Number(r.kills) || 0,
+      losses: Number(r.losses) || 0,
+      points: Number(r.points) || 0,
+      last_played: r.last_played ?? "",
+    })),
+  );
+  ladderCache.delete(key);
+  ladderCache.set(key, { at: Date.now(), ...ranked });
+  while (ladderCache.size > LADDER_MAX_ENTRIES)
+    ladderCache.delete(ladderCache.keys().next().value as string);
+  return ranked;
+}
+
+interface LadderSourceRow {
+  player_name: string;
+  games: number;
+  wins: number;
+  mvps: number;
+  kills: number;
+  losses: number;
+  points: number;
+  last_played: string | null;
+}
+
+/** Nombre de joueurs classés par mode affiché pour une saison. */
+export async function categoryCounts(season: string): Promise<Record<LadderMode, number>> {
+  const out: Record<LadderMode, number> = { big: 0, solo: 0, duo: 0 };
+  const big = await db()
     .prepare("SELECT category, COUNT(*) AS n FROM player_stats WHERE season = ? GROUP BY category")
     .bind(season)
     .all<{ category: string; n: number }>();
-  const out: Record<ReplayCategory, number> = { big: 0, solo: 0 };
-  for (const r of res.results ?? [])
-    if (r.category === "big" || r.category === "solo") out[r.category] = Number(r.n) || 0;
+  for (const r of big.results ?? []) if (r.category === "big") out.big = Number(r.n) || 0;
+  const small = await db()
+    .prepare(
+      "SELECT r.team_size AS team_size, COUNT(DISTINCT p.player_name) AS n FROM replay_results r JOIN replay_player_games p ON p.code = r.code WHERE r.season = ? AND r.team_size IN (1, 2) GROUP BY r.team_size",
+    )
+    .bind(season)
+    .all<{ team_size: number; n: number }>();
+  for (const r of small.results ?? []) {
+    if (Number(r.team_size) === 1) out.solo = Number(r.n) || 0;
+    else if (Number(r.team_size) === 2) out.duo = Number(r.n) || 0;
+  }
   return out;
 }
 
@@ -143,7 +216,7 @@ async function factsByCodes(
 
 export async function formsFor(
   season: string,
-  category: ReplayCategory,
+  mode: LadderMode,
   names: ReadonlyArray<string>,
 ): Promise<Record<string, RatingForm>> {
   const unique = [...new Set(names)].slice(0, 50);
@@ -156,9 +229,11 @@ export async function formsFor(
       .prepare(
         `SELECT player_name, code, started_at FROM replay_player_games WHERE player_name IN (${chunk
           .map(() => "?")
-          .join(",")}) AND season = ? AND category = ? ORDER BY started_at DESC`,
+          .join(",")}) AND season = ? AND ${
+          mode === "big" ? "category = ?" : "team_size = ?"
+        } ORDER BY started_at DESC`,
       )
-      .bind(...chunk, season, category)
+      .bind(...chunk, season, mode === "big" ? "big" : TEAM_SIZE_OF_MODE[mode])
       .all<{ player_name: string; code: string; started_at: string }>();
     for (const r of res.results ?? []) {
       const list = games.get(r.player_name) ?? [];

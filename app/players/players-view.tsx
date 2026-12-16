@@ -10,7 +10,7 @@ import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
 import type { CatalogKey } from "@/lib/i18n/catalog";
-import type { ReplayCategory } from "@/lib/replay-stats";
+import { LADDER_MODES, type LadderMode } from "./_ranking/modes";
 import {
   LADDER_SORTS,
   WINRATE_MIN_GAMES,
@@ -27,10 +27,10 @@ import { FormSkeleton, StreamedFormCell, useFormatters } from "./_ranking/form";
 interface Props {
   seasons: string[];
   season: string;
-  mode: ReplayCategory;
+  mode: LadderMode;
   sort: LadderSort;
   query: string;
-  counts: Record<ReplayCategory, number>;
+  counts: Record<LadderMode, number>;
   lastGame: string;
   page: LadderPage;
   podium: LadderRow[];
@@ -42,7 +42,7 @@ interface Props {
 
 type HrefParams = {
   season: string;
-  cat: ReplayCategory;
+  cat: LadderMode;
   sort: LadderSort;
   q: string;
   page: number;
@@ -63,7 +63,7 @@ export function PlayersView(props: Props) {
   const f = useFormatters();
   const { season, mode, sort, query, page, counts } = props;
   const base: HrefParams = { season, cat: mode, sort, q: query, page: 1 };
-  const modeLabel = t(`players.modes.${mode}` as CatalogKey);
+  const modeLabel = t(`players.ladderModes.${mode}` as CatalogKey);
   const total = page.total;
 
   return (
@@ -82,24 +82,19 @@ export function PlayersView(props: Props) {
             <Counter value={total} />
           </dd>
         </div>
-        {/* Audit pro 11/12 : la répartition big/solo n'est affichée que si
-            les DEUX catégories ont des joueurs — sinon l'une des cartes
-            duplique le total (« Grandes équipes = Joueurs classés » quand
-            solo est vide, le mode par défaut l'indique déjà). */}
-        {counts.big > 0 && counts.solo > 0 ? (
+        {/* Audit pro 11/12 : la répartition par mode n'est affichée que si
+            au moins DEUX modes ont des joueurs — sinon une carte duplique
+            le total. Solo et duo séparés depuis le 16/12/2026. */}
+        {LADDER_MODES.filter((m) => counts[m] > 0).length >= 2 ? (
           <>
-            <div className="pl-stat">
-              <dt>{t("players.stats.big")}</dt>
-              <dd>
-                <Counter value={counts.big} />
-              </dd>
-            </div>
-            <div className="pl-stat">
-              <dt>{t("players.stats.solo")}</dt>
-              <dd>
-                <Counter value={counts.solo} />
-              </dd>
-            </div>
+            {LADDER_MODES.map((m) => (
+              <div key={m} className="pl-stat">
+                <dt>{t(`players.ladderModes.${m}` as CatalogKey)}</dt>
+                <dd>
+                  <Counter value={counts[m]} />
+                </dd>
+              </div>
+            ))}
           </>
         ) : null}
         <div className="pl-stat">
@@ -111,14 +106,14 @@ export function PlayersView(props: Props) {
       <section className="pl-toolbar" aria-label={t("players.filters")}>
         <div className="pl-filter-row">
           <nav className="pl-segment" aria-label={t("players.mode")}>
-            {(["big", "solo"] as const).map((cat) => (
+            {LADDER_MODES.map((cat) => (
               <a
                 key={cat}
                 className="pl-segment-item"
                 href={href({ ...base, cat, q: "" })}
                 aria-current={cat === mode ? "page" : undefined}
               >
-                {t(`players.modes.${cat}` as CatalogKey)}
+                {t(`players.ladderModes.${cat}` as CatalogKey)}
                 <span className="pl-count ds-num">{f.int(counts[cat])}</span>
               </a>
             ))}
@@ -389,7 +384,7 @@ export function PlayersView(props: Props) {
         )}
 
         {page.pages > 1 ? <Pagination page={page.page} pages={page.pages} base={base} /> : null}
-        {counts[mode === "big" ? "solo" : "big"] > 0 ? (
+        {LADDER_MODES.some((m) => m !== mode && counts[m] > 0) ? (
           <p className="pl-note">{t("players.otherMode")}</p>
         ) : null}
       </section>

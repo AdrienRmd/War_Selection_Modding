@@ -1,8 +1,16 @@
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
-import { listSeasons, type ReplayCategory } from "@/lib/replay-stats";
-import { careerStandings, categoryCounts, formsFor, seasonLadder } from "./_ranking/data";
+import { listSeasons } from "@/lib/replay-stats";
+import {
+  LADDER_MODES,
+  careerStandings,
+  categoryCounts,
+  formsFor,
+  isLadderMode,
+  modeLadder,
+  type LadderMode,
+} from "./_ranking/data";
 import { isLadderSort, normalizeQuery, pageOf, type LadderSort } from "./_ranking/ladder";
 import { FORM_WINDOW } from "./_ranking/ratings";
 import { PlayersView } from "./players-view";
@@ -15,15 +23,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("players");
 }
 
-const isCategory = (value: string | undefined): value is ReplayCategory =>
-  value === "big" || value === "solo";
-
 /** /players — classement saisonnier (refonte M5a).
- *  Paramètres GET : season, cat (big|solo), sort, q, page. Tout est rendu
+ *  Paramètres GET : season, cat (big|solo|duo — solo et duo séparés depuis
+ *  le 16/12/2026), sort, q, page. Tout est rendu
  *  serveur (liens natifs, fonctionne sans JS) ; seule la note de forme des
  *  joueurs affichés est diffusée en streaming (Suspense → squelettes).
- *  Mode par défaut : big, bascule sur l'autre s'il est seul à avoir des
- *  lignes (choix explicite toujours respecté). */
+ *  Mode par défaut : big ; s'il est vide, premier mode non vide (choix
+ *  explicite toujours respecté). */
 export default async function Players({
   searchParams,
 }: {
@@ -39,15 +45,14 @@ export default async function Players({
   const seasons = await listSeasons();
   const season = seasons.includes(params.season ?? "") ? params.season! : seasons[0];
   const counts = await categoryCounts(season);
-  const explicit = isCategory(params.cat);
-  let mode: ReplayCategory = explicit ? (params.cat as ReplayCategory) : "big";
-  if (!explicit && counts[mode] === 0 && counts[mode === "big" ? "solo" : "big"] > 0)
-    mode = mode === "big" ? "solo" : "big";
+  const explicit = isLadderMode(params.cat);
+  let mode: LadderMode = explicit ? (params.cat as LadderMode) : "big";
+  if (!explicit && counts[mode] === 0) mode = LADDER_MODES.find((m) => counts[m] > 0) ?? mode;
   const sort: LadderSort = isLadderSort(params.sort) ? params.sort : "points";
   const query = normalizeQuery(params.q);
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
 
-  const { rows } = await seasonLadder(season, mode);
+  const { rows } = await modeLadder(season, mode);
   const page = pageOf(rows, {
     query,
     sort,

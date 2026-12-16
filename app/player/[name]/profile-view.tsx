@@ -68,6 +68,8 @@ export type ProfileData =
         mvp: boolean;
         impactPct: number;
         durationS: number;
+        /** Joueurs par équipe (1 = solo, 2 = duo, ≥ 3 = grandes équipes). */
+        teamSize: number;
         nation: string;
         rating: GameRating | null;
         /** XP gagnées (null : pas encore calculées). */
@@ -270,7 +272,9 @@ function FoundProfile({
                         {f.day(g.at)}
                       </time>
                       <span>
-                        {t(`players.modes.${g.category === "solo" ? "solo" : "big"}` as CatalogKey)}
+                        {t(
+                          `players.ladderModes.${g.category !== "solo" ? "big" : g.teamSize === 2 ? "duo" : "solo"}` as CatalogKey,
+                        )}
                       </span>
                       {g.nation ? <span>{g.nation}</span> : null}
                       <span className="ds-num">{f.duration(g.durationS * 1000)}</span>

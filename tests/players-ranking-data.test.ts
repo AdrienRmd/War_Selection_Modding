@@ -9,6 +9,7 @@ vi.mock("cloudflare:workers", () => ({ env: envStub }));
 import {
   categoryCounts,
   formsFor,
+  modeLadder,
   playerStandings,
   resetRankingCachesForTests,
   seasonLadder,
@@ -43,6 +44,28 @@ function installDb() {
         async all<T>() {
           calls.push({ sql, bound: stmt.bound });
           if (stmt.bound.length > 100) throw new Error("too many SQL variables");
+          if (sql.includes("r.team_size IN (1, 2)")) {
+            const m = new Map<number, Set<unknown>>();
+            for (const r of ledger.filter((x) => x.season === stmt.bound[0]))
+              if (r.team_size === 1 || r.team_size === 2)
+                m.set(r.team_size, (m.get(r.team_size) ?? new Set()).add(r.player_name));
+            return { results: [...m].map(([team_size, n]) => ({ team_size, n: n.size })) as T[] };
+          }
+          if (sql.includes("GROUP BY p.player_name")) {
+            const [season, size] = stmt.bound;
+            const agg = new Map<string, Row>();
+            for (const r of ledger.filter((x) => x.season === season && x.team_size === size)) {
+              const a = agg.get(r.player_name as string) ?? {
+                player_name: r.player_name, games: 0, wins: 0, mvps: 0, kills: 0, losses: 0, points: 0, last_played: "",
+              };
+              a.games = (a.games as number) + 1;
+              a.wins = (a.wins as number) + ((r.won as number) ?? 0);
+              a.points = (a.points as number) + ((r.points as number) ?? 0);
+              if ((r.started_at as string) > (a.last_played as string)) a.last_played = r.started_at;
+              agg.set(r.player_name as string, a);
+            }
+            return { results: [...agg.values()] as T[] };
+          }
           if (sql.includes("GROUP BY category")) {
             const season = stmt.bound[0];
             const m = new Map<string, number>();
@@ -62,10 +85,14 @@ function installDb() {
           if (sql.includes("FROM replay_player_games WHERE player_name IN")) {
             const names = stmt.bound.slice(0, -2);
             const [season, cat] = stmt.bound.slice(-2);
+            const byTeamSize = sql.includes("team_size = ?");
             return {
               results: ledger
                 .filter(
-                  (r) => names.includes(r.player_name) && r.season === season && r.category === cat,
+                  (r) =>
+                    names.includes(r.player_name) &&
+                    r.season === season &&
+                    (byTeamSize ? r.team_size === cat : r.category === cat),
                 )
                 .sort((a, b) =>
                   (a.started_at as string) < (b.started_at as string) ? 1 : -1,
@@ -123,8 +150,44 @@ describe("seasonLadder", () => {
     expect(b.rows).toBe(a.rows);
     expect(calls.filter((c) => c.sql.includes("FROM player_stats WHERE season")).length).toBe(1);
   });
-  it("comptes par mode", async () => {
-    expect(await categoryCounts("2026-11")).toEqual({ big: 120, solo: 1 });
+  it("comptes par mode : big (player_stats), solo et duo séparés (registre)", async () => {
+    ledger.push(
+      { player_name: "a", code: "S1", season: "2026-11", category: "solo", team_size: 1, started_at: "2026-11-01" },
+      { player_name: "b", code: "S1", season: "2026-11", category: "solo", team_size: 1, started_at: "2026-11-01" },
+      { player_name: "a", code: "D1", season: "2026-11", category: "solo", team_size: 2, started_at: "2026-11-02" },
+    );
+    expect(await categoryCounts("2026-11")).toEqual({ big: 120, solo: 2, duo: 1 });
+  });
+});
+
+describe("modeLadder (solo / duo séparés)", () => {
+  beforeEach(() => {
+    ledger.push(
+      { player_name: "a", code: "S1", season: "2026-11", category: "solo", team_size: 1, won: 1, points: 5, started_at: "2026-11-01" },
+      { player_name: "b", code: "S1", season: "2026-11", category: "solo", team_size: 1, won: 0, points: 1, started_at: "2026-11-01" },
+      { player_name: "c", code: "D1", season: "2026-11", category: "solo", team_size: 2, won: 1, points: 9, started_at: "2026-11-02" },
+      { player_name: "a", code: "D1", season: "2026-11", category: "solo", team_size: 2, won: 1, points: 3, started_at: "2026-11-02" },
+    );
+  });
+  it("solo = team_size 1 uniquement, duo = team_size 2 uniquement", async () => {
+    const solo = await modeLadder("2026-11", "solo");
+    expect(solo.rows.map((r) => r.name)).toEqual(["a", "b"]);
+    expect(solo.rows[0].points).toBe(5);
+    const duo = await modeLadder("2026-11", "duo");
+    expect(duo.rows.map((r) => r.name)).toEqual(["c", "a"]);
+    expect(duo.rows[1].points).toBe(3);
+    const sizes = calls.filter((c) => c.sql.includes("GROUP BY p.player_name")).map((c) => c.bound[1]);
+    expect(sizes).toEqual([1, 2]);
+  });
+  it("big reste lu dans player_stats", async () => {
+    const big = await modeLadder("2026-11", "big");
+    expect(big.rows).toHaveLength(120);
+  });
+  it("forme : filtre par taille d'équipe hors big", async () => {
+    await formsFor("2026-11", "duo", ["a"]);
+    const q = calls.find((c) => c.sql.includes("FROM replay_player_games WHERE player_name IN"));
+    expect(q?.sql).toContain("team_size = ?");
+    expect(q?.bound.at(-1)).toBe(2);
   });
 });
 

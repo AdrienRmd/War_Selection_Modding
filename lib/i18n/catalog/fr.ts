@@ -366,6 +366,12 @@ export const fr: CatalogShape = {
       big: "grandes équipes",
       solo: "solo/duo",
     },
+    /** Modes du classement /players (solo et duo séparés, 16/12/2026). */
+    ladderModes: {
+      big: "Grandes équipes",
+      solo: "Solo",
+      duo: "Duo",
+    },
     sort: {
       label: "Trier par",
       points: "Points",
@@ -437,7 +443,7 @@ export const fr: CatalogShape = {
       methodology: "Méthode et formules",
       seasonStats: "Statistiques de la saison",
     },
-    otherMode: "Solo/duo et grandes équipes sont classés séparément : changez de mode ci-dessus.",
+    otherMode: "Solo, duo et grandes équipes sont classés séparément : changez de mode ci-dessus.",
     viewProfile: "Ouvrir le profil de {name}",
     profile: {
       eyebrow: "Profil joueur",
