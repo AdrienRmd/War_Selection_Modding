@@ -3,7 +3,7 @@
  *  utilisables sans JS), échantillon du mois, cartes de moyennes groupées
  *  (armée, économie, partie) avec couverture par métrique, note de méthode.
  *  Rendu pur depuis le modèle lib/season-averages (aucune requête ici). */
-import { BarChart3, DatabaseZap } from "lucide-react";
+import { BarChart3, ChevronDown, DatabaseZap, History, Layers, Sigma } from "lucide-react";
 import Link from "@/components/site-link";
 import { PageHero } from "@/components/pages-ds/page-hero";
 import { useI18n } from "@/components/i18n";
@@ -369,7 +369,7 @@ export function StatsView({ seasons, season, category, averages, communities }: 
 
   return (
     <div className="st-stats">
-      <PageHero eyebrow={t("stats.eyebrow")} title={t("stats.title")} lead={t("stats.lead")} />
+      <PageHero ambient eyebrow={t("stats.eyebrow")} title={t("stats.title")} lead={t("stats.lead")} />
       {/* Audit pro 11/12 — lien croisé vers /season-statistics (modes,
           top unités) : les deux pages se répondent. */}
       <p className="st-related">
@@ -477,10 +477,65 @@ export function StatsView({ seasons, season, category, averages, communities }: 
         </>
       )}
 
-      <aside className="st-method">
-        <h2>{t("stats.method.title")}</h2>
-        <p>{t("stats.method.body", { min: AVERAGE_MIN_SAMPLE })}</p>
-        <p>{t("stats.method.communities")}</p>
+      {/* Méthode (ui-v2 16/12) : le paragraphe unique devient trois blocs
+          lisibles — couverture (ouvert), unités par âge et historique
+          (repliables). Texte identique, découpé en puces. */}
+      <aside className="st-method" aria-labelledby="st-method-title">
+        <h2 id="st-method-title">{t("stats.method.title")}</h2>
+        <div className="st-method-blocks">
+          <section className="st-method-block" aria-labelledby="st-method-coverage">
+            <h3 id="st-method-coverage" className="st-method-h">
+              <Sigma size={16} aria-hidden="true" />
+              {t("stats.method.coverageTitle")}
+            </h3>
+            <ul className="st-method-list">
+              <li>{t("stats.method.coverage.participation")}</li>
+              <li>{t("stats.method.coverage.coverage")}</li>
+              <li>{t("stats.method.coverage.duration")}</li>
+              <li>{t("stats.method.coverage.minimum", { min: AVERAGE_MIN_SAMPLE })}</li>
+              <li>{t("stats.method.coverage.modes")}</li>
+            </ul>
+          </section>
+          <details className="st-method-block st-method-fold">
+            <summary className="st-method-h">
+              <Layers size={16} aria-hidden="true" />
+              <span>{t("stats.method.communitiesTitle")}</span>
+              <ChevronDown size={16} aria-hidden="true" className="st-method-chev" />
+            </summary>
+            <div className="st-method-body">
+              <p className="st-method-lead">{t("stats.method.communitiesLead")}</p>
+              <h4 className="st-method-sub">{t("stats.method.whoTitle")}</h4>
+              <ul className="st-method-list">
+                <li>{t("stats.method.who.reached")}</li>
+                <li>{t("stats.method.who.buildingsOnly")}</li>
+                <li>{t("stats.method.who.zero")}</li>
+                <li>{t("stats.method.who.noData")}</li>
+              </ul>
+              <h4 className="st-method-sub">{t("stats.method.agesTitle")}</h4>
+              <ul className="st-method-list">
+                <li>{t("stats.method.ages.seven")}</li>
+                <li>{t("stats.method.ages.unlock")}</li>
+              </ul>
+              <h4 className="st-method-sub">{t("stats.method.basisTitle")}</h4>
+              <ul className="st-method-list">
+                <li>{t("stats.method.basis.stone")}</li>
+                <li>{t("stats.method.basis.bronzeIron")}</li>
+                <li>{t("stats.method.basis.medieval")}</li>
+                <li>{t("stats.method.basis.industrial")}</li>
+              </ul>
+            </div>
+          </details>
+          <details className="st-method-block st-method-fold">
+            <summary className="st-method-h">
+              <History size={16} aria-hidden="true" />
+              <span>{t("stats.method.historyTitle")}</span>
+              <ChevronDown size={16} aria-hidden="true" className="st-method-chev" />
+            </summary>
+            <div className="st-method-body">
+              <p className="st-method-lead">{t("stats.method.history")}</p>
+            </div>
+          </details>
+        </div>
         <a className="pg-link" href={`/players?season=${encodeURIComponent(season)}`}>
           {t("stats.method.ladder")}
         </a>

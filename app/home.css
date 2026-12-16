@@ -565,6 +565,26 @@
   font-weight: 600;
 }
 
+/* Archive de modding : fond animé discret (AmbientField « quiet »,
+   .ds-ambient dans app/ds/ds.css). Le contenu passe au-dessus ; les tuiles
+   laissent transparaître le champ (surface-1 à 86 %, variation d'opacité). */
+.home .home-mods-section {
+  position: relative;
+  isolation: isolate;
+}
+.home .home-mods-section > :not(.ds-ambient) {
+  position: relative;
+  z-index: 1;
+}
+.home .home-mods-ambient {
+  inset: -24px 0;
+  border-radius: var(--ds-radius-lg);
+  -webkit-mask-image: radial-gradient(110% 80% at 78% 30%, var(--ds-bg) 0%, transparent 80%);
+  mask-image: radial-gradient(110% 80% at 78% 30%, var(--ds-bg) 0%, transparent 80%);
+}
+.home .home-mods-section .home-mod {
+  background: color-mix(in srgb, var(--ds-surface-1) 86%, transparent);
+}
 .home-mods {
   list-style: none;
   margin: 0;
@@ -687,27 +707,60 @@
   gap: var(--ds-space-7);
   min-width: 0;
 }
-.home-lab-card {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  padding: 18px 20px;
+.home .home-lab-card {
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: var(--ds-space-5);
+  padding: var(--ds-space-6) var(--ds-space-6);
+  border-color: var(--ds-amber-line);
+  background:
+    radial-gradient(80% 140% at 0% 0%, var(--ds-amber-soft) 0%, transparent 60%),
+    var(--ds-surface-1);
+}
+.home .home-lab-card:hover {
+  border-color: var(--ds-amber-400);
+}
+.home-lab-card .home-mod-ico {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--ds-radius-lg);
+  box-shadow: inset 0 0 0 1px var(--ds-amber-line);
+}
+.home-lab-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .home-lab-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ds-space-2);
+  gap: var(--ds-space-3);
+  font-size: var(--ds-text-2xl);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
-.home-lab-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ds-ink-muted);
-  font-size: var(--ds-text-sm);
-  font-weight: 500;
+.home-lab-body {
+  margin-top: var(--ds-space-3);
+  max-width: 62ch;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-lg);
+  line-height: 1.55;
+}
+.home .home-lab-cta {
+  min-height: 52px;
+  padding: 0 26px;
+  font-size: var(--ds-text-lg);
+  font-weight: 600;
   white-space: nowrap;
 }
+.home-lab-cta-arrow {
+  transition: transform var(--ds-dur) var(--ds-ease);
+}
 .home-lab-card:hover .home-lab-cta {
-  color: var(--ds-ink-strong);
+  background: var(--ds-amber-300);
+  box-shadow: 0 0 0 6px var(--ds-amber-soft), 0 14px 34px -12px var(--ds-amber-glow);
+}
+.home-lab-card:hover .home-lab-cta-arrow {
+  transform: translate(2px, -2px);
 }
 
 /* À propos des données + FAQ (SEO 12/12, refonte 16/12).
@@ -967,11 +1020,22 @@
   .home-about-fact:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-  .home-lab-card {
-    grid-template-columns: 40px minmax(0, 1fr);
+  .home .home-lab-card {
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-5) var(--ds-space-4);
   }
-  .home-lab-cta {
-    display: none;
+  .home-lab-card .home-mod-ico {
+    width: 52px;
+    height: 52px;
+  }
+  .home-lab-body {
+    font-size: var(--ds-text-md);
+  }
+  .home .home-lab-cta {
+    grid-column: 1 / -1;
+    width: 100%;
   }
 }
 @media (max-width: 420px) {
@@ -988,6 +1052,7 @@
   .home-input,
   .home-leader,
   .home-mod-arrow,
+  .home-lab-cta-arrow,
   .home-about-link,
   .home-about-link svg,
   .home-faq-item summary,
@@ -998,7 +1063,8 @@
     animation: none;
   }
   .home-btn:active,
-  .home-mod:hover .home-mod-arrow {
+  .home-mod:hover .home-mod-arrow,
+  .home-lab-card:hover .home-lab-cta-arrow {
     transform: none;
   }
 }

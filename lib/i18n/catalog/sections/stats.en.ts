@@ -16,7 +16,7 @@ export const statsEn = {
   modes: {
     all: "All games",
     big: "Big games",
-    solo: "Solo",
+    solo: "Solo / duo",
   },
   summary: {
     label: "Sample of the month",
@@ -78,10 +78,39 @@ export const statsEn = {
   },
   method: {
     title: "How these averages are computed",
-    body: "Each player-game counts once: the average is taken over the games where the replay actually measured the value (older replays do not record every counter, they are left out rather than counted as 0). Coverage shows the share of measured games. Game length is averaged per game. Averages need at least {min} measured games.",
     ladder: "Month ranking",
-    communities:
-      "Units by age & communities: for each age, the units of the most-produced unit types of that age are added up per game (replays keep only the top 3 types per age, buildings included; buildings are not counted) — a floor, not the full production. An age only counts for players who actually reached it. If a player's top 3 for an age holds only buildings, their units of that age are beyond the top 3: that age is left out for them (not counted as 0), so coverage is lower. A player who reached an age but produced nothing of it counts as 0. The game's 7 ages are kept apart: Stone, Bronze, Iron, Middle Ages, Late Middle Ages, Industrial I and II. A unit's age is the one in which the game unlocks it (the game's research and building prerequisites: the Legionary is an Iron Age unit, the Musketeer a Late Middle Ages one, for example). Stone Age: no nation yet, all players together. Bronze and Iron Ages: the Bronze Age nation (Europe or Asia). Middle Ages and Late Middle Ages: the branch (Western/Eastern Europe, Western/Eastern Asia) read from the player's units of that age, or their final nation when it is a branch; players whose branch is unknown are left out. Industrial ages: the player's industrial nation. Replays without per-age units are left out. Replays analysed before 12/12/2026 kept Bronze + Iron and Middle Ages + Late Middle Ages in a single top 3: their units are sorted one by one into their age, but an age missing from that shared top 3 is not measured for them (left out, not counted as 0).",
+    coverageTitle: "Participation & coverage",
+    /** Puces : contenu identique au paragraphe d'origine, découpé (ui-v2 16/12). */
+    coverage: {
+      participation: "Each player-game counts once: the average is taken over the games where the replay actually measured the value (older replays do not record every counter, they are left out rather than counted as 0).",
+      coverage: "Coverage shows the share of measured games.",
+      duration: "Game length is averaged per game.",
+      minimum: "Averages need at least {min} measured games.",
+      modes: "Modes: “All games” includes every mode; “Big games” = teams of 3 players or more; “Solo / duo” = teams of 1 or 2 players (solo and duo combined in this filter).",
+    },
+    communitiesTitle: "Units by age & communities",
+    communitiesLead: "For each age, the units of the most-produced unit types of that age are added up per game (replays keep only the top 3 types per age, buildings included; buildings are not counted) — a floor, not the full production.",
+    whoTitle: "Who is counted",
+    who: {
+      reached: "An age only counts for players who actually reached it.",
+      buildingsOnly: "If a player's top 3 for an age holds only buildings, their units of that age are beyond the top 3: that age is left out for them (not counted as 0), so coverage is lower.",
+      zero: "A player who reached an age but produced nothing of it counts as 0.",
+      noData: "Replays without per-age units are left out.",
+    },
+    agesTitle: "The 7 ages",
+    ages: {
+      seven: "The game's 7 ages are kept apart: Stone, Bronze, Iron, Middle Ages, Late Middle Ages, Industrial I and II.",
+      unlock: "A unit's age is the one in which the game unlocks it (the game's research and building prerequisites: the Legionary is an Iron Age unit, the Musketeer a Late Middle Ages one, for example).",
+    },
+    basisTitle: "Community used for each age",
+    basis: {
+      stone: "Stone Age: no nation yet, all players together.",
+      bronzeIron: "Bronze and Iron Ages: the Bronze Age nation (Europe or Asia).",
+      medieval: "Middle Ages and Late Middle Ages: the branch (Western/Eastern Europe, Western/Eastern Asia) read from the player's units of that age, or their final nation when it is a branch; players whose branch is unknown are left out.",
+      industrial: "Industrial ages: the player's industrial nation.",
+    },
+    historyTitle: "History before 12/12/2026",
+    history: "Replays analysed before 12/12/2026 kept Bronze + Iron and Middle Ages + Late Middle Ages in a single top 3: their units are sorted one by one into their age, but an age missing from that shared top 3 is not measured for them (left out, not counted as 0).",
   },
   communities: {
     title: "Units by age & communities",

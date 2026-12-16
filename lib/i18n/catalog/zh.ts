@@ -360,6 +360,12 @@ export const zh: CatalogShape = {
       big: "大部队",
       solo: "单排/双排",
     },
+    /** /players 排名模式（单排与双排分开，2026-12-16）。 */
+    ladderModes: {
+      big: "大部队",
+      solo: "单排",
+      duo: "双排",
+    },
     sort: {
       label: "排序",
       points: "积分",
@@ -431,7 +437,7 @@ export const zh: CatalogShape = {
       methodology: "统计方法与公式",
       seasonStats: "本赛期统计",
     },
-    otherMode: "单排/双排与大部队分开排名：可在上方切换模式。",
+    otherMode: "单排、双排与大部队分开排名：可在上方切换模式。",
     viewProfile: "打开 {name} 的资料",
     profile: {
       eyebrow: "玩家资料",

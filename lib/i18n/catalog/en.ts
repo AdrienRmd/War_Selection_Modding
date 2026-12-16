@@ -369,6 +369,12 @@ export const en = {
       big: "big team",
       solo: "solo/duo",
     },
+    /** /players ladder modes (solo and duo split, 2026-12-16). */
+    ladderModes: {
+      big: "Big team",
+      solo: "Solo",
+      duo: "Duo",
+    },
     sort: {
       label: "Sort by",
       points: "Points",
@@ -440,7 +446,7 @@ export const en = {
       methodology: "Methodology and formulas",
       seasonStats: "Season statistics",
     },
-    otherMode: "Solo/duo and big team are ranked separately: switch mode above.",
+    otherMode: "Solo, duo and big team are ranked separately: switch mode above.",
     viewProfile: "Open {name}'s profile",
     profile: {
       eyebrow: "Player profile",
