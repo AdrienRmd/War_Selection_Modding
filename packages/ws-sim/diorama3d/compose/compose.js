@@ -269,6 +269,11 @@ const ENGINE_PLACES = (() => {
   }
   $c("[data-w-prev]").addEventListener("click", () => { if (step > 1) goTo(step - 1); });
   $c("[data-w-next]").addEventListener("click", () => { if (step < 4) goTo(step + 1); });
+  /* Hauteur réelle de la barre collante .w-nav (variable selon la largeur :
+     elle passe sur deux lignes en mobile) → --w-navh, lue par le CSS pour
+     dégager la zone qu'elle recouvre (scroll-padding, hauteur de la vue). */
+  const navEl = $c(".w-nav");
+  if (navEl && window.ResizeObserver) new ResizeObserver(() => { if (navEl.offsetHeight) compose.style.setProperty("--w-navh", navEl.offsetHeight + "px"); }).observe(navEl);
   compose.addEventListener("click", (e) => { const b = e.target.closest("[data-fix]"); if (b) goTo(+b.dataset.fix); });
 
   const alertHtml = (msg, fix) => `<div class="w-alert" data-w-err role="alert" tabindex="-1"><span aria-hidden="true">⚠</span><span>${msg}${fix ? ` <button type="button" class="w-link" data-fix="${fix}">${fix === 2 ? "Revenir aux armées" : "Revenir au terrain"}</button>` : ""}</span></div>`;
@@ -674,6 +679,7 @@ const ENGINE_PLACES = (() => {
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       zoomAt(zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     }, { passive: false });
+    vpEl.addEventListener("scroll", () => { if (!drag) ruler(); }, { passive: true }); // l'étiquette de distance suit la vue
     wireField(field);
     layout(); center();
   }
@@ -736,8 +742,25 @@ const ENGINE_PLACES = (() => {
     const x0 = Math.min(b.x, ne.ex), x1 = Math.max(b.x, ne.ex);
     r.hidden = lab.hidden = false;
     r.style.cssText = `left:${px(x0)}px;width:${(x1 - x0) * kpx}px;top:${pz(b.z)}px`;
-    lab.style.left = px((x0 + x1) / 2) + "px"; lab.style.top = pz(b.z - b.d.W / 2) + "px";
-    lab.textContent = `${Math.round(ne.d)} m → ${tName(x.side === "A" ? "B" : "A", ne.t)}`;
+    lab.dataset.ax = px((x0 + x1) / 2); lab.dataset.ay = pz(b.z - b.d.W / 2);
+    distText(`${Math.round(ne.d)} m → ${tName(x.side === "A" ? "B" : "A", ne.t)}`);
+  }
+  /* Étiquette de distance : texte puis ancrage borné à la partie VISIBLE du
+     terrain (vue défilée, écran étroit) — le milieu de la règle peut tomber
+     hors champ sur mobile ; l'étiquette glisse alors le long du bord. */
+  function distText(txt) {
+    const lab = $c("[data-w-dist]"), vp = $c("[data-w-vp]"), field = $c("[data-w-field]"); if (!lab) return;
+    lab.textContent = txt;
+    let ax = +lab.dataset.ax, ay = +lab.dataset.ay;
+    if (vp && field && !lab.hidden) {
+      const M = 4, w = lab.offsetWidth, h = lab.offsetHeight, fr = field.getBoundingClientRect(), vr = vp.getBoundingClientRect();
+      const visL = Math.max(vr.left + vp.clientLeft, 0) - fr.left, visR = Math.min(vr.left + vp.clientLeft + vp.clientWidth, document.documentElement.clientWidth) - fr.left;
+      const visT = vr.top + vp.clientTop - fr.top;
+      ax = Math.max(visL + M + w / 2, Math.min(visR - M - w / 2, ax)); // translate(-50%) : ax = centre
+      if (visR - visL < w + 2 * M) ax = visL + M + w / 2;
+      ay = Math.max(visT + M + 1.3 * h, ay); // translate(-130%) : ay = bas + 0,3 h
+    }
+    lab.style.left = ax + "px"; lab.style.top = ay + "px";
   }
   function measHtml(x) {
     const b = boxOf(x.side, x.t), ne = nearestEnemy(x.side, b.x), rg = rangeM(x.t.id), shoot = rg.role === "shooter" || rg.role === "siege";
@@ -861,7 +884,7 @@ const ENGINE_PLACES = (() => {
       }
       drag.cand = cand; drag.bad = v;
       ruler(cand);
-      const lab = $c("[data-w-dist]"); if (lab && v) lab.textContent = refusal(x, v).replace("Refusé : ", "");
+      if (v) distText(refusal(x, v).replace("Refusé : ", ""));
     });
     const end = (e) => {
       if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
@@ -930,12 +953,16 @@ const ENGINE_PLACES = (() => {
       ecart(draft),
       "Toutes les troupes sont placées dans leur zone, sans chevauchement.",
     ].filter(Boolean);
+    /* Le bouton Lancer vit DANS la grille .w-lay4 : en desktop il se place
+       sous la mini-carte (colonne gauche, sinon vide), donc au-dessus de la
+       barre collante .w-nav dès l'arrivée à l'étape ; en une colonne il
+       reste après le récapitulatif (ordre du DOM = ordre de lecture). */
     return q("Prêt ?", "Un dernier coup d'œil avant de lancer la bataille. Vous pouvez revenir sur n'importe quelle étape.") + err +
       `<div class="w-lay4"><section class="w-panel w-mapbox" aria-labelledby="w-hm"><h2 id="w-hm">Le terrain</h2><svg class="w-mini" data-w-mini role="img"></svg>
         <div class="edit"><span class="w-muted" data-w-msum></span><button type="button" data-fix="3">Modifier le terrain</button></div></section>
       <section class="w-panel w-recap" aria-label="Récapitulatif des armées">${army("A")}${army("B")}<ul class="w-checks" aria-label="Vérifications">${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
-      ${ENGINE_PLACES ? "" : `<p class="w-note">Le moteur de cette page ne lit pas encore positions ni formations : elles partent dans le lien, la bataille utilisera le placement auto.</p>`}</section></div>
-      <div class="w-cta"><button type="button" class="w-btn primary" data-c-launch${e ? ' aria-disabled="true"' : ""}>Lancer la bataille</button><button type="button" class="w-btn" data-c-copy>Copier le lien</button></div>` + advHtml(false);
+      ${ENGINE_PLACES ? "" : `<p class="w-note">Le moteur de cette page ne lit pas encore positions ni formations : elles partent dans le lien, la bataille utilisera le placement auto.</p>`}</section>
+      <div class="w-cta"><button type="button" class="w-btn primary" data-c-launch${e ? ' aria-disabled="true"' : ""}>Lancer la bataille</button><button type="button" class="w-btn" data-c-copy>Copier le lien</button></div></div>` + advHtml(false);
   }
   function mount4() {
     const g = gapOf(draft);
