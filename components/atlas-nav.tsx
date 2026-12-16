@@ -9,8 +9,9 @@ import Link from "@/components/site-link";
 
 /** Navigation principale (refonte M0, 05/12/2026).
  *  Ordre imposé : WS ATLAS · REPLAY (pilule ambre, en premier) · Archives ·
- *  Leaderboard · Créateurs · Mods · Live (ex-« Steam », chemin /steam conservé)
- *  · Labo de bataille (BÊTA, 16/12/2026).
+ *  Leaderboard · Créateurs · Mods · Live (ex-« Steam », chemin /steam conservé).
+ *  Le Laboratoire de bataille (BÊTA) n'est plus dans la barre (16/12/2026,
+ *  barre trop chargée) : entrée dédiée sur l'accueil (components/home/home-lab).
  *  ≥ 1100 px : barre en ligne + menus déroulants (HeaderMenu, a11y clavier
  *  existante). < 1100 px : pilule + bouton Menu → panneau déroulant à plat. */
 
@@ -38,9 +39,6 @@ const LEADERBOARD: NavItem = {
 };
 const CREATORS: NavItem = { href: "/createurs", k: "nav.creators" };
 const LIVE: NavItem = { href: "/steam", k: "nav.live" };
-/** Laboratoire de bataille (BÊTA) : page autonome statique (public/lab),
- *  hors routeur — lien natif, badge BÊTA sobre (palette ambre existante). */
-const BATTLE_LAB: NavItem = { href: "/lab/battle-table", k: "nav.battleLab", also: ["/lab"] };
 
 export function AtlasNav() {
   const t = useT();
@@ -78,24 +76,6 @@ export function AtlasNav() {
     <Link key={item.href} href={item.href} className={className} aria-current={current(item)}>
       {item.href === "/steam" ? <span className="atlas-live-dot" aria-hidden="true" /> : null}
       {t(item.k)}
-    </Link>
-  );
-  const labLink = (className: string, short: boolean) => (
-    <Link
-      href={BATTLE_LAB.href}
-      className={className + " atlas-nav-lab"}
-      aria-current={current(BATTLE_LAB)}
-      title={t("nav.battleLab") + " · " + t("nav.beta")}
-    >
-      {short ? (
-        <>
-          <span className="atlas-lab-long">{t("nav.battleLabShort")}</span>
-          <span className="atlas-lab-short">{t("nav.battleLabTiny")}</span>
-        </>
-      ) : (
-        t("nav.battleLab")
-      )}
-      <span className="atlas-beta">{t("nav.beta")}</span>
     </Link>
   );
   const menuItems = (items: NavItem[]) =>
@@ -141,7 +121,6 @@ export function AtlasNav() {
           {menuItems(MODS)}
         </HeaderMenu>
         {link(LIVE)}
-        {labLink("atlas-nav-link", true)}
       </div>
 
       <button
@@ -162,7 +141,6 @@ export function AtlasNav() {
         {link(LEADERBOARD, "atlas-nav-sheet-link")}
         {link(CREATORS, "atlas-nav-sheet-link")}
         {link(LIVE, "atlas-nav-sheet-link")}
-        {labLink("atlas-nav-sheet-link", false)}
         <p className="atlas-nav-sheet-title">{t("nav.mods")}</p>
         {MODS.map((i) => link(i, "atlas-nav-sheet-link"))}
       </div>

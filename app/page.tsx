@@ -1,7 +1,8 @@
 /** Accueil WS ATLAS (refonte M4, 05/12/2026).
  *  Hero 3D « atlas » (components/hero3d, three.js en chunk différé) puis :
  *  compteurs vivants → derniers replays → annonces (0029) ou, à défaut,
- *  entrée REPLAY → classement + mods.
+ *  entrée REPLAY → classement + mods → Labo de bataille (BÊTA) → à propos
+ *  des données (FAQ + JSON-LD).
  *  Données : lib/home-live.ts (D1, lecture seule). Le hero n'attend que les
  *  12 derniers replays (requête indexée) ; compteurs et classement sont
  *  streamés derrière des squelettes à la forme exacte (Suspense).
@@ -21,6 +22,7 @@ import {
   HomeStatsSkeleton,
 } from "@/components/home/home-sections";
 import { HomeAbout } from "@/components/home/home-about";
+import { HomeLabEntry } from "@/components/home/home-lab";
 import { homeLeaders, homeRecentMatches, homeStats, requestNow } from "@/lib/home-live";
 import { datasetJsonLd, faqJsonLd, homeFaqEntries, jsonLdScript } from "@/lib/home-seo";
 import { homeSeoFacts } from "@/lib/home-seo-server";
@@ -111,9 +113,14 @@ export default async function Home() {
             </Suspense>
             <HomeModsSection />
           </div>
-          <Suspense fallback={null}>
-            <AboutBlock locale={locale} />
-          </Suspense>
+          {/* 16/12/2026 : Labo de bataille (BÊTA) sorti de la barre de menu,
+              posé juste au-dessus de « À propos des données » (écart resserré). */}
+          <div className="home-tail">
+            <HomeLabEntry />
+            <Suspense fallback={null}>
+              <AboutBlock locale={locale} />
+            </Suspense>
+          </div>
         </div>
       </main>
       <AtlasFooter />

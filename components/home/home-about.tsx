@@ -1,20 +1,28 @@
 "use client";
-/** Bloc « À propos des données » de l'accueil (mission SEO 12/12/2026).
+/** Bloc « À propos des données » de l'accueil (mission SEO 12/12/2026,
+ *  refonte de présentation 16/12/2026).
  *  Cible unique de la requête « war selection stat(s) » : texte factuel
  *  crawlable (rendu serveur, suit le changement de langue via useT),
  *  chiffres RÉELS de la D1 (lib/home-seo-server.ts), date de mise à jour
  *  visible, FAQ courte. Les textes de la FAQ sortent de homeFaqEntries —
  *  la même fonction nourrit le JSON-LD FAQPage (app/page.tsx).
- *  facts = null (D1 en panne) → texte explicatif sans chiffres. */
+ *  Hiérarchie : en-tête (eyebrow, titre, intro) → bandeau de chiffres clés
+ *  (<dl>) → deux colonnes séparées : pages clés (grille) | FAQ (accordéon
+ *  <details> natif, réponses dans le DOM, donc crawlables).
+ *  facts = null (D1 en panne) → avis explicatif à la place du bandeau. */
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import {
-  coverageText,
   homeFaqEntries,
   seoDate,
+  seoNumber,
   type HomeSeoFacts,
   type SeoLocale,
 } from "@/lib/home-seo";
+
+/** Ancre de la FAQ (cible du 7ᵉ lien de la grille). */
+const FAQ_ID = "home-faq";
 
 const LINKS = [
   { href: "/replay", key: "home.about.links.replay" },
@@ -23,61 +31,95 @@ const LINKS = [
   { href: "/units", key: "home.about.links.units" },
   { href: "/maps", key: "home.about.links.maps" },
   { href: "/methodologie", key: "home.about.links.methodology" },
+  { href: `#${FAQ_ID}`, key: "home.about.links.faq" },
 ] as const;
 
 export function HomeAbout({ facts }: { facts: HomeSeoFacts | null }) {
   const t = useT();
   const { locale } = useI18n();
   const loc = locale as SeoLocale;
-  const coverage = coverageText(t, facts, loc);
-  const updated = facts ? seoDate(facts.updatedAt, loc) : "";
   const faq = homeFaqEntries(t, facts, loc);
+  const hasFigures = !!facts && facts.replays > 0;
+  const since = facts ? seoDate(facts.firstGameAt, loc) : "";
+  const updated = facts ? seoDate(facts.updatedAt, loc) : "";
   return (
     <section className="home-section home-about" aria-labelledby="home-about-title">
-      <div className="home-head">
-        <div>
-          <p className="ds-eyebrow">{t("home.about.eyebrow")}</p>
-          <h2 id="home-about-title" className="home-h2">
-            {t("home.about.title")}
-          </h2>
-        </div>
-      </div>
-      <div className="home-about-grid">
-        <div className="home-about-text">
-          <p>{t("home.about.intro")}</p>
-          {coverage && <p>{coverage}</p>}
-          {facts?.updatedAt && updated ? (
-            <p className="home-about-updated">
-              {t("home.about.updated")}{" "}
-              <time dateTime={facts.updatedAt} className="ds-num">
-                {updated}
-              </time>
-            </p>
-          ) : (
-            <p className="home-notice" role="status">
-              {t("home.about.unavailable")}
-            </p>
-          )}
-          <nav aria-label={t("home.about.linksLabel")}>
-            <ul className="home-about-links">
-              {LINKS.map((l) => (
-                <li key={l.href}>
-                  <a href={l.href}>{t(l.key)}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-        <div className="home-about-faq">
-          <h3 className="home-about-h3">{t("home.about.faqTitle")}</h3>
-          <dl>
-            {faq.map((e) => (
-              <div key={e.q} className="home-faq-item">
-                <dt>{e.q}</dt>
-                <dd>{e.a}</dd>
-              </div>
+      <header className="home-about-head">
+        <p className="ds-eyebrow">{t("home.about.eyebrow")}</p>
+        <h2 id="home-about-title" className="home-h2">
+          {t("home.about.title")}
+        </h2>
+        <p className="home-about-intro">{t("home.about.intro")}</p>
+      </header>
+
+      {hasFigures ? (
+        <dl className="home-about-facts ds-card" aria-label={t("home.about.facts.label")}>
+          <div className="home-about-fact">
+            <dt>{t("home.about.facts.replays")}</dt>
+            <dd className="ds-num">{seoNumber(facts.replays, loc)}</dd>
+          </div>
+          <div className="home-about-fact">
+            <dt>{t("home.about.facts.playerGames")}</dt>
+            <dd className="ds-num">{seoNumber(facts.playerGames, loc)}</dd>
+          </div>
+          <div className="home-about-fact">
+            <dt>{t("home.about.facts.players")}</dt>
+            <dd className="ds-num">{seoNumber(facts.players, loc)}</dd>
+          </div>
+          {since && facts.firstGameAt ? (
+            <div className="home-about-fact home-about-fact--date">
+              <dt>{t("home.about.facts.since")}</dt>
+              <dd>
+                <time dateTime={facts.firstGameAt}>{since}</time>
+              </dd>
+            </div>
+          ) : null}
+          {updated && facts.updatedAt ? (
+            <div className="home-about-fact home-about-fact--date">
+              <dt>{t("home.about.facts.updated")}</dt>
+              <dd>
+                <time dateTime={facts.updatedAt}>{updated}</time>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : (
+        <p className="home-notice" role="status">
+          {t("home.about.unavailable")}
+        </p>
+      )}
+
+      <div className="home-about-cols">
+        <nav className="home-about-pages" aria-labelledby="home-about-links-title">
+          <h3 id="home-about-links-title" className="home-about-h3">
+            {t("home.about.linksLabel")}
+          </h3>
+          <ul className="home-about-links" role="list">
+            {LINKS.map((l) => (
+              <li key={l.href}>
+                <a className="home-about-link" href={l.href}>
+                  <span>{t(l.key)}</span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              </li>
             ))}
-          </dl>
+          </ul>
+        </nav>
+        <div className="home-about-faq">
+          <h3 id={FAQ_ID} className="home-about-h3">
+            {t("home.about.faqTitle")}
+          </h3>
+          <div className="home-faq-list">
+            {faq.map((e) => (
+              <details key={e.q} className="home-faq-item">
+                <summary>
+                  <span>{e.q}</span>
+                  <ChevronDown className="home-faq-chev" size={18} aria-hidden="true" />
+                </summary>
+                <p>{e.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </div>
     </section>

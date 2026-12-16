@@ -37,12 +37,6 @@ export const en = {
     modLibrary: "Mod library",
     workbench: "Mod workbench",
     live: "Live",
-    battleLab: "Battle lab",
-    battleLabShort: "Battle lab",
-    /* QA R1 n°1 (P0) : libellé minimal de la nav connectée à l'étroit —
-       « Battle lab » n'était pas plus court que le libellé moyen. */
-    battleLabTiny: "Lab",
-    beta: "BETA",
     signIn: "Sign in",
     submit: "Submit",
   },
@@ -303,6 +297,12 @@ export const en = {
       statsTitle: "Average match stats",
       statsBody: "What players do on average in a game: troops, buildings, researches, month by month.",
     },
+    lab: {
+      title: "Battle lab",
+      beta: "BETA",
+      body: "Compose two armies from the game data and watch the fight play out in the simulator.",
+      cta: "Open the lab",
+    },
     about: {
       eyebrow: "About the data",
       title: "War Selection stats, explained",
@@ -310,8 +310,15 @@ export const en = {
         "WS ATLAS is an independent War Selection stats site. It reads the replays that players publish and turns them into match ratings, player profiles, a monthly leaderboard and average match statistics.",
       coverage:
         "The archive holds {replays} published replays: {playerGames} player-games by {players} distinct players, recorded since {since}.",
-      updated: "Last updated:",
       unavailable: "Live figures are temporarily unavailable; the explanations below still apply.",
+      facts: {
+        label: "Key figures",
+        replays: "Published replays",
+        playerGames: "Player-games",
+        players: "Distinct players",
+        since: "Archived since",
+        updated: "Last updated",
+      },
       linksLabel: "Key pages",
       links: {
         replay: "Replay analysis",
@@ -320,6 +327,7 @@ export const en = {
         units: "Units",
         maps: "Maps",
         methodology: "Methodology",
+        faq: "Frequently asked questions",
       },
       faqTitle: "Frequently asked questions",
       faq: {
