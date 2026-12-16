@@ -145,5 +145,18 @@ distante) :
   vivant d'une stack (report des dégâts = règle moteur), presets.
 - Sans hash : la page s'ouvre sur le composeur, chargé avec la grande
   bataille (seed 18, `diorama/data/duel.json`, identique au caractère près).
-- Le placement est de la présentation : le moteur v4 est 1D, toutes les
-  stacks d'un camp partent de la même ligne.
+- **Composer la bataille** (compose-v2) : assistant en 4 étapes (Bataille ·
+  Armées · Terrain · Lancer), gabarits `diorama3d/compose/compose.{html,css,js}`
+  injectés par `build.mjs` (le JS n'est pas dans le `String.raw` de la scène).
+  Étape 3 = placement libre à l'échelle (mètres) + formation par troupe.
+- Lien étendu, **purement additif** : `&fA=<clé,…>&xA=<m,…>` (idem `fB`/`xB`),
+  listes alignées sur `A`/`B`, case vide = défaut. `fA` = clé de formation du
+  contrat (`FORMATIONS`, `familyOf`), `xA` = centre de la troupe en mètres sur
+  l'axe A→B, dans la zone du camp (`deployZone` : A ≤ g/2 − 5, B ≥ g/2 + 5,
+  g = `openingGap`/1000). Sans placement, le hash est celui d'avant, octet
+  pour octet ; un ancien décodeur ignore ces paramètres.
+- Tant que le moteur embarqué ignore `x`/`formation` (sonde au chargement),
+  la bataille part du placement auto et l'assistant le dit. L'ordre latéral
+  (haut → bas) reste de la présentation (couloirs du rendu 3D).
+- Tests d'interaction : `diorama3d/qa/compose-v2.test.mjs` (Playwright,
+  page servie en statique, `URL=` / `HEAD_URL=`).

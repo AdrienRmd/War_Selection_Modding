@@ -7,8 +7,13 @@ import { RULES_VERSION_V4, getUnit, rangeBandV4, roster, simulateV4 } from "@ws/
 import { CAVALRY_TAG, STRONG_COUNTER_RATIO } from "../../packages/ws-sim/src/v4/rules";
 import type { SimLogV4 } from "@ws/sim";
 import {
+  FORMATIONS,
   LAB_LIMITS,
   LAB_PRESETS,
+  checkPlacement,
+  defaultFormation,
+  deployZone,
+  familyOf,
   ageLevel,
   aliveSeries,
   autoPlacement,
@@ -441,5 +446,145 @@ describe("unitProfile — fiche épurée (L2) : jauges relatives à l'âge, port
 
   it("déterministe : même entrée, même profil", () => {
     for (const u of roster.slice(0, 20)) expect(prof(u.id)).toEqual(prof(u.id));
+  });
+});
+
+/* ── compose-v2 : stack étendu du CONTRAT (formation, x en mètres) ───── */
+describe("lien étendu compose-v2 (formations + positions)", () => {
+  const base: LabSetup = {
+    seed: 11,
+    budget: null,
+    A: [
+      { id: "WarSelection/3/ee/husaria", count: 8 },
+      { id: "WarSelection/3/ew/musketeer", count: 12 },
+    ],
+    B: [{ id: "WarSelection/3/ew/pikeman", count: 16 }],
+  };
+  const famOf = (id: string) => {
+    const u = getUnit(id);
+    return u ? familyOf(u, rangeBandV4(u).role) : undefined;
+  };
+
+  it("sans placement : hash STRICTEMENT identique à l'ancien format", () => {
+    expect(encodeLab(base)).toBe("#s=11&b=0&A=3/ee/husaria*8,3/ew/musketeer*12&B=3/ew/pikeman*16");
+    const withNulls: LabSetup = { ...base, A: base.A.map((u) => ({ ...u, formation: null, x: null })) };
+    expect(encodeLab(withNulls)).toBe(encodeLab(base));
+  });
+
+  it("aller-retour exact avec formations et x (listes alignées, vides = null)", () => {
+    const lab: LabSetup = {
+      ...base,
+      A: [
+        { id: "WarSelection/3/ee/husaria", count: 8, formation: "cavalry_line", x: 40 },
+        { id: "WarSelection/3/ew/musketeer", count: 12 },
+      ],
+      B: [{ id: "WarSelection/3/ew/pikeman", count: 16, formation: "hedgehog" }],
+    };
+    const h = encodeLab(lab);
+    expect(h).toBe(encodeLab(base) + "&fA=cavalry_line,&xA=40,&fB=hedgehog");
+    expect(decodeLab(h, supply)).toEqual({ ok: true, lab });
+  });
+
+  it("un ancien lien se décode et se simule EXACTEMENT comme avant", () => {
+    const old = "#s=11&b=0&A=3/ee/husaria*8,3/ew/musketeer*12&B=3/ew/pikeman*16";
+    const r = decodeLab(old, supply);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const u of [...r.lab.A, ...r.lab.B]) {
+      expect(u.formation).toBeUndefined();
+      expect(u.x).toBeUndefined();
+    }
+    const input = toSimInput(r.lab, RULES_VERSION_V4);
+    expect(JSON.stringify(input.armyA.units)).toBe(
+      JSON.stringify([
+        { id: "WarSelection/3/ee/husaria", count: 8 },
+        { id: "WarSelection/3/ew/musketeer", count: 12 },
+      ]),
+    );
+    expect(JSON.stringify(run(r.lab))).toBe(JSON.stringify(run(base)));
+  });
+
+  it("toSimInput ne transmet formation / x que s'ils sont posés", () => {
+    const input = toSimInput(
+      { ...base, A: [{ id: "WarSelection/3/ee/husaria", count: 8, formation: "wedge", x: 30 }, base.A[1]] },
+      RULES_VERSION_V4,
+    );
+    expect(input.armyA.units[0]).toEqual({ id: "WarSelection/3/ee/husaria", count: 8, formation: "wedge", x: 30 });
+    expect(Object.keys(input.armyA.units[1])).toEqual(["id", "count"]);
+  });
+
+  it("refuse les extensions illisibles", () => {
+    const h = encodeLab(base);
+    const err = (x: string) => {
+      const r = decodeLab(h + x, supply);
+      return r.ok ? "" : r.error;
+    };
+    expect(err("&fA=wedge")).toMatch(/placement/); // longueur ≠ 2
+    expect(err("&fA=tortue,")).toMatch(/formation inconnue/);
+    expect(err("&xA=-3,")).toMatch(/position/);
+    expect(err("&xA=1.5,")).toMatch(/position/);
+  });
+
+  it("familles du contrat sur le roster réel", () => {
+    const fam = (id: string) => famOf("WarSelection/" + id);
+    expect(fam("3/ee/pikeman")).toBe("pike");
+    expect(fam("3/ew/halberdier")).toBe("pike");
+    expect(fam("3/ee/landsknecht")).toBe("pike");
+    expect(fam("3/ae/asigaru-yari")).toBe("pike");
+    expect(fam("3/aw/janissary")).toBe("melee");
+    expect(fam("2/e/swordman")).toBe("melee");
+    expect(fam("3/ew/longbow")).toBe("archer");
+    expect(fam("3/ee/crossbow")).toBe("archer");
+    expect(fam("3/ae/chokonu")).toBe("archer");
+    expect(fam("1/slinger")).toBe("archer");
+    expect(fam("3/ew/musketeer")).toBe("gunpowder");
+    expect(fam("3/ae/arquebusier")).toBe("gunpowder");
+    expect(fam("3/ee/grenadier")).toBe("gunpowder");
+    expect(fam("3/aw/sarbaz")).toBe("gunpowder");
+    expect(fam("3/ee/strelets")).toBe("gunpowder");
+    expect(fam("3/ee/husaria")).toBe("cavalry");
+    expect(fam("3/ew/knight")).toBe("cavalry");
+    expect(fam("3/aw/oglan")).toBe("light_cav");
+    expect(fam("2/a/mounted_archer")).toBe("light_cav");
+    expect(fam("3/ew/mounted_crossbow")).toBe("light_cav");
+    expect(fam("3/ee/dragoon")).toBe("light_cav");
+    expect(fam("4/ps/camel_machinegun")).toBe("light_cav");
+    expect(fam("3/ee/catapult")).toBe("siege");
+    expect(fam("3/ew/cannon/elevation")).toBe("siege");
+    // tout le roster a une famille, et 1 à 3 formations (défaut = première)
+    for (const u of roster) {
+      const f = familyOf(u, rangeBandV4(u).role);
+      expect(FORMATIONS[f].length).toBeGreaterThan(0);
+      expect(defaultFormation(f)).toBe(FORMATIONS[f][0]);
+    }
+  });
+
+  it("défauts de rôle du contrat", () => {
+    expect(defaultFormation("pike")).toBe("phalanx");
+    expect(defaultFormation("archer")).toBe("loose_line");
+    expect(defaultFormation("gunpowder")).toBe("fire_line");
+    expect(defaultFormation("melee")).toBe("shield_wall");
+    expect(defaultFormation("cavalry")).toBe("wedge");
+    expect(defaultFormation("light_cav")).toBe("skirmish");
+    expect(defaultFormation("siege")).toBe("battery_grouped");
+  });
+
+  it("zones de déploiement : no man's land de 10 m centré sur g/2", () => {
+    expect(deployZone("A", 200)).toEqual([0, 95]);
+    expect(deployZone("B", 200)).toEqual([105, 200]);
+    const g = run(base).openingGap / 1000;
+    const at = (xA: number | null, xB: number | null, fA: string | null = null): LabSetup => ({
+      ...base,
+      A: [{ ...base.A[0], x: xA, formation: fA }, base.A[1]],
+      B: [{ ...base.B[0], x: xB }],
+    });
+    expect(checkPlacement(at(null, null), g, famOf)).toBe(null);
+    expect(checkPlacement(at(0, g), g, famOf)).toBe(null);
+    expect(checkPlacement(at(g / 2 - 5, g / 2 + 5), g, famOf)).toBe(null);
+    expect(checkPlacement(at(g / 2 - 4, null), g, famOf)).toEqual({ side: "A", index: 0, why: "zone" });
+    expect(checkPlacement(at(null, g / 2 + 4), g, famOf)).toEqual({ side: "B", index: 0, why: "zone" });
+    expect(checkPlacement(at(null, g + 1), g, famOf)).toEqual({ side: "B", index: 0, why: "zone" });
+    expect(checkPlacement(at(null, null, "hedgehog"), g, famOf)).toEqual({ side: "A", index: 0, why: "formation" });
+    expect(checkPlacement(at(null, null, "cavalry_line"), g, famOf)).toBe(null);
   });
 });
