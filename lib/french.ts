@@ -992,7 +992,7 @@ export const french: Record<string, string> = {
   建立地图档案: "Créer une fiche de carte",
   "填写玩家需要知道的实际信息。":
     "Renseignez les informations concrètes que les joueurs doivent connaître.",
-  "例如：伏尔加河防线": "Par exemple : Ligne défensive de la Volga",
+  "例如：伏尔加河防线": "Ex. : Ligne de la Volga",
   公开显示的创作者名称: "Nom de créateur affiché publiquement",
   游戏版本: "Version du jeu",
   填写实际测试客户端版本: "Saisissez la version du client réellement testée",

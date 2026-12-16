@@ -52,6 +52,23 @@
     display: none;
   }
 }
+/* QA R1 n°13 (16/12/2026) : pages à assistant (/submit, éditeur de mods) —
+   le CTA final « Continuer » ancré en bas de formulaire et l'aperçu live
+   passaient sous la pilule du FAB en 768–1100. Le FAB s'y réduit à son
+   icône (même forme qu'en mobile) et la rangée d'actions de l'assistant
+   garde un couloir à droite : le CTA ne finit plus sous le FAB (7 px de
+   recouvrement mesurés à 768). */
+body:has(.sw-footer) .feedback-fab {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+body:has(.sw-footer) .feedback-fab-label {
+  display: none;
+}
+body:has(.sw-footer) .sw-footer {
+  padding-right: 16px;
+}
 @media (prefers-reduced-motion: reduce) {
   .feedback-fab {
     transition: none;
