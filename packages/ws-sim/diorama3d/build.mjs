@@ -41,18 +41,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DUEL = JSON.parse(readFileSync(process.env.DUEL_JSON || join(HERE, "..", "diorama", "data", "duel.json"), "utf8"));
 const OUT = process.env.OUT_HTML || join(HERE, "battle-field.html");
 
+/* Bundles esbuild lus sur sa SORTIE STANDARD (compose-v2) : plus aucun
+   fichier intermédiaire dans /tmp (règle L21) ; contenu identique à
+   l'ancien --outfile. */
+const esbuild = (entry) =>
+  execFileSync("npx", ["esbuild", entry, "--bundle", "--minify", "--format=esm"], { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, encoding: "utf8" });
+
 /* Three.js r187 (épinglé : node_modules du repo) → bundle ESM minifié. */
-execFileSync(
-  "npx",
-  [
-    "esbuild",
-    join(HERE, "..", "..", "..", "node_modules/three/build/three.module.js"),
-    "--bundle", "--minify", "--format=esm",
-    "--outfile=/tmp/three.bundle.min.mjs",
-  ],
-  { stdio: "pipe" },
-);
-const THREE_SRC = readFileSync("/tmp/three.bundle.min.mjs", "utf8");
+const THREE_SRC = esbuild(join(HERE, "..", "..", "..", "node_modules/three/build/three.module.js"));
 
 /* Couleurs de la spec (registre) : A bleu #3b6fd4, B rouge #c8374a. */
 const CAMP_A = "#3b6fd4";
@@ -63,12 +59,14 @@ const CAMP_B = "#c8374a";
    bundlés par esbuild et inlinés comme Three — la page re-simule dans le
    navigateur la composition du hash d'URL (déterministe : même lien, même
    bataille). */
-execFileSync(
-  "npx",
-  ["esbuild", join(HERE, "..", "lab", "entry.ts"), "--bundle", "--minify", "--format=esm", "--outfile=/tmp/ws-lab-engine.min.mjs"],
-  { stdio: "pipe" },
-);
-const ENGINE_SRC = readFileSync("/tmp/ws-lab-engine.min.mjs", "utf8");
+const ENGINE_SRC = esbuild(join(HERE, "..", "lab", "entry.ts"));
+
+/* Composer la bataille — assistant 4 étapes (compose-v2) : gabarits
+   séparés (le JS n'est PAS dans le String.raw de la scène : gabarits de
+   chaîne autorisés), injectés tels quels dans la page. */
+const COMPOSE_JS = readFileSync(join(HERE, "compose", "compose.js"), "utf8");
+const COMPOSE_CSS = readFileSync(join(HERE, "compose", "compose.css"), "utf8");
+const COMPOSE_HTML = readFileSync(join(HERE, "compose", "compose.html"), "utf8");
 
 /* Noms FR officiels (index du site, lib/units-index.json), nation et
    libellés de tags, pour les SEULES unités du roster de simulation. */
@@ -110,6 +108,16 @@ let DUEL = DEFAULT_DUEL, LAB_ERROR = linked.ok ? null : linked.error, FROM_LINK 
 if (linked.ok) {
   try { DUEL = ENGINE.simulateV4(ENGINE.toSimInput(linked.lab, ENGINE.RULES_VERSION_V4)); FROM_LINK = true; }
   catch (e) { LAB_ERROR = "simulation impossible : " + (e && e.message ? e.message : e); }
+}
+/* compose-v2 : positions / formations du lien hors règles (x hors de la
+   zone du camp pour l'ouverture g de CES armées, formation d'une autre
+   famille) → traité comme un lien illisible : bataille par défaut + alerte. */
+if (FROM_LINK) {
+  const issue = ENGINE.checkPlacement(linked.lab, DUEL.openingGap / 1000, (id) => (UNIT[id] ? ENGINE.familyOf(UNIT[id], roleOfUnit(id)) : undefined));
+  if (issue) {
+    LAB_ERROR = issue.why === "zone" ? "position hors de la zone de déploiement (armée " + (issue.side === "A" ? "bleue" : "rouge") + ")" : "formation inconnue pour une troupe (armée " + (issue.side === "A" ? "bleue" : "rouge") + ")";
+    FROM_LINK = false; DUEL = DEFAULT_DUEL;
+  }
 }
 /* Placement latéral (ordre des couloirs, haut → bas) : celui du lien, sinon
    le placement auto (mêlée/choc au centre, tireurs, siège aux ailes). */
@@ -2274,290 +2282,8 @@ function labRender(t) {
   if (tip && !tip.hidden && hovered && !soldiers[hovered.key].some((x) => x.fallT > t)) tip.hidden = true;
 }
 
-/* ── COMPOSEUR D'ARMÉES : préparation AVANT la bataille ───────────────── */
-const compose = document.querySelector("[data-compose]");
-const $c = (sel) => compose.querySelector(sel);
-const catList = $c("[data-cat-list]"), catCard = $c("[data-cat-card]"), catSearch = $c("[data-cat-search]");
-const catAge = $c("[data-cat-age]"), catCls = $c("[data-cat-cls]");
-const seedIn = $c("[data-seed]"), budgetIn = $c("[data-budget]"), cError = $c("[data-c-error]"), cAlert = $c("[data-c-alert]");
-/* QA R3 n°6 : l'erreur vit en deux exemplaires — bandeau au-dessus du
-   pied en bureau, ligne du pied collé en écran défilant ; un seul setter
-   écrit les deux, la media query CSS choisit lequel s'affiche. */
-const cErrors = [...compose.querySelectorAll("[data-c-error]")];
-const setErr = (t) => { for (const el of cErrors) el.textContent = t; };
-const fieldEl = $c("[data-field]");
-const LIM = ENGINE.LAB_LIMITS;
-let draft = null, resumeAfterCompose = false, lastFocus = null;
-/* QA R1 n°9 : lien de partage non lu — tant que l'utilisateur n'a pas
-   touché le composeur, aucun préréglage n'est surligné (la surbrillance
-   « Grande bataille » laissait croire que le lien avait marché). */
-let linkFailed = !!LAB_ERROR;
-compose.addEventListener("pointerdown", () => { linkFailed = false; }, true);
-const cloneLab = (lab) => ({ seed: lab.seed, budget: lab.budget, A: lab.A.map((u) => ({ id: u.id, count: u.count })), B: lab.B.map((u) => ({ id: u.id, count: u.count })) });
-const ROSTER = ENGINE.roster.slice().sort((a, b) => a.age - b.age || a.cls.localeCompare(b.cls) || unitName(a.id, 1).localeCompare(unitName(b.id, 1), "fr"));
-const supplyOfList = (list) => ENGINE.supplyOf(list, SUPPLY);
-const soldiersOf = (list) => list.reduce((s2, u) => s2 + u.count, 0);
-/* Homonymes du dataset (« Cavalier », « Lancier »…) : nation entre parenthèses. */
-const nameCount = new Map();
-for (const u of ROSTER) nameCount.set(unitName(u.id, 1), (nameCount.get(unitName(u.id, 1)) || 0) + 1);
-const catName = (id) => unitName(id, 1) + (nameCount.get(unitName(id, 1)) > 1 && nationOf(id) ? " (" + nationOf(id) + ")" : "");
-for (const a of [...new Set(ROSTER.map((u) => u.age))]) catAge.append(new Option("Âge " + a, String(a)));
-for (const [k, v] of Object.entries(CLS_FR)) catCls.append(new Option(cap(v), k));
-
-function unitCard(u) {
-  return "<strong>" + esc(unitName(u.id, 1)) + '</strong> <span class="lab-muted">· âge ' + u.age + " · " + esc(nationOf(u.id)) + " · " + CLS_FR[u.cls] + "</span><br>" +
-    "PV " + kv(u.hp) + " · armure " + kv(u.armor) + " · vitesse " + kv(u.speed) + " · supply " + u.supply + "<br>" +
-    rangeText(u.id) + " · dégâts/s " + kv(u.dps) + (countersText(u) ? " · contre " + esc(countersText(u)) : "");
-}
-function renderCatalog() {
-  const q = catSearch.value.trim().toLowerCase(), age = catAge.value, cls = catCls.value;
-  const items = ROSTER.filter((u) =>
-    (!age || String(u.age) === age) && (!cls || u.cls === cls) &&
-    (!q || (unitName(u.id, 1) + " " + nationOf(u.id) + " " + u.id + " " + CLS_FR[u.cls]).toLowerCase().includes(q)));
-  catList.innerHTML = items.map((u) => {
-    const inA = draft.A.some((x) => x.id === u.id), inB = draft.B.some((x) => x.id === u.id);
-    const fullA = draft.A.length >= LIM.maxStacks, fullB = draft.B.length >= LIM.maxStacks;
-    return '<li data-id="' + esc(u.id) + '" tabindex="-1">' +
-      '<button type="button" class="lab-add" data-add="A"' + (inA || fullA ? " disabled" : "") + ' aria-label="Ajouter ' + esc(unitName(u.id, 1)) + ' au camp A">+A</button>' +
-      '<span class="lab-cat-name">' + glyphSvg(kindOf(u.id), "A").replace(CAMP.A, "#3a4352") + "<span>" + esc(catName(u.id)) + '</span><span class="lab-muted">' + u.age + " · " + CLS_FR[u.cls] + " · " + u.supply + " sup.</span></span>" +
-      '<button type="button" class="lab-add lab-add-b" data-add="B"' + (inB || fullB ? " disabled" : "") + ' aria-label="Ajouter ' + esc(unitName(u.id, 1)) + ' au camp B">+B</button></li>';
-  }).join("") || '<li class="lab-muted">Aucune unité.</li>';
-}
-const showCard = (id) => { if (UNIT[id]) catCard.innerHTML = unitCard(UNIT[id]); };
-catList.addEventListener("pointerover", (e) => { const li = e.target.closest("li[data-id]"); if (li) showCard(li.getAttribute("data-id")); });
-catList.addEventListener("focusin", (e) => { const li = e.target.closest("li[data-id]"); if (li) showCard(li.getAttribute("data-id")); });
-catList.addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-add]");
-  if (!b) {
-    /* QA R1 n°8 : au doigt il n'y a pas de survol — un tap sur la ligne
-       (hors boutons +A/+B) ouvre la fiche de l'unité. */
-    const li = e.target.closest("li[data-id]");
-    if (li) showCard(li.getAttribute("data-id"));
-    return;
-  }
-  const id = b.closest("li").getAttribute("data-id"), side = b.getAttribute("data-add");
-  if (draft[side].some((x) => x.id === id) || draft[side].length >= LIM.maxStacks) return;
-  draft[side].push({ id, count: Math.max(1, Math.min(20, Math.round(12 / Math.max(1, UNIT[id].supply)))) });
-  renderCompose();
-});
-for (const el of [catSearch, catAge, catCls]) el.addEventListener("input", renderCatalog);
-
-/* Camps : effectif, ordre (placement), retrait. */
-function renderSide(side) {
-  const box = $c('[data-army="' + side + '"]');
-  const list = draft[side];
-  const sup = supplyOfList(list), n = soldiersOf(list);
-  const over = draft.budget !== null && sup > draft.budget;
-  box.querySelector("[data-army-sum]").innerHTML =
-    '<span class="' + (over ? "lab-warn" : "") + '">supply ' + sup + (draft.budget !== null ? " / " + draft.budget : "") + "</span> · " + n + " soldat" + (n > 1 ? "s" : "") + " · " + list.length + "/" + LIM.maxStacks + " escouades";
-  /* QA R2 n°9 (R1 n°16 resté partiel) : en-tête discret des colonnes
-     effectif/supply dès qu'il y a une ligne — le title est inopérant au
-     toucher ; aucune largeur n'est volée aux lignes. */
-  box.querySelector("[data-army-cols]").hidden = !list.length;
-  box.querySelector("[data-army-list]").innerHTML = list.map((u, i) =>
-    '<li data-i="' + i + '">' + glyphSvg(kindOf(u.id), side) +
-    '<span class="lab-army-name" title="' + esc(nationOf(u.id)) + '">' + esc(unitName(u.id, u.count)) + "</span>" +
-    '<span class="lab-step"><button type="button" data-step="-1" aria-label="Retirer un soldat">−</button>' +
-    '<input type="number" inputmode="numeric" min="1" max="' + LIM.maxCount + '" value="' + u.count + '" aria-label="Effectif ' + esc(unitName(u.id, 2)) + '" data-count>' +
-    '<button type="button" data-step="1" aria-label="Ajouter un soldat">+</button></span>' +
-    '<span class="lab-muted lab-sup" title="Supply de l’escouade (effectif × supply par soldat)">' + UNIT[u.id].supply * u.count + "</span>" +
-    '<button type="button" data-move="-1" aria-label="Monter (couloir)"' + (i === 0 ? " disabled" : "") + ">▲</button>" +
-    '<button type="button" data-move="1" aria-label="Descendre (couloir)"' + (i === list.length - 1 ? " disabled" : "") + ">▼</button>" +
-    '<button type="button" data-del aria-label="Retirer l\'escouade">×</button></li>').join("") ||
-    '<li class="lab-muted">Ajoutez des unités depuis le catalogue.</li>';
-}
-function onArmy(e) {
-  const side = e.currentTarget.getAttribute("data-army");
-  const li = e.target.closest("li[data-i]");
-  if (!li) return;
-  const i = +li.getAttribute("data-i"), list = draft[side];
-  const b = e.target.closest("button");
-  if (e.type === "click" && b) {
-    if (b.hasAttribute("data-step")) list[i].count = Math.max(1, Math.min(LIM.maxCount, list[i].count + +b.getAttribute("data-step")));
-    else if (b.hasAttribute("data-move")) { const j = i + +b.getAttribute("data-move"); if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]]; }
-    else if (b.hasAttribute("data-del")) list.splice(i, 1);
-    else return;
-    renderCompose();
-    const again = $c('[data-army="' + side + '"] li[data-i="' + Math.min(i, list.length - 1) + '"] [' + [...b.attributes].find((a) => a.name.startsWith("data-")).name + "]");
-    if (again && !again.disabled) again.focus();
-  } else if (e.type === "change" && e.target.hasAttribute("data-count")) {
-    const v = parseInt(e.target.value, 10);
-    list[i].count = Math.max(1, Math.min(LIM.maxCount, Number.isFinite(v) ? v : 1));
-    renderCompose();
-  }
-}
-for (const side of ["A", "B"]) {
-  const box = $c('[data-army="' + side + '"]');
-  box.addEventListener("click", onArmy);
-  box.addEventListener("change", onArmy);
-}
-
-/* Placement (vue de dessus) : un bloc par escouade, hauteur ∝ largeur de
-   la formation ; glisser verticalement (ou ↑/↓ au clavier) = changer de
-   couloir. A à gauche, B à droite, comme sur le champ. */
-const blockW = (u) => { const k = KIND[kindOf(u.id)]; const rows = Math.max(1, Math.round(Math.sqrt(u.count / k.aspect))); return Math.ceil(u.count / rows) * k.sz; };
-function renderField() {
-  const H = fieldEl.clientHeight || 220, PAD = 8, GAPPX = 6;
-  const tot = (list) => list.reduce((s2, u) => s2 + blockW(u), 0);
-  const scale = Math.min(6, ...["A", "B"].map((s2) => (H - 2 * PAD - GAPPX * Math.max(0, draft[s2].length - 1)) / Math.max(1, tot(draft[s2]))));
-  let html = '<div class="lab-field-mid" aria-hidden="true"></div>';
-  /* QA R2 n°7 : les deux camps vides → consigne au centre du champ
-     (zone muette sinon, aucun bloc à glisser). */
-  if (!draft.A.length && !draft.B.length)
-    html += '<p class="lab-field-empty">Ajoutez des escouades : elles apparaîtront ici, à glisser par couloir.</p>';
-  for (const side of ["A", "B"]) {
-    const list = draft[side];
-    const hs = list.map((u) => Math.max(18, blockW(u) * scale));
-    const sum = hs.reduce((a, b) => a + b, 0) + GAPPX * Math.max(0, list.length - 1);
-    let y = Math.max(PAD, (H - sum) / 2);
-    list.forEach((u, i) => {
-      html += '<div class="lab-blk lab-blk-' + side + '" tabindex="0" role="button" data-side="' + side + '" data-i="' + i + '" style="top:' + y.toFixed(0) + "px;height:" + hs[i].toFixed(0) + 'px" aria-label="' + esc(unitName(u.id, u.count)) + ", couloir " + (i + 1) + " sur " + list.length + ' (↑/↓ pour déplacer)">' + glyphSvg(kindOf(u.id), side) + "<span>" + u.count + " " + esc(unitName(u.id, u.count)) + "</span></div>";
-      y += hs[i] + GAPPX;
-    });
-  }
-  fieldEl.innerHTML = html;
-}
-let fieldDrag = null;
-fieldEl.addEventListener("pointerdown", (e) => {
-  const blk = e.target.closest(".lab-blk");
-  if (!blk) return;
-  e.preventDefault();
-  blk.setPointerCapture(e.pointerId);
-  fieldDrag = { blk, side: blk.getAttribute("data-side"), i: +blk.getAttribute("data-i"), y0: e.clientY };
-  blk.classList.add("lab-dragging");
-});
-fieldEl.addEventListener("pointermove", (e) => {
-  if (!fieldDrag) return;
-  fieldDrag.blk.style.transform = "translateY(" + (e.clientY - fieldDrag.y0) + "px)";
-});
-const endFieldDrag = (e) => {
-  if (!fieldDrag) return;
-  const { blk, side, i } = fieldDrag;
-  fieldDrag = null;
-  const r = blk.getBoundingClientRect(), cy = r.top + r.height / 2;
-  const others = [...fieldEl.querySelectorAll('.lab-blk[data-side="' + side + '"]')].filter((x) => x !== blk);
-  let j = 0;
-  for (const o of others) { const q = o.getBoundingClientRect(); if (cy > q.top + q.height / 2) j++; }
-  const list = draft[side];
-  const [m] = list.splice(i, 1);
-  list.splice(j, 0, m);
-  renderCompose();
-  const again = fieldEl.querySelector('.lab-blk[data-side="' + side + '"][data-i="' + j + '"]');
-  if (again && e.type === "pointerup") again.focus({ preventScroll: true });
-};
-fieldEl.addEventListener("pointerup", endFieldDrag);
-fieldEl.addEventListener("pointercancel", endFieldDrag);
-fieldEl.addEventListener("keydown", (e) => {
-  const blk = e.target.closest(".lab-blk");
-  if (!blk || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-  e.preventDefault();
-  const side = blk.getAttribute("data-side"), i = +blk.getAttribute("data-i"), j = i + (e.key === "ArrowUp" ? -1 : 1), list = draft[side];
-  if (j < 0 || j >= list.length) return;
-  [list[i], list[j]] = [list[j], list[i]];
-  renderCompose();
-  fieldEl.querySelector('.lab-blk[data-side="' + side + '"][data-i="' + j + '"]').focus();
-});
-
-/* Scénarios. */
-const presetBox = $c("[data-presets]");
-function loadPreset(key) {
-  if (key === "vide") draft = { seed: draft.seed, budget: 80, A: [], B: [] };
-  else {
-    const p = ENGINE.LAB_PRESETS.find((x) => x.key === key);
-    if (!p) return;
-    draft = cloneLab(p.lab);
-    draft.A = ENGINE.autoPlacement(draft.A, roleOfUnit);
-    draft.B = ENGINE.autoPlacement(draft.B, roleOfUnit);
-  }
-  setErr("");
-  renderCompose();
-}
-presetBox.innerHTML = ENGINE.LAB_PRESETS.map((p) => '<button type="button" data-preset="' + p.key + '" title="' + esc(p.blurb) + '">' + esc(p.name) + "</button>").join("") +
-  '<button type="button" data-preset="vide" title="Deux camps vides, budget 80">Vide</button>';
-presetBox.addEventListener("click", (e) => { const b = e.target.closest("[data-preset]"); if (b) loadPreset(b.getAttribute("data-preset")); });
-
-function readKnobs() {
-  const sd = parseInt(seedIn.value, 10);
-  draft.seed = Number.isFinite(sd) && sd >= 0 ? Math.min(LIM.maxSeed, sd) : 0;
-  const bv = budgetIn.value.trim();
-  draft.budget = bv === "" ? null : Math.max(1, Math.min(LIM.maxBudget, parseInt(bv, 10) || 1));
-}
-seedIn.addEventListener("change", () => { readKnobs(); renderCompose(); });
-budgetIn.addEventListener("change", () => { readKnobs(); renderCompose(); });
-$c("[data-seed-rand]").addEventListener("click", () => { draft.seed = Math.floor(Math.random() * 100000); renderCompose(); });
-$c("[data-budget-even]").addEventListener("click", () => {
-  draft.budget = Math.max(1, supplyOfList(draft.A), supplyOfList(draft.B));
-  renderCompose();
-});
-
-function renderCompose() {
-  seedIn.value = String(draft.seed);
-  budgetIn.value = draft.budget === null ? "" : String(draft.budget);
-  renderSide("A");
-  renderSide("B");
-  renderCatalog();
-  renderField();
-  const sa = supplyOfList(draft.A), sb = supplyOfList(draft.B);
-  const gap = Math.max(sa, sb) ? Math.round((100 * Math.abs(sa - sb)) / Math.max(sa, sb)) : 0;
-  $c("[data-balance]").innerHTML = "Supply A " + sa + " · B " + sb + (gap > 8 ? ' · <span class="lab-warn">écart ' + gap + " %</span>" : gap ? " · écart " + gap + " %" : " · équilibré");
-  const p = linkFailed ? null : ENGINE.LAB_PRESETS.find((x) => ENGINE.sameBattle(x.lab, draft));
-  for (const b of presetBox.querySelectorAll("[data-preset]")) b.setAttribute("aria-pressed", String(!!p && b.getAttribute("data-preset") === p.key));
-  $c("[data-preset-blurb]").textContent = linkFailed ? "Grande bataille par défaut (lien de partage non lu)." : p ? p.blurb : "Composition libre.";
-  const err = ENGINE.checkLab(draft, SUPPLY);
-  $c("[data-c-launch]").disabled = !!err;
-  if (!cError.dataset.sticky) setErr(err || "");
-}
-function openCompose(lab, why) {
-  draft = cloneLab(lab || PLACEMENT);
-  lastFocus = document.activeElement;
-  resumeAfterCompose = !paused && simT < TOTAL;
-  paused = true; syncPauseBtn();
-  compose.hidden = false;
-  document.body.classList.add("lab-composing");
-  /* QA R1 n°9 : l'erreur de lien est un bandeau en tête du composeur
-     (avant : petit texte ambre noyé dans le pied, sur 2 lignes). */
-  cAlert.hidden = !why;
-  cAlert.textContent = why ? "Lien de partage non lu : " + why + ". La grande bataille par défaut est chargée à la place." : "";
-  renderCompose();
-  $c("[data-c-launch]").focus({ preventScroll: true });
-}
-function closeCompose(resume) {
-  compose.hidden = true;
-  document.body.classList.remove("lab-composing");
-  if (resume && resumeAfterCompose) { paused = false; syncPauseBtn(); }
-  if (lastFocus && lastFocus.focus) lastFocus.focus();
-}
-const shareUrl = (hash) => location.origin + location.pathname + hash;
-async function copyLink(hash, out) {
-  const url = shareUrl(hash);
-  try { await navigator.clipboard.writeText(url); out.textContent = "Lien copié."; }
-  catch { out.textContent = url; }
-  setTimeout(() => { if (out.textContent === "Lien copié.") out.textContent = ""; }, 2500);
-}
-$c("[data-c-copy]").addEventListener("click", () => {
-  readKnobs();
-  const err = ENGINE.checkLab(draft, SUPPLY);
-  if (err) { setErr(err); return; }
-  copyLink(ENGINE.encodeLab(draft), $c("[data-c-info]"));
-});
-$c("[data-c-close]").addEventListener("click", () => closeCompose(true));
-compose.addEventListener("click", (e) => { if (e.target === compose) closeCompose(true); });
-$c("[data-c-launch]").addEventListener("click", () => {
-  readKnobs();
-  const err = ENGINE.checkLab(draft, SUPPLY);
-  if (err) { setErr(err); return; }
-  const h = ENGINE.encodeLab(draft);
-  if (h === CURRENT_HASH) { // même bataille, même placement : on rejoue sans recharger
-    closeCompose(false);
-    reportDismissed = false; select(null);
-    paused = false; syncPauseBtn(); seek(0);
-    return;
-  }
-  $c("[data-c-launch]").textContent = "Simulation…";
-  location.hash = h.slice(1); // → hashchange → rechargement (re-simulation v4 dans la page)
-});
+__COMPOSE_JS__
 window.addEventListener("hashchange", () => location.reload());
-window.addEventListener("resize", () => { if (!compose.hidden) renderField(); });
 
 /* Boutons de la bataille : composer, partager. */
 document.querySelector("[data-open-compose]").addEventListener("click", () => openCompose(PLACEMENT));
@@ -2740,7 +2466,7 @@ const CSS_LAB = String.raw`
 .lab-brand h1{font:600 13px/1.2 var(--mono);color:#f0f3f7;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
 .lab-back{color:#8b96a5;text-decoration:none;font-size:11px;letter-spacing:.06em;padding-right:10px;border-right:1px solid rgba(255,255,255,.14)}
 .lab-back:hover{color:#f0f3f7}
-.lab-back:focus-visible,.lab-x:focus-visible,.lab-compose button:focus-visible,.lab-compose input:focus-visible,.lab-compose select:focus-visible,.lab-blk:focus-visible,.lab-controls select:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+.lab-back:focus-visible,.lab-x:focus-visible,.lab-controls select:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
 .lab-beta{display:inline-block;padding:2px 6px;border-radius:4px;border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);color:#fbbf24;font:600 10px/1.2 var(--mono);letter-spacing:.12em;vertical-align:middle}
 .lab-beta-txt{color:#fbbf24;font-weight:600;letter-spacing:.1em}
 .lab-muted{color:#8b96a5}
@@ -2857,156 +2583,7 @@ body.lab-reporting .lab-journal{display:none}
   .lab-banner.lab-with-report{padding-right:0;padding-top:calc(120px + env(safe-area-inset-top))}
 }
 @media (max-width:520px){.lab-report{bottom:calc(132px + env(safe-area-inset-bottom))}.lab-banner.lab-with-report>span{font-size:18px;padding:10px 18px}}
-/* Composeur */
-.lab-compose{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(7,9,12,.55);backdrop-filter:blur(2px)}
-.lab-compose[hidden]{display:none}
-.lab-c-panel{display:flex;flex-direction:column;width:min(1180px,100%);max-height:calc(100vh - 32px);border-radius:14px;background:color-mix(in srgb,#0d1117 96%,transparent);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 60px rgba(0,0,0,.55);color:#c9d1dc;font-size:12px;overflow:hidden}
-/* QA R1 n°21 : hauteur fixée sur bureau — le panneau ne saute plus
-   verticalement selon le scénario chargé (16 / 30 / 36 px mesurés). */
-@media (min-width:641px){.lab-c-panel{height:calc(100vh - 32px)}}
-.lab-c-head{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;padding:14px 16px 8px}
-.lab-c-head h2{font:600 16px/1.3 var(--mono);color:#f0f3f7;letter-spacing:.04em}
-.lab-c-head p{margin-top:4px;font-size:11.5px;line-height:1.5;max-width:80ch}
-.lab-c-presets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
-.lab-c-presets p{flex-basis:100%;font-size:11px}
-.lab-c-label{color:#8b96a5;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
-.lab-chips{display:flex;flex-wrap:wrap;gap:6px}
-.lab-compose button{font:500 12px/1 var(--mono);color:#c9d1dc;background:#141a23;border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:7px 11px;cursor:pointer}
-.lab-compose button:hover:not(:disabled){background:#1b2330;color:#f0f3f7}
-.lab-compose button:disabled{opacity:.38;cursor:default}
-.lab-chips button[aria-pressed="true"]{border-color:#fbbf24;color:#fbbf24}
-.lab-compose input,.lab-compose select{font:500 12px/1 var(--mono);color:#f0f3f7;background:#07090c;border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:7px 8px;min-width:0}
-.lab-c-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(280px,.95fr);grid-template-areas:"a b cat" "place place cat";grid-template-rows:auto 1fr;gap:12px;padding:12px 16px}
-.lab-c-grid h3{font:600 12px/1.3 var(--mono);color:#f0f3f7;letter-spacing:.06em;margin-bottom:4px;display:flex;align-items:center}
-.lab-c-grid h3 .lab-muted{font-weight:400;margin-left:6px;letter-spacing:0}
-.lab-c-army[data-army="A"]{grid-area:a}.lab-c-army[data-army="B"]{grid-area:b}.lab-c-place{grid-area:place}.lab-c-cat{grid-area:cat;display:flex;flex-direction:column;min-height:0}
-.lab-c-army,.lab-c-place,.lab-c-cat{padding:10px;border-radius:10px;background:#0b0f15;border:1px solid rgba(255,255,255,.08)}
-/* QA R2 n°6+n°7 : la section Placement est une colonne flexible — le champ
-   cède la hauteur libre quand l'alerte de lien ajoute 35 px au panneau à
-   hauteur fixe (la note n'est plus rognée en bureau) et il REPREND le
-   grand vide laissé sous la note sinon. */
-.lab-c-place{display:flex;flex-direction:column}
-/* QA R2 n°9 : en-tête de colonnes des camps (effectif · supply) — discret,
-   aligné à droite sur les colonnes numériques, caché si liste vide. */
-.lab-cols{margin:8px 0 0;text-align:right;color:#8b96a5;font-size:10px;letter-spacing:.05em}
-.lab-cols[hidden]{display:none}
-.lab-army-list{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:4px}
-.lab-army-list li{display:flex;align-items:center;gap:5px;min-height:30px}
-.lab-army-list li svg{flex:none}
-.lab-army-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f0f3f7}
-.lab-army-list button{padding:5px 7px!important;font-size:11px!important;min-width:26px}
-/* QA R1 n°7 : cibles tactiles — 26×23 px mesuré sur mobile, moitié du
-   minimum ; en pointeur grossier : 40×40 minimum, et ▲▼ masqués (le
-   glisser du placement fait déjà le travail, la largeur rendue aux noms
-   d'escouade corrige aussi la troncature à 768 px — R1 n°23).
-   QA R2 n°3 : le périmètre était trop étroit — +A/+B du catalogue
-   (29×21, l'action principale au doigt), × fermer (28×28) et puces de
-   scénario / boutons du pied (28 px de haut) passent aux mêmes 40×40
-   minimum ; le catalogue passe à ~44 px par ligne (acceptable). */
-@media (pointer:coarse){
-  .lab-army-list button{min-width:40px;min-height:40px}
-  .lab-army-list [data-move]{display:none}
-  .lab-add,.lab-x,.lab-chips button,.lab-c-foot button{min-width:40px;min-height:40px}
-}
-.lab-step{display:inline-flex;align-items:center;gap:2px}
-.lab-step input{width:46px;text-align:center;padding:5px 2px!important;-moz-appearance:textfield}
-.lab-step input::-webkit-inner-spin-button{appearance:none}
-.lab-sup{width:3.2ch;text-align:right;font-size:11px}
-/* QA R2 n°7 : hauteur libre (flex 1, min 220) — hauteur fixe supprimée. */
-.lab-field{position:relative;flex:1;min-height:220px;margin-top:6px;border-radius:8px;background:linear-gradient(90deg,rgba(59,111,212,.06),transparent 45%,transparent 55%,rgba(200,55,74,.06)),#0e1218;border:1px solid rgba(255,255,255,.08);overflow:hidden;touch-action:none}
-/* QA R2 n°7 : champ de placement vide — une consigne remplace la zone
-   muette ; elle part dès la première escouade posée (renderField). */
-.lab-field-empty{position:absolute;inset:0;display:grid;place-items:center;padding:0 28px;text-align:center;color:#8b96a5;font-size:11px;line-height:1.5}
-.lab-field-mid{position:absolute;left:50%;top:8px;bottom:8px;border-left:1px dashed rgba(255,255,255,.14)}
-.lab-blk{position:absolute;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:5px;font-size:11px;color:#f0f3f7;cursor:grab;user-select:none;overflow:hidden;white-space:nowrap;touch-action:none}
-.lab-blk-A{left:8%;width:34%;background:color-mix(in srgb,#3b6fd4 26%,#0e1218);border:1px solid color-mix(in srgb,#3b6fd4 70%,transparent)}
-.lab-blk-B{right:8%;width:34%;background:color-mix(in srgb,#c8374a 26%,#0e1218);border:1px solid color-mix(in srgb,#c8374a 70%,transparent)}
-.lab-blk span{overflow:hidden;text-overflow:ellipsis}
-.lab-blk svg{flex:none}
-.lab-blk.lab-dragging{cursor:grabbing;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.5)}
-.lab-c-note{margin-top:6px;font-size:11px;line-height:1.5}
-.lab-c-filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
-.lab-c-filters input{grid-column:1/-1}
-.lab-cat-list{list-style:none;flex:1;min-height:160px;max-height:420px;overflow:auto;border-top:1px solid rgba(255,255,255,.08)}
-.lab-cat-list li{display:flex;align-items:center;gap:6px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.05)}
-.lab-cat-list li:hover,.lab-cat-list li:focus-within{background:rgba(255,255,255,.04)}
-.lab-cat-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
-/* QA R1 n°8 : le NOM reste lisible (deux « Dragon (Euro… » devenaient
-   indiscernables) — la méta (« 3 · cavalerie · 2 sup. ») se compresse,
-   avec points de suspension.
-   QA R2 n°4 : les 2 noms les plus longs (« Artillerie automotrice longue
-   portée »…) étaient quand même coupés NET à 390 sans « … » et leur méta
-   disparaissait — le nom cède en DERNIER, avec ellipsis.
-   QA R3 n°1 : la pondération du shrink (facteur × base) laissait pourtant
-   le nom absorber ~25 % du manque — 44 noms ellipsés en bureau (60 à
-   1024, 44 à 1280/1440 et 390) pendant que la méta gardait 89-120 px :
-   le suffixe régional, justement distinctif, partait le premier. La méta
-   passe en flex-basis 0 + grow : elle ne participe plus au partage de
-   l'espace de base, elle ne prend que le RESTE après le nom — elle cède
-   donc ENTIÈREMENT (jusqu'à disparaître) avant que le nom ne perde un
-   caractère ; le nom (shrink 1) ne réduit que seul en boîte et son
-   ellipsis tombe alors exactement au bord (jamais de coupure nette).
-   Mesuré (r3cat) : 0 nom coupé avec méta visible aux 5 largeurs. */
-.lab-cat-name>span:first-of-type{color:#f0f3f7;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.lab-cat-name svg{flex:none}
-.lab-cat-name .lab-muted{font-size:10.5px;flex:1 1 0%;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.lab-add{padding:4px 7px!important;font-size:11px!important;color:#9fbaf0!important}
-.lab-add-b{color:#eaa0aa!important}
-.lab-cat-card{margin-top:8px;min-height:4.6em;font-size:11px;line-height:1.55;color:#c9d1dc}
-.lab-c-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.08);background:#0b0f15}
-.lab-c-foot label{display:inline-flex;align-items:center;gap:6px;color:#8b96a5}
-.lab-c-foot input{width:84px}
-.lab-c-err{color:#fbbf24}
-/* QA R3 n°6 (R2 n°7 resté) : l'erreur du composeur n'écrase plus la
-   rangée du pied — en bureau (≥ 641 px ET hauteur > 600) elle devient un
-   bandeau fin AU-DESSUS du pied, qui reste sur une ligne (« Copier le
-   lien »/« Lancer la bataille » ne descendent plus d'une rangée) ; en
-   écran défilant (≤ 640 OU hauteur ≤ 600) elle reste DANS le pied collé,
-   visible au doigt en tout point du défilement. Les deux éléments
-   [data-c-error] sont écrits ensemble par setErr (JS). */
-.lab-c-err-top{display:none;margin:0 16px 6px;font-size:11px;line-height:1.5}
-.lab-c-err-foot{display:none;flex-basis:100%}
-@media (min-width:641px) and (min-height:601px){.lab-c-err-top{display:block}}
-@media (max-width:640px), (max-height:600px){.lab-c-err-foot{display:inline}}
-.lab-c-err:empty,[data-c-info]:empty{display:none}
-/* QA R1 n°9 : alerte « lien de partage non lu » en tête du composeur,
-   sous le titre (l'erreur était un petit texte ambre noyé dans le pied,
-   et rognait la note de placement). Palette ambre de la page uniquement.
-   QA R2 n°6 : marge basse 8 px (« SCÉNARIOS » collait au bord bas) et
-   retrait aligné sur le contenu à ≤ 640 (13 px du bord : marge 12 +
-   bordure 1 du panneau, comme le texte de .lab-c-head/.lab-c-presets). */
-.lab-c-alert{margin:0 16px 8px;padding:8px 12px;border-radius:8px;border:1px solid color-mix(in srgb,#f59e0b 45%,transparent);background:color-mix(in srgb,#f59e0b 8%,transparent);color:#fbbf24;font-size:11.5px;line-height:1.5}
-.lab-c-actions{margin-left:auto;display:flex;gap:8px}
-.lab-c-actions .lab-primary{padding:9px 16px;font-weight:600;background:color-mix(in srgb,#f59e0b 12%,#141a23)}
-@media (max-width:1000px){
-  .lab-c-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a b" "place place" "cat cat";grid-template-rows:auto}
-  .lab-cat-list{max-height:300px;flex:none}
-  .lab-c-cat{min-height:auto}
-}
-@media (max-width:640px){
-  .lab-compose{padding:0}
-  .lab-c-panel{max-height:100vh;height:100%;border-radius:0}
-  .lab-c-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "place" "cat";padding:10px}
-  .lab-c-head{padding:12px 12px 6px}.lab-c-presets{padding:4px 12px 8px}
-  .lab-c-alert{margin:0 12px 8px}
-  .lab-c-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
-  .lab-c-actions{width:100%}.lab-c-actions button{flex:1}
-  .lab-field{min-height:190px}
-}
-/* QA R3 n°2 (défaut préexistant, aggravé par les cibles tactiles 40×40) :
-   en-tête + scénarios + pied figés, la seule zone défilante (.lab-c-grid)
-   se réduisait à une fente — 338 px à 390×844 (40 % de l'écran), 161 à
-   375×667, 88 à 360×640, 24 px en paysage 844×390 (composer impossible).
-   Sous 640 px OU en hauteur ≤ 600 (paysage téléphone) : c'est le PANNEAU
-   entier qui défile — l'en-tête et les scénarios partent avec le contenu,
-   la grille redevient fluide (flex none, plus de clip) — seul le pied
-   reste collé (le lancement reste visible). Zone défilante : écran entier
-   (≤ 640) ou 100vh − 32 (paysage), soit 100 % et 92 % de la hauteur. */
-@media (max-width:640px), (max-height:600px){
-  .lab-c-panel{overflow-y:auto}
-  .lab-c-grid{flex:none;overflow:visible}
-  .lab-c-foot{position:sticky;bottom:0}
-}
+__COMPOSE_CSS__
 .lab-short{display:none}
 /* QA R1 n°4 + n°6 : contrôles sur UNE ligne défilante jusqu'à 900 px —
    le bouton « Bilan » de fin faisait passer la barre sur 2 rangées dont la
@@ -3028,10 +2605,6 @@ body.lab-reporting .lab-journal{display:none}
   .lab-controls.lab-ctl-less{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%);mask-image:linear-gradient(90deg,transparent 0,#000 6%)}
   .lab-controls.lab-ctl-more.lab-ctl-less{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 85%,transparent);mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 85%,transparent)}
   .lab-controls .lab-long{display:none}
-  /* QA R2 n°5 (R1 n°23 resté partiel) : camps A et B empilés en une
-     colonne sous 900 px — en 2 colonnes à 768, « Archers montés » était
-     encore coupé (ellipse) faute de largeur. */
-  .lab-c-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "place" "cat"}
   .lab-scrub{bottom:calc(56px + env(safe-area-inset-bottom))}
 }
 @media (max-width:520px){
@@ -3047,7 +2620,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Laboratoire de bataille (BÊTA) · WS ATLAS</title>
-<style>${CSS}${CSS_LAB}</style>
+<style>${CSS}${CSS_LAB.replace("__COMPOSE_CSS__", () => COMPOSE_CSS)}</style>
 </head>
 <body>
 <div class="stage" id="stage"></div>
@@ -3108,54 +2681,12 @@ const html = `<!doctype html>
     </div>
   </section>
 </div>
-<div class="lab-compose" data-compose hidden role="dialog" aria-modal="true" aria-labelledby="lab-c-title">
-  <div class="lab-c-panel">
-    <div class="lab-c-head">
-      <div>
-        <h2 id="lab-c-title">Composer la bataille <span class="lab-beta">BÊTA</span></h2>
-        <p class="lab-muted">Choisissez les unités, leur effectif et leur couloir, puis lancez : la bataille est simulée ici même par le moteur v4 (déterministe : même composition et même seed, même bataille).</p>
-      </div>
-      <button type="button" class="lab-x" data-c-close aria-label="Fermer le composeur">×</button>
-    </div>
-    <p class="lab-c-alert" data-c-alert hidden role="alert"></p>
-    <div class="lab-c-presets"><span class="lab-c-label">Scénarios</span><div class="lab-chips" data-presets></div><p class="lab-muted" data-preset-blurb></p></div>
-    <div class="lab-c-grid">
-      <section class="lab-c-army" data-army="A" aria-labelledby="lab-c-a"><h3 id="lab-c-a"><span class="dot" style="background:${CAMP_A}"></span>Camp A</h3><p class="lab-muted" data-army-sum></p><p class="lab-cols" data-army-cols hidden>effectif · supply</p><ul class="lab-army-list" data-army-list></ul></section>
-      <section class="lab-c-army" data-army="B" aria-labelledby="lab-c-b"><h3 id="lab-c-b"><span class="dot" style="background:${CAMP_B}"></span>Camp B</h3><p class="lab-muted" data-army-sum></p><p class="lab-cols" data-army-cols hidden>effectif · supply</p><ul class="lab-army-list" data-army-list></ul></section>
-      <section class="lab-c-place" aria-labelledby="lab-c-p">
-        <h3 id="lab-c-p">Placement <span class="lab-muted">· vue de dessus, A à gauche, B à droite</span></h3>
-        <div class="lab-field" data-field></div>
-        <p class="lab-muted lab-c-note">Glissez un bloc (ou ↑/↓ au clavier) pour changer de couloir ; le haut est le côté éloigné de la caméra. Le moteur v4 joue une ligne de front 1D : toutes les escouades d'un camp partent de la même ligne, le placement règle qui se tient où sur le champ, pas l'issue.</p>
-      </section>
-      <section class="lab-c-cat" aria-labelledby="lab-c-c">
-        <h3 id="lab-c-c">Catalogue <span class="lab-muted">· ${ALL_UNITS.length} unités du dataset</span></h3>
-        <div class="lab-c-filters">
-          <input type="search" placeholder="Rechercher une unité…" data-cat-search aria-label="Rechercher une unité">
-          <select data-cat-age aria-label="Filtrer par âge"><option value="">Tous âges</option></select>
-          <select data-cat-cls aria-label="Filtrer par classe"><option value="">Toutes classes</option></select>
-        </div>
-        <ul class="lab-cat-list" data-cat-list></ul>
-        <p class="lab-cat-card" data-cat-card>Touchez ou survolez une unité pour voir sa fiche.</p>
-      </section>
-    </div>
-    <p class="lab-c-err lab-c-err-top" data-c-error role="alert"></p>
-    <div class="lab-c-foot">
-      <span class="lab-c-err lab-c-err-foot" data-c-error role="alert"></span>
-      <label>Seed <input type="number" min="0" data-seed inputmode="numeric"></label>
-      <button type="button" data-seed-rand>Aléatoire</button>
-      <label>Budget supply <input type="number" min="1" placeholder="libre" data-budget inputmode="numeric"></label>
-      <button type="button" data-budget-even title="Budget commun = supply du camp le plus cher">Budget = max</button>
-      <span class="lab-muted" data-balance></span>
-      <span class="lab-muted" data-c-info aria-live="polite"></span>
-      <span class="lab-c-actions"><button type="button" data-c-copy>Copier le lien</button><button type="button" class="lab-primary" data-c-launch>Lancer la bataille</button></span>
-    </div>
-  </div>
-</div>
+${COMPOSE_HTML}
 <div class="lab-ui lab-tip" data-tip hidden></div>
 <script id="three-src" type="text/plain">${THREE_SRC}</script>
 <script id="engine-src" type="text/plain">${ENGINE_SRC}</script>
 <script type="module">
-${SCENE.replace("__CATALOG__", () => JSON.stringify(CATALOG)).replace("__TAGS__", () => JSON.stringify(TAGS_FR)).replace("__DUEL__", () => JSON.stringify(DUEL)).replace("__CA__", () => JSON.stringify(CAMP_A)).replace("__CB__", () => JSON.stringify(CAMP_B))}
+${SCENE.replace("__COMPOSE_JS__", () => COMPOSE_JS).replace("__CATALOG__", () => JSON.stringify(CATALOG)).replace("__TAGS__", () => JSON.stringify(TAGS_FR)).replace("__DUEL__", () => JSON.stringify(DUEL)).replace("__CA__", () => JSON.stringify(CAMP_A)).replace("__CB__", () => JSON.stringify(CAMP_B))}
 </script>
 </body>
 </html>
