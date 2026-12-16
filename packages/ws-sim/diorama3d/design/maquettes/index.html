@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquettes « Composer la bataille » — design-v3 (lot L3)</title>
+<style>
+/* ── Socle commun des maquettes (palette §4.1 du cadrage, aucune couleur nouvelle) ── */
+:root{
+  --bg:#07090c;--s1:#0d1117;--s2:#141a23;--s3:#1b2330;--s0:#0b0f15;--s0b:#0e1218;
+  --ink:#f0f3f7;--ink2:#c9d1dc;--ink3:#8b96a5;
+  --amber:#fbbf24;--amber2:#f59e0b;--blue:#3b6fd4;--red:#c8374a;--blueL:#9fbaf0;--redL:#eaa0aa;--warn:#ffe3b0;
+  --l1:rgba(255,255,255,.08);--l2:rgba(255,255,255,.14);--l3:rgba(255,255,255,.16);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --glass:color-mix(in srgb,var(--s2) 82%,transparent);
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink2);font:13px/1.5 var(--mono);letter-spacing:.02em;overflow-x:hidden;overflow-wrap:break-word}
+body{background:
+  radial-gradient(900px 500px at 8% -10%,color-mix(in srgb,var(--blue) 10%,transparent),transparent 70%),
+  radial-gradient(900px 500px at 92% -10%,color-mix(in srgb,var(--red) 9%,transparent),transparent 70%),var(--bg)}
+h1,h2,h3,h4{color:var(--ink);font-family:var(--mono);margin:0;letter-spacing:.03em}
+a{color:var(--amber)}
+button,input,select{font:inherit;color:inherit}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:99;background:var(--amber);color:var(--bg);padding:8px 12px;border-radius:6px;font-weight:700}
+.skip:focus{top:10px}
+/* En-tête */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--l1)}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.back{color:var(--ink3);text-decoration:none;font-size:11px;letter-spacing:.06em;padding-right:10px;border-right:1px solid var(--l2)}
+.brand b{color:var(--ink);font-weight:600}
+.beta{display:inline-block;padding:2px 6px;border-radius:4px;border:1px solid color-mix(in srgb,var(--amber2) 45%,transparent);color:var(--amber);font:600 10px/1.2 var(--mono);letter-spacing:.12em}
+/* Fil d'étapes */
+.steps{display:flex;gap:4px;margin:0 auto;padding:0;list-style:none;counter-reset:st}
+.steps li{display:flex}
+.steps li>a,.steps li>span{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;text-decoration:none;color:var(--ink3);font-size:12px;border:1px solid transparent;white-space:nowrap}
+.steps .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--l2);font-size:11px;color:var(--ink2)}
+.steps .done a{color:var(--ink2)}
+.steps .done a:hover{background:var(--s2);border-color:var(--l2)}
+.steps .done .n{background:color-mix(in srgb,var(--amber) 16%,transparent);border-color:color-mix(in srgb,var(--amber) 55%,transparent);color:var(--amber)}
+.steps .cur>span{color:var(--ink);border-color:color-mix(in srgb,var(--amber) 50%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent)}
+.steps .cur .n{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+.steps .lock>span{opacity:.55;cursor:not-allowed}
+.steps .err .n{background:color-mix(in srgb,var(--red) 30%,transparent);border-color:var(--redL);color:var(--ink)}
+.steps .sep{width:18px;align-self:center;height:1px;background:var(--l2)}
+/* Page */
+main{max-width:1280px;margin:0 auto;padding:28px 24px 120px}
+.q{margin-bottom:20px}
+.q h1{font-size:22px;font-weight:600}
+.q p{margin:6px 0 0;color:var(--ink3);max-width:70ch}
+.panel{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--l2);border-radius:var(--r)}
+.muted{color:var(--ink3)}
+.blueT{color:var(--blueL)}.redT{color:var(--redL)}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--l2);font-size:11px;color:var(--ink2);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.dot.A{background:var(--blue)}.dot.B{background:var(--red)}
+.ab{font-size:10px;color:var(--ink3);letter-spacing:.1em}
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid var(--l2);background:var(--s2);color:var(--ink);cursor:pointer;text-decoration:none;font-weight:600;letter-spacing:.03em}
+.btn:hover{background:var(--s3)}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:var(--bg)}
+.btn.primary:hover{background:var(--amber2);border-color:var(--amber2)}
+.btn[aria-disabled=true],.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:12px}
+.ico-btn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:6px;border:1px solid var(--l2);background:var(--s1);color:var(--ink2);cursor:pointer}
+.ico-btn:hover{background:var(--s3);color:var(--ink)}
+/* Infobulle « ? » */
+.tip{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;border:1px solid var(--l3);background:var(--s1);color:var(--ink3);font-size:10px;font-weight:700;cursor:help;vertical-align:1px;padding:0}
+.tip .tt{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:240px;padding:8px 10px;border-radius:8px;background:var(--s3);border:1px solid var(--l3);color:var(--ink2);font-size:11px;font-weight:400;line-height:1.45;text-align:left;letter-spacing:.01em;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s;z-index:40;white-space:normal}
+.tip:hover .tt,.tip:focus-visible .tt,.tip[aria-expanded=true] .tt{opacity:1;visibility:visible}
+/* Jauges 1–5 */
+.gauge{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px;font-size:12px}
+.pips{display:flex;gap:3px}
+.pips i{width:16px;height:7px;border-radius:2px;background:var(--s3);border:1px solid var(--l1)}
+.pips i.on{background:var(--ink2);border-color:transparent}
+/* Alerte / validation */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 9%,var(--s1));color:var(--warn)}
+.alert b{color:var(--ink)}
+.alert[hidden]{display:none}
+/* Barre de navigation bas */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;align-items:center;gap:14px;padding:12px max(20px,calc((100vw - 1280px)/2 + 24px));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--l1)}
+.nav .msg{flex:1;color:var(--ink3);font-size:12px}
+.nav .msg.ok{color:var(--ink2)}
+.nav .msg.bad{color:var(--warn)}
+/* Icônes de troupes (SVG) */
+.ui{width:22px;height:22px;flex:none}
+.ui.A{color:var(--blueL)}.ui.B{color:var(--redL)}
+@media (max-width:720px){
+  .top{flex-wrap:wrap;gap:8px;padding:8px 12px}
+  .brand .back{display:none}
+  .steps{width:100%;justify-content:space-between;margin:0}
+  .steps .sep{display:none}
+  .steps li>a,.steps li>span{padding:6px 6px;gap:5px;font-size:11px}
+  .steps .lbl{display:none}
+  .steps .cur .lbl{display:inline}
+  main{padding:18px 14px 180px}
+  .q h1{font-size:19px}
+  .nav{padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px}
+  .nav .msg{flex-basis:100%;order:-1}
+  .nav .btn{flex:1}
+  .lg{display:none}
+  input,select{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+main{max-width:900px}
+ol.m{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ol.m a{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:14px 16px;border-radius:10px;border:1px solid var(--l2);background:var(--glass);text-decoration:none;color:var(--ink2)}
+ol.m a:hover{border-color:var(--amber)}
+ol.m .k{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid color-mix(in srgb,var(--amber) 55%,transparent);color:var(--amber);font-weight:700}
+ol.m b{color:var(--ink);display:block}
+.demo{font-size:11px;color:var(--ink3)}
+.demo a{color:var(--amber)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top"><div class="brand"><b>Composer la bataille</b><span class="beta">BÊTA</span><span class="muted">· maquettes design-v3</span></div></header>
+<main id="main">
+  <div class="q"><h1>Maquettes de la refonte</h1>
+  <p>Assistant en 4 étapes et fiche d'unité épurée (cadrage du 16/12, §4.2–4.5). Fichiers autonomes, sans build ; chacun s'adapte au mobile (390 px). Lexique : <code>../LEXIQUE.md</code>.</p></div>
+  <ol class="m">
+    <li><a href="etape-1-bataille.html"><span class="k">1</span><span><b>Quelle bataille ?</b>5 scénarios + « Créer la mienne »</span><span>→</span></a></li>
+    <li><a href="etape-2-armees.html"><span class="k">2</span><span><b>Vos armées</b>Colonnes bleue / rouge, budget, tiroir catalogue</span><span>→</span></a></li>
+    <li><a href="etape-3-terrain.html"><span class="k">3</span><span><b>Votre terrain</b>Placement libre, rotation, collisions, formations</span><span>→</span></a></li>
+    <li><a href="etape-4-pret.html"><span class="k">4</span><span><b>Prêt ?</b>Récapitulatif, lancer, lien, réglages avancés</span><span>→</span></a></li>
+    <li><a href="fiche-unite.html"><span class="k">i</span><span><b>Fiche d'unité épurée</b>Écran de bataille : 3 blocs + détails techniques</span><span>→</span></a></li>
+  </ol>
+  <p class="demo">États de démonstration : <a href="etape-2-armees.html?demo=tiroir">tiroir ouvert</a> · <a href="etape-2-armees.html?demo=erreur">budget dépassé</a> · <a href="etape-3-terrain.html?demo=collision">collision refusée</a> · <a href="etape-4-pret.html?demo=avance">réglages avancés</a> · <a href="etape-4-pret.html?demo=erreur">erreur renvoyée à l'étape 2</a>. Les maquettes partagent leur état par <code>sessionStorage</code> (hors mode démo).</p>
+</main>
+</body>
+</html>

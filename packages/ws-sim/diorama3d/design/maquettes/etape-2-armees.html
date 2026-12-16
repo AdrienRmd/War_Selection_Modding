@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Étape 2 · Vos armées — Composer la bataille (maquette design-v3)</title>
+<style>
+/* ── Socle commun des maquettes (palette §4.1 du cadrage, aucune couleur nouvelle) ── */
+:root{
+  --bg:#07090c;--s1:#0d1117;--s2:#141a23;--s3:#1b2330;--s0:#0b0f15;--s0b:#0e1218;
+  --ink:#f0f3f7;--ink2:#c9d1dc;--ink3:#8b96a5;
+  --amber:#fbbf24;--amber2:#f59e0b;--blue:#3b6fd4;--red:#c8374a;--blueL:#9fbaf0;--redL:#eaa0aa;--warn:#ffe3b0;
+  --l1:rgba(255,255,255,.08);--l2:rgba(255,255,255,.14);--l3:rgba(255,255,255,.16);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --glass:color-mix(in srgb,var(--s2) 82%,transparent);
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink2);font:13px/1.5 var(--mono);letter-spacing:.02em;overflow-x:hidden;overflow-wrap:break-word}
+body{background:
+  radial-gradient(900px 500px at 8% -10%,color-mix(in srgb,var(--blue) 10%,transparent),transparent 70%),
+  radial-gradient(900px 500px at 92% -10%,color-mix(in srgb,var(--red) 9%,transparent),transparent 70%),var(--bg)}
+h1,h2,h3,h4{color:var(--ink);font-family:var(--mono);margin:0;letter-spacing:.03em}
+a{color:var(--amber)}
+button,input,select{font:inherit;color:inherit}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:99;background:var(--amber);color:var(--bg);padding:8px 12px;border-radius:6px;font-weight:700}
+.skip:focus{top:10px}
+/* En-tête */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--l1)}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.back{color:var(--ink3);text-decoration:none;font-size:11px;letter-spacing:.06em;padding-right:10px;border-right:1px solid var(--l2)}
+.brand b{color:var(--ink);font-weight:600}
+.beta{display:inline-block;padding:2px 6px;border-radius:4px;border:1px solid color-mix(in srgb,var(--amber2) 45%,transparent);color:var(--amber);font:600 10px/1.2 var(--mono);letter-spacing:.12em}
+/* Fil d'étapes */
+.steps{display:flex;gap:4px;margin:0 auto;padding:0;list-style:none;counter-reset:st}
+.steps li{display:flex}
+.steps li>a,.steps li>span{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;text-decoration:none;color:var(--ink3);font-size:12px;border:1px solid transparent;white-space:nowrap}
+.steps .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--l2);font-size:11px;color:var(--ink2)}
+.steps .done a{color:var(--ink2)}
+.steps .done a:hover{background:var(--s2);border-color:var(--l2)}
+.steps .done .n{background:color-mix(in srgb,var(--amber) 16%,transparent);border-color:color-mix(in srgb,var(--amber) 55%,transparent);color:var(--amber)}
+.steps .cur>span{color:var(--ink);border-color:color-mix(in srgb,var(--amber) 50%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent)}
+.steps .cur .n{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+.steps .lock>span{opacity:.55;cursor:not-allowed}
+.steps .err .n{background:color-mix(in srgb,var(--red) 30%,transparent);border-color:var(--redL);color:var(--ink)}
+.steps .sep{width:18px;align-self:center;height:1px;background:var(--l2)}
+/* Page */
+main{max-width:1280px;margin:0 auto;padding:28px 24px 120px}
+.q{margin-bottom:20px}
+.q h1{font-size:22px;font-weight:600}
+.q p{margin:6px 0 0;color:var(--ink3);max-width:70ch}
+.panel{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--l2);border-radius:var(--r)}
+.muted{color:var(--ink3)}
+.blueT{color:var(--blueL)}.redT{color:var(--redL)}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--l2);font-size:11px;color:var(--ink2);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.dot.A{background:var(--blue)}.dot.B{background:var(--red)}
+.ab{font-size:10px;color:var(--ink3);letter-spacing:.1em}
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid var(--l2);background:var(--s2);color:var(--ink);cursor:pointer;text-decoration:none;font-weight:600;letter-spacing:.03em}
+.btn:hover{background:var(--s3)}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:var(--bg)}
+.btn.primary:hover{background:var(--amber2);border-color:var(--amber2)}
+.btn[aria-disabled=true],.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:12px}
+.ico-btn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:6px;border:1px solid var(--l2);background:var(--s1);color:var(--ink2);cursor:pointer}
+.ico-btn:hover{background:var(--s3);color:var(--ink)}
+/* Infobulle « ? » */
+.tip{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;border:1px solid var(--l3);background:var(--s1);color:var(--ink3);font-size:10px;font-weight:700;cursor:help;vertical-align:1px;padding:0}
+.tip .tt{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:240px;padding:8px 10px;border-radius:8px;background:var(--s3);border:1px solid var(--l3);color:var(--ink2);font-size:11px;font-weight:400;line-height:1.45;text-align:left;letter-spacing:.01em;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s;z-index:40;white-space:normal}
+.tip:hover .tt,.tip:focus-visible .tt,.tip[aria-expanded=true] .tt{opacity:1;visibility:visible}
+/* Jauges 1–5 */
+.gauge{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px;font-size:12px}
+.pips{display:flex;gap:3px}
+.pips i{width:16px;height:7px;border-radius:2px;background:var(--s3);border:1px solid var(--l1)}
+.pips i.on{background:var(--ink2);border-color:transparent}
+/* Alerte / validation */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 9%,var(--s1));color:var(--warn)}
+.alert b{color:var(--ink)}
+.alert[hidden]{display:none}
+/* Barre de navigation bas */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;align-items:center;gap:14px;padding:12px max(20px,calc((100vw - 1280px)/2 + 24px));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--l1)}
+.nav .msg{flex:1;color:var(--ink3);font-size:12px}
+.nav .msg.ok{color:var(--ink2)}
+.nav .msg.bad{color:var(--warn)}
+/* Icônes de troupes (SVG) */
+.ui{width:22px;height:22px;flex:none}
+.ui.A{color:var(--blueL)}.ui.B{color:var(--redL)}
+@media (max-width:720px){
+  .top{flex-wrap:wrap;gap:8px;padding:8px 12px}
+  .brand .back{display:none}
+  .steps{width:100%;justify-content:space-between;margin:0}
+  .steps .sep{display:none}
+  .steps li>a,.steps li>span{padding:6px 6px;gap:5px;font-size:11px}
+  .steps .lbl{display:none}
+  .steps .cur .lbl{display:inline}
+  main{padding:18px 14px 180px}
+  .q h1{font-size:19px}
+  .nav{padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px}
+  .nav .msg{flex-basis:100%;order:-1}
+  .nav .btn{flex:1}
+  .lg{display:none}
+  input,select{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.budgetbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--l2);border-radius:8px;background:var(--s1)}
+.stepper button{width:34px;height:34px;border:0;background:transparent;color:var(--ink2);cursor:pointer;font-size:16px}
+.stepper button:hover{color:var(--ink);background:var(--s3)}
+.stepper input{width:46px;height:34px;border:0;border-left:1px solid var(--l1);border-right:1px solid var(--l1);background:transparent;text-align:center;color:var(--ink);-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+.ecart{margin:0 0 16px;padding:10px 14px;border-radius:8px;background:var(--s1);border:1px solid var(--l1);color:var(--ink2)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col{padding:16px;display:flex;flex-direction:column;gap:12px}
+.col.A{border-top:3px solid var(--blue)}.col.B{border-top:3px solid var(--red)}
+.col .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.col h2{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.meter{display:grid;gap:6px}
+.meter .row{display:flex;justify-content:space-between;font-size:12px}
+.meter .val{color:var(--ink);font-weight:700;font-size:14px}
+.meter .bar{height:10px;border-radius:5px;background:var(--s1);border:1px solid var(--l1);overflow:hidden;position:relative}
+.meter .fill{height:100%;border-radius:4px;transition:width .25s}
+.A .fill{background:var(--blue)}.B .fill{background:var(--red)}
+.meter.over .bar{border-color:var(--warn)}
+.meter.over .fill{background:repeating-linear-gradient(135deg,var(--warn) 0 6px,color-mix(in srgb,var(--warn) 55%,transparent) 6px 12px)}
+.meter.over .val{color:var(--warn)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tr{display:grid;grid-template-columns:28px minmax(0,1fr) auto 64px 32px;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:8px;background:var(--s1);border:1px solid var(--l1)}
+.tr .nm{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .sub{display:block;font-size:11px;color:var(--ink3);font-weight:400}
+.tr .co{text-align:right;font-size:12px}
+.tr .rm{opacity:0;transition:opacity .12s}
+.tr:hover .rm,.tr:focus-within .rm{opacity:1}
+.empty{padding:18px;border:1px dashed var(--l2);border-radius:8px;text-align:center;color:var(--ink3)}
+.add{width:100%;border-style:dashed;background:transparent;color:var(--amber)}
+.add:hover{background:color-mix(in srgb,var(--amber) 7%,transparent)}
+.tot{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);padding-top:6px;border-top:1px solid var(--l1)}
+/* Tiroir catalogue */
+.scrim{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--bg) 60%,transparent);backdrop-filter:blur(2px)}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(460px,100vw);display:flex;flex-direction:column;background:color-mix(in srgb,var(--s1) 94%,transparent);backdrop-filter:blur(12px);border-left:1px solid var(--l2);box-shadow:-20px 0 60px color-mix(in srgb,var(--bg) 75%,transparent);animation:slide .2s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.drawer[hidden],.scrim[hidden]{display:none}
+.dh{padding:16px 16px 10px;border-bottom:1px solid var(--l1);display:grid;gap:10px}
+.dh .t{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dh h2{font-size:15px;display:flex;align-items:center;gap:8px}
+.search{display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;border:1px solid var(--l2);background:var(--bg)}
+.search input{flex:1;height:38px;border:0;background:transparent;color:var(--ink)}
+.tabs{display:flex;gap:4px}
+.tabs [role=tab]{flex:1;height:34px;border-radius:7px;border:1px solid var(--l2);background:transparent;color:var(--ink3);cursor:pointer}
+.tabs [role=tab][aria-selected=true]{background:var(--s3);color:var(--ink);border-color:color-mix(in srgb,var(--amber) 55%,transparent)}
+.db{flex:1;overflow:auto;padding:8px 12px 20px}
+.fam h3{font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.12em;font-weight:600;margin:14px 4px 6px;display:flex;justify-content:space-between}
+.fam ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.u{width:100%;display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--ink2);cursor:pointer}
+.u:hover{background:var(--s2)}
+.u[aria-expanded=true]{background:var(--s2);border-color:var(--l2);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.u .nm{color:var(--ink);font-weight:600}
+.u .nat{font-size:11px;color:var(--ink3)}
+.u .c{font-size:11px;color:var(--ink3);white-space:nowrap}
+.ucard{padding:12px 12px 14px;border:1px solid var(--l2);border-top:0;border-radius:0 0 8px 8px;background:var(--s2);display:grid;gap:10px}
+.ucard .role{margin:0;color:var(--ink2)}
+.ucard .vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ucard .vs div{padding:8px;border-radius:6px;background:var(--s1);border:1px solid var(--l1);font-size:12px}
+.ucard .vs b{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600;margin-bottom:2px}
+.ucard .go{display:flex;gap:10px;align-items:center}
+.ucard .go .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;padding:9px 14px;border-radius:8px;background:var(--s3);border:1px solid var(--l3);color:var(--ink);box-shadow:0 8px 30px color-mix(in srgb,var(--bg) 70%,transparent)}
+.toast[hidden]{display:none}
+@media (max-width:720px){
+  .cols{grid-template-columns:1fr}
+  .col{padding:13px}
+  .tr{grid-template-columns:24px minmax(0,1fr) auto 32px;gap:8px}
+  .tr .co{display:none}
+  .tr .rm{opacity:1}
+  .drawer{width:100vw;border-left:0}
+  .toast{bottom:130px;width:max-content;max-width:92vw}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+ <defs>
+  <symbol id="i-piques" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21 19 3"/><path d="M19 3l-4 1.4 2.6 2.6z" fill="currentColor"/><path d="M9 21 21 7"/><path d="M21 7l-.2 3.4-2.4-1.8z" fill="currentColor"/></g></symbol>
+  <symbol id="i-arc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3c8 3 8 15 0 18"/><path d="M6 3v18"/><path d="M4 12h16"/><path d="M17 9l3 3-3 3"/></g></symbol>
+  <symbol id="i-mousquet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17l4-1 3-3h13v-2H8l-3 2-3 1z"/><path d="M10 13l-1 4"/><path d="M18 11V9"/></g></symbol>
+  <symbol id="i-melee" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 17 7l1.5-3.5L15 5 3 17"/><path d="M3 15l6 6"/><path d="M4 20l-1.5 1.5"/></g></symbol>
+  <symbol id="i-cav" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21v-5c0-4 2-7 5-9l1-4 2 3c3 1 5 3 6 6l-2 2-3-1-2 2v6"/><path d="M11 7c-1 2-1 4 0 6"/><circle cx="15.5" cy="8.5" r=".6" fill="currentColor"/></g></symbol>
+  <symbol id="i-machines" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="16" r="4"/><circle cx="8" cy="16" r="1"/><path d="M10 13l11-6 1 2-10 7"/><path d="M3 20h10"/></g></symbol>
+ </defs>
+</svg>
+
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top"><div class="brand"><a class="back" href="index.html">← WS ATLAS</a><b>Composer la bataille</b><span class="beta">BÊTA</span></div>
+<nav aria-label="Étapes de la composition"><ol class="steps"><li class="done"><a href="etape-1-bataille.html"><span class="n" aria-hidden="true">✓</span><span class="lbl">1 · Bataille</span><span class="sr"> (validée, y revenir)</span></a></li>
+<li class="sep" aria-hidden="true"></li>
+<li class="cur" data-step="2"><span aria-current="step"><span class="n">2</span><span class="lbl">Armées</span></span></li>
+<li class="sep" aria-hidden="true"></li>
+<li class="lock"><span aria-disabled="true"><span class="n">3</span><span class="lbl">Terrain</span><span class="sr"> (pas encore accessible)</span></span></li>
+<li class="sep" aria-hidden="true"></li>
+<li class="lock"><span aria-disabled="true"><span class="n">4</span><span class="lbl">Lancer</span><span class="sr"> (pas encore accessible)</span></span></li></ol></nav></header>
+<main id="main">
+  <div class="q">
+    <h1>Vos armées</h1>
+    <p>Composez l'armée bleue et l'armée rouge. Chaque soldat a un coût ; une armée ne peut pas dépasser son budget.</p>
+  </div>
+  <div class="budgetbar">
+    <span id="blbl">Budget de chaque armée</span>
+    <span class="stepper" role="group" aria-labelledby="blbl">
+      <button type="button" data-b="-5" aria-label="Baisser le budget de 5">−</button>
+      <input id="budget" type="number" inputmode="numeric" min="1" max="400" aria-labelledby="blbl">
+      <button type="button" data-b="5" aria-label="Monter le budget de 5">+</button>
+    </span>
+    <span class="muted">points · pas de plafond : « Budget libre », dans les Réglages avancés (étape 4)</span>
+  </div>
+  <div class="alert" id="err" role="alert" hidden></div>
+  <p class="ecart" id="ecart" aria-live="polite"></p>
+  <div class="cols">
+    <section class="col panel A" aria-labelledby="hA" id="colA"></section>
+    <section class="col panel B" aria-labelledby="hB" id="colB"></section>
+  </div>
+</main>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle" hidden>
+  <div class="dh">
+    <div class="t"><h2 id="dtitle"></h2><button type="button" class="ico-btn" id="dclose" aria-label="Fermer le catalogue">✕</button></div>
+    <label class="search"><span aria-hidden="true" class="muted">⌕</span><span class="sr">Rechercher une troupe</span><input id="q" type="search" placeholder="Rechercher : piquiers, canon…" autocomplete="off"></label>
+    <div class="tabs" role="tablist" aria-label="Âge"><button role="tab" id="t2" aria-selected="false" aria-controls="dbody" data-age="2">Âge 2</button><button role="tab" id="t3" aria-selected="true" aria-controls="dbody" data-age="3">Âge 3</button></div>
+  </div>
+  <div class="db" id="dbody" role="tabpanel" tabindex="-1"></div>
+  <div class="dh" style="border-top:1px solid var(--l1);border-bottom:0"><button type="button" class="btn" id="ddone">Terminé</button></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="nav" role="region" aria-label="Navigation entre les étapes">
+  <a class="btn" href="etape-1-bataille.html">← Précédent</a>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <a class="btn primary" id="next" href="etape-3-terrain.html"><span>Suivant<span class="lg"> : votre terrain</span> →</span></a>
+</div>
+<script>
+/* ── Socle commun : infobulles « ? » (survol, focus, tap) ── */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ICON={piques:"i-piques",arc:"i-arc",mousquet:"i-mousquet",melee:"i-melee",cavlourde:"i-cav",cavlegere:"i-cav",machines:"i-machines"};
+const ico=(fcat,side,label)=>`<svg class="ui ${side||""}" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}><use href="#${ICON[fcat]||"i-melee"}"/></svg>`;
+const fmt=(n)=>String(n).replace(".",",");
+function tip(txt,label){return `<button type="button" class="tip" aria-label="Aide : ${label}" aria-expanded="false">?<span class="tt" role="tooltip">${txt}</span></button>`;}
+document.addEventListener("click",(e)=>{
+  const t=e.target.closest(".tip");
+  $$(".tip[aria-expanded=true]").forEach((x)=>{if(x!==t)x.setAttribute("aria-expanded","false");});
+  if(t){t.setAttribute("aria-expanded",t.getAttribute("aria-expanded")==="true"?"false":"true");}
+});
+document.addEventListener("keydown",(e)=>{if(e.key==="Escape")$$(".tip[aria-expanded=true]").forEach((x)=>x.setAttribute("aria-expanded","false"));});
+/* État partagé entre maquettes (facultatif : sessionStorage, sinon valeurs par défaut du scénario) */
+const store={get(k,d){try{const v=sessionStorage.getItem("ws-dv3-"+k);return v?JSON.parse(v):d;}catch{return d;}},set(k,v){try{sessionStorage.setItem("ws-dv3-"+k,JSON.stringify(v));}catch{}}};
+
+/* ── Données réelles (dataset ds-20261114T020227, roster v4 du labo, âges 2–3) ── */
+const CAT=[{"id":"2/a/archer_heavy","nom":"Archers lourds","sg":"Archer lourd","nation":"Asie","age":2,"fam":"tireurs","fcat":"arc","cout":1,"att":4,"pro":2,"vit":3,"portee":"moyenne","fort":"Infanterie lente","faible":"Cavalerie","pv":60.0,"armure":3.5,"vitesse":60.0,"allonge":100.0,"dps":7.3},{"id":"2/a/archer_light","nom":"Archers","sg":"Archer","nation":"Asie","age":2,"fam":"tireurs","fcat":"arc","cout":1,"att":2,"pro":1,"vit":3,"portee":"moyenne","fort":"Infanterie lente","faible":"Cavalerie","pv":50.0,"armure":0.2,"vitesse":60.0,"allonge":100.0,"dps":5.0},{"id":"2/a/horseman","nom":"Cavaliers","sg":"Cavalier","nation":"Asie","age":2,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":1,"pro":3,"vit":5,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":180.0,"armure":1.3,"vitesse":80.0,"allonge":13.0,"dps":3.2},{"id":"2/a/lance_knight","nom":"Lanciers","sg":"Lancier","nation":"Asie","age":2,"fam":"piques","fcat":"piques","cout":1,"att":2,"pro":1,"vit":3,"portee":"courte","fort":"Cavalerie","faible":"Tireurs","pv":70.0,"armure":0.4,"vitesse":60.0,"allonge":11.0,"dps":5.0},{"id":"2/a/lance_knight_heavy","nom":"Lanciers lourds","sg":"Lancier lourd","nation":"Asie","age":2,"fam":"piques","fcat":"piques","cout":1,"att":2,"pro":4,"vit":1,"portee":"courte","fort":"Cavalerie","faible":"Tireurs","pv":80.0,"armure":3.4,"vitesse":55.0,"allonge":11.0,"dps":5.0},{"id":"2/a/mounted_archer","nom":"Archers montés","sg":"Archer monté","nation":"Asie","age":2,"fam":"cavalerie","fcat":"cavlegere","cout":2,"att":1,"pro":3,"vit":5,"portee":"moyenne","fort":"Tireurs et machines","faible":"Piquiers","pv":180.0,"armure":1.3,"vitesse":90.0,"allonge":100.0,"dps":6.9},{"id":"2/e/archer","nom":"Archers","sg":"Archer","nation":"Europe","age":2,"fam":"tireurs","fcat":"arc","cout":1,"att":3,"pro":1,"vit":4,"portee":"moyenne","fort":"Infanterie lente","faible":"Cavalerie","pv":55.0,"armure":0.8,"vitesse":65.0,"allonge":100.0,"dps":6.5},{"id":"2/e/axeman","nom":"Porteurs de hache","sg":"Porteur de hache","nation":"Europe","age":2,"fam":"infanterie","fcat":"melee","cout":1,"att":5,"pro":3,"vit":1,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":85.0,"armure":1.4,"vitesse":50.0,"allonge":5.0,"dps":10.6},{"id":"2/e/horseman","nom":"Cavaliers","sg":"Cavalier","nation":"Europe","age":2,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":1,"pro":4,"vit":5,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":180.0,"armure":2.0,"vitesse":75.0,"allonge":13.0,"dps":4.1},{"id":"2/e/lance_knight","nom":"Lanciers","sg":"Lancier","nation":"Europe","age":2,"fam":"piques","fcat":"piques","cout":1,"att":4,"pro":2,"vit":1,"portee":"courte","fort":"Cavalerie","faible":"Tireurs","pv":70.0,"armure":0.8,"vitesse":55.0,"allonge":11.0,"dps":6.7},{"id":"2/e/lance_knight_heavy","nom":"Lanciers lourds","sg":"Lancier lourd","nation":"Europe","age":2,"fam":"piques","fcat":"piques","cout":1,"att":3,"pro":5,"vit":1,"portee":"courte","fort":"Cavalerie","faible":"Tireurs","pv":80.0,"armure":5.6,"vitesse":50.0,"allonge":11.0,"dps":6.0},{"id":"2/e/legioneer","nom":"Légionnaires","sg":"Légionnaire","nation":"Europe","age":2,"fam":"infanterie","fcat":"melee","cout":1,"att":5,"pro":5,"vit":1,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":85.0,"armure":8.8,"vitesse":55.0,"allonge":7.5,"dps":11.4},{"id":"2/e/swordman","nom":"Épéistes","sg":"Épéiste","nation":"Europe","age":2,"fam":"infanterie","fcat":"melee","cout":1,"att":5,"pro":5,"vit":1,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":80.0,"armure":4.15,"vitesse":55.0,"allonge":5.0,"dps":12.7},{"id":"3/ae/arquebusier","nom":"Arquebusiers","sg":"Arquebusier","nation":"Asie de l’Est","age":3,"fam":"tireurs","fcat":"mousquet","cout":1,"att":3,"pro":1,"vit":2,"portee":"longue","fort":"Infanterie lente","faible":"Cavalerie","pv":55.0,"armure":3.1,"vitesse":50.0,"allonge":120.0,"dps":6.8},{"id":"3/ae/asigaru-yari","nom":"Ashigaru yari","sg":"Ashigaru Yari","nation":"Asie de l’Est","age":3,"fam":"piques","fcat":"piques","cout":1,"att":5,"pro":3,"vit":3,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":75.0,"armure":4.7,"vitesse":60.0,"allonge":12.0,"dps":13.8},{"id":"3/ae/asigaru","nom":"Ashigaru","sg":"Ashigaru","nation":"Asie de l’Est","age":3,"fam":"piques","fcat":"piques","cout":1,"att":4,"pro":2,"vit":3,"portee":"courte","fort":"Cavalerie","faible":"Tireurs","pv":75.0,"armure":2.7,"vitesse":60.0,"allonge":15.0,"dps":10.0},{"id":"3/ae/bowman","nom":"Archers","sg":"Archer","nation":"Asie de l’Est","age":3,"fam":"tireurs","fcat":"arc","cout":1,"att":4,"pro":1,"vit":3,"portee":"moyenne","fort":"Infanterie lente","faible":"Cavalerie","pv":50.0,"armure":2.3,"vitesse":60.0,"allonge":100.0,"dps":10.0},{"id":"3/ae/cannon/elevation","nom":"Canons à main","sg":"Canon à main","nation":"Asie de l’Est","age":3,"fam":"machines","fcat":"machines","cout":2,"att":4,"pro":1,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":120.0,"armure":3.0,"vitesse":30.0,"allonge":230.0,"dps":18.2},{"id":"3/ae/chokonu","nom":"Chu-ko-nu","sg":"Chu-ko-nu","nation":"Asie de l’Est","age":3,"fam":"tireurs","fcat":"arc","cout":1,"att":3,"pro":1,"vit":2,"portee":"moyenne","fort":"Infanterie au contact rapproché","faible":"Cavalerie","pv":60.0,"armure":2.05,"vitesse":50.0,"allonge":50.0,"dps":7.0},{"id":"3/ae/dragoon","nom":"Dragons","sg":"Dragon","nation":"Asie de l’Est","age":3,"fam":"cavalerie","fcat":"cavlegere","cout":2,"att":2,"pro":2,"vit":5,"portee":"longue","fort":"Tireurs et machines","faible":"Piquiers","pv":180.0,"armure":2.0,"vitesse":90.0,"allonge":120.0,"dps":10.0},{"id":"3/ae/horseman","nom":"Ronins","sg":"Ronin","nation":"Asie de l’Est","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":1,"pro":3,"vit":5,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":180.0,"armure":3.0,"vitesse":100.0,"allonge":10.0,"dps":6.5},{"id":"3/ae/rocket_dragon","nom":"Canons à fusées","sg":"Canon à fusées","nation":"Asie de l’Est","age":3,"fam":"machines","fcat":"machines","cout":2,"att":1,"pro":5,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":300.0,"armure":3.0,"vitesse":30.0,"allonge":300.0,"dps":9.0},{"id":"3/ae/samurai","nom":"Samouraïs","sg":"Samurai","nation":"Asie de l’Est","age":3,"fam":"infanterie","fcat":"melee","cout":1,"att":4,"pro":2,"vit":3,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":75.0,"armure":4.2,"vitesse":60.0,"allonge":6.0,"dps":10.8},{"id":"3/ae/samurai_mounted","nom":"Samouraïs à cheval","sg":"Samouraï à cheval","nation":"Asie de l’Est","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":2,"pro":4,"vit":5,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":180.0,"armure":5.2,"vitesse":100.0,"allonge":7.0,"dps":10.0},{"id":"3/ae/springald","nom":"Espringales","sg":"Espringale","nation":"Asie de l’Est","age":3,"fam":"machines","fcat":"machines","cout":3,"att":2,"pro":3,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":300.0,"armure":3.0,"vitesse":30.0,"allonge":130.0,"dps":18.3},{"id":"3/aw/azap","nom":"Azaps","sg":"Azap","nation":"Asie de l’Ouest","age":3,"fam":"piques","fcat":"piques","cout":1,"att":4,"pro":2,"vit":4,"portee":"courte","fort":"Cavalerie","faible":"Tireurs","pv":75.0,"armure":2.0,"vitesse":63.0,"allonge":12.0,"dps":7.8},{"id":"3/aw/ballista","nom":"Balistes","sg":"Baliste","nation":"Asie de l’Ouest","age":3,"fam":"machines","fcat":"machines","cout":3,"att":5,"pro":3,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":300.0,"armure":3.0,"vitesse":35.0,"allonge":189.5,"dps":40.0},{"id":"3/aw/basibozuk","nom":"Bachibouzouks","sg":"Bachibouzouk","nation":"Asie de l’Ouest","age":3,"fam":"tireurs","fcat":"mousquet","cout":1,"att":3,"pro":1,"vit":2,"portee":"moyenne","fort":"Infanterie lente","faible":"Cavalerie","pv":55.0,"armure":1.7,"vitesse":50.0,"allonge":100.0,"dps":7.2},{"id":"3/aw/cannon/elevation","nom":"Canons","sg":"Canon","nation":"Asie de l’Ouest","age":3,"fam":"machines","fcat":"machines","cout":2,"att":4,"pro":4,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":250.0,"armure":3.0,"vitesse":24.0,"allonge":250.0,"dps":17.5},{"id":"3/aw/elephant","nom":"Éléphants de guerre","sg":"Éléphant de guerre","nation":"Asie de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":4,"att":1,"pro":5,"vit":2,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":500.0,"armure":7.05,"vitesse":42.0,"allonge":14.5,"dps":5.0},{"id":"3/aw/elephant_archer","nom":"Éléphants-archers","sg":"Éléphant-archer","nation":"Asie de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":6,"att":1,"pro":5,"vit":2,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":650.0,"armure":6.85,"vitesse":39.0,"allonge":14.5,"dps":5.0},{"id":"3/aw/elephant_armored","nom":"Éléphants en armure","sg":"Éléphant en armure","nation":"Asie de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":6,"att":1,"pro":5,"vit":2,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":650.0,"armure":12.6,"vitesse":36.0,"allonge":14.5,"dps":5.0},{"id":"3/aw/elephant_basibozuk","nom":"Éléphants-bachibouzouks","sg":"Éléphant-Bachibouzouk","nation":"Asie de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":6,"att":1,"pro":5,"vit":1,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":650.0,"armure":12.6,"vitesse":33.0,"allonge":15.0,"dps":5.0},{"id":"3/aw/elephant_taran","nom":"Éléphants-béliers","sg":"Elephant-bélier","nation":"Asie de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":4,"att":1,"pro":5,"vit":2,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":500.0,"armure":9.75,"vitesse":36.0,"allonge":14.0,"dps":5.0},{"id":"3/aw/janissary","nom":"Janissaires","sg":"Janissaire","nation":"Asie de l’Ouest","age":3,"fam":"infanterie","fcat":"melee","cout":1,"att":4,"pro":3,"vit":3,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":75.0,"armure":4.6,"vitesse":60.0,"allonge":12.0,"dps":10.0},{"id":"3/aw/mamluk","nom":"Mamelouks","sg":"Mamelouk","nation":"Asie de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":1,"pro":5,"vit":4,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":200.0,"armure":9.0,"vitesse":65.0,"allonge":8.0,"dps":6.2},{"id":"3/aw/oglan","nom":"Oglans","sg":"Oglan","nation":"Asie de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlegere","cout":2,"att":2,"pro":2,"vit":5,"portee":"moyenne","fort":"Tireurs et machines","faible":"Piquiers","pv":180.0,"armure":2.1,"vitesse":100.0,"allonge":100.0,"dps":10.0},{"id":"3/aw/sarbaz","nom":"Sarbaz","sg":"Sarbaz","nation":"Asie de l’Ouest","age":3,"fam":"tireurs","fcat":"mousquet","cout":1,"att":4,"pro":1,"vit":3,"portee":"moyenne","fort":"Infanterie lente","faible":"Cavalerie","pv":50.0,"armure":1.9,"vitesse":60.0,"allonge":110.0,"dps":8.0},{"id":"3/aw/sipah","nom":"Sipakhs","sg":"Sipakh","nation":"Asie de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":1,"pro":3,"vit":4,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":200.0,"armure":2.1,"vitesse":75.0,"allonge":8.0,"dps":6.7},{"id":"3/ee/cannon/elevation","nom":"Canons","sg":"Canon","nation":"Europe de l’Est","age":3,"fam":"machines","fcat":"machines","cout":3,"att":2,"pro":3,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":300.0,"armure":3.0,"vitesse":30.0,"allonge":300.0,"dps":19.1},{"id":"3/ee/catapult","nom":"Catapultes","sg":"Catapulte","nation":"Europe de l’Est","age":3,"fam":"machines","fcat":"machines","cout":4,"att":3,"pro":2,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":300.0,"armure":4.2,"vitesse":30.0,"allonge":220.0,"dps":28.6},{"id":"3/ee/cossack","nom":"Cosaques","sg":"Cosaque","nation":"Europe de l’Est","age":3,"fam":"cavalerie","fcat":"cavlegere","cout":2,"att":3,"pro":3,"vit":5,"portee":"courte","fort":"Tireurs et machines","faible":"Piquiers","pv":180.0,"armure":2.6,"vitesse":125.0,"allonge":7.0,"dps":13.8},{"id":"3/ee/crossbow","nom":"Arbalétriers","sg":"Arbalétrier","nation":"Europe","age":3,"fam":"tireurs","fcat":"arc","cout":1,"att":5,"pro":1,"vit":2,"portee":"moyenne","fort":"Infanterie au contact rapproché","faible":"Cavalerie","pv":60.0,"armure":2.3,"vitesse":50.0,"allonge":50.0,"dps":13.0},{"id":"3/ee/cuirassier","nom":"Cuirassiers","sg":"Cuirassier","nation":"Europe de l’Est","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":2,"pro":4,"vit":5,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":180.0,"armure":7.65,"vitesse":100.0,"allonge":7.0,"dps":10.8},{"id":"3/ee/dragoon","nom":"Dragons","sg":"Dragon","nation":"Europe de l’Est","age":3,"fam":"cavalerie","fcat":"cavlegere","cout":2,"att":2,"pro":2,"vit":5,"portee":"moyenne","fort":"Tireurs et machines","faible":"Piquiers","pv":180.0,"armure":2.0,"vitesse":90.0,"allonge":100.0,"dps":11.0},{"id":"3/ee/grenadier","nom":"Grenadiers","sg":"Grenadier","nation":"Europe de l’Est","age":3,"fam":"tireurs","fcat":"mousquet","cout":1,"att":4,"pro":1,"vit":2,"portee":"longue","fort":"Infanterie lente","faible":"Cavalerie","pv":60.0,"armure":1.6,"vitesse":50.0,"allonge":130.0,"dps":8.6},{"id":"3/ee/halberdier","nom":"Hallebardiers","sg":"Hallebardier","nation":"Europe de l’Est","age":3,"fam":"piques","fcat":"piques","cout":1,"att":5,"pro":3,"vit":2,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":85.0,"armure":4.2,"vitesse":50.0,"allonge":10.0,"dps":12.7},{"id":"3/ee/husaria","nom":"Hussards ailés","sg":"Hussard","nation":"Europe de l’Est","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":5,"pro":4,"vit":5,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":180.0,"armure":4.3,"vitesse":90.0,"allonge":7.0,"dps":22.0},{"id":"3/ee/knight","nom":"Chevaliers légers","sg":"Chevalier léger","nation":"Europe de l’Est","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":3,"pro":5,"vit":4,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":185.0,"armure":7.65,"vitesse":80.0,"allonge":7.5,"dps":14.0},{"id":"3/ee/landsknecht","nom":"Droujinniks","sg":"Droujinnik","nation":"Europe de l’Est","age":3,"fam":"infanterie","fcat":"melee","cout":1,"att":5,"pro":5,"vit":2,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":85.0,"armure":10.7,"vitesse":42.0,"allonge":7.5,"dps":13.3},{"id":"3/ee/militiaman","nom":"Miliciens","sg":"Milicien","nation":"Europe de l’Est","age":3,"fam":"infanterie","fcat":"melee","cout":1,"att":1,"pro":2,"vit":3,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":60.0,"armure":3.3,"vitesse":60.0,"allonge":9.0,"dps":4.4},{"id":"3/ee/mounted_archer","nom":"Archers montés","sg":"Archer monté","nation":"Europe de l’Est","age":3,"fam":"cavalerie","fcat":"cavlegere","cout":2,"att":2,"pro":2,"vit":5,"portee":"moyenne","fort":"Tireurs et machines","faible":"Piquiers","pv":180.0,"armure":1.4,"vitesse":100.0,"allonge":100.0,"dps":10.8},{"id":"3/ee/pernatch","nom":"Pernach","sg":"Pernach","nation":"Europe de l’Est","age":3,"fam":"infanterie","fcat":"melee","cout":1,"att":5,"pro":4,"vit":2,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":85.0,"armure":6.2,"vitesse":47.0,"allonge":10.0,"dps":13.1},{"id":"3/ee/pikeman","nom":"Piquiers","sg":"Piquier","nation":"Europe de l’Est","age":3,"fam":"piques","fcat":"piques","cout":1,"att":5,"pro":3,"vit":2,"portee":"courte","fort":"Cavalerie","faible":"Tireurs","pv":85.0,"armure":4.2,"vitesse":50.0,"allonge":17.0,"dps":12.9},{"id":"3/ee/ram","nom":"Béliers","sg":"Bélier","nation":"Europe","age":3,"fam":"machines","fcat":"machines","cout":3,"att":1,"pro":5,"vit":1,"portee":"courte","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":500.0,"armure":5.1,"vitesse":25.0,"allonge":16.0,"dps":8.0},{"id":"3/ee/strelets","nom":"Streltsy","sg":"Strelets","nation":"Europe de l’Est","age":3,"fam":"tireurs","fcat":"mousquet","cout":1,"att":3,"pro":1,"vit":2,"portee":"moyenne","fort":"Infanterie lente","faible":"Cavalerie","pv":60.0,"armure":1.6,"vitesse":50.0,"allonge":110.0,"dps":7.7},{"id":"3/ew/bombard/elevation","nom":"Bombardes","sg":"Bombarde","nation":"Europe de l’Ouest","age":3,"fam":"machines","fcat":"machines","cout":3,"att":2,"pro":3,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":300.0,"armure":3.0,"vitesse":30.0,"allonge":400.5,"dps":16.0},{"id":"3/ew/cannon/elevation","nom":"Canons","sg":"Canon","nation":"Europe de l’Ouest","age":3,"fam":"machines","fcat":"machines","cout":3,"att":3,"pro":3,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":300.0,"armure":3.0,"vitesse":30.0,"allonge":280.0,"dps":21.3},{"id":"3/ew/cuirassier","nom":"Cuirassiers","sg":"Cuirassier","nation":"Europe de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":3,"pro":4,"vit":5,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":180.0,"armure":7.65,"vitesse":100.0,"allonge":10.0,"dps":15.0},{"id":"3/ew/dragoon","nom":"Dragons","sg":"Dragon","nation":"Europe de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlegere","cout":2,"att":2,"pro":2,"vit":5,"portee":"moyenne","fort":"Tireurs et machines","faible":"Piquiers","pv":180.0,"armure":2.0,"vitesse":90.0,"allonge":100.0,"dps":12.2},{"id":"3/ew/grenadier","nom":"Grenadiers","sg":"Grenadier","nation":"Europe de l’Ouest","age":3,"fam":"tireurs","fcat":"mousquet","cout":1,"att":4,"pro":1,"vit":2,"portee":"moyenne","fort":"Infanterie lente","faible":"Cavalerie","pv":60.0,"armure":1.6,"vitesse":50.0,"allonge":100.0,"dps":8.9},{"id":"3/ew/halberdier","nom":"Hallebardiers","sg":"Hallebardier","nation":"Europe de l’Ouest","age":3,"fam":"piques","fcat":"piques","cout":1,"att":5,"pro":4,"vit":3,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":85.0,"armure":4.6,"vitesse":55.0,"allonge":12.0,"dps":15.0},{"id":"3/ew/knight","nom":"Chevaliers lourds","sg":"Chevalier lourd","nation":"Europe de l’Ouest","age":3,"fam":"cavalerie","fcat":"cavlourde","cout":2,"att":3,"pro":5,"vit":4,"portee":"courte","fort":"Tireurs et infanterie légère","faible":"Piquiers et hallebardiers","pv":210.0,"armure":14.18,"vitesse":65.0,"allonge":7.5,"dps":14.5},{"id":"3/ew/landsknecht","nom":"Landsknechts","sg":"Landsknecht","nation":"Europe de l’Ouest","age":3,"fam":"infanterie","fcat":"melee","cout":1,"att":5,"pro":5,"vit":2,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":85.0,"armure":15.75,"vitesse":36.0,"allonge":7.5,"dps":13.3},{"id":"3/ew/longbow","nom":"Archers longs","sg":"Arc Long","nation":"Europe de l’Ouest","age":3,"fam":"tireurs","fcat":"arc","cout":1,"att":4,"pro":1,"vit":3,"portee":"longue","fort":"Infanterie lente","faible":"Cavalerie","pv":60.0,"armure":1.8,"vitesse":60.0,"allonge":160.0,"dps":10.7},{"id":"3/ew/morgenstern","nom":"Morgenstern","sg":"Morgenstern","nation":"Europe de l’Ouest","age":3,"fam":"infanterie","fcat":"melee","cout":1,"att":5,"pro":4,"vit":2,"portee":"courte","fort":"Tireurs au contact","faible":"Cavalerie lourde","pv":85.0,"armure":6.7,"vitesse":47.0,"allonge":10.0,"dps":13.5},{"id":"3/ew/mounted_crossbow","nom":"Arbalétriers montés","sg":"Arbalétrier monté","nation":"Europe","age":3,"fam":"cavalerie","fcat":"cavlegere","cout":2,"att":2,"pro":2,"vit":5,"portee":"moyenne","fort":"Tireurs et machines","faible":"Piquiers","pv":180.0,"armure":2.0,"vitesse":100.0,"allonge":50.0,"dps":12.5},{"id":"3/ew/musketeer","nom":"Mousquetaires","sg":"Mousquetaire","nation":"Europe de l’Ouest","age":3,"fam":"tireurs","fcat":"mousquet","cout":1,"att":3,"pro":1,"vit":2,"portee":"longue","fort":"Infanterie lente","faible":"Cavalerie","pv":55.0,"armure":1.6,"vitesse":50.0,"allonge":130.0,"dps":7.2},{"id":"3/ew/onager","nom":"Onagres","sg":"Onagre","nation":"Europe de l’Ouest","age":3,"fam":"machines","fcat":"machines","cout":4,"att":1,"pro":2,"vit":1,"portee":"longue","fort":"Troupes groupées et lentes","faible":"Cavalerie","pv":300.0,"armure":4.2,"vitesse":30.0,"allonge":190.0,"dps":5.9},{"id":"3/ew/pikeman","nom":"Piquiers","sg":"Piquier","nation":"Europe de l’Ouest","age":3,"fam":"piques","fcat":"piques","cout":1,"att":5,"pro":3,"vit":2,"portee":"courte","fort":"Cavalerie","faible":"Tireurs","pv":85.0,"armure":4.2,"vitesse":50.0,"allonge":17.0,"dps":14.3}];
+const U=Object.fromEntries(CAT.map((u)=>[u.id,u]));
+const SCEN={key:"charge-piques",nom:"Charge contre piques",age:3,seed:11,budget:40,
+  A:[{id:"3/ee/husaria",n:8},{id:"3/ew/cuirassier",n:6},{id:"3/ew/musketeer",n:12}],
+  B:[{id:"3/ew/pikeman",n:16},{id:"3/ew/halberdier",n:8},{id:"3/ew/longbow",n:10}]};
+const SIDE={A:{nom:"Armée bleue",court:"bleue",cls:"A"},B:{nom:"Armée rouge",court:"rouge",cls:"B"}};
+const LIMITS={maxStacks:8,maxCount:60,maxSoldiers:160,maxBudget:400};
+const ROLE={piques:"Mur de piques : arrête la cavalerie, lent à manœuvrer.",arc:"Tireurs à longue portée, fragiles au contact.",
+  mousquet:"Tireurs à poudre : salves puissantes, rechargement lent.",melee:"Fantassins de corps à corps, solides au contact.",
+  cavlourde:"Cavalerie de choc : charge dévastatrice, craint les piques.",cavlegere:"Cavalerie rapide qui harcèle et tire en se repliant.",
+  machines:"Machine de siège : frappe de très loin, sans défense au contact."};
+const cost=(list)=>list.reduce((s,t)=>s+U[t.id].cout*t.n,0);
+const men=(list)=>list.reduce((s,t)=>s+t.n,0);
+/* Vérification (équivalent lisible de checkLab) : renvoie une phrase ou null */
+function check(arm,budget){
+  for(const s of ["A","B"]){
+    const L=arm[s],nm=SIDE[s].nom;
+    if(!L.length) return {side:s,step:2,msg:`L'${nm.toLowerCase()} n'a aucune troupe. Ajoutez-en au moins une.`};
+    if(L.length>LIMITS.maxStacks) return {side:s,step:2,msg:`L'${nm.toLowerCase()} a ${L.length} troupes : ${LIMITS.maxStacks} au plus. Retirez-en ${L.length-LIMITS.maxStacks}.`};
+    const m=men(L); if(m>LIMITS.maxSoldiers) return {side:s,step:2,msg:`L'${nm.toLowerCase()} compte ${m} soldats : ${LIMITS.maxSoldiers} au plus.`};
+    const c=cost(L); if(budget!==null&&c>budget) return {side:s,step:2,msg:`L'${nm.toLowerCase()} dépasse son budget de ${c-budget} point${c-budget>1?"s":""} (${c} / ${budget}). Retirez des soldats ou augmentez le budget.`};
+  }
+  return null;
+}
+function ecart(arm){
+  const a=cost(arm.A),b=cost(arm.B); if(!a||!b) return "";
+  if(a===b) return "Les deux armées coûtent autant : combat équilibré en points.";
+  const [hi,lo,nm]=a>b?[a,b,"rouge"]:[b,a,"bleue"];
+  return `L'armée ${nm} coûte ${Math.round((1-lo/hi)*100)} % de moins (${lo} points contre ${hi}).`;
+}
+/* ── Formations par catégorie (§4.5 du cadrage ; phrases : recherche formations-v6) ──
+   lay : ligne(r = rangs) | plein | creux | coin | colonne(f = front) ; sp = espacement ×   */
+const SPACING={piques:[1.25,1.3],melee:[1.25,1.3],arc:[1.6,1.45],mousquet:[1.5,1.4],cavlourde:[2.7,1.8],cavlegere:[2.5,1.7],machines:[4.6,3.6]};
+const FORM={
+ piques:[
+  {k:"phalange",nom:"Phalange",lay:"ligne",r:4,ph:"Un mur de pointes qui arrête la cavalerie de face, mais qui s'effondre si on le prend de côté.",p:"Arrête net une charge de face",m:"Flancs et arrière vulnérables",ref:"Phalange macédonienne, carré de piques"},
+  {k:"herisson",nom:"Hérisson",lay:"plein",ph:"Des piques sur toutes les faces : aucun cavalier ne passe, mais on n'avance presque plus.",p:"Aucune charge ne passe, de face comme de flanc",m:"Quasi immobile, cible dense pour les tirs",ref:"Schiltron écossais (Bannockburn, 1314)"},
+  {k:"colonne",nom:"Colonne de marche",lay:"colonne",f:2,ph:"Pour aller vite d'un point à un autre, en espérant ne croiser personne.",p:"Se déplace vite",m:"Aucune défense si la cavalerie surprend",ref:"Déplacements des tercios"}],
+ arc:[
+  {k:"disperse",nom:"Ligne dispersée",lay:"ligne",r:1,sp:1.8,ph:"Tous les archers tirent et les flèches adverses tombent souvent dans le vide.",p:"Tir maximal, peu exposée aux tirs",m:"Une charge la traverse",ref:"Archers anglais à Azincourt (1415)"},
+  {k:"serres",nom:"Rangs serrés",lay:"ligne",r:4,ph:"Les rangs arrière tirent par-dessus ceux de devant : la volée est concentrée.",p:"Volée concentrée, tient mieux au contact",m:"Moins précis, cible dense",ref:"Volées massives, tir en cloche"}],
+ mousquet:[
+  {k:"ligne3",nom:"Ligne (3 rangs)",lay:"ligne",r:3,ph:"Le bon compromis : deux tiers des fusils tirent et le troisième rang tient bon.",p:"Feu continu sur un large front",m:"Flancs fragiles face à la cavalerie",ref:"Contremarche de Maurice de Nassau (~1594)"},
+  {k:"carre",nom:"Carré",lay:"creux",ph:"Le carré tient la charge de cavalerie, mais il avance lentement et tire peu dans chaque direction.",p:"La cavalerie ne peut pas l'enfoncer",m:"Feu divisé par 4, cible idéale pour le canon",ref:"Carrés de Waterloo (1815)"},
+  {k:"colonne",nom:"Colonne",lay:"colonne",f:3,ph:"Rapide et impressionnante au contact, mais elle tire peu et le canon y fait des ravages.",p:"Rapide, bon choc en mêlée",m:"Peu de fusils tirent, subit lourdement le feu",ref:"Colonnes d'assaut napoléoniennes"}],
+ melee:[
+  {k:"mur",nom:"Mur de boucliers",lay:"ligne",r:2,ph:"Boucliers serrés au premier rang : la troupe encaisse de face et se protège des flèches.",p:"Très résistant de face, protège des tirs",m:"Lent, attaque réduite",ref:"Skjaldborg viking, Hastings (1066)"},
+  {k:"tortue",nom:"Tortue",lay:"plein",ph:"Boucliers sur toutes les faces et au-dessus : presque rien ne passe, mais on n'attaque plus.",p:"Presque insensible aux projectiles",m:"N'attaque presque pas, très lente",ref:"Testudo romaine"},
+  {k:"coin",nom:"Coin",lay:"coin",ph:"Une pointe pour percer la ligne adverse en un point.",p:"Perce une ligne ennemie",m:"Flancs exposés une fois engagée",ref:"Cuneus romain et germanique"}],
+ cavlourde:[
+  {k:"ligne",nom:"Ligne (en muraille)",lay:"ligne",r:2,ph:"Une charge large et cohérente, idéale pour frapper un flanc ou une troupe ébranlée.",p:"Beaucoup de cavaliers frappent en même temps",m:"Choc moins concentré",ref:"Hussards ailés à Klouchino (1610) et Vienne (1683)"},
+  {k:"coin",nom:"Coin",lay:"coin",ph:"Une pointe qui perce un front, mais qui se défend mal et poursuit trop loin.",p:"Percée maximale à la charge",m:"Peu de cavaliers frappent ensuite, flancs exposés",ref:"Coin des chevaliers teutoniques"},
+  {k:"colonne",nom:"Colonne",lay:"colonne",f:2,ph:"Pour se déplacer ou poursuivre vite ; la charge en colonne est faible.",p:"Rapide",m:"Charge faible",ref:"Marche et poursuite"}],
+ cavlegere:[
+  {k:"harcele",nom:"Harcèlement dispersé",lay:"ligne",r:1,sp:1.8,ph:"Insaisissable : elle tire et se replie, mais ne brise pas une troupe en ordre.",p:"Difficile à atteindre, tire en reculant",m:"Dégâts faibles, ne tient pas au contact",ref:"Tir parthe, cercle cantabre"},
+  {k:"ligne",nom:"Ligne de charge",lay:"ligne",r:2,ph:"Rapide mais légère : à réserver aux flancs et aux troupes déjà affaiblies.",p:"Charge rapide",m:"Fragile face à une troupe formée",ref:"Cavalerie légère du XVIIe"}],
+ machines:[
+  {k:"groupee",nom:"Batterie groupée",lay:"ligne",r:1,ph:"Un feu concentré et terrible, mais une cible facile pour le canon adverse.",p:"Tir concentré",m:"Vulnérable à une charge",ref:"Grandes batteries napoléoniennes"},
+  {k:"dispersee",nom:"Batterie dispersée",lay:"ligne",r:1,sp:2.2,ph:"Plus difficile à toucher et couvre plus large, mais plus difficile à protéger.",p:"Moins exposée",m:"Tir moins efficace",ref:"Batteries espacées"}],
+};
+/* Front × rangs d'une troupe selon sa formation → rectangle à l'échelle (unités terrain) */
+function dims(fcat,n,fk){
+  const F=FORM[fcat].find((f)=>f.k===fk)||FORM[fcat][0],[sx,sz]=SPACING[fcat],m=F.sp||1;
+  let front,ranks;
+  if(F.lay==="ligne"){ranks=Math.min(F.r,n);front=Math.ceil(n/ranks);}
+  else if(F.lay==="plein"){front=Math.ceil(Math.sqrt(n));ranks=Math.ceil(n/front);}
+  else if(F.lay==="creux"){front=Math.ceil(n/4)+1;ranks=front;}
+  else if(F.lay==="coin"){ranks=1;while(ranks*(ranks+1)/2<n)ranks++;front=ranks;}
+  else {front=Math.min(F.f,n);ranks=Math.ceil(n/front);}
+  return {W:front*sx*m,D:ranks*sz*m,front,ranks};
+}
+/* Schéma miniature en points (palette : clair du camp) */
+function schem(F,side){
+  const c=side==="B"?"var(--redL)":"var(--blueL)",pts=[];
+  const add=(x,y)=>pts.push(`<circle cx="${x}" cy="${y}" r="1.9" fill="${c}"/>`);
+  if(F.lay==="ligne"){const r=Math.min(F.r,4),cols=r===1?(F.sp?7:9):r>=4?6:8,dx=r===1&&F.sp?8:6;for(let j=0;j<r;j++)for(let i=0;i<cols;i++)add(32-(cols-1)*dx/2+i*dx+(F.sp&&j%2?3:0),12+j*6+(F.sp?(i%2)*2:0));}
+  else if(F.lay==="plein"){for(let j=0;j<5;j++)for(let i=0;i<5;i++)add(20+i*6,12+j*5.5);}
+  else if(F.lay==="creux"){for(let j=0;j<5;j++)for(let i=0;i<5;i++)if(i===0||j===0||i===4||j===4)add(20+i*6,12+j*5.5);}
+  else if(F.lay==="coin"){for(let j=0;j<5;j++)for(let i=0;i<=j;i++)add(32-j*3.2+i*6.4,10+j*5.5);}
+  else {const f=F.f;for(let j=0;j<6;j++)for(let i=0;i<f;i++)add(32-(f-1)*3+i*6,9+j*5);}
+  return `<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><path d="M28 4l4-3 4 3" fill="none" stroke="var(--ink3)" stroke-width="1.2"/>${pts.join("")}</svg>`;
+}
+const TW=260,TD=180,ZONE={A:[0,TW/3],B:[TW*2/3,TW]};
+const ROLE_ORDER={piques:0,melee:0,cavlourde:0,cavlegere:0,arc:1,mousquet:1,machines:2};
+/* Placement auto (équivalent autoPlacement : mêlée/choc au centre, tireurs, machines aux ailes) */
+function autoPlace(side,list,pos){
+  const ranked=list.map((t,i)=>({t,i,r:ROLE_ORDER[U[t.id].fcat]})).sort((a,b)=>a.r-b.r||a.i-b.i);
+  const out=[];ranked.forEach((x,i)=>{if(i===0||i%2===1)out.push(x.t);else out.unshift(x.t);});
+  const items=out.map((t)=>{const u=U[t.id],key=side+":"+t.id,f=(pos[key]&&pos[key].f)||FORM[u.fcat][0].k;return {key,t,u,f,d:dims(u.fcat,t.n,f)};});
+  const gap=6,total=items.reduce((s,x)=>s+x.d.W,0)+gap*(items.length-1);let z=TD/2-total/2;
+  for(const x of items){const cx=side==="A"?(x.u.fcat==="machines"?36:62):(x.u.fcat==="machines"?TW-36:TW-62);
+    pos[x.key]={x:cx,z:Math.round((z+x.d.W/2)*10)/10,a:0,f:x.f};z+=x.d.W+gap;}
+  return pos;
+}
+
+$("#blbl").innerHTML="Budget de chaque armée"+tip("Le nombre de points que chaque armée peut dépenser. Chaque soldat coûte des points selon sa puissance.","budget");
+const demo=new URLSearchParams(location.search).get("demo");
+const st=(!demo&&store.get("armies",null))||{A:SCEN.A.map((t)=>({...t})),B:SCEN.B.map((t)=>({...t})),budget:SCEN.budget};
+const FAM=[["infanterie","Infanterie"],["piques","Piquiers et hallebardiers"],["tireurs","Tireurs"],["cavalerie","Cavalerie"],["machines","Machines"]];
+let drawerSide="A",age=SCEN.age,openId=null,lastBtn=null;
+const pips=(n,l)=>`<div class="gauge"><span>${l}</span><span class="pips" role="img" aria-label="${l} ${n} sur 5">${[1,2,3,4,5].map((i)=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span></div>`;
+function col(s){
+  const L=st[s],c=cost(L),b=st.budget,over=b!==null&&c>b,pct=b?Math.min(100,c/b*100):100;
+  return `<div class="hd"><h2 id="h${s}"><span class="dot ${s}"></span>${SIDE[s].nom} <span class="ab">${s}</span></h2><span class="muted">${L.length} troupe${L.length>1?"s":""}</span></div>
+  <div class="meter ${over?"over":""}"><div class="row"><span>Coût${tip("Ce que coûte l'armée, en points. Dans le jeu, on parle de « supply ».","coût")}</span><span class="val">${c} / ${b??"∞"}</span></div>
+   <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="${b??c}" aria-valuenow="${c}" aria-label="Coût de l'${SIDE[s].nom.toLowerCase()} : ${c} sur ${b??"illimité"}"><div class="fill" style="width:${pct}%"></div></div></div>
+  ${over?`<div class="alert"><span aria-hidden="true">⚠</span><span>Dépasse le budget de <b>${c-b}</b> point${c-b>1?"s":""}.</span></div>`:""}
+  ${L.length?`<ul class="list">${L.map((t,i)=>{const u=U[t.id];return `<li class="tr">${ico(u.fcat,s)}<span class="nm">${u.nom}<span class="sub">${u.nation} · ${u.cout} pt${u.cout>1?"s":""} / soldat</span></span>
+     <span class="stepper" role="group" aria-label="Effectif des ${u.nom}"><button type="button" data-s="${s}" data-i="${i}" data-d="-1" aria-label="Un ${u.sg.toLowerCase()} de moins">−</button><input type="number" min="1" max="60" value="${t.n}" data-s="${s}" data-i="${i}" aria-label="Nombre de ${u.nom.toLowerCase()}"><button type="button" data-s="${s}" data-i="${i}" data-d="1" aria-label="Un ${u.sg.toLowerCase()} de plus">+</button></span>
+     <span class="co"><b style="color:var(--ink)">${u.cout*t.n}</b> pts</span>
+     <button type="button" class="ico-btn rm" data-rm="${s}" data-i="${i}" aria-label="Retirer les ${u.nom} de l'${SIDE[s].nom.toLowerCase()}">✕</button></li>`;}).join("")}</ul>`:`<p class="empty">Aucune troupe pour l'instant.</p>`}
+  <button type="button" class="btn add" data-add="${s}">+ Ajouter une troupe</button>
+  <div class="tot"><span>${men(L)} soldats</span><span>${L.length} / ${LIMITS.maxStacks} troupes</span></div>`;
+}
+function render(keepFocus){
+  const f=document.activeElement, key=f&&(f.dataset.add||(f.dataset.s&&f.dataset.s+f.dataset.i+(f.dataset.d||"in")));
+  $("#budget").value=st.budget??"";
+  $("#colA").innerHTML=col("A"); $("#colB").innerHTML=col("B");
+  $("#ecart").textContent=ecart(st)||"Ajoutez des troupes aux deux armées pour comparer leur coût.";
+  const e=check(st,st.budget);
+  $("#err").hidden=!e; if(e) $("#err").innerHTML=`<span aria-hidden="true">⚠</span><span>${e.msg}</span>`;
+  $(".steps .cur")?.classList.toggle("err",!!e);
+  $("#next").setAttribute("aria-disabled",e?"true":"false");
+  $("#msg").className="msg "+(e?"bad":"ok");
+  $("#msg").textContent=e?"Corrigez l'armée signalée pour passer au terrain.":`Prêt : ${men(st.A)} soldats bleus contre ${men(st.B)} rouges.`;
+  if(!demo) store.set("armies",st);
+  if(keepFocus&&key){const g=$$("[data-add],[data-s]").find((x)=>(x.dataset.add||(x.dataset.s+x.dataset.i+(x.dataset.d||(x.tagName==="INPUT"?"in":"")))) ===key); g?.focus();}
+}
+$("#next").addEventListener("click",(e)=>{if($("#next").getAttribute("aria-disabled")==="true"){e.preventDefault();$("#err").scrollIntoView({block:"center"});$("#err").focus?.();}});
+$(".budgetbar").addEventListener("click",(e)=>{const d=+e.target.dataset.b;if(!d)return;st.budget=Math.max(1,Math.min(400,(st.budget??40)+d));render();});
+$("#budget").addEventListener("change",(e)=>{const v=parseInt(e.target.value,10);st.budget=Number.isFinite(v)?Math.max(1,Math.min(400,v)):st.budget;render();});
+$(".cols").addEventListener("click",(e)=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.d){const t=st[b.dataset.s][+b.dataset.i];t.n=Math.max(1,Math.min(60,t.n+ +b.dataset.d));render(true);}
+  else if(b.dataset.rm){const s=b.dataset.rm,[t]=st[s].splice(+b.dataset.i,1);render();toast(`${U[t.id].nom} retirés de l'${SIDE[s].nom.toLowerCase()}.`);$(`[data-add=${s}]`).focus();}
+  else if(b.dataset.add){openDrawer(b.dataset.add,b);}
+});
+$(".cols").addEventListener("change",(e)=>{const i=e.target;if(i.tagName!=="INPUT")return;const v=parseInt(i.value,10);st[i.dataset.s][+i.dataset.i].n=Math.max(1,Math.min(60,Number.isFinite(v)?v:1));render(true);});
+/* Tiroir */
+function openDrawer(s,btn){drawerSide=s;lastBtn=btn;openId=null;$("#dtitle").innerHTML=`<span class="dot ${s}"></span>Ajouter à l'${SIDE[s].nom.toLowerCase()}`;
+  $("#drawer").hidden=$("#scrim").hidden=false;document.body.style.overflow="hidden";renderCat();$("#q").focus();}
+function closeDrawer(){$("#drawer").hidden=$("#scrim").hidden=true;document.body.style.overflow="";lastBtn?.isConnected?lastBtn.focus():$(`[data-add=${drawerSide}]`)?.focus();}
+function renderCat(){
+  const q=$("#q").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const norm=(x)=>x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const list=CAT.filter((u)=>u.age===age&&(!q||norm(u.nom+" "+u.nation+" "+u.sg).includes(q)));
+  $$("[role=tab]").forEach((t)=>{t.setAttribute("aria-selected",+t.dataset.age===age?"true":"false");t.tabIndex=+t.dataset.age===age?0:-1;});
+  $("#dbody").setAttribute("aria-labelledby","t"+age);
+  $("#dbody").innerHTML=FAM.map(([k,l])=>{const g=list.filter((u)=>u.fam===k);if(!g.length)return"";return `<section class="fam" aria-label="${l}"><h3><span>${l}</span><span>${g.length}</span></h3><ul>${g.map((u)=>{
+    const open=openId===u.id,inA=st[drawerSide].find((t)=>t.id===u.id);
+    return `<li><button type="button" class="u" aria-expanded="${open}" aria-controls="c-${u.id.replace(/\W/g,"_")}" data-u="${u.id}">${ico(u.fcat,drawerSide)}<span><span class="nm">${u.nom}</span><br><span class="nat">${u.nation}${inA?` · déjà ${inA.n} dans l'armée`:""}</span></span><span class="c">${u.cout} pt${u.cout>1?"s":""}</span></button>
+    ${open?`<div class="ucard" id="c-${u.id.replace(/\W/g,"_")}"><p class="role">${ROLE[u.fcat]}</p>
+     ${pips(u.att,"Attaque")}${pips(u.pro,"Protection")}${pips(u.vit,"Vitesse")}
+     <div class="gauge"><span>Portée${tip("Distance à laquelle la troupe peut frapper : courte = au contact, longue = tir de loin.","portée")}</span><span style="color:var(--ink)">${u.portee}</span></div>
+     <div class="vs"><div><b>Fort contre</b>${u.fort}</div><div><b>Faible contre</b>${u.faible}</div></div>
+     <div class="go"><span class="stepper" role="group" aria-label="Nombre à ajouter"><button type="button" data-k="-1" aria-label="Un de moins">−</button><input id="addn" type="number" min="1" max="60" value="12" aria-label="Nombre de soldats à ajouter"><button type="button" data-k="1" aria-label="Un de plus">+</button></span>
+      <button type="button" class="btn primary" data-addu="${u.id}"><span>Ajouter (<span id="addv">12</span>)</span></button></div>
+     <span class="muted" style="font-size:11px">Coût : <span id="addc">${u.cout*12}</span> points pour l'${SIDE[drawerSide].nom.toLowerCase()}.</span></div>`:""}</li>`;}).join("")}</ul></section>`;}).join("")||`<p class="empty">Aucune troupe ne correspond à « ${$("#q").value} » à l'âge ${age}.</p>`;
+}
+$("#q").addEventListener("input",()=>{openId=null;renderCat();});
+$(".tabs").addEventListener("click",(e)=>{const t=e.target.closest("[role=tab]");if(!t)return;age=+t.dataset.age;openId=null;renderCat();t.focus();});
+$(".tabs").addEventListener("keydown",(e)=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"||e.key==="Home"||e.key==="End"){age=age===2?3:2;openId=null;renderCat();$("#t"+age).focus();e.preventDefault();}});
+$("#dbody").addEventListener("click",(e)=>{
+  const u=e.target.closest("[data-u]");
+  if(u){openId=openId===u.dataset.u?null:u.dataset.u;renderCat();$(`[data-u="${u.dataset.u}"]`).focus();return;}
+  const k=e.target.closest("[data-k]");
+  if(k){const i=$("#addn");i.value=Math.max(1,Math.min(60,(+i.value||1)+ +k.dataset.k));i.dispatchEvent(new Event("input",{bubbles:true}));return;}
+  const a=e.target.closest("[data-addu]");
+  if(a){const id=a.dataset.addu,n=Math.max(1,Math.min(60,+$("#addn").value||12)),L=st[drawerSide],ex=L.find((t)=>t.id===id);
+    if(ex) ex.n=Math.min(60,ex.n+n); else L.push({id,n});
+    render(); renderCat(); $(`[data-u="${id}"]`)?.focus();
+    toast(`${n} ${U[id].nom} ajoutés à l'${SIDE[drawerSide].nom.toLowerCase()}${ex?" (troupe existante renforcée)":""}.`);}
+});
+$("#dbody").addEventListener("input",(e)=>{if(e.target.id!=="addn")return;const n=Math.max(1,Math.min(60,+e.target.value||1));$("#addv").textContent=n;const id=$("[data-addu]").dataset.addu;$("#addc").textContent=U[id].cout*n;});
+$("#dclose").onclick=$("#ddone").onclick=$("#scrim").onclick=closeDrawer;
+$("#drawer").addEventListener("keydown",(e)=>{
+  if(e.key==="Escape"&&!$(".tip[aria-expanded=true]")){closeDrawer();return;}
+  if(e.key!=="Tab")return; const f=$$("button,input,[tabindex='0']",$("#drawer")).filter((x)=>!x.disabled&&x.offsetParent);
+  if(e.shiftKey&&document.activeElement===f[0]){f.at(-1).focus();e.preventDefault();}
+  else if(!e.shiftKey&&document.activeElement===f.at(-1)){f[0].focus();e.preventDefault();}
+});
+let tt; function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600);}
+render();
+/* Démonstration capture : ?demo=tiroir (tiroir ouvert, carte Mousquetaires) · ?demo=erreur (budget dépassé) */
+if(demo==="erreur"){st.B=SCEN.B.map((t)=>({...t}));st.A=SCEN.A.map((t)=>({...t}));st.B[0].n=28;render();}
+if(demo==="tiroir"){openDrawer("A",$("[data-add=A]"));$("#q").value="mous";renderCat();openId="3/ew/musketeer";renderCat();$("[data-addu]").focus();}
+</script>
+</body>
+</html>

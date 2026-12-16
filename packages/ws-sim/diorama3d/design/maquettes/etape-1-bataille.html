@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Étape 1 · Quelle bataille ? — Composer la bataille (maquette design-v3)</title>
+<style>
+/* ── Socle commun des maquettes (palette §4.1 du cadrage, aucune couleur nouvelle) ── */
+:root{
+  --bg:#07090c;--s1:#0d1117;--s2:#141a23;--s3:#1b2330;--s0:#0b0f15;--s0b:#0e1218;
+  --ink:#f0f3f7;--ink2:#c9d1dc;--ink3:#8b96a5;
+  --amber:#fbbf24;--amber2:#f59e0b;--blue:#3b6fd4;--red:#c8374a;--blueL:#9fbaf0;--redL:#eaa0aa;--warn:#ffe3b0;
+  --l1:rgba(255,255,255,.08);--l2:rgba(255,255,255,.14);--l3:rgba(255,255,255,.16);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --glass:color-mix(in srgb,var(--s2) 82%,transparent);
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink2);font:13px/1.5 var(--mono);letter-spacing:.02em;overflow-x:hidden;overflow-wrap:break-word}
+body{background:
+  radial-gradient(900px 500px at 8% -10%,color-mix(in srgb,var(--blue) 10%,transparent),transparent 70%),
+  radial-gradient(900px 500px at 92% -10%,color-mix(in srgb,var(--red) 9%,transparent),transparent 70%),var(--bg)}
+h1,h2,h3,h4{color:var(--ink);font-family:var(--mono);margin:0;letter-spacing:.03em}
+a{color:var(--amber)}
+button,input,select{font:inherit;color:inherit}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:99;background:var(--amber);color:var(--bg);padding:8px 12px;border-radius:6px;font-weight:700}
+.skip:focus{top:10px}
+/* En-tête */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--l1)}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.back{color:var(--ink3);text-decoration:none;font-size:11px;letter-spacing:.06em;padding-right:10px;border-right:1px solid var(--l2)}
+.brand b{color:var(--ink);font-weight:600}
+.beta{display:inline-block;padding:2px 6px;border-radius:4px;border:1px solid color-mix(in srgb,var(--amber2) 45%,transparent);color:var(--amber);font:600 10px/1.2 var(--mono);letter-spacing:.12em}
+/* Fil d'étapes */
+.steps{display:flex;gap:4px;margin:0 auto;padding:0;list-style:none;counter-reset:st}
+.steps li{display:flex}
+.steps li>a,.steps li>span{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;text-decoration:none;color:var(--ink3);font-size:12px;border:1px solid transparent;white-space:nowrap}
+.steps .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--l2);font-size:11px;color:var(--ink2)}
+.steps .done a{color:var(--ink2)}
+.steps .done a:hover{background:var(--s2);border-color:var(--l2)}
+.steps .done .n{background:color-mix(in srgb,var(--amber) 16%,transparent);border-color:color-mix(in srgb,var(--amber) 55%,transparent);color:var(--amber)}
+.steps .cur>span{color:var(--ink);border-color:color-mix(in srgb,var(--amber) 50%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent)}
+.steps .cur .n{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+.steps .lock>span{opacity:.55;cursor:not-allowed}
+.steps .err .n{background:color-mix(in srgb,var(--red) 30%,transparent);border-color:var(--redL);color:var(--ink)}
+.steps .sep{width:18px;align-self:center;height:1px;background:var(--l2)}
+/* Page */
+main{max-width:1280px;margin:0 auto;padding:28px 24px 120px}
+.q{margin-bottom:20px}
+.q h1{font-size:22px;font-weight:600}
+.q p{margin:6px 0 0;color:var(--ink3);max-width:70ch}
+.panel{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--l2);border-radius:var(--r)}
+.muted{color:var(--ink3)}
+.blueT{color:var(--blueL)}.redT{color:var(--redL)}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--l2);font-size:11px;color:var(--ink2);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.dot.A{background:var(--blue)}.dot.B{background:var(--red)}
+.ab{font-size:10px;color:var(--ink3);letter-spacing:.1em}
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid var(--l2);background:var(--s2);color:var(--ink);cursor:pointer;text-decoration:none;font-weight:600;letter-spacing:.03em}
+.btn:hover{background:var(--s3)}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:var(--bg)}
+.btn.primary:hover{background:var(--amber2);border-color:var(--amber2)}
+.btn[aria-disabled=true],.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:12px}
+.ico-btn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:6px;border:1px solid var(--l2);background:var(--s1);color:var(--ink2);cursor:pointer}
+.ico-btn:hover{background:var(--s3);color:var(--ink)}
+/* Infobulle « ? » */
+.tip{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;border:1px solid var(--l3);background:var(--s1);color:var(--ink3);font-size:10px;font-weight:700;cursor:help;vertical-align:1px;padding:0}
+.tip .tt{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:240px;padding:8px 10px;border-radius:8px;background:var(--s3);border:1px solid var(--l3);color:var(--ink2);font-size:11px;font-weight:400;line-height:1.45;text-align:left;letter-spacing:.01em;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s;z-index:40;white-space:normal}
+.tip:hover .tt,.tip:focus-visible .tt,.tip[aria-expanded=true] .tt{opacity:1;visibility:visible}
+/* Jauges 1–5 */
+.gauge{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px;font-size:12px}
+.pips{display:flex;gap:3px}
+.pips i{width:16px;height:7px;border-radius:2px;background:var(--s3);border:1px solid var(--l1)}
+.pips i.on{background:var(--ink2);border-color:transparent}
+/* Alerte / validation */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 9%,var(--s1));color:var(--warn)}
+.alert b{color:var(--ink)}
+.alert[hidden]{display:none}
+/* Barre de navigation bas */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;align-items:center;gap:14px;padding:12px max(20px,calc((100vw - 1280px)/2 + 24px));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--l1)}
+.nav .msg{flex:1;color:var(--ink3);font-size:12px}
+.nav .msg.ok{color:var(--ink2)}
+.nav .msg.bad{color:var(--warn)}
+/* Icônes de troupes (SVG) */
+.ui{width:22px;height:22px;flex:none}
+.ui.A{color:var(--blueL)}.ui.B{color:var(--redL)}
+@media (max-width:720px){
+  .top{flex-wrap:wrap;gap:8px;padding:8px 12px}
+  .brand .back{display:none}
+  .steps{width:100%;justify-content:space-between;margin:0}
+  .steps .sep{display:none}
+  .steps li>a,.steps li>span{padding:6px 6px;gap:5px;font-size:11px}
+  .steps .lbl{display:none}
+  .steps .cur .lbl{display:inline}
+  main{padding:18px 14px 180px}
+  .q h1{font-size:19px}
+  .nav{padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px}
+  .nav .msg{flex-basis:100%;order:-1}
+  .nav .btn{flex:1}
+  .lg{display:none}
+  input,select{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:12px;border:1px solid var(--l2);background:var(--glass);backdrop-filter:blur(8px);cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.card:hover{border-color:var(--l3);background:color-mix(in srgb,var(--s3) 80%,transparent)}
+.card:has(input:checked){border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset;background:color-mix(in srgb,var(--amber) 6%,var(--s2))}
+.card:has(input:focus-visible){outline:2px solid var(--amber);outline-offset:3px}
+.card .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card .h{color:var(--ink);font-size:15px;font-weight:600}
+.card .age{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--l2);color:var(--ink2);white-space:nowrap}
+.card .p{display:block;margin:0;color:var(--ink2);min-height:3em}
+.army{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.army .who{width:58px;font-size:11px;display:flex;align-items:center;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 4px;border-radius:6px;background:var(--s1);border:1px solid var(--l1);font-size:11px;color:var(--ink2)}
+.chip .ui{width:16px;height:16px}
+.card .ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;border-top:1px solid var(--l1);font-size:11px;color:var(--ink3)}
+.card .check{position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;background:var(--amber);color:var(--bg);display:none;place-items:center;font-weight:700;font-size:13px}
+.card:has(input:checked) .check{display:grid}
+.card.new{border-style:dashed;justify-content:center;align-items:flex-start}
+.card.new .plus{width:38px;height:38px;border-radius:10px;border:1px dashed var(--l3);display:grid;place-items:center;font-size:22px;color:var(--amber)}
+@media (max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.grid{grid-template-columns:1fr;gap:10px}.card{padding:13px 13px 11px;gap:9px}.card .p{min-height:0}.army .who{width:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+ <defs>
+  <symbol id="i-piques" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21 19 3"/><path d="M19 3l-4 1.4 2.6 2.6z" fill="currentColor"/><path d="M9 21 21 7"/><path d="M21 7l-.2 3.4-2.4-1.8z" fill="currentColor"/></g></symbol>
+  <symbol id="i-arc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3c8 3 8 15 0 18"/><path d="M6 3v18"/><path d="M4 12h16"/><path d="M17 9l3 3-3 3"/></g></symbol>
+  <symbol id="i-mousquet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17l4-1 3-3h13v-2H8l-3 2-3 1z"/><path d="M10 13l-1 4"/><path d="M18 11V9"/></g></symbol>
+  <symbol id="i-melee" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 17 7l1.5-3.5L15 5 3 17"/><path d="M3 15l6 6"/><path d="M4 20l-1.5 1.5"/></g></symbol>
+  <symbol id="i-cav" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21v-5c0-4 2-7 5-9l1-4 2 3c3 1 5 3 6 6l-2 2-3-1-2 2v6"/><path d="M11 7c-1 2-1 4 0 6"/><circle cx="15.5" cy="8.5" r=".6" fill="currentColor"/></g></symbol>
+  <symbol id="i-machines" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="16" r="4"/><circle cx="8" cy="16" r="1"/><path d="M10 13l11-6 1 2-10 7"/><path d="M3 20h10"/></g></symbol>
+ </defs>
+</svg>
+
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top"><div class="brand"><a class="back" href="index.html">← WS ATLAS</a><b>Composer la bataille</b><span class="beta">BÊTA</span></div>
+<nav aria-label="Étapes de la composition"><ol class="steps"><li class="cur" data-step="1"><span aria-current="step"><span class="n">1</span><span class="lbl">Bataille</span></span></li>
+<li class="sep" aria-hidden="true"></li>
+<li class="lock"><span aria-disabled="true"><span class="n">2</span><span class="lbl">Armées</span><span class="sr"> (pas encore accessible)</span></span></li>
+<li class="sep" aria-hidden="true"></li>
+<li class="lock"><span aria-disabled="true"><span class="n">3</span><span class="lbl">Terrain</span><span class="sr"> (pas encore accessible)</span></span></li>
+<li class="sep" aria-hidden="true"></li>
+<li class="lock"><span aria-disabled="true"><span class="n">4</span><span class="lbl">Lancer</span><span class="sr"> (pas encore accessible)</span></span></li></ol></nav></header>
+<main id="main">
+  <div class="q">
+    <h1>Quelle bataille ?</h1>
+    <p>Choisissez une bataille toute prête, ou partez de zéro. Vous pourrez tout modifier aux étapes suivantes.</p>
+  </div>
+  <fieldset style="border:0;margin:0;padding:0">
+    <legend class="sr">Scénarios de bataille</legend>
+    <div class="grid" id="grid"></div>
+  </fieldset>
+</main>
+<div class="nav" role="region" aria-label="Navigation entre les étapes">
+  <a class="btn ghost" href="index.html"><span>←<span class="lg"> Sommaire des</span> maquettes</span></a>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <a class="btn primary" id="next" href="etape-2-armees.html"><span>Suivant<span class="lg"> : vos armées</span> →</span></a>
+</div>
+<script>
+/* ── Socle commun : infobulles « ? » (survol, focus, tap) ── */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ICON={piques:"i-piques",arc:"i-arc",mousquet:"i-mousquet",melee:"i-melee",cavlourde:"i-cav",cavlegere:"i-cav",machines:"i-machines"};
+const ico=(fcat,side,label)=>`<svg class="ui ${side||""}" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}><use href="#${ICON[fcat]||"i-melee"}"/></svg>`;
+const fmt=(n)=>String(n).replace(".",",");
+function tip(txt,label){return `<button type="button" class="tip" aria-label="Aide : ${label}" aria-expanded="false">?<span class="tt" role="tooltip">${txt}</span></button>`;}
+document.addEventListener("click",(e)=>{
+  const t=e.target.closest(".tip");
+  $$(".tip[aria-expanded=true]").forEach((x)=>{if(x!==t)x.setAttribute("aria-expanded","false");});
+  if(t){t.setAttribute("aria-expanded",t.getAttribute("aria-expanded")==="true"?"false":"true");}
+});
+document.addEventListener("keydown",(e)=>{if(e.key==="Escape")$$(".tip[aria-expanded=true]").forEach((x)=>x.setAttribute("aria-expanded","false"));});
+/* État partagé entre maquettes (facultatif : sessionStorage, sinon valeurs par défaut du scénario) */
+const store={get(k,d){try{const v=sessionStorage.getItem("ws-dv3-"+k);return v?JSON.parse(v):d;}catch{return d;}},set(k,v){try{sessionStorage.setItem("ws-dv3-"+k,JSON.stringify(v));}catch{}}};
+
+/* 5 scénarios = LAB_PRESETS (lab/battle-lab.ts), compositions et coûts réels */
+const SC=[
+ {k:"grande-bataille",t:"Grande bataille",age:3,p:"Deux armées complètes de même coût : piques, arbalètes et catapultes contre janissaires et éléphants.",
+  A:[["piques","Piquiers",23],["arc","Arbalétriers",14],["arc","Archers longs",10],["cavlourde","Cuirassiers",6],["machines","Catapultes",2],["mousquet","Grenadiers",12]],
+  B:[["melee","Janissaires",21],["piques","Azaps",12],["mousquet","Sarbaz",11],["cavlegere","Oglans",6],["cavlourde","Mamelouks",3],["cavlourde","Éléphants de guerre",2],["machines","Balistes",3]],cA:79,cB:79},
+ {k:"duel-42",t:"Duel historique",age:3,p:"Le premier duel du labo : des piques et des archers longs tiennent-ils face à des chevaliers&nbsp;?",
+  A:[["arc","Archers longs",12],["piques","Piquiers",12]],B:[["cavlourde","Chevaliers légers",8]],cA:24,cB:16},
+ {k:"charge-piques",t:"Charge contre piques",age:3,p:"La cavalerie la plus redoutée de l'âge 3 charge un mur de piques : qui cède en premier&nbsp;?",
+  A:[["cavlourde","Hussards ailés",8],["cavlourde","Cuirassiers",6],["mousquet","Mousquetaires",12]],B:[["piques","Piquiers",16],["piques","Hallebardiers",8],["arc","Archers longs",10]],cA:40,cB:34},
+ {k:"canons-samourais",t:"Canons et samouraïs",age:3,p:"Canons et mousquets, protégés par des hallebardes, face à l'assaut des samouraïs.",
+  A:[["machines","Canons",2],["mousquet","Mousquetaires",14],["piques","Hallebardiers",12]],B:[["melee","Samouraïs",16],["cavlourde","Samouraïs à cheval",8],["arc","Archers",12]],cA:32,cB:44},
+ {k:"pluie-de-fleches",t:"Pluie de flèches",age:2,p:"Peu d'archers reculent en tirant devant une cavalerie qui coûte presque deux fois plus.",
+  A:[["arc","Archers",12],["melee","Épéistes",8]],B:[["cavlourde","Cavaliers",10],["piques","Lanciers lourds",10],["cavlegere","Archers montés",4]],cA:20,cB:38},
+];
+const sum=(l)=>l.reduce((s,x)=>s+x[2],0);
+const chips=(l,s)=>l.map(([f,n,c])=>`<span class="chip" title="${n} ×${c}">${ico(f,s)}${c}</span>`).join("");
+const said=(l)=>l.map(([,n,c])=>c+" "+n).join(", ");
+$("#grid").innerHTML=SC.map((s)=>`
+<label class="card"><input class="sr" type="radio" name="sc" value="${s.k}" ${s.k==="charge-piques"?"checked":""}>
+ <span class="check" aria-hidden="true">✓</span>
+ <span class="hd"><span class="h">${s.t}</span><span class="age">Âge ${s.age}</span></span>
+ <span class="p">${s.p}</span>
+ <span class="army"><span class="who blueT"><span class="dot A"></span>Bleue</span>${chips(s.A,"A")}</span>
+ <span class="army"><span class="who redT"><span class="dot B"></span>Rouge</span>${chips(s.B,"B")}</span>
+ <span class="sr">Armée bleue : ${said(s.A)}. Armée rouge : ${said(s.B)}.</span>
+ <span class="ft"><span>${sum(s.A)} contre ${sum(s.B)} soldats</span><span>Coût ${s.cA} · ${s.cB}</span></span>
+</label>`).join("")+`
+<label class="card new"><input class="sr" type="radio" name="sc" value="vide">
+ <span class="check" aria-hidden="true">✓</span>
+ <span class="plus" aria-hidden="true">+</span>
+ <span class="hd"><span class="h">Créer la mienne</span></span>
+ <span class="p">Deux armées vides : vous choisissez chaque troupe, son effectif et le budget.</span>
+</label>`;
+function upd(){
+  const v=$("input[name=sc]:checked"); const s=SC.find((x)=>x.k===v?.value);
+  $("#msg").className="msg ok";
+  $("#msg").textContent=!v?"Choisissez une bataille pour continuer.":s?`« ${s.t} » : ${sum(s.A)} soldats bleus contre ${sum(s.B)} rouges.`:"Bataille vide : vous composerez les deux armées à l'étape suivante.";
+}
+$("#grid").addEventListener("change",upd); upd();
+</script>
+</body>
+</html>
