@@ -2805,6 +2805,7 @@ body.lab-reporting .lab-inspect{display:none}
 .lab-report.lab-rep-folded .lab-rep-main{display:none}
 .lab-report.lab-rep-folded .lab-rep-fold{border-right:0;border-radius:12px}
 .lab-report.lab-rep-more{width:min(780px,calc(100vw - 32px))}
+@media (min-width:641px){.lab-report.lab-rep-folded.lab-rep-more{width:34px}}
 .lab-banner.lab-with-report:has(.lab-rep-more){padding-right:min(800px,calc(100vw - 32px))}
 @media (min-width:641px){body.lab-rep-docked .lab-inspect{width:calc(100% - 42px);margin-right:42px}}
 .lab-rep-fold{flex:none;width:34px;border:0;border-right:1px solid rgba(255,255,255,.08);border-radius:12px 0 0 12px;background:transparent;color:#c9d1dc;font:500 18px/1 var(--mono);cursor:pointer}
