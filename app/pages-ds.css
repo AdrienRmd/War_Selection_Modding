@@ -1370,6 +1370,16 @@ html[data-motion="off"] .pg-hero-bg > span {
   font-weight: 600;
   color: var(--ds-ink-strong);
 }
+/* Contact : sépare « Contributeurs » de la carte éditeur (gap grille seul trop serré). */
+.pg-contact-contributors {
+  margin-top: var(--ds-space-4);
+}
+.pg-dev-note {
+  margin: 0;
+  font-size: var(--ds-text-sm);
+  line-height: 1.5;
+  color: var(--ds-ink);
+}
 .pg-dev-links {
   display: flex;
   flex-wrap: wrap;

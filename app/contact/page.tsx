@@ -15,10 +15,34 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Page /contact — « Nous contacter ». Demande RGPD du 16/12/2026 : aucune
- *  donnée nominative (nom, e-mail, pseudo, lien GitHub) — l'éditeur est
- *  « l'équipe WS ATLAS » et le seul canal de contact est le formulaire du
- *  site (/feedback : messages privés, suivi par référence, réponse admin).
- *  Refonte M5b : shell du site, design system M0. */
+ *  donnée nominative réelle (nom, e-mail, lien GitHub) ; seul canal de
+ *  contact = formulaire du site (/feedback : messages privés, suivi par
+ *  référence, réponse admin). Refonte M5b : shell du site, design system M0.
+ *  16/12/2026 (demande d'Adrien) : l'éditeur est présenté sous son pseudo
+ *  JSuisMort avec sa PP Discord, suivi des contributeurs (pseudos publics).
+ *  La PP est un asset figé public/team/jsuismort.webp (128 px) tiré de
+ *  l'avatar du compte, lui-même importé de Discord (R2 avatars/<userId>/avatar) :
+ *  aucune URL CDN Discord expirable, aucune requête au rendu. Si la PP change,
+ *  réexporter le fichier (cf. rapport dev-frontend ui-v4 du 16/12/2026). */
+/** Pseudo de l'éditeur (nom propre, identique dans toutes les locales). */
+const EDITOR_NAME = "JSuisMort";
+
+/** Contributeurs (pseudos publics, avatar initiales au style de la charte). */
+const CONTRIBUTORS = [
+  {
+    name: "Austin",
+    initials: "A",
+    role: "pages.contact.austinRole",
+    note: "pages.contact.austinNote",
+  },
+  {
+    name: "MaxFr",
+    initials: "MF",
+    role: "pages.contact.maxfrRole",
+    note: "pages.contact.maxfrNote",
+  },
+] as const;
+
 export default function ContactPage() {
   return (
     <>
@@ -36,13 +60,17 @@ export default function ContactPage() {
           <ul className="pg-grid pg-grid--wide">
             <Reveal as="li" index={0}>
               <Tilt max={4} className="pg-card pg-dev-card">
-                <span className="pg-avatar" aria-hidden="true">
-                  WS
-                </span>
+                {/* Nom affiché juste à côté : image décorative (alt vide). */}
+                <img
+                  className="pg-avatar"
+                  src="/team/jsuismort.webp"
+                  alt=""
+                  width={64}
+                  height={64}
+                  decoding="async"
+                />
                 <div className="pg-dev-body">
-                  <p className="pg-dev-name">
-                    <Tk k="pages.contact.teamName" />
-                  </p>
+                  <p className="pg-dev-name">{EDITOR_NAME}</p>
                   <p className="pg-meta">
                     <Tk k="pages.contact.teamRole" />
                   </p>
@@ -57,7 +85,32 @@ export default function ContactPage() {
             </Reveal>
           </ul>
         </section>
-        <Reveal index={1}>
+        <section className="pg-contact-contributors" aria-labelledby="pg-contact-contributors">
+          <h2 id="pg-contact-contributors" className="pg-section-title">
+            <Tk k="pages.contact.contributors" />
+          </h2>
+          <ul className="pg-grid pg-grid--wide">
+            {CONTRIBUTORS.map((c, i) => (
+              <Reveal as="li" index={i + 1} key={c.name}>
+                <Tilt max={4} className="pg-card pg-dev-card">
+                  <span className="pg-avatar" aria-hidden="true">
+                    {c.initials}
+                  </span>
+                  <div className="pg-dev-body">
+                    <p className="pg-dev-name">{c.name}</p>
+                    <p className="pg-meta">
+                      <Tk k={c.role} />
+                    </p>
+                    <p className="pg-dev-note">
+                      <Tk k={c.note} />
+                    </p>
+                  </div>
+                </Tilt>
+              </Reveal>
+            ))}
+          </ul>
+        </section>
+        <Reveal index={CONTRIBUTORS.length + 1}>
           <p className="pg-notice">
             <Scale size={18} aria-hidden="true" />
             <span>
