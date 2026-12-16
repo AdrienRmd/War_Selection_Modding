@@ -924,7 +924,7 @@ export const en = {
       teamRole: "Site publisher",
       contributors: "Contributors",
       austinRole: "Collaborator",
-      austinNote: "Started the project and shaped its ideas together with JSuisMort.",
+      austinNote: "Started the project and shaped its ideas together with JSuisMort, contributing ideas and joint work on the mods.",
       maxfrRole: "First beta tester",
       maxfrNote: "Their feedback has helped improve the site continuously.",
       feedbackLink: "Contact form",
