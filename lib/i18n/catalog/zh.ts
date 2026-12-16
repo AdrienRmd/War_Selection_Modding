@@ -4,6 +4,7 @@ import { replayUiZh } from "./sections/replay-ui.zh";
 import { creationsZh } from "./sections/creations.zh";
 import { feedbackZh } from "./sections/feedback.zh";
 import { announcementsZh } from "./sections/announcements.zh";
+import { playerFavZh } from "./sections/player-fav.zh";
 import { methodologyZh } from "./sections/methodology.zh";
 import { statsZh } from "./sections/stats.zh";
 import { submitZh } from "./sections/submit.zh";
@@ -928,6 +929,7 @@ export const zh: CatalogShape = {
   creations: creationsZh,
   feedback: feedbackZh,
   announcements: announcementsZh,
+  playerFav: playerFavZh,
   methodology: methodologyZh,
   stats: statsZh,
   submit: submitZh,

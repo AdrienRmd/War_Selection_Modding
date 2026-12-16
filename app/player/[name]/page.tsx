@@ -14,9 +14,11 @@ import {
 } from "../../players/_ranking/data";
 import { careerAverages, personalRecords, ratingForm } from "../../players/_ranking/ratings";
 import { ProfileView, type ProfileData } from "./profile-view";
+import { identity } from "@/lib/atlas-server";
 import "../../players/_ranking/ranking.css";
 import "./preferences.css";
 import "./totals.css";
+import "../../player-fav.css";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +84,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
   const { name } = await params;
   const locale = await requestLocale();
   const playerName = playerNameFromSegment(name);
-  const profile = await playerProfile(playerName, locale);
+  const [profile, { user }] = await Promise.all([playerProfile(playerName, locale), identity()]);
   let data: ProfileData = { name: profile.name, found: false };
   if (profile.found) {
     const [standings, games, totals, career] = await Promise.all([
@@ -142,7 +144,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
     <>
       <AtlasHeader />
       <main className="shell pl-page pl-page--profile">
-        <ProfileView data={data} />
+        <ProfileView data={data} signedIn={!!user} />
       </main>
       <AtlasFooter />
     </>

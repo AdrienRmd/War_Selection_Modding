@@ -7,6 +7,7 @@ import { isLadderSort, normalizeQuery, pageOf, type LadderSort } from "./_rankin
 import { FORM_WINDOW } from "./_ranking/ratings";
 import { PlayersView } from "./players-view";
 import "./_ranking/ranking.css";
+import "../player-fav.css";
 
 export const dynamic = "force-dynamic";
 

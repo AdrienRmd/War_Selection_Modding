@@ -8,6 +8,7 @@ import { replayUiEn } from "./sections/replay-ui.en";
 import { creationsEn } from "./sections/creations.en";
 import { feedbackEn } from "./sections/feedback.en";
 import { announcementsEn } from "./sections/announcements.en";
+import { playerFavEn } from "./sections/player-fav.en";
 import { methodologyEn } from "./sections/methodology.en";
 import { statsEn } from "./sections/stats.en";
 import { submitEn } from "./sections/submit.en";
@@ -940,6 +941,7 @@ export const en = {
   creations: creationsEn,
   feedback: feedbackEn,
   announcements: announcementsEn,
+  playerFav: playerFavEn,
   methodology: methodologyEn,
   stats: statsEn,
   submit: submitEn,

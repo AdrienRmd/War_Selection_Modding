@@ -10,6 +10,9 @@ import { CreationHub } from "@/components/account/creation-hub";
 import { ProfileForm } from "@/components/account/profile-form";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { creationCounts } from "@/lib/account-server";
+import { linkedPlayer } from "@/lib/player-favorites-server";
+import { PlayerLinkPanel } from "@/components/player-fav/player-link-panel";
+import "../player-fav.css";
 import { accountProvider } from "@/lib/discord-auth-server";
 import { isNoreplyEmail } from "@/lib/discord-auth";
 import { DiscordIcon } from "@/components/auth/discord-button";
@@ -28,9 +31,11 @@ export default async function AccountPage() {
   const user = await requireChatGPTUser("/account");
   const admin = isAdmin(user);
   // Même source que GET /api/auth/me (provider, discord_username).
-  const [counts, link] = await Promise.all([
+  const [counts, link, player] = await Promise.all([
     creationCounts(user.userId),
     accountProvider(user.userId),
+    // 0033 — joueur lié (null : aucun, ou migration pas encore appliquée).
+    linkedPlayer(user.userId).catch(() => null),
   ]);
   return (
     <>
@@ -57,6 +62,7 @@ export default async function AccountPage() {
                 admin,
               }}
             />
+            <PlayerLinkPanel initial={player} />
             <CreationHub counts={counts} />
           </div>
           <aside className="account-aside">
