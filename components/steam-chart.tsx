@@ -285,7 +285,7 @@ export function SteamChart({
               cx={sx(partialPt.x)}
               cy={sy(partialPt.y)}
               r={4}
-              fill="var(--ds-surface-1)"
+              fill="var(--ds-surface-2)"
               stroke="var(--ds-amber-400)"
               strokeWidth={2}
             />
@@ -307,7 +307,7 @@ export function SteamChart({
                 cy={sy(hover.y)}
                 r={4}
                 fill="var(--ds-amber-400)"
-                stroke="var(--ds-surface-1)"
+                stroke="var(--ds-surface-2)"
                 strokeWidth={2}
               />
             </g>

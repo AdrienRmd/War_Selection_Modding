@@ -90,7 +90,7 @@
   min-height: 44px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .pf .pf-field:focus-within {
   border-color: var(--ds-amber-line);
@@ -142,9 +142,9 @@
   align-items: center;
   gap: var(--ds-space-2);
   min-width: 0;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .pf .pf-result-pick {
   flex: 1;

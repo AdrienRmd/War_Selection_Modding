@@ -75,7 +75,7 @@
   opacity: 0.32;
 }
 .ch-dot {
-  stroke: var(--ds-surface-1);
+  stroke: var(--ds-surface-2);
   stroke-width: 2;
 }
 .ch-crosshair {
@@ -371,7 +371,7 @@ html[data-motion="off"] .ch * {
 }
 .ch-pb-mark {
   fill: var(--ds-ink-strong);
-  stroke: var(--ds-surface-1);
+  stroke: var(--ds-surface-2);
   stroke-width: 2;
   paint-order: stroke;
 }

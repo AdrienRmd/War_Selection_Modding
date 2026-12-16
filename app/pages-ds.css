@@ -12,9 +12,9 @@
    remappe vers les surfaces/encres DS : même balisage, nouvelle palette,
    sans toucher aux feuilles globales (propriété intégrateur). */
 .pg-page {
-  --ws-neutral-950: var(--ds-bg);
-  --ws-neutral-900: var(--ds-surface-1);
-  --ws-neutral-800: var(--ds-surface-2);
+  --ws-neutral-950: var(--ds-surface-1);
+  --ws-neutral-900: var(--ds-surface-2);
+  --ws-neutral-800: var(--ds-surface-3);
   --ws-neutral-700: var(--ds-surface-3);
   --ws-neutral-600: color-mix(in srgb, var(--ds-surface-3) 70%, var(--ds-ink-faint));
   --ws-neutral-500: var(--ds-ink-faint);
@@ -23,14 +23,14 @@
   --ws-neutral-200: color-mix(in srgb, var(--ds-ink) 50%, var(--ds-ink-strong));
   --ws-neutral-100: var(--ds-ink-strong);
   --ws-neutral-50: var(--ds-ink-strong);
-  --accent: var(--ds-surface-2);
-  --secondary: var(--ds-surface-2);
+  --accent: var(--ds-surface-3);
+  --secondary: var(--ds-surface-3);
   --input: var(--ds-line-strong);
-  --muted: var(--ds-surface-2);
+  --muted: var(--ds-surface-3);
   --muted-foreground: var(--ds-ink-muted);
   --edge: var(--ds-line);
-  --panel: var(--ds-surface-1);
-  --panel-raised: var(--ds-surface-2);
+  --panel: var(--ds-surface-2);
+  --panel-raised: var(--ds-surface-3);
   --row-hover: var(--ds-surface-3);
   --radius-panel: var(--ds-radius-lg);
   padding-bottom: var(--ds-space-8);
@@ -428,9 +428,9 @@ html[data-motion="off"] .pg-hero-bg > span {
 .pg-panel {
   margin-bottom: var(--ds-space-5);
   padding: var(--ds-space-5);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   box-shadow: var(--ds-shadow-1);
   min-width: 0;
 }
@@ -465,7 +465,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   padding: var(--ds-space-7) var(--ds-space-5);
   border: 1px dashed var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   text-align: center;
 }
 .pg-empty h2,
@@ -551,9 +551,9 @@ html[data-motion="off"] .pg-hero-bg > span {
   gap: 6px;
   min-width: 0;
   padding: var(--ds-space-4) var(--ds-space-5);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   overflow: hidden;
 }
 .pg-kpi dt {
@@ -583,7 +583,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   border-color: var(--ds-amber-line);
   background:
     radial-gradient(120% 90% at 0% 0%, var(--ds-amber-soft), transparent 60%),
-    var(--ds-surface-1);
+    var(--ds-surface-2);
 }
 .pg-kpi--live .pg-kpi-value {
   color: var(--ds-amber-400);
@@ -636,7 +636,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   padding: 4px;
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-bg);
+  background: var(--ds-surface-1);
 }
 .pg-segmented button {
   min-height: 36px;
@@ -725,7 +725,7 @@ html[data-motion="off"] .pg-hero-bg > span {
 .pg-page .pg-table thead th {
   position: sticky;
   top: 0;
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   font-family: var(--ds-font-mono);
   font-size: 11px;
   font-weight: 500;
@@ -749,7 +749,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   text-align: right;
 }
 .pg-page .pg-table tbody tr:hover {
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .pg-page .pg-table tbody tr:last-child > * {
   border-bottom: 0;
@@ -904,9 +904,9 @@ html[data-motion="off"] .pg-hero-bg > span {
   height: 100%;
   min-width: 0;
   padding: var(--ds-space-5);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   box-shadow: var(--ds-shadow-1);
   transition:
     border-color var(--ds-dur) var(--ds-ease),
@@ -927,7 +927,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   border: 1px solid var(--ds-amber-line);
   background:
     radial-gradient(circle at 30% 25%, var(--ds-amber-soft), transparent 70%),
-    var(--ds-surface-2);
+    var(--ds-surface-3);
   color: var(--ds-amber-400);
   font-family: var(--ds-font-mono);
   font-size: 20px;
@@ -956,7 +956,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   padding: 0 14px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink);
   font-size: var(--ds-text-sm);
   text-decoration: none;
@@ -1085,7 +1085,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   gap: 2px;
   min-height: 56px;
   padding: var(--ds-space-2) var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
   background: var(--ds-surface-2);
   color: var(--ds-ink-strong);
@@ -1187,7 +1187,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   padding: 8px 12px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink-strong);
 }
 .creator-bio-input {
@@ -1448,9 +1448,9 @@ html[data-motion="off"] .pg-hero-bg > span {
   display: grid;
   gap: 2px;
   padding: var(--ds-space-3);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .pg-legal-nav-title {
   margin: 0 0 var(--ds-space-2);
@@ -1470,7 +1470,7 @@ html[data-motion="off"] .pg-hero-bg > span {
     color var(--ds-dur) var(--ds-ease);
 }
 .pg-legal-nav a:hover {
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink-strong);
 }
 .pg-legal-nav a[aria-current="page"] {
@@ -1497,9 +1497,9 @@ html[data-motion="off"] .pg-hero-bg > span {
    des composants partagés (collected-maps, community-maps, mod-library,
    mod-detail, collected-map-detail) — portée .pg-page uniquement. */
 .pg-page :is(.panel, .collection-card, .map-card, .mod-card, .library-sidebar, .feature) {
-  border-color: var(--ds-line);
+  border-color: var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background-color: var(--ds-surface-1);
+  background-color: var(--ds-surface-2);
   box-shadow: var(--ds-shadow-1);
 }
 .pg-page :is(.collection-card, .map-card, .mod-card) {
@@ -1541,17 +1541,17 @@ html[data-motion="off"] .pg-hero-bg > span {
   min-height: 44px;
   border-color: var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background-color: var(--ds-surface-1);
+  background-color: var(--ds-surface-2);
 }
 .pg-page .notice {
   border-radius: var(--ds-radius-md);
 }
 .pg-page .install-guide {
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
   background:
     radial-gradient(90% 140% at 0% 0%, var(--ds-amber-soft), transparent 55%),
-    var(--ds-surface-1);
+    var(--ds-surface-2);
 }
 .pg-page .install-guide-title {
   font-family: var(--ds-font-mono);
@@ -1637,7 +1637,7 @@ html[data-motion="off"] .pg-hero-bg > span {
   padding: 6px;
   border: 1px solid var(--ds-amber-line);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   object-fit: contain;
 }
 .pg-showcase-bg {
@@ -1724,7 +1724,7 @@ html[data-motion="off"] .pg-showcase-bg > span {
   min-width: 0;
   border: 1px solid var(--ds-amber-line);
   border-radius: var(--ds-radius-xl);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   overflow: hidden;
   transition:
     border-color var(--ds-dur) var(--ds-ease),
@@ -1733,7 +1733,7 @@ html[data-motion="off"] .pg-showcase-bg > span {
 .pg-showcase-card:hover,
 .pg-showcase-card:focus-within {
   border-color: var(--ds-amber-400);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .pg-showcase-link {
   display: flex;
@@ -1764,7 +1764,7 @@ html[data-motion="off"] .pg-showcase-bg > span {
 }
 /* Minimaps d'origine : image entière (jamais recadrée), fond sombre. */
 .pg-showcase-art--contain {
-  background: var(--ds-bg);
+  background: var(--ds-surface-1);
 }
 .pg-showcase-art--contain img {
   object-fit: contain;
@@ -1982,7 +1982,7 @@ html[data-motion="off"] .pg-showcase-bg > span {
   overflow: hidden;
   background:
     radial-gradient(circle at 50% 55%, var(--ds-amber-soft), transparent 62%),
-    var(--ds-surface-2);
+    var(--ds-surface-3);
   color: var(--ds-ink-faint);
 }
 .pg-modart-grid {
@@ -2056,7 +2056,7 @@ html[data-motion="off"] .pg-showcase-bg > span {
    support, le décor historique reste (dégradation gracieuse, aucun contenu
    ne dépend de cette règle). */
 body:has(.pg-page-plain) {
-  background: var(--ds-bg);
+  background: var(--ds-surface-1);
 }
 body:has(.pg-page-plain)::before,
 body:has(.pg-page-plain)::after {
@@ -2164,9 +2164,9 @@ html.ds-js .pg-page-plain .pg-steps li:nth-child(2) {
   flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .pg-sortbar-item {
   display: inline-flex;
@@ -2205,9 +2205,9 @@ html.ds-js .pg-page-plain .pg-steps li:nth-child(2) {
   align-items: center;
   column-gap: var(--ds-space-2);
   padding: var(--ds-space-3) var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   min-width: 0;
 }
 .pg-cstats svg {
@@ -2261,7 +2261,7 @@ html.ds-js .pg-page-plain .pg-steps li:nth-child(2) {
   min-height: 44px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   color: var(--ds-ink-muted);
 }
 .pg-cmaps-search:focus-within {
@@ -2311,7 +2311,7 @@ html.ds-js .pg-page-plain .pg-steps li:nth-child(2) {
   padding: 0 12px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   color: var(--ds-ink-strong);
   font: inherit;
   font-size: var(--ds-text-sm);
@@ -2337,7 +2337,7 @@ html.ds-js .pg-page-plain .pg-steps li:nth-child(2) {
 /* États vides dans un panneau : plus compacts, actions groupées. */
 .pg-empty--inline {
   padding: var(--ds-space-6) var(--ds-space-4);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .pg-empty--inline p:not(.pg-empty-title) {
   max-width: 52ch;
@@ -2507,7 +2507,7 @@ button.sw-step-btn:focus-visible {
   padding: 18px 20px;
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-md);
-  background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent);
+  background: color-mix(in srgb, var(--ds-surface-3) 55%, transparent);
 }
 .sw-recap-title {
   margin: 0 0 4px;

@@ -62,7 +62,7 @@
   padding: 0 10px;
   border-radius: var(--ds-radius-pill);
   border: 1px solid var(--ds-line-strong);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink);
   font: 500 var(--ds-text-xs) var(--ds-font-sans);
   cursor: pointer;
@@ -127,7 +127,7 @@
   overflow: hidden;
   border-color: var(--ds-amber-line);
   background:
-    radial-gradient(110% 80% at 0% 0%, var(--ds-amber-soft), transparent 60%), var(--ds-surface-1);
+    radial-gradient(110% 80% at 0% 0%, var(--ds-amber-soft), transparent 60%), var(--ds-surface-2);
   box-shadow:
     0 0 0 1px var(--ds-amber-line),
     0 0 56px -20px var(--ds-amber-glow),
@@ -212,8 +212,8 @@
   row-gap: 2px;
   padding: var(--ds-space-3) var(--ds-space-4);
   border-radius: var(--ds-radius-md);
-  border: 1px solid var(--ds-line);
-  background: var(--ds-surface-1);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface-2);
   transition:
     border-color var(--ds-dur-fast) var(--ds-ease),
     background-color var(--ds-dur-fast) var(--ds-ease),
@@ -221,11 +221,11 @@
 }
 .rv-podium-item:hover {
   border-color: var(--ds-line-strong);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .rv-podium-item.is-me {
   border-color: var(--ds-amber-line);
-  background: linear-gradient(90deg, var(--ds-amber-soft), transparent 70%), var(--ds-surface-1);
+  background: linear-gradient(90deg, var(--ds-amber-soft), transparent 70%), var(--ds-surface-2);
 }
 .rv-podium-icon {
   grid-area: icon;

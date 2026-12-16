@@ -4,7 +4,7 @@
  *    - relief : PlaneGeometry déplacée sur heightAt(), shader « carte
  *      topographique » (courbes de niveau ambre anti-crénelées par fwidth,
  *      courbes maîtresses tous les 5 niveaux, quadrillage discret, brouillard
- *      vers --ds-bg) ;
+ *      vers le fond de page --ds-surface-1) ;
  *    - arcs : un tube fin par replay récent, impulsion lumineuse qui court du
  *      camp bleu au camp rouge (couleurs d'équipe DS), additif ;
  *    - impacts : points ronds pulsés aux extrémités.
@@ -31,7 +31,7 @@ import { TERRAIN_D, TERRAIN_W, arcPoint, heightAt, type ArcSpec } from "./layout
 /** Palette DS (docs/refonte/DS.md) — reprise en dur ici car un shader ne lit
  *  pas les variables CSS ; toute évolution des jetons se répercute ici. */
 const PALETTE = {
-  bg: "#07090C",
+  bg: "#0D1117", // = --ds-surface-1 (fond de page global depuis le 16/12/2026)
   surface1: "#0D1117",
   surface3: "#1B2330",
   /** Crêtes éclairées : ardoise dérivée de surface-3 (shader uniquement). */

@@ -38,9 +38,9 @@
   gap: var(--ds-space-2);
   min-height: 34px;
   padding: 0 var(--ds-space-3);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   color: var(--ds-ink-muted);
   font-size: var(--ds-text-sm);
   cursor: pointer;
@@ -58,7 +58,7 @@
 }
 .mc-filter:hover {
   border-color: var(--ds-line-strong);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink);
 }
 .mc-filter[aria-pressed="true"] {
@@ -119,9 +119,9 @@
   min-width: 0;
   padding: var(--ds-space-4) var(--ds-space-5);
   overflow: hidden;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   box-shadow: inset 0 1px 0 var(--ds-line);
   transition:
     border-color var(--ds-dur) var(--ds-ease),
@@ -216,7 +216,7 @@
   padding: 3px var(--ds-space-3);
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink);
   font-size: var(--ds-text-xs);
   font-weight: 500;
@@ -248,7 +248,7 @@
   border: 1px solid var(--ds-line);
   border-left: 3px solid var(--ds-amber-line);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   font-size: var(--ds-text-sm);
 }
 .mc-feedback p {

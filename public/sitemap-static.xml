@@ -3,13 +3,12 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://stats.warselection.fr/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://stats.warselection.fr/maps</loc>
-    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -45,13 +44,11 @@
   </url>
   <url>
     <loc>https://stats.warselection.fr/replay</loc>
-    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://stats.warselection.fr/players</loc>
-    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -63,27 +60,18 @@
   </url>
   <url>
     <loc>https://stats.warselection.fr/season-statistics</loc>
-    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://stats.warselection.fr/stats</loc>
-    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://stats.warselection.fr/steam</loc>
-    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://stats.warselection.fr/mods</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://stats.warselection.fr/reference</loc>
@@ -144,17 +132,5 @@
     <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>
-  </url>
-  <url>
-    <loc>https://stats.warselection.fr/maps/892a586c-6d7d-42df-848a-42c7077139bd</loc>
-    <lastmod>2026-12-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://stats.warselection.fr/mods/f0403c53-dfff-47c3-bc6c-73f4e8a2e232</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
   </url>
 </urlset>

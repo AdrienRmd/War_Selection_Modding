@@ -144,7 +144,7 @@
   padding: 2px 10px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink);
   font-size: var(--ds-text-xs);
   font-weight: 500;
@@ -174,7 +174,7 @@
   padding: 0 var(--ds-space-3);
   border-radius: var(--ds-radius-md);
   border: 1px solid var(--ds-line-strong);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink-strong);
   font: 500 var(--ds-text-sm) var(--ds-font-sans);
 }
@@ -211,7 +211,7 @@
   padding: 0 var(--ds-space-4) 0 42px;
   border-radius: var(--ds-radius-md);
   border: 1px solid var(--ds-line-strong);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   color: var(--ds-ink-strong);
   font-size: var(--ds-text-md);
   letter-spacing: 0.02em;
@@ -312,8 +312,8 @@
   justify-self: end;
   border-radius: var(--ds-radius-xl);
   overflow: hidden;
-  border: 1px solid var(--ds-line);
-  background: var(--ds-surface-1);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface-2);
 }
 /* Fond animé (ui-v2 16/12) : composant AmbientField « radar » (.ds-ambient,
    app/ds/ds.css) — halos d'origine en dérive lente, anneaux qui respirent,
@@ -595,7 +595,7 @@
   transition: background-color var(--ds-dur-fast) var(--ds-ease);
 }
 .rv-roster-row:hover {
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .rv-roster-row.is-potm {
   box-shadow: inset 0 0 0 1px var(--ds-amber-line);
@@ -662,12 +662,12 @@
   overflow: hidden;
   background:
     radial-gradient(120% 90% at 100% 0%, var(--ds-team-blue-soft), transparent 55%),
-    var(--ds-surface-1);
+    var(--ds-surface-2);
 }
 .rv-sheet-head[data-side="1"] {
   background:
     radial-gradient(120% 90% at 100% 0%, var(--ds-team-red-soft), transparent 55%),
-    var(--ds-surface-1);
+    var(--ds-surface-2);
 }
 /* Liseré « Player of the Match ». */
 .rv-sheet-head.is-potm {
@@ -724,7 +724,7 @@
   padding: var(--ds-space-4) var(--ds-space-5);
   border-radius: var(--ds-radius-lg);
   border: 1px solid var(--ds-line-strong);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .rv-grade {
   display: flex;
@@ -773,7 +773,7 @@
   padding: var(--ds-space-3) var(--ds-space-4);
   border-left: 3px solid var(--ds-amber-400);
   border-radius: 0 var(--ds-radius-md) var(--ds-radius-md) 0;
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .rv-exploit-value {
   grid-row: span 2;
@@ -839,7 +839,7 @@
 }
 .rv-tab:hover {
   color: var(--ds-ink-strong);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .rv-tab[aria-selected="true"] {
   color: var(--ds-ink-strong);
@@ -875,9 +875,9 @@
 }
 .rv-tile {
   padding: var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .rv-tile-label {
   font-family: var(--ds-font-mono);
@@ -911,9 +911,9 @@
 }
 .rv-panel {
   padding: var(--ds-space-4) var(--ds-space-5);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   min-width: 0;
 }
 .rv-split {
@@ -941,7 +941,7 @@
 .rv-age-col {
   padding: var(--ds-space-3);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   min-width: 0;
 }
 .rv-age-head {
@@ -999,7 +999,7 @@
   gap: var(--ds-space-3);
   padding: var(--ds-space-2) var(--ds-space-3);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
 }
 .rv-age-step[data-fastest] {
   box-shadow: inset 3px 0 0 var(--ds-amber-400);
@@ -1121,9 +1121,9 @@
   gap: var(--ds-space-2);
   min-width: 0;
   padding: var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .rv-mtile-head {
   display: flex;
@@ -1242,9 +1242,9 @@
 }
 .rv-glegend {
   padding: var(--ds-space-3) var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
   font-size: var(--ds-text-sm);
   color: var(--ds-ink);
 }
@@ -1282,9 +1282,9 @@
 .rv-cpanel {
   min-width: 0;
   padding: var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .rv-cpanel--wide {
   grid-column: 1 / -1;
@@ -1317,7 +1317,7 @@
   font-size: var(--ds-text-sm);
 }
 .rv-kmx-row[data-selected] {
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   box-shadow: inset 3px 0 0 var(--ds-amber-400);
 }
 .rv-kmx-name {
@@ -1629,7 +1629,7 @@
   height: 20px;
   margin-left: -1.5px;
   border-radius: 2px;
-  box-shadow: 0 0 0 2px var(--ds-surface-1);
+  box-shadow: 0 0 0 2px var(--ds-surface-2);
 }
 
 /* --- Responsive ---------------------------------------------------------------- */
@@ -1791,7 +1791,7 @@
   height: 10px;
   border-radius: 50%;
   background: var(--rv-sw);
-  box-shadow: 0 0 0 1px var(--ds-surface-1);
+  box-shadow: 0 0 0 1px var(--ds-surface-2);
 }
 .rv-swatch[data-slot="me"] {
   --rv-sw: var(--ds-amber-400);
@@ -1831,9 +1831,9 @@
   gap: var(--ds-space-3);
   margin-bottom: var(--ds-space-6);
   padding: var(--ds-space-4);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .rv-vs-controls {
   display: flex;
@@ -1909,7 +1909,7 @@
   padding: 0 4px 0 12px;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-3);
   color: var(--ds-ink-strong);
   font-size: var(--ds-text-sm);
 }
@@ -1988,9 +1988,9 @@
 .rv-radar-cell {
   min-width: 0;
   padding: var(--ds-space-3);
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-1);
+  background: var(--ds-surface-2);
 }
 .rv-radar-cell-title {
   display: flex;
