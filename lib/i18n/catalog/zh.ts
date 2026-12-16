@@ -34,10 +34,6 @@ export const zh: CatalogShape = {
     modLibrary: "Mod 资料库",
     workbench: "Mod 工作台",
     live: "实时",
-    battleLab: "战斗实验室",
-    battleLabShort: "战斗实验室",
-    battleLabTiny: "战斗实验室",
-    beta: "测试版",
     signIn: "登录",
     submit: "提交作品",
   },
@@ -297,14 +293,27 @@ export const zh: CatalogShape = {
       statsTitle: "每局平均数据",
       statsBody: "玩家每局平均做了什么：部队、建筑、科技，按月统计。",
     },
+    lab: {
+      title: "战斗实验室",
+      beta: "测试版",
+      body: "用游戏数据组建两支军队，在模拟器中观看交战。",
+      cta: "打开实验室",
+    },
     about: {
       eyebrow: "关于数据",
       title: "War Selection 数据统计说明",
       intro:
         "WS ATLAS 是一个独立的 War Selection 数据统计网站。它读取玩家公开的回放，生成对局评分、玩家档案、月度排行榜和每局平均数据。",
       coverage: "档案共收录 {replays} 场已公开回放：{players} 名不同玩家的 {playerGames} 次参战记录，最早记录于 {since}。",
-      updated: "最后更新：",
       unavailable: "实时数据暂时不可用；以下说明仍然有效。",
+      facts: {
+        label: "关键数据",
+        replays: "已公开回放",
+        playerGames: "参战记录",
+        players: "不同玩家",
+        since: "收录起始",
+        updated: "最后更新",
+      },
       linksLabel: "主要页面",
       links: {
         replay: "回放分析",
@@ -313,6 +322,7 @@ export const zh: CatalogShape = {
         units: "单位",
         maps: "地图",
         methodology: "计算方法",
+        faq: "常见问题",
       },
       faqTitle: "常见问题",
       faq: {

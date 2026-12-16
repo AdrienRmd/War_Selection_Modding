@@ -34,10 +34,6 @@ export const fr: CatalogShape = {
     modLibrary: "Bibliothèque de mods",
     workbench: "Atelier de mods",
     live: "Live",
-    battleLab: "Laboratoire de bataille",
-    battleLabShort: "Labo de bataille",
-    battleLabTiny: "Labo",
-    beta: "BÊTA",
     signIn: "Se connecter",
     submit: "Soumettre",
   },
@@ -298,6 +294,12 @@ export const fr: CatalogShape = {
       statsTitle: "Moyennes par partie",
       statsBody: "Ce que font les joueurs en moyenne dans une partie : troupes, bâtiments, recherches, par mois.",
     },
+    lab: {
+      title: "Laboratoire de bataille",
+      beta: "BÊTA",
+      body: "Composez deux armées à partir des données du jeu et regardez l'affrontement dans le simulateur.",
+      cta: "Ouvrir le labo",
+    },
     about: {
       eyebrow: "À propos des données",
       title: "Les stats War Selection, expliquées",
@@ -305,8 +307,15 @@ export const fr: CatalogShape = {
         "WS ATLAS est un site indépendant de statistiques War Selection. Il lit les replays publiés par les joueurs et en tire des notes de match, des profils joueurs, un classement mensuel et des moyennes par partie.",
       coverage:
         "L'archive compte {replays} replays publiés : {playerGames} participations de {players} joueurs distincts, enregistrées depuis le {since}.",
-      updated: "Dernière mise à jour :",
       unavailable: "Chiffres en direct momentanément indisponibles ; les explications ci-dessous restent valables.",
+      facts: {
+        label: "Chiffres clés",
+        replays: "Replays publiés",
+        playerGames: "Participations",
+        players: "Joueurs distincts",
+        since: "Archivé depuis",
+        updated: "Mise à jour",
+      },
       linksLabel: "Pages clés",
       links: {
         replay: "Analyse de replay",
@@ -315,6 +324,7 @@ export const fr: CatalogShape = {
         units: "Unités",
         maps: "Cartes",
         methodology: "Méthodologie",
+        faq: "Questions fréquentes",
       },
       faqTitle: "Questions fréquentes",
       faq: {

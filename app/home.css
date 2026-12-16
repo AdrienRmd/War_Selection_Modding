@@ -679,78 +679,218 @@
   max-width: 40ch;
 }
 
-/* ═══ À propos des données + FAQ (SEO 12/12) ═══
-   Texte factuel crawlable : typographie de lecture, filets DS, aucune
-   couleur hors jetons. Deux colonnes ≥ 1101 px, une seule en dessous. */
-.home-about-grid {
+/* ═══ Labo de bataille (BÊTA) + À propos des données (16/12/2026) ═══
+   Le labo quitte la barre de menu : carte unique au gabarit .home-mod,
+   posée juste au-dessus du bloc « À propos » (écart resserré .home-tail). */
+.home-tail {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--ds-space-6);
-  align-items: start;
+  gap: var(--ds-space-7);
+  min-width: 0;
 }
-.home-about-text p {
-  margin: 0 0 var(--ds-space-4);
-  max-width: 62ch;
+.home-lab-card {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  padding: 18px 20px;
+}
+.home-lab-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+.home-lab-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.home-lab-card:hover .home-lab-cta {
+  color: var(--ds-ink-strong);
+}
+
+/* À propos des données + FAQ (SEO 12/12, refonte 16/12).
+   Hiérarchie : en-tête → bandeau de chiffres → [pages clés | FAQ].
+   Jetons DS uniquement ; filets --ds-line ; ambre réservé au survol. */
+.home-about {
+  display: grid;
+  gap: var(--ds-space-6);
+}
+.home-about-head {
+  max-width: 68ch;
+}
+.home-about-intro {
+  margin: var(--ds-space-3) 0 0;
   line-height: 1.6;
   color: var(--ds-ink);
 }
-.home-about-text .home-about-updated {
-  font-size: var(--ds-text-sm);
-  color: var(--ds-ink-muted);
-}
-.home-about-updated time {
-  color: var(--ds-ink-strong);
-}
-.home-about-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-2) var(--ds-space-4);
+
+/* Bandeau de chiffres clés : cellules séparées par des filets verticaux. */
+.home-about-facts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
   padding: 0;
-  list-style: none;
-  font-size: var(--ds-text-sm);
+  overflow: hidden;
 }
-.home-about-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ds-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--ds-line-strong);
-  text-underline-offset: 4px;
-  transition: color var(--ds-dur) var(--ds-ease);
+.home-about-fact {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border-left: 1px solid var(--ds-line);
 }
-.home-about-links a:hover,
-.home-about-links a:focus-visible {
-  color: var(--ds-amber-400);
+.home-about-fact:first-child {
+  border-left: 0;
+}
+.home-about-fact dt {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.home-about-fact dd {
+  display: flex;
+  align-items: flex-end;
+  min-height: calc(var(--ds-text-xl) * 1.2);
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--ds-tracking-tight);
+  overflow-wrap: anywhere;
+}
+.home-about-fact--date dd {
+  font-size: var(--ds-text-md);
+  letter-spacing: 0;
+}
+
+/* Deux colonnes nettement séparées : pages clés | FAQ. */
+.home-about-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-7);
+  align-items: start;
+}
+/* globals.css stylise tout <nav> en flex (héritage) : bloc simple ici. */
+.home-about-pages {
+  display: block;
+  min-width: 0;
 }
 .home-about-h3 {
   margin: 0 0 var(--ds-space-3);
   font-size: var(--ds-text-lg);
   font-weight: 600;
   color: var(--ds-ink-strong);
+  scroll-margin-top: calc(var(--ds-nav-h) + var(--ds-space-4));
 }
-.home-about-faq dl {
+.home-about-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-2);
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-about-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+  min-height: 48px;
+  height: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-1);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-md);
+  text-decoration: none;
+  transition:
+    color var(--ds-dur) var(--ds-ease),
+    border-color var(--ds-dur) var(--ds-ease);
+}
+.home-about-link svg {
+  flex: none;
+  color: var(--ds-ink-faint);
+  transition: color var(--ds-dur) var(--ds-ease);
+}
+.home-about-link:hover,
+.home-about-link:focus-visible {
+  color: var(--ds-ink-strong);
+  border-color: var(--ds-line-strong);
+}
+.home-about-link:hover svg,
+.home-about-link:focus-visible svg {
+  color: var(--ds-amber-400);
+}
+
+/* FAQ en accordéon natif (<details>) : réponses présentes dans le DOM. */
+.home-faq-list {
+  border-bottom: 1px solid var(--ds-line);
 }
 .home-faq-item {
-  padding: var(--ds-space-4) 0;
   border-top: 1px solid var(--ds-line);
 }
-.home-faq-item dt {
-  font-weight: 600;
+.home-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  min-height: 48px;
+  padding: var(--ds-space-3) 0;
   color: var(--ds-ink-strong);
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+  transition: color var(--ds-dur) var(--ds-ease);
 }
-.home-faq-item dd {
-  margin: var(--ds-space-2) 0 0;
+.home-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.home-faq-item summary:hover {
+  color: var(--ds-amber-300);
+}
+.home-faq-item summary:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+  border-radius: var(--ds-radius-xs);
+}
+.home-faq-chev {
+  flex: none;
+  color: var(--ds-ink-faint);
+  transition: transform var(--ds-dur) var(--ds-ease);
+}
+.home-faq-item[open] .home-faq-chev {
+  transform: rotate(180deg);
+}
+.home-faq-item p {
+  margin: 0 0 var(--ds-space-4);
   max-width: 72ch;
   line-height: 1.6;
   color: var(--ds-ink-muted);
 }
 
 @media (max-width: 1100px) {
-  .home-about-grid {
+  .home-about-cols {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .home-about-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* 3 + 2 : les dates passent en seconde rangée, filet horizontal. */
+  .home-about-fact:nth-child(4) {
+    border-left: 0;
+  }
+  .home-about-fact:nth-child(n + 4) {
+    border-top: 1px solid var(--ds-line);
   }
   .home-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -807,6 +947,37 @@
   .home-leader-record {
     display: none;
   }
+  .home-about-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-about-fact {
+    padding: var(--ds-space-3) var(--ds-space-4);
+  }
+  .home-about-fact:nth-child(n) {
+    border-left: 0;
+    border-top: 1px solid var(--ds-line);
+  }
+  .home-about-fact:nth-child(even) {
+    border-left: 1px solid var(--ds-line);
+  }
+  .home-about-fact:nth-child(-n + 2) {
+    border-top: 0;
+  }
+  /* 5ᵉ cellule (mise à jour) : pleine largeur. */
+  .home-about-fact:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .home-lab-card {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .home-lab-cta {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .home-about-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ═══ Préférences d'accessibilité ═══ */
@@ -816,7 +987,11 @@
   .home-link,
   .home-input,
   .home-leader,
-  .home-mod-arrow {
+  .home-mod-arrow,
+  .home-about-link,
+  .home-about-link svg,
+  .home-faq-item summary,
+  .home-faq-chev {
     transition: none;
   }
   .home-live-dot {

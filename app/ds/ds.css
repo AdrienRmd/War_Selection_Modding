@@ -324,7 +324,8 @@ nav.atlas-nav {
   margin-top: var(--ds-space-3);
   font-size: 11px;
 }
-/* Badge BÊTA (Laboratoire de bataille) : filet ambre existant, sobre. */
+/* Badge BÊTA (Laboratoire de bataille, entrée de l'accueil) : filet ambre
+   existant, sobre. */
 .atlas-beta {
   display: inline-flex;
   align-items: center;
@@ -520,22 +521,12 @@ nav.atlas-nav {
   }
 }
 
-/* 16/12/2026 — entrée « Labo de bataille · BÊTA » : le sous-titre de la
-   marque (redondant avec la barre utilitaire « WAR SELECTION · MAPS & MODS »)
-   est masqué à toutes les largeurs pour tenir le budget FR (mesuré 1100,
-   1180, 1280, 1440 px : ≥ 34 px de marge avant « Se connecter »). */
-.atlas-shell-wordmark small {
-  display: none;
-}
-.atlas-lab-short {
-  display: none;
-}
+/* Sous-titre de la marque masqué ≤ 1380 px (budget de largeur d'origine).
+   16/12/2026 : le Labo de bataille quitte la barre (entrée sur l'accueil) —
+   le masquage « toutes largeurs » qu'il imposait est levé. */
 @media (max-width: 1380px) {
-  .atlas-lab-long {
+  .atlas-shell-wordmark small {
     display: none;
-  }
-  .atlas-lab-short {
-    display: inline;
   }
 }
 
@@ -544,10 +535,9 @@ nav.atlas-nav {
    (88 px) ; le budget ci-dessus n'était mesuré qu'en anonyme et le badge
    BÊTA passait sous l'avatar (FR : −30 px dès 1381 — la barre est
    plafonnée à --ds-shell-max — et −21 à 1100 ; EN : −29 à 1100, −2 à
-   1280). Connecté : pseudo borné (ellipsis, par paliers) et libellé du
-   labo réduit au minimum (« Labo »/« Lab ») à toutes les largeurs — le
-   libellé moyen (« Labo de bataille », 182 px) ne tient jamais face au
-   menu compte. Anonyme : inchangé. */
+   1280). Connecté : pseudo borné (ellipsis, par paliers) — conservé après
+   le retrait du labo de la barre (16/12) : un pseudo long reste borné.
+   Anonyme : inchangé. */
 @media (min-width: 1100px) and (max-width: 1320px) {
   .atlas-shell-header[data-auth="in"] .atlas-shell-actions .account-name {
     display: inline-block;
@@ -571,19 +561,12 @@ nav.atlas-nav {
 /* QA R2 n°1 (P0) : sous 420 px connecté, seul l'avatar identifie le compte
    (pseudo masqué) — le bouton Menu (flex:none) doit rester DANS l'écran
    sur les téléphones courants : à 360 px, 344 px de contenu + gaps
-   débordaient et le menu — donc « Laboratoire de bataille · BÊTA » — était
-   inaccessible. Le déclencheur garde son aria-label (menu Compte) et son
+   débordaient et le menu était inaccessible. Le déclencheur garde son aria-label (menu Compte) et son
    chevron ; anonyme : inchangé (88 px de « Se connecter » tient à 360). */
 @media (max-width: 419px) {
   .atlas-shell-header[data-auth="in"] .atlas-shell-actions .account-name {
     display: none;
   }
-}
-.atlas-shell-header[data-auth="in"] .atlas-lab-long {
-  display: none;
-}
-.atlas-shell-header[data-auth="in"] .atlas-lab-short {
-  display: inline;
 }
 @media (max-width: 1279px) {
   /* Budget de largeur (mesuré FR 1024 px : chevauchement Live/compte) :
