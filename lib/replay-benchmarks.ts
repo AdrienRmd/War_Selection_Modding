@@ -22,8 +22,9 @@
  *    La tranche « all » (≈ 31 000 replays, ≈ 120 Mo de JSON) est sortie du
  *    chemin d'ingest : refreshAllSeasonsBenchmarks(), garde
  *    BENCHMARK_ALL_REFRESH_MS (60 min), via la route interne
- *    POST /api/replay/benchmarks-refresh (secret d'ingest, appelée en fin de
- *    run par le crawler). Elle relisait tout à chaque 10 min d'ingest et
+ *    POST /api/replay/benchmarks-refresh (secret d'ingest ; manuelle depuis
+ *    le 16/12/2026 — cron Node scripts/rebuild-replay-benchmarks.mjs
+ *    --all-only, fuite workerd v317). Elle relisait tout à chaque 10 min d'ingest et
  *    gonflait l'isolate de +1,4 Go (crash wrangler dev du 12/12 15:26).
  *  - lecture source PAGINÉE (BENCHMARK_PAGE_ROWS replays par page, keyset
  *    rowid) : seules les valeurs numériques sont conservées entre pages ⇒
@@ -168,8 +169,11 @@ export async function refreshBenchmarksForReplay(row: { category: string; season
 
 /** Tranches (mode, "all") de tous les modes, sous garde
  *  BENCHMARK_ALL_REFRESH_MS (60 min) sauf `force`. Hors chemin d'ingest :
- *  POST /api/replay/benchmarks-refresh (crawler, fin de run). Un mode en
- *  échec n'empêche pas l'autre. */
+ *  POST /api/replay/benchmarks-refresh, usage MANUEL depuis le 16/12/2026
+ *  (le recalcul horaire est fait sous Node par
+ *  scripts/rebuild-replay-benchmarks.mjs --all-only : dans l'isolate, il
+ *  laissait ≈ 230 Mo de déchets V8 jamais collectés par refresh). Un mode
+ *  en échec n'empêche pas l'autre. */
 export async function refreshAllSeasonsBenchmarks(
   options: { force?: boolean; now?: Date; pageRows?: number } = {},
 ): Promise<Array<{ mode: BenchmarkMode; refreshed: boolean; metrics: number; error?: true }>> {
