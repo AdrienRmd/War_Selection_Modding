@@ -647,8 +647,9 @@
 
 /* ═══ Responsive ═══ */
 /* Annonces (0029) — même carte que .home-replay (bordure ambre, halo),
-   colonne annonces + colonne « Analyser un replay ». */
+   colonne unique : plus de CTA replay accolé (16/12/2026). */
 .home-ann {
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 .home-ann .home-pill {
@@ -686,17 +687,6 @@
   max-width: 62ch;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-.home-ann-cta {
-  display: grid;
-  gap: var(--ds-space-3);
-  justify-items: start;
-  align-self: center;
-}
-.home-ann-hint {
-  margin: 0;
-  color: var(--ds-ink-muted);
-  max-width: 40ch;
 }
 
 /* ═══ Labo de bataille (BÊTA) + À propos des données (16/12/2026) ═══

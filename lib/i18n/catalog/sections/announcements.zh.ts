@@ -8,8 +8,6 @@ export const announcementsZh: Shape<typeof announcementsEn> = {
     eyebrow: "WS ATLAS · 公告",
     regionLabel: "站点公告",
     postedOn: "发布于 {date}",
-    analyzeCta: "分析回放",
-    analyzeHint: "有回放代码？完整分析器在回放页面。",
   },
   levels: {
     info: "通知",

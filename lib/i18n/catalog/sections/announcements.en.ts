@@ -7,8 +7,6 @@ export const announcementsEn = {
     eyebrow: "WS ATLAS · ANNOUNCEMENTS",
     regionLabel: "Site announcements",
     postedOn: "Posted {date}",
-    analyzeCta: "Analyse a replay",
-    analyzeHint: "Got a replay code? The full analyzer lives on the Replay page.",
   },
   levels: {
     info: "Info",

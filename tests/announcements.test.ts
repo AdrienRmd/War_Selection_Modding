@@ -201,7 +201,7 @@ describe("sélection accueil", () => {
 });
 
 describe("rendu accueil", () => {
-  it("affiche titre, badge niveau, date et lien /replay ; texte échappé (pas de HTML)", () => {
+  it("affiche titre, badge niveau, date, sans CTA /replay ; texte échappé (pas de HTML)", () => {
     const html = render(
       h(LocaleProvider, {
         initial: "fr",
@@ -224,8 +224,9 @@ describe("rendu accueil", () => {
     expect(html).toContain('data-level="important"');
     expect(html).toContain("Important");
     expect(html).toContain("Publiée le 11 décembre 2026");
-    expect(html).toContain('href="/replay"');
-    expect(html).toContain("Analyser un replay");
+    // Le bloc annonces n'embarque plus de CTA replay (détaché le 16/12/2026).
+    expect(html).not.toContain('href="/replay"');
+    expect(html).not.toContain("Analyser un replay");
     expect(html).toContain("Maintenance &lt;b&gt;ce soir&lt;/b&gt;");
     expect(html).not.toContain("<img");
     expect(html).not.toContain("<b>");

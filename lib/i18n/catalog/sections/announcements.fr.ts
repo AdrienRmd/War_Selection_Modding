@@ -8,8 +8,6 @@ export const announcementsFr: Shape<typeof announcementsEn> = {
     eyebrow: "WS ATLAS · ANNONCES",
     regionLabel: "Annonces du site",
     postedOn: "Publiée le {date}",
-    analyzeCta: "Analyser un replay",
-    analyzeHint: "Un code de replay ? L'analyseur complet est sur la page Replay.",
   },
   levels: {
     info: "Info",
