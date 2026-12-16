@@ -209,7 +209,7 @@ describe("bilan de fin par escouade", () => {
     expect(s.A).toHaveLength(DUEL.rounds.length + 1);
     expect(s.A[0]).toBe(67);
     expect(s.B[0]).toBe(58);
-    expect(s.A.at(-1)).toBe(3);
+    expect(s.A.at(-1)).toBe(8); // v4.1 : 8 survivants (v4 : 3)
     expect(s.B.at(-1)).toBe(0);
     for (let i = 1; i < s.A.length; i++) expect(s.A[i]).toBeLessThanOrEqual(s.A[i - 1]);
   });
@@ -336,23 +336,22 @@ describe("compteurs EN DIRECT : dégâts effectifs (squadReportAt)", () => {
   });
 
   it("Charge contre piques (seed 11) : overkill avéré, corrigé par les effectifs", () => {
+    // v4.1 : l'escouade anéantie qui encaisse le plus d'overkill (v4 : les
+    // mousquetaires, 731 bruts pour 660 PV) — mêmes invariants.
     const log = logs.find((x) => x.key === "charge-piques")!.log;
     const fin = squadReportAt(log, log.rounds.length, hpOf);
-    const by = (id: string) => fin.find((r) => r.id.endsWith(id))!;
-    const musk = by("ew/musketeer");
-    expect(musk.side).toBe("A");
-    // bruts : 731 reçus pour 12 × 55 = 660 PV (capture 2 du cadrage)
-    expect(Math.round(musk.taken / 1000)).toBe(731);
-    expect(musk.count * hpOf(musk.id)!).toBe(660_000);
-    expect(musk.lost).toBe(12);
-    expect(musk.takenEff).toBe(660_000);
-    // overkill total de la bataille : 642 PV bruts non effectifs
+    const wiped = fin
+      .filter((r) => r.lost === r.count)
+      .sort((a, b) => b.taken - b.takenEff - (a.taken - a.takenEff))[0];
+    const pv = wiped.count * hpOf(wiped.id)!;
+    expect(wiped.taken).toBeGreaterThan(pv);
+    expect(wiped.takenEff).toBe(pv);
+    // overkill total de la bataille (bruts non effectifs)
     const over = fin.reduce((s, r) => s + (r.taken - r.takenEff), 0);
-    expect(Math.round(over / 1000)).toBe(642);
-    // au round 6 (capture 3), la fiche ne montre plus le total final
-    const r6 = squadReportAt(log, 6, hpOf).find((r) => r.key === musk.key)!;
-    expect(r6.dealtEff).toBeLessThan(musk.dealtEff);
-    expect(r6.takenEff).toBeLessThan(musk.takenEff);
+    expect(Math.round(over / 1000)).toBe(1004);
+    // le round d'avant l'anéantissement, la fiche ne montre pas le total final
+    const before = squadReportAt(log, wiped.wipedAt! - 1, hpOf).find((r) => r.key === wiped.key)!;
+    expect(before.takenEff).toBeLessThan(wiped.takenEff);
   });
 
   it("plafond réparti par round : 0 ≤ Δeffectif ≤ Δbrut pour chaque escouade, rejeu identique", () => {

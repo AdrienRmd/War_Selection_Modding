@@ -112,6 +112,10 @@ export const SWEEP: Array<{ name: string; over: Partial<ParamsV4> }> = [
   { name: "REL_PCT 70", over: { REL_PCT: 70 } },
   { name: "EVADE_K 1", over: { EVADE_K: 1 } },
   { name: "MARCH_PCT 20", over: { MARCH_PCT: 20 } },
+  // v4.1 (rework mêlée) : décomposition des deux leviers retenus.
+  { name: "v4 (FRONT 8, sans bouclier)", over: { FRONT_LIMIT: 8, MARCH_SHIELD_PCT: 100 } },
+  { name: "FRONT_LIMIT 12 seul", over: { MARCH_SHIELD_PCT: 100 } },
+  { name: "bouclier 65 seul (FRONT 8)", over: { FRONT_LIMIT: 8 } },
 ];
 
 async function main() {

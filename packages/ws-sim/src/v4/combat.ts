@@ -26,7 +26,9 @@
  *       cavalerie de choc = « choc » / « choc-tenu » (v3) ;
  *     - tireur/siège au contact → « melee-tireur » (malus v3) ; sinon
  *       VOLÉE sur la meilleure cible dans (min, max] : un jet par tireur
- *       vivant (rng % 1000 < pHit) → « tir » / « tir-repli » / « a-cote ».
+ *       vivant (rng % 1000 < pHit) → « tir » / « tir-repli » / « a-cote » ;
+ *       v4.1 : une cible mêlée/choc qui n'a aucun ennemi dans son allonge
+ *       ne prend que MARCH_SHIELD_PCT % des dégâts (bouclier de marche).
  *  5. Pertes appliquées en fin de round (simultané), report des dégâts
  *     résiduels ; conservation testée.
  *
@@ -475,7 +477,16 @@ export function simulateV4With(input: SimulateInput, p: ParamsV4): SimLogV4 {
         hits[atk.side] += h;
         const { pMax } = curveParams(role, p);
         const perHit = Math.floor((dps * SCALE) / pMax);
-        const dmg = h > 0 ? roundDamage(atk, target, h, perHit, 100, dispersion, SCALE, p) : 0;
+        let dmg = h > 0 ? roundDamage(atk, target, h, perHit, 100, dispersion, SCALE, p) : 0;
+        // BOUCLIER DE MARCHE (v4.1) : mêlée/choc sans ennemi dans son allonge.
+        if (
+          dmg > 0 &&
+          p.MARCH_SHIELD_PCT < 100 &&
+          isCloser(target) &&
+          !enemiesOf(target).some((e) => dist(target, e) <= target.band.max)
+        ) {
+          dmg = Math.floor((dmg * p.MARCH_SHIELD_PCT) / 100);
+        }
         if (dmg > 0) incoming.set(target, (incoming.get(target) ?? 0) + dmg);
         if (atk.side === "A") dmgA += dmg;
         else dmgB += dmg;

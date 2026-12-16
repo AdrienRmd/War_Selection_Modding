@@ -1,7 +1,7 @@
 {
-  "rulesVersion": "4",
+  "rulesVersion": "4.1",
   "dataset": "728031f5",
-  "generatedAt": "2026-12-15T21:52:58.993Z",
+  "generatedAt": "2026-12-16T13:28:34.502Z",
   "cases": [
     {
       "name": "age2-swordmen-vs-archers",
@@ -23,16 +23,16 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "86615faa5043870d8381bd590eef47765a9f2fcc11a253c3bf6896d3bc5018e2",
-      "logHash": "6251c6553dab4566039ccd1bacb0fcdcbf55bb3f7484bc040b61b60b894b5d41",
+      "outcomeHash": "d407c82f23cdd4c9154616c73009d1299f53fa9aeba58bf3bfbfca7d2f493c07",
+      "logHash": "6f965bad5d479b5ae44e3524fd040b9c8467885361911a56f8104ca7807fde79",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
-        "rounds": 23,
+        "rounds": 20,
         "killsA": 30,
-        "killsB": 16
+        "killsB": 11
       }
     },
     {
@@ -55,15 +55,15 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "ef3a1db1704e8cbb906441653b34b1fa15c95462bc200b9fa334165604738630",
-      "logHash": "1beb6c8e4c0a58f6e306b45412f6b7ca6281993224d9e0cf7791ea49b7db1aa4",
+      "outcomeHash": "af9563925426aca64341537a524d703928021165be131376d482192041855ad0",
+      "logHash": "e5178acf94a58ade9fcfc765a1bc2a7cc4a31be66ac992d7c083b6c472121855",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 23,
-        "killsA": 15,
+        "rounds": 20,
+        "killsA": 10,
         "killsB": 30
       }
     },
@@ -87,14 +87,14 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "cc32d0a501cc4d3e1f7d803ef1f3789ff1cb06fe9f8e7332d3f472eb6cfe70dd",
-      "logHash": "b5e1d05063b5a63a25711b0f90d344127b73511ca08e58e13905e20001d3e62a",
+      "outcomeHash": "b720bad16652b3964bfef3d02263b96018b0bf5c48b8e236354de5e5d05d60cf",
+      "logHash": "a7c49bb73919a70de30bd8975695f4cbd5b993fb803b71ba6b3ffc6c234badaa",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
-        "rounds": 5,
+        "rounds": 4,
         "killsA": 10,
         "killsB": 0
       }
@@ -119,15 +119,15 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "73ca369563aa4ac289ef8c7995af82cecad8916c2d17f661f7037fd88f0af65c",
-      "logHash": "163764e9faf5149bf495210420d18e5cdab67b70af5d20bf9a1ed79dd260b749",
+      "outcomeHash": "cb4b641f708dda4b81a4041be498979b8bcac65fff969f76337e21aefff6a999",
+      "logHash": "89ddd7511201fee32acb0914f4993bd9f4ea5ef9ef13a8fae63515c5cc7beeea",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 43,
-        "killsA": 12,
+        "rounds": 48,
+        "killsA": 18,
         "killsB": 12
       }
     },
@@ -155,14 +155,14 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "7a89e85d631206bc3663d0ccf1c244a42bb004c510eafd3f8663bfad50746f5a",
-      "logHash": "cbb6fd9e720911603cf065e94dd71498841dd8cc98279aceb3c6e7de8716851a",
+      "outcomeHash": "34db264033d8ff828ce76f541620464a7fdb80f92eed47d4e1ad3f4e8b9be9a7",
+      "logHash": "7eac8d27a762609d9dc8f2bc3b8e045220817a9918a1f61280ece5614339b968",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 10,
+        "rounds": 9,
         "killsA": 0,
         "killsB": 12
       }
@@ -187,16 +187,16 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "cd57e34682482a11c3a5251e55a6e5dcf45ad80183c03d7f047fc7482c864c7c",
-      "logHash": "a5580801b355b211a4668d5fbd00e206e94428f83660744347350f73b840dda9",
+      "outcomeHash": "14220b7cb9a099f50e36140c72e15f3859bbe9b9c7326bdd573032cf3676b6e5",
+      "logHash": "0fc5ea9aceca27d4eb38a49f0a79c93dedcf46a77bc242dbea6ff2748b100ec3",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
-        "rounds": 13,
+        "rounds": 25,
         "killsA": 25,
-        "killsB": 0
+        "killsB": 13
       }
     },
     {
@@ -227,16 +227,16 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "b75a479e8971d6c6f1015de7865a6aef5660e637a96ac2d2ba59f11126b16f2c",
-      "logHash": "cb5775c7ffce62459ee1854adb04d4a660fac96e8edee2ffbb38babbe2e95563",
+      "outcomeHash": "d7d7a6a3080baa7be24e96c924fb317c4bb26a2fe68bb2274e65666f014c35ac",
+      "logHash": "0bfce680c30c93c468d4e4625ff8257cfa95d38c6c5c01d89af3cc69588c9780",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
         "rounds": 12,
         "killsA": 30,
-        "killsB": 10
+        "killsB": 13
       }
     },
     {
@@ -259,15 +259,15 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "0364e6334520e47822ee707bd98704ae9de32d4fda8b0d4cf617c66baa159ad9",
-      "logHash": "65ec4b77af334ded23dfaf2cea21dc123de05d6579d13e0cbc346adea937acbb",
+      "outcomeHash": "daa8a292c3c1e66de35b29bbec0909b9245175bc19d3830c6d250fc150e9cbbb",
+      "logHash": "186e26e83b43050d2bf8af1bc0d90a9e7b6104b35439e31196b188fc60c323e7",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 20,
-        "killsA": 3,
+        "rounds": 14,
+        "killsA": 4,
         "killsB": 10
       }
     },
@@ -291,10 +291,10 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "c1f5c636fd0405eed4f03fba8cf3aff4b488459d56eab81adcc43b38e1ab72ce",
-      "logHash": "f7351b81e08b9f583b0571747b879a06243310d2c6919e37c6a98f3acfa7bb9f",
+      "outcomeHash": "37aaf56191bd51dc7f2449064caaf4a7abca49ceeb65b4c269e14f76a5c6c0ad",
+      "logHash": "388689d0793f919ac4af10697c7d53f8337893abb536aefb491ee10fdad57a4e",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
@@ -323,15 +323,15 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "76bf510712af1b665ce8a7ed8ccc2f4deaa0beb4925fa98d5ceaf042fc841d9c",
-      "logHash": "4e177a2ecd7b38a9055702c3355f7192af9c9c6f5d555fd614db18b3996ed454",
+      "outcomeHash": "1942db8b3063e0029fa9c24b9287f85fdac39386680648b216eaf74649d92310",
+      "logHash": "6266bfc099135e9d79a1f233163207532f0fab87f7fcd895f1dccdb4c89f6de9",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 25,
-        "killsA": 29,
+        "rounds": 14,
+        "killsA": 24,
         "killsB": 30
       }
     },
@@ -355,16 +355,16 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "4f4c46c09b04dacb01c213a9df500534d836123d616f55f27be4c100da89fd12",
-      "logHash": "3b891eec495e5b50220d7aca00d5a456e60795e3dd6485df5cb4efa23ca27b8e",
+      "outcomeHash": "d0c41c724c8ba33ab2275fab82c84fbc13909b35255539dd10825f03821eb8cf",
+      "logHash": "3c5f6419ecc80af9c497471344643dcfab9e2e32f6f535848f75a679f0db5173",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
-        "rounds": 16,
+        "rounds": 11,
         "killsA": 24,
-        "killsB": 21
+        "killsB": 20
       }
     },
     {
@@ -403,16 +403,16 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "e49795c5a4d42acc3102fce3888d5e6b37518e0faaeb062e77f5424535352328",
-      "logHash": "7b17a01f381ab44de1db0f418fe9f63766b1c9dbc84649b99fcff877d56c92c2",
+      "outcomeHash": "b562a6738a8a3cd0ee8a85e5ba74c2a1259efde688a488c6679557a0c6f5611f",
+      "logHash": "597a49a2b173a4b7f26499047abb3394f706931d33491eb0a3a006fa835e7d4a",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
-        "rounds": 6,
+        "rounds": 4,
         "killsA": 24,
-        "killsB": 7
+        "killsB": 6
       }
     },
     {
@@ -451,15 +451,15 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "b6d28d123db08c7ac2e53fb76a4bf0b954fd4d784cbc37d1f986726d66130477",
-      "logHash": "5df3232ed872a6a7ec02e493f3187180faf172d2093e7a4a68fe721d4259d1c0",
+      "outcomeHash": "ce142e60fb4b2ac603b342ed54c83d8f596768f7d855a0c433412454d7468936",
+      "logHash": "e74823c64112237178f65dc28d1eaeb6659c8844f2f5fcd8eaa52f8efbb6a348",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 15,
-        "killsA": 15,
+        "rounds": 20,
+        "killsA": 16,
         "killsB": 32
       }
     },
@@ -488,14 +488,14 @@
           ]
         },
         "budgetSupply": 30,
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "413a9ab74ba6e9ef6e4c2a26e5d306d8c5c1dca167e526631bce9d939555986a",
-      "logHash": "155035fb05ecf9e925b8e6fa2372b877f00da27de8ae67ab917bc56d634a7e07",
+      "outcomeHash": "0e73ba5691bf1b61da0e79b768c2ae1dc15206cffd00399837b7ec39d91d7438",
+      "logHash": "9b5c8a1ea86d3b35da7374e342e95f0c77fde3d714eda9519a779443630e50eb",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
-        "rounds": 11,
+        "rounds": 9,
         "killsA": 15,
         "killsB": 0
       }
@@ -520,14 +520,14 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "0aa0590a118baccbb62a9b104c1d90bb237d28e564f188ed1526627bf89482e1",
-      "logHash": "fa91c7444f44c307d65f9943b4939b53994359746330041ff7cd278263adcb59",
+      "outcomeHash": "492d70ec9f2380a948f133f5e2848728fd131aa316af178b4aec1975d6ebb785",
+      "logHash": "4a559d77b26ff1655c6c7495fd10e1cce8390d131514472f47ce7fafa603910d",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 11,
+        "rounds": 15,
         "killsA": 0,
         "killsB": 30
       }
@@ -552,10 +552,10 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "a7fac93a8d4e629d6db915c8a26134c7fc6165b20fb4dc52124241116e0dd2e1",
-      "logHash": "1c150aada325606520639250dab11c30544b293f14f147e581225cafc1a38aeb",
+      "outcomeHash": "aabe1fd3598561f3b1681c56a2f1215b1378206fb53756220b5167c7616d1716",
+      "logHash": "49dcd36711f4d4baee2960f33885c0cde7de39f04dd9301af60be133f847cced",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
@@ -584,14 +584,14 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "7599e5b923d88d8e31b75873fadf5ed6e2d9faeb717b8f441fa69efdcc2da069",
-      "logHash": "99d208c1489d828ea829ebd6184844fd9f2b33a6cdb71a0eac826141eeef05d4",
+      "outcomeHash": "20385f1d938beb04c26ac4b7dcd7164ecbf620c866adb554f13ccdecb905c712",
+      "logHash": "102c7ad6fa3508b73e1b1225ea7f788935febd6a3daa3faf327480db709bf18e",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
-        "rounds": 7,
+        "rounds": 29,
         "killsA": 15,
         "killsB": 0
       }
@@ -620,16 +620,16 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "31219f12fe8e9a050aa1fd6aeaed1432c0e4ad9a949baf2140f3813de3d8016e",
-      "logHash": "261fd0fc56acbc02a0ccd801984d2dd9633b0f2e81737bff7dbb7ae0fd18ba95",
+      "outcomeHash": "c3651203e295952df6f8ff6c6b0a4ababbc1a656327e47aaf1107daa700880b1",
+      "logHash": "1b3c71deafac91dc24fefeaacea50ae308fb867e676e74961ceddcce65a2ea81",
       "summary": {
         "winner": "A",
         "reason": "annihilation",
-        "rounds": 7,
+        "rounds": 6,
         "killsA": 8,
-        "killsB": 1
+        "killsB": 0
       }
     },
     {
@@ -652,16 +652,16 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "77808eec045724f6325a70f8d0eb1f4beaaaca4fe88db4ce7b3e9b69321fa98f",
-      "logHash": "5cec2a86c37c70559b6708d9f3be0f646bdd5a343fa46fe42a580702ed211c97",
+      "outcomeHash": "edb99da17853c74e67ab57c9e4e810001cf55b08943f66955e25bfdccdf0c2f9",
+      "logHash": "c73eb7c7411cac9b2fec2ff5ad7a2ae99f15ddbb7290770b7dd8cd26345be498",
       "summary": {
-        "winner": "A",
+        "winner": "B",
         "reason": "annihilation",
-        "rounds": 51,
-        "killsA": 60,
-        "killsB": 37
+        "rounds": 38,
+        "killsA": 40,
+        "killsB": 60
       }
     },
     {
@@ -684,14 +684,14 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "db5255144c59633c15361a52bfe328d0055cc1f1fc15c6f20c5e2ca1f54ceb25",
-      "logHash": "bdc905413f42049e1da4a0b2607360dd3b2f1d2f431cae78c5f8751458431a25",
+      "outcomeHash": "b1a98871269db89b5c9e72bf86c8296b44cf7c4b99fb4e01e7cc12d725b294f5",
+      "logHash": "14a70b90b8fc8e36e460544cfe732a492fbef11983b7d95d954da191b5e95c0d",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 6,
+        "rounds": 5,
         "killsA": 3,
         "killsB": 12
       }
@@ -716,15 +716,15 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "8f4e84d6446d8c1f2f8c104f2d4744aeed76645f8e8107bc500721a21cdcf2c8",
-      "logHash": "c46e0a3fb82316de0a394b771fa42d65b9c964fce37c793534ecbb3b50450238",
+      "outcomeHash": "ad631b68d264c9ac3ab489c3a83dde1ed2920e26c5e3c7cf834743c26ad78ce8",
+      "logHash": "1bdafa8f69492dc1c74d078d9e4f45028c3e59e51282b0efa7a9534421f52207",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 56,
-        "killsA": 9,
+        "rounds": 40,
+        "killsA": 6,
         "killsB": 10
       }
     },
@@ -748,15 +748,15 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "80b23b001e2375964c63b488923b7d7ef41845a228eb7c4af8f58560ae996356",
-      "logHash": "22252f2687a69dfbd137963cfca72ab28d1322cf57cae592cd397b7aeaecdbe5",
+      "outcomeHash": "71769730f77fe154d443473fe7416bf198ff3390eb4675fcac443f654b5fc62c",
+      "logHash": "4b0d4072158d7f3425f796900d9e3804b05f7b074af81d7d40c84235c5ac2daa",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 32,
-        "killsA": 36,
+        "rounds": 23,
+        "killsA": 24,
         "killsB": 20
       }
     },
@@ -780,15 +780,15 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "7368b6fa3e3a77af80bfed42a411fb177a1c407ac0c1c3d7442edf673d5c1d5a",
-      "logHash": "f7c88546706285543408e5f11ba1d892ad915ca1d71dbccdd2557a8eb9d99bb0",
+      "outcomeHash": "244e4008a28caf799e4a1b778098be920ada5494c4a04c4851154243f49be403",
+      "logHash": "dff675d88b6484a6076b26326954cb8e694ab7e30e06b36790578ee30a0c974e",
       "summary": {
         "winner": "B",
         "reason": "annihilation",
-        "rounds": 42,
-        "killsA": 7,
+        "rounds": 25,
+        "killsA": 4,
         "killsB": 24
       }
     },
@@ -812,10 +812,10 @@
             }
           ]
         },
-        "rulesVersion": "4"
+        "rulesVersion": "4.1"
       },
-      "outcomeHash": "45ed48aa9d1b38e1b4ea2d0a534818b9cfffe537f65033ea760d53350bdd07a3",
-      "logHash": "8867361876c461be88e7a1bc3eed450d19bbd0f4be05fa607ee5ad7d07c4a0c9",
+      "outcomeHash": "c010aaf3c3dd0ab65877b9cc8363e6b58722d3836430f2a2aa6ea679aeca0ca5",
+      "logHash": "402c392408615be7bfacf1c41624a112a5375c02525cacd44d873c3669a010f2",
       "summary": {
         "winner": "A",
         "reason": "annihilation",

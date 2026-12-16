@@ -11,6 +11,8 @@
  *  Seed : la compo est un pile-ou-face (≈ 50 % de victoires par camp sur
  *  les seeds 1-40) ; 18 est retenu pour un récit serré et complet (A gagne
  *  avec 3 survivants sur 67 ; choc tenu, repli, siège, contres par tag).
+ *  v4.1 (front 12 + bouclier de marche) : même seed, A gagne en 25 rounds
+ *  avec 8 survivants sur 67 (log régénéré, composition inchangée).
  *
  *  Usage : npx tsx tools/regen-duel-diorama.ts            → écrit le log
  *          npx tsx tools/regen-duel-diorama.ts --scan 1 40 → tableau des
