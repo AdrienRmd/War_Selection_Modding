@@ -334,9 +334,9 @@ function kindOf(id) {
   const b = base(id), s = id.toLowerCase();
   if (s.includes("elephant")) return "elephant";
   if (/oglan|mounted_archer|mounted_crossbow|dragoon/.test(s)) return "horsearcher";
-  if (/catapult|onager/.test(s)) return "catapult";
-  if (/ballista|springald/.test(s)) return "ballista";
-  if (/cannon|bombard|rocket|tank|semovente|howitzer|mortar|mortus|big_bertha|grenadetrower/.test(s)) return "cannon";
+  /* diorama-v3 : CHAQUE pièce d'artillerie a sa silhouette (cf. MODELS). */
+  const art = artilleryKind(s);
+  if (art) return art;
   if (/camel_machinegun/.test(s)) return "horsearcher";
   if (/pike/.test(b)) return "pikeman";
   if (/azap|yari|asigaru/.test(b)) return "spear";
@@ -348,9 +348,34 @@ function kindOf(id) {
   if (/halberd|janissary|landsknecht|morgenstern|pernatch|militia|samurai|mace|warrior/.test(b)) return "halberd";
   if (/bow|archer|sling/.test(b)) return "longbow";
   const u = UNIT[id];
-  if (u && u.age >= 4) return u.cls === "cavalry" ? "cuirassier" : u.cls === "siege" && !/faust/.test(s) ? "cannon" : "musket"; // âges 4-5 : fusils
-  if (/ram/.test(b)) return "catapult";
+  if (u && u.age >= 4) return u.cls === "cavalry" ? "cuirassier" : u.cls === "siege" && !/faust/.test(s) ? "fieldgun" : "musket"; // âges 4-5 : fusils
   return u ? ({ cavalry: "knight", siege: "catapult", ranged: "longbow" }[u.cls] || "halberd") : "halberd";
+}
+/* Pièce d'artillerie / engin → silhouette (id complet en minuscules).
+   Ordre : du plus spécifique au plus générique. */
+function artilleryKind(s) {
+  if (/(^|\/)ram$/.test(s)) return "ram";
+  if (/onager/.test(s)) return "onager";
+  if (/catapult/.test(s)) return "catapult";
+  if (/springald/.test(s)) return "springald";
+  if (/ballista/.test(s)) return "ballista";
+  if (/rocket_dragon/.test(s)) return "rocketcart";
+  if (/rocketlauncher|rocket/.test(s)) return "katyusha";
+  if (/camel_cannon/.test(s)) return "camelgun";
+  if (/big_bertha/.test(s)) return "bertha";
+  if (/howitzer|\/5\/cannon$|\/5\/chn\/cannon$/.test(s)) return "howitzer";
+  if (/mortus/.test(s)) return "mortar";
+  if (/mortar|grenadetrower/.test(s)) return "lightmortar";
+  if (/semovente/.test(s)) return "spgun";
+  if (/tank_light|pl\/tank_heavy/.test(s)) return "tankette";
+  if (/tank/.test(s)) return "tank";
+  if (/bombard/.test(s)) return "bombard";
+  if (/plu\/cannon/.test(s)) return "volleygun";
+  if (/squadron_cannon/.test(s)) return "fieldgun";
+  if (/\/[45]\/[a-z]+\/cannon/.test(s)) return "lightgun";
+  if (/\/ae\/cannon/.test(s)) return "handcannon";
+  if (/cannon/.test(s)) return "cannon";
+  return null;
 }
 /* Noms FR (singulier, pluriel, féminin) — par unité, sinon par silhouette. */
 const NAMES = {
@@ -368,6 +393,12 @@ const KIND_NAMES = {
   grenadier: ["grenadier", "grenadiers"], cuirassier: ["cuirassier", "cuirassiers"], knight: ["chevalier", "chevaliers"],
   horsearcher: ["archer monté", "archers montés"], elephant: ["éléphant", "éléphants"], catapult: ["catapulte", "catapultes", 1],
   ballista: ["baliste", "balistes", 1], cannon: ["canon", "canons"],
+  onager: ["onagre", "onagres"], springald: ["espringale", "espringales", 1], ram: ["bélier", "béliers"],
+  bombard: ["bombarde", "bombardes", 1], handcannon: ["canon à main", "canons à main"], rocketcart: ["canon à fusées", "canons à fusées"],
+  lightmortar: ["mortier léger", "mortiers légers"], mortar: ["mortier", "mortiers"], howitzer: ["obusier", "obusiers"],
+  bertha: ["grosse Bertha", "grosses Bertha", 1], fieldgun: ["canon", "canons"], lightgun: ["canon léger", "canons légers"],
+  volleygun: ["canon à tubes", "canons à tubes"], katyusha: ["lance-roquettes", "lance-roquettes"], camelgun: ["canon à dos de chameau", "canons à dos de chameau"],
+  spgun: ["canon automoteur", "canons automoteurs"], tank: ["char", "chars"], tankette: ["tankette", "tankettes", 1],
 };
 /* Sinon : nom FR officiel du dataset (minuscule en phrase), pluriel par mot
    (sauf après une préposition), féminin pour quelques engins. */
@@ -411,6 +442,30 @@ const KIND = {
   ballista: { sx: 4.8, sz: 3.8, aspect: 0.6, sh: [1.5, 0.9], tilt: 0.42, lift: -0.3, twist: 0.5, flag: 6.0 },
   cannon: { sx: 4.6, sz: 3.6, aspect: 0.6, sh: [1.5, 0.8], tilt: 0.42, lift: -0.3, twist: 0.5, flag: 5.6 },
 };
+/* diorama-v3 : gabarits des nouvelles silhouettes. EMPRISE (sx, sz,
+   aspect) IDENTIQUE à l'ancienne silhouette commune (catapulte / baliste /
+   canon) : le composeur et le placement ne changent pas d'un centimètre. */
+const ENGINE_G = (from, sh, flag, extra) => ({ ...KIND[from], sh, flag, ...extra });
+Object.assign(KIND, {
+  onager: ENGINE_G("catapult", [1.6, 0.9], 6.0),
+  ram: ENGINE_G("catapult", [1.7, 1.0], 6.0),
+  springald: ENGINE_G("ballista", [1.2, 0.9], 5.8),
+  bombard: ENGINE_G("cannon", [1.6, 0.8], 5.6),
+  handcannon: ENGINE_G("cannon", [0.9, 0.6], 5.4),
+  rocketcart: ENGINE_G("cannon", [1.3, 0.8], 5.6),
+  lightmortar: ENGINE_G("cannon", [0.8, 0.6], 5.2),
+  mortar: ENGINE_G("cannon", [1.1, 0.9], 5.4),
+  howitzer: ENGINE_G("cannon", [1.6, 0.9], 5.8),
+  bertha: ENGINE_G("cannon", [2.1, 1.3], 7.2),
+  fieldgun: ENGINE_G("cannon", [1.8, 0.8], 5.6),
+  lightgun: ENGINE_G("cannon", [1.3, 0.7], 5.4),
+  volleygun: ENGINE_G("cannon", [1.3, 0.8], 5.4),
+  katyusha: ENGINE_G("cannon", [2.2, 0.9], 6.4, { tilt: 0.3 }),
+  camelgun: ENGINE_G("cannon", [1.2, 0.5], 6.2, { tilt: Math.PI / 2, lift: 0.5, twist: 0.4 }),
+  spgun: ENGINE_G("cannon", [2.2, 0.9], 6.0, { tilt: 0.25 }),
+  tank: ENGINE_G("cannon", [2.2, 1.0], 6.4, { tilt: 0.22 }),
+  tankette: ENGINE_G("cannon", [1.4, 0.8], 5.4, { tilt: 0.3 }),
+});
 
 /* ── Fabrique de géométrie low-poly (repère SOLDAT : sol y = 0, regard +x) */
 const _E = new THREE.Euler(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(), _P = new THREE.Vector3();
@@ -578,14 +633,212 @@ const MODELS = {
     wheels(o, [0.8, -0.8], [0.6, -0.6], 0.42);
     o.camp.push(box(0.12, 0.8, 1.1, 1.25, 1.0, 0));
   },
-  cannon(o) {
-    o.dark.push(cyl(0.16, 0.24, 2.2, 0.35, 1.05, 0, 0, 0, -Math.PI / 2 + 0.12, 10));
-    o.wood.push(box(1.7, 0.3, 0.62, -0.35, 0.72, 0));
-    wheels(o, [0.1], [0.55, -0.55], 0.55);
+  cannon(o) { // canon de campagne de l'époque : grandes roues, flasques en pente jusqu'au sol, fût fondu + bouton de culasse
+    wheel(o.wood, 0.62, 0, 0.58, 0.12, 10);
+    wheel(o.wood, 0.62, 0, -0.58, 0.12, 10);
+    o.dark.push(cyl(0.07, 0.07, 1.3, 0, 0.62, 0, Math.PI / 2, 0, 0, 6)); // essieu
+    for (const z of [0.2, -0.2]) o.wood.push(box(2.2, 0.2, 0.14, -0.75, 0.58, z, 0, 0, 0.36));
+    barrel(o.dark, 0.21, 0.15, 2.2, -0.55, 0.95, 0, 0.07, 10);
+    o.dark.push(ball(0.11, -0.66, 0.94, 0));
     o.wood.push(cyl(0.03, 0.03, 1.3, -1.1, 1.3, 0.3, 0, 0, 0, 4));
     o.camp.push(box(0.5, 0.3, 0.03, -0.84, 1.78, 0.3));
   },
+  /* ── diorama-v3 : UNE silhouette par pièce (low-poly, mêmes matériaux) ── */
+  onager(o) { // traîneau bas, écheveau de torsion, bras quasi vertical + fronde, butoir rembourré
+    for (const z of [0.55, -0.55]) o.wood.push(box(2.6, 0.24, 0.24, 0, 0.12, z), box(0.2, 1.5, 0.2, 0.55, 0.85, z));
+    for (const x of [1.1, -1.1]) o.wood.push(box(0.24, 0.24, 1.34, x, 0.12, 0));
+    o.dark.push(cyl(0.24, 0.24, 1.0, -0.55, 0.38, 0, Math.PI / 2, 0, 0, 8)); // écheveau
+    o.hide.push(box(0.32, 0.3, 1.3, 0.55, 1.6, 0)); // butoir
+    const a = 0.42, L = 1.95; // bras penché vers l'avant (au repos sur le butoir)
+    o.wood.push(box(0.16, L, 0.16, -0.55 + Math.sin(a) * L / 2, 0.38 + Math.cos(a) * L / 2, 0, 0, 0, -a));
+    o.dark.push(ball(0.17, -0.55 + Math.sin(a) * L, 0.38 + Math.cos(a) * L, 0, 1, 0.8, 1)); // fronde chargée
+    for (const z of [0.68, -0.68]) o.camp.push(box(1.3, 0.3, 0.05, -0.2, 0.42, z));
+  },
+  springald(o) { // cadre vertical carré, 2 écheveaux, bras rentrants, glissière + carreau
+    for (const [x, z] of [[0.7, 0.5], [0.7, -0.5], [-0.7, 0.5], [-0.7, -0.5]]) o.wood.push(box(0.14, 0.5, 0.14, x, 0.25, z));
+    o.wood.push(box(1.8, 0.2, 1.2, 0, 0.55, 0));
+    for (const z of [0.55, -0.55]) o.wood.push(box(0.18, 1.7, 0.18, 0.35, 1.45, z));
+    o.wood.push(box(0.2, 0.2, 1.3, 0.35, 2.3, 0), box(0.2, 0.2, 1.3, 0.35, 0.75, 0));
+    for (const z of [0.3, -0.3]) {
+      o.dark.push(cyl(0.11, 0.11, 1.45, 0.35, 1.5, z, 0, 0, 0, 7));
+      o.wood.push(box(0.95, 0.1, 0.1, -0.05, 1.5, z * 1.55, 0, -Math.sign(z) * 0.55, 0));
+    }
+    o.wood.push(box(2.3, 0.14, 0.22, 0.25, 1.5, 0));
+    o.steel.push(cyl(0.04, 0.04, 1.5, 0.65, 1.6, 0, 0, 0, -Math.PI / 2, 5), cone(0.07, 0.2, 1.48, 1.6, 0, 0, 0, -Math.PI / 2));
+    o.camp.push(box(0.1, 0.5, 1.25, 1.0, 0.85, 0));
+  },
+  ram(o) { // abri roulant à toit en bâtière (peaux), poutre-bélier à tête de fer suspendue
+    wheels(o, [0.95, -0.95], [0.82, -0.82], 0.4);
+    for (const z of [0.7, -0.7]) o.wood.push(box(2.9, 0.2, 0.2, 0, 0.55, z));
+    for (const [x, z] of [[1.2, 0.7], [1.2, -0.7], [-1.2, 0.7], [-1.2, -0.7]]) o.wood.push(box(0.18, 1.5, 0.18, x, 1.35, z));
+    for (const z of [0.42, -0.42]) o.hide.push(box(3.0, 0.08, 1.0, 0, 2.3, z, Math.sign(z) * 0.62, 0, 0));
+    o.wood.push(box(3.0, 0.14, 0.14, 0, 2.62, 0));
+    o.wood.push(cyl(0.2, 0.2, 3.3, 0.35, 1.3, 0, 0, 0, -Math.PI / 2, 8));
+    o.dark.push(cyl(0.16, 0.27, 0.45, 2.15, 1.3, 0, 0, 0, -Math.PI / 2, 8));
+    for (const x of [-0.5, 0.9]) o.dark.push(cyl(0.025, 0.025, 1.0, x, 1.85, 0, 0, 0, 0, 4));
+    for (const z of [0.79, -0.79]) o.camp.push(box(2.5, 0.55, 0.04, 0, 1.25, z));
+  },
+  bombard(o) { // fût ÉNORME cerclé de fer sur un lit de poutres, sans roues, coin de pointage
+    o.wood.push(box(2.7, 0.42, 1.1, -0.15, 0.21, 0), box(0.6, 0.7, 1.1, -1.25, 0.55, 0, 0, 0, -0.35));
+    for (const z of [0.62, -0.62]) o.dark.push(cyl(0.05, 0.05, 1.1, -1.55, 0.4, z, 0, 0, 0.25, 4));
+    const a = 0.09, px = -1.1, py = 0.85;
+    barrel(o.dark, 0.42, 0.42, 1.0, px, py, 0, a, 12); // chambre
+    barrel(o.dark, 0.56, 0.6, 1.9, px + Math.cos(a) * 0.95, py + Math.sin(a) * 0.95, 0, a, 12); // volée
+    for (const d of [0.3, 1.15, 1.75, 2.35, 2.8]) {
+      const r = d < 1 ? 0.46 : 0.64;
+      o.steel.push(cyl(r, r, 0.1, px + Math.cos(a) * d, py + Math.sin(a) * d, 0, 0, 0, -Math.PI / 2 + a, 12));
+    }
+    for (const z of [0.57, -0.57]) o.camp.push(box(2.0, 0.28, 0.04, -0.2, 0.25, z));
+  },
+  handcannon(o) { // tireur + petit tube de bronze sur une fourche, coffret de poudre
+    man(o);
+    barrel(o.dark, 0.09, 0.07, 0.95, 0.3, 1.38, 0.3, 0.12, 8);
+    o.wood.push(box(0.75, 0.08, 0.08, -0.05, 1.3, 0.3, 0, 0, 0.12));
+    o.wood.push(cyl(0.04, 0.04, 1.35, 1.05, 0.68, 0.3, 0, 0, 0, 4), box(0.05, 0.22, 0.2, 1.05, 1.42, 0.3));
+    o.wood.push(box(0.55, 0.4, 0.45, -0.6, 0.2, -0.5));
+    o.dark.push(cone(0.22, 0.32, 0, 2.02, 0));
+  },
+  rocketcart(o) { // charrette à 2 roues, caisson incliné hérissé de fusées, brancards
+    wheel(o.wood, 0.5, -0.15, 0.62, 0.1, 10);
+    wheel(o.wood, 0.5, -0.15, -0.62, 0.1, 10);
+    o.wood.push(box(1.8, 0.14, 0.95, 0, 0.75, 0));
+    for (const z of [0.4, -0.4]) o.wood.push(box(1.4, 0.08, 0.08, -1.45, 0.55, z, 0, 0, -0.25));
+    const a = 0.55;
+    o.wood.push(box(1.0, 0.85, 1.0, 0.1, 1.38, 0, 0, 0, a));
+    for (const z of [0.53, -0.53]) o.camp.push(box(0.85, 0.65, 0.04, 0.1, 1.38, z, 0, 0, a));
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const u = (i - 1.5) * 0.2, z = (j - 1.5) * 0.22; // face avant du caisson
+      const fx = 0.1 + Math.cos(a) * 0.5 - Math.sin(a) * u, fy = 1.38 + Math.sin(a) * 0.5 + Math.cos(a) * u;
+      o.dark.push(cyl(0.035, 0.035, 0.55, fx + Math.cos(a) * 0.2, fy + Math.sin(a) * 0.2, z, 0, 0, -Math.PI / 2 + a, 4));
+    }
+  },
+  lightmortar(o) { // servant agenouillé + tube court très relevé sur plaque de base, bipied
+    o.dark.push(box(0.55, 0.26, 0.45, -0.12, 0.13, 0)); // jambes repliées
+    man(o, -0.5, true);
+    o.steel.push(cyl(0.2, 0.24, 0.16, 0, 1.38, 0, 0, 0, 0, 8));
+    o.dark.push(box(0.55, 0.06, 0.5, 0.95, 0.03, 0));
+    barrel(o.dark, 0.075, 0.075, 1.0, 0.8, 0.1, 0, 1.0, 8);
+    for (const z of [0.2, -0.2]) o.dark.push(cyl(0.025, 0.025, 0.75, 1.35, 0.35, z, Math.sign(z) * 0.25, 0, 0.3, 4));
+    o.wood.push(box(0.4, 0.28, 0.3, 0.3, 0.14, -0.55));
+  },
+  mortar(o) { // mortier lourd : fût TRAPU dressé à ~60°, affût-bloc sans roues, boulets empilés
+    o.wood.push(box(1.5, 0.5, 1.15, 0, 0.25, 0));
+    for (const z of [0.42, -0.42]) o.wood.push(box(1.2, 0.6, 0.16, -0.05, 0.75, z));
+    const a = 1.05;
+    barrel(o.dark, 0.36, 0.48, 1.15, -0.2, 0.75, 0, a, 12);
+    o.steel.push(cyl(0.52, 0.52, 0.1, -0.2 + Math.cos(a) * 1.08, 0.75 + Math.sin(a) * 1.08, 0, 0, 0, -Math.PI / 2 + a, 12));
+    o.dark.push(cyl(0.08, 0.08, 1.1, -0.2, 0.8, 0, Math.PI / 2, 0, 0, 6)); // tourillons
+    for (const [x, z, y] of [[0.95, 0.75, 0.17], [1.2, 0.75, 0.17], [1.07, 0.75, 0.43]]) o.dark.push(ball(0.17, x, y, z));
+    for (const z of [0.51, -0.51]) o.camp.push(box(0.9, 0.32, 0.04, -0.05, 0.8, z));
+  },
+  howitzer(o) { // obusier : bouclier, fût COURT et épais relevé ~35°, frein de recul, flèche ouverte
+    wheel(o.dark, 0.62, 0, 0.72, 0.16, 12);
+    wheel(o.dark, 0.62, 0, -0.72, 0.16, 12);
+    o.dark.push(cyl(0.07, 0.07, 1.5, 0, 0.62, 0, Math.PI / 2, 0, 0, 6));
+    for (const z of [0.3, -0.3]) o.steel.push(box(2.3, 0.14, 0.14, -1.15, 0.42, z * 1.4, 0, Math.sign(z) * 0.14, 0.34));
+    o.steel.push(box(0.08, 1.05, 1.35, 0.32, 1.15, 0, 0, 0, -0.08));
+    o.steel.push(box(0.9, 0.26, 0.36, -0.15, 0.95, 0));
+    const a = 0.6;
+    barrel(o.dark, 0.22, 0.18, 1.7, -0.45, 1.1, 0, a, 10);
+    barrel(o.steel, 0.1, 0.1, 1.1, -0.4, 0.95, 0, a, 6);
+    o.camp.push(box(0.04, 0.3, 1.05, 0.38, 1.4, 0));
+    o.camp.push(box(0.5, 0.06, 0.5, -2.2, 0.08, 0));
+  },
+  bertha(o) { // Grosse Bertha : roues géantes à patins, affût caisson, fût massif relevé ~43°, grand bouclier, plate-forme
+    for (const z of [1.0, -1.0]) {
+      wheel(o.dark, 1.0, -0.2, z, 0.36, 14);
+      for (let k = 0; k < 8; k++) { const q = (k / 8) * Math.PI * 2; o.steel.push(box(0.36, 0.08, 0.42, -0.2 + Math.cos(q) * 1.02, 1.0 + Math.sin(q) * 1.02, z, 0, 0, q + Math.PI / 2)); }
+    }
+    o.steel.push(box(2.5, 0.75, 1.3, -0.6, 1.25, 0));
+    o.wood.push(box(1.8, 0.2, 2.3, -2.0, 0.1, 0));
+    o.steel.push(box(1.6, 0.25, 0.4, -1.6, 0.4, 0, 0, 0, 0.3));
+    const a = 0.75;
+    barrel(o.steel, 0.55, 0.5, 1.1, -0.9, 1.85, 0, a, 12); // berceau
+    barrel(o.dark, 0.44, 0.38, 3.1, -0.75, 1.95, 0, a, 12);
+    o.steel.push(box(0.12, 1.5, 2.1, 0.45, 2.15, 0, 0, 0, -0.12));
+    o.camp.push(box(0.04, 0.42, 1.7, 0.53, 2.45, 0, 0, 0, -0.12), box(2.0, 0.3, 0.04, -0.6, 1.25, 0.67), box(2.0, 0.3, 0.04, -0.6, 1.25, -0.67));
+  },
+  fieldgun(o) { // canon de campagne moderne : fût LONG et fin + frein de bouche, bouclier, flèche ouverte longue
+    wheel(o.dark, 0.55, 0, 0.62, 0.14, 12);
+    wheel(o.dark, 0.55, 0, -0.62, 0.14, 12);
+    o.dark.push(cyl(0.06, 0.06, 1.3, 0, 0.55, 0, Math.PI / 2, 0, 0, 6));
+    for (const z of [0.3, -0.3]) o.steel.push(box(2.6, 0.12, 0.12, -1.35, 0.4, z * 1.4, 0, Math.sign(z) * 0.12, 0.28));
+    o.steel.push(box(0.06, 0.9, 1.25, 0.3, 1.0, 0, 0, 0, -0.06));
+    const a = 0.16;
+    barrel(o.dark, 0.13, 0.1, 3.3, -0.75, 1.0, 0, a, 8);
+    barrel(o.dark, 0.16, 0.16, 0.26, -0.75 + Math.cos(a) * 3.3, 1.0 + Math.sin(a) * 3.3, 0, a, 8);
+    barrel(o.steel, 0.08, 0.08, 1.4, -0.7, 0.86, 0, a, 6);
+    o.camp.push(box(0.04, 0.26, 1.0, 0.35, 1.25, 0));
+  },
+  lightgun(o) { // canon léger : petit bouclier, fût court horizontal, petites roues, flèche simple
+    wheel(o.dark, 0.44, 0, 0.5, 0.12, 10);
+    wheel(o.dark, 0.44, 0, -0.5, 0.12, 10);
+    o.wood.push(box(1.7, 0.16, 0.2, -0.85, 0.38, 0, 0, 0, 0.3));
+    o.steel.push(box(0.05, 0.6, 0.9, 0.25, 0.85, 0));
+    barrel(o.dark, 0.1, 0.08, 1.45, -0.45, 0.78, 0, 0.04, 8);
+    o.camp.push(box(0.04, 0.2, 0.72, 0.29, 1.0, 0));
+  },
+  volleygun(o) { // canon à tubes (orgue) : 7 canons côte à côte bridés, roues, manivelle
+    wheel(o.wood, 0.55, -0.2, 0.68, 0.12, 10);
+    wheel(o.wood, 0.55, -0.2, -0.68, 0.12, 10);
+    o.wood.push(box(1.9, 0.18, 0.22, -0.95, 0.45, 0, 0, 0, 0.3), box(0.9, 0.2, 1.0, -0.1, 0.85, 0));
+    for (let i = 0; i < 7; i++) barrel(o.dark, 0.055, 0.05, 1.7, -0.6, 1.05, (i - 3) * 0.14, 0.04, 6);
+    for (const x of [-0.45, 0.95]) o.steel.push(box(0.1, 0.22, 1.08, x, 1.06 + (x + 0.6) * 0.04, 0));
+    o.dark.push(box(0.05, 0.3, 0.05, -0.7, 1.15, 0.6));
+    for (const z of [0.56, -0.56]) o.camp.push(box(0.8, 0.18, 0.04, -0.1, 0.85, z));
+  },
+  katyusha(o) { // lance-roquettes sur camion : cabine + capot de camp, 6 roues, rampe de rails relevée
+    o.dark.push(box(4.0, 0.3, 1.3, -0.1, 0.72, 0));
+    wheels(o, [1.75, -0.7, -1.5], [0.64, -0.64], 0.42);
+    o.camp.push(box(1.0, 1.0, 1.3, 1.05, 1.37, 0), box(0.85, 0.6, 1.1, 1.95, 1.15, 0));
+    o.dark.push(box(0.04, 0.38, 1.1, 1.56, 1.62, 0));
+    o.dark.push(box(1.6, 0.3, 1.2, -0.95, 1.02, 0));
+    const a = 0.32, px = -1.75, py = 1.3;
+    for (let i = 0; i < 8; i++) {
+      const z = (i - 3.5) * 0.15;
+      o.steel.push(box(3.1, 0.05, 0.07, px + Math.cos(a) * 1.55, py + Math.sin(a) * 1.55, z, 0, 0, a));
+      if (i % 2 === 0) barrel(o.dark, 0.06, 0.06, 1.5, px + Math.cos(a) * 0.9 - Math.sin(a) * 0.08, py + Math.sin(a) * 0.9 + Math.cos(a) * 0.08, z, a, 6);
+    }
+  },
+  camelgun(o) { // zamburak : chameau (bosse, long cou), selle de camp, cavalier, pierrier sur fourche
+    o.hide.push(box(1.6, 0.7, 0.6, 0, 1.75, 0), ball(0.42, -0.15, 2.15, 0, 1.15, 0.75, 0.85));
+    for (const [x, z] of [[0.6, 0.2], [0.6, -0.2], [-0.6, 0.2], [-0.6, -0.2]]) o.hide.push(box(0.14, 1.45, 0.14, x, 0.72, z));
+    o.hide.push(box(0.24, 1.05, 0.24, 1.0, 2.15, 0, 0, 0, -0.75), box(0.55, 0.24, 0.24, 1.42, 2.6, 0));
+    o.camp.push(box(1.0, 0.14, 0.78, -0.15, 2.18, 0));
+    man(o, 1.15, true);
+    o.dark.push(cyl(0.03, 0.03, 0.45, 0.45, 2.55, 0, 0, 0, 0, 4));
+    barrel(o.dark, 0.08, 0.065, 1.05, 0.05, 2.82, 0, 0.06, 8);
+  },
+  spgun(o) { // automoteur : chenilles, caisse de camp, LONG canon relevé, masque
+    for (const z of [0.66, -0.66]) o.dark.push(box(3.4, 0.7, 0.48, 0, 0.36, z));
+    o.camp.push(box(3.0, 0.62, 1.0, 0, 0.96, 0));
+    o.steel.push(box(0.9, 0.7, 1.1, -0.25, 1.6, 0), box(0.06, 0.6, 1.2, 0.22, 1.6, 0, 0, 0, -0.2));
+    barrel(o.dark, 0.16, 0.12, 3.4, -0.4, 1.7, 0, 0.3, 8);
+  },
+  tank(o) { // char rhomboïdal : chenilles qui font le tour, nez relevé, caisse de camp, tourelles latérales
+    for (const z of [0.78, -0.78]) {
+      o.dark.push(box(2.9, 1.25, 0.42, -0.15, 0.9, z));
+      o.dark.push(box(1.25, 0.5, 0.42, 1.55, 1.2, z, 0, 0, 0.72), box(0.8, 0.45, 0.42, -1.75, 0.65, z, 0, 0, -0.55));
+      o.steel.push(box(0.75, 0.55, 0.26, -0.1, 1.05, z * 1.4));
+      barrel(o.dark, 0.06, 0.06, 0.6, 0.2, 1.08, z * 1.42, 0, 6);
+    }
+    o.camp.push(box(3.0, 0.95, 1.14, -0.1, 1.2, 0));
+    o.steel.push(box(0.6, 0.35, 0.6, 0.35, 1.85, 0));
+  },
+  tankette(o) { // tankette : petite caisse basse sur chenilles, tourelle ronde, canon court
+    for (const z of [0.52, -0.52]) o.dark.push(box(2.2, 0.5, 0.34, 0, 0.27, z));
+    o.camp.push(box(2.0, 0.55, 0.74, 0, 0.72, 0), cyl(0.36, 0.42, 0.38, -0.15, 1.18, 0, 0, 0, 0, 8));
+    barrel(o.dark, 0.06, 0.05, 1.0, 0.15, 1.2, 0, 0.02, 6);
+  },
 };
+/* Fût : de la culasse (px, py, pz) vers l'avant, relevé de a (rad). */
+function barrel(arr, rB, rM, len, px, py, pz, a, seg = 10) {
+  arr.push(cyl(rM, rB, len, px + Math.cos(a) * len / 2, py + Math.sin(a) * len / 2, pz, 0, 0, -Math.PI / 2 + a, seg));
+}
+/* Roue pleine (axe z) + moyeu. */
+function wheel(arr, r, x, z, w = 0.14, seg = 10) {
+  arr.push(cyl(r, r, w, x, r, z, Math.PI / 2, 0, 0, seg), cyl(r * 0.22, r * 0.22, w * 1.6, x, r, z, Math.PI / 2, 0, 0, 6));
+}
 const GEO = {};
 const geoOf = (kind) => {
   if (!GEO[kind]) {
@@ -597,11 +850,15 @@ const geoOf = (kind) => {
 };
 const stdMat = (color, rough, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
 const MATS = {
-  camp: { A: stdMat(new THREE.Color(CAMP.A), 0.75), B: stdMat(new THREE.Color(CAMP.B), 0.75) },
+  camp: { A: stdMat(0xffffff, 0.75), B: stdMat(0xffffff, 0.75) }, // teinte = couleur d'instance (diorama-v3)
   dark: stdMat(0x30343b, 0.5, 0.35), skin: stdMat(0x8a7a66, 0.9), hide: stdMat(0x5c4430, 0.85),
   grey: stdMat(0x928b80, 0.95), bone: stdMat(0xd6cfbf, 0.8), wood: stdMat(0x6b5335, 0.9), steel: stdMat(0x9aa0a8, 0.4, 0.6),
 };
 const matOf = (slot, side) => (slot === "camp" ? MATS.camp[side] : MATS[slot.replace(/^w(?=wood|steel)/, "")]);
+/* diorama-v3 — MORTS AU SOL : teinte du camp DÉSATURÉE (color-mix 55 %
+   vers l'encre #8b96a5 de la palette §4.1 — aucune couleur nouvelle). */
+const CAMP_COL = { A: new THREE.Color(CAMP.A), B: new THREE.Color(CAMP.B) };
+const DEAD_COL = { A: new THREE.Color(CAMP.A).lerp(new THREE.Color("#8b96a5"), 0.55), B: new THREE.Color(CAMP.B).lerp(new THREE.Color("#8b96a5"), 0.55) };
 
 /* ÉCUSSONS : pictogramme par silhouette (viewBox 14, traits blancs) —
    le même tracé sert au fanion 3D (Path2D) et aux icônes du journal. */
@@ -620,6 +877,25 @@ const GLYPH = {
   catapult: "M1.5 11.5 H12.5 M4 11.5 L10.5 3 M9.5 2 H12 V4.5",
   ballista: "M2 7 H12.5 M8 2 Q4.5 7 8 12 M10.5 5 L12.5 7 L10.5 9",
   cannon: "M2 9 L12 5 M4.5 11 m-1.5 0 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0",
+  /* diorama-v3 : pictogrammes des nouvelles pièces */
+  onager: "M1.5 11.5 H12.5 M5 11.5 L7 2.5 M9.5 11.5 V5.5 H6.2",
+  springald: "M3 3 V11 H11 V3 Z M3 7 H13",
+  ram: "M2 5 L7 2 L12 5 M3 8.5 H12.5 M3 11.5 H11",
+  bombard: "M2 10 L11 6.5 M10 4 L12.5 9 M3 12 H8",
+  handcannon: "M2 9 L12 6 M9 7 V12.5 M7.5 12.5 H10.5",
+  rocketcart: "M3 12 L11 3 M11 3 L8.5 3.5 M11 3 L10.5 5.5 M2 8.5 L6 12.5",
+  lightmortar: "M5 11.5 L9 3 M3 12 H10 M9 12 L11 8",
+  mortar: "M4 11 L9 3 M2.5 12 H11.5 M8 2.5 L10.5 3.8",
+  howitzer: "M2 11 L11 4 M4 12 m-1.5 0 a1.5 1.5 0 1 0 3 0 M8 7 V12",
+  bertha: "M1.5 11 L12 2.5 M4.5 10.5 m-2.5 0 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0",
+  fieldgun: "M1.5 8 L13 5.5 M4 11 m-1.5 0 a1.5 1.5 0 1 0 3 0 M6 5 V10",
+  lightgun: "M3 8 L10.5 7 M5 10.5 m-1.5 0 a1.5 1.5 0 1 0 3 0",
+  volleygun: "M2 5 H12 M2 7.5 H12 M2 10 H12 M4 12.5 V3",
+  katyusha: "M1.5 11 H12.5 M3 9 L11 3.5 M5 9 L12.5 5",
+  camelgun: "M2 12 V8 Q4 5 7 7 Q9 3 11 6 V12 M8 4 L13 3",
+  spgun: "M1.5 11 H11 M2.5 8.5 H10 V11 M6 8.5 L13 4",
+  tank: "M1.5 9 L3.5 5 H10.5 L12.5 9 L10.5 12 H3.5 Z M5 5 V3.5 H8 V5",
+  tankette: "M2 12 H12 M2.5 9.5 H11.5 V12 M5 9.5 V7.5 H8 V9.5 M8 8.5 H12.5",
 };
 const glyphSvg = (kind, side) =>
   '<svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="7" fill="' + CAMP[side] + '"/>' +
@@ -656,14 +932,14 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.
 const _v = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
 const AX_Y = new THREE.Vector3(0, 1, 0), AX_X = new THREE.Vector3(1, 0, 0);
 /* Matrice d'un soldat : debout (e = 0) → couché (e = 1), balancement de marche. */
-function soldierMatrix(f, i, e, bob, out) {
+function soldierMatrix(f, i, e, bob, out, dx = 0, dz = 0) {
   const sp = f.spots[i], k = f.k;
   _q.setFromAxisAngle(AX_Y, sp.ry);
   if (e > 0) {
     _q.multiply(_q2.setFromAxisAngle(AX_X, k.tilt * e * sp.fallSide));
     _q.multiply(_q2.setFromAxisAngle(AX_Y, sp.fallAngle * e * k.twist));
   }
-  return out.compose(_v.set(sp.x, bob + k.lift * e, sp.z), _q, ONE);
+  return out.compose(_v.set(sp.x + dx, bob + k.lift * e, sp.z + dz), _q, ONE);
 }
 const shadowGeo = new THREE.CircleGeometry(1, 16);
 shadowGeo.rotateX(-Math.PI / 2);
@@ -686,15 +962,17 @@ function buildFormation(f) {
     const mesh = new THREE.InstancedMesh(geo, matOf(slot, f.side), f.count);
     mesh.castShadow = false;
     for (let i = 0; i < f.count; i++) mesh.setMatrixAt(i, soldierMatrix(api, i, 0, 0, _m));
+    if (slot === "camp") for (let i = 0; i < f.count; i++) mesh.setColorAt(i, CAMP_COL[f.side]);
     group.add(mesh);
-    return { mesh, weapon: slot[0] === "w" };
+    return { mesh, weapon: slot[0] === "w", camp: slot === "camp" };
   });
   // Ombre : ellipse au sol sous chaque soldat (étirée pour chevaux/engins).
   const shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, f.count);
+  api.shadowScale = new THREE.Vector3(k.sh[0], 1, k.sh[1]);
   for (let i = 0; i < f.count; i++) {
     const sp = spots[i];
     _q.setFromAxisAngle(AX_Y, sp.ry);
-    shadows.setMatrixAt(i, _m.compose(_v.set(sp.x, 0.02, sp.z), _q, new THREE.Vector3(k.sh[0], 1, k.sh[1])));
+    shadows.setMatrixAt(i, _m.compose(_v.set(sp.x, 0.02, sp.z), _q, api.shadowScale));
   }
   group.add(shadows);
 
@@ -873,7 +1151,11 @@ function posLogAt(key, t) {
 const distAt = (t) => t;
 /* Bord avant LOCAL (côté ennemi) posé sur la position du log. */
 for (const f of built) f.frontLocal = f.side === "A" ? Math.max(...f.spots.map((s) => s.x)) : Math.min(...f.spots.map((s) => s.x));
-const offsetX = (f, t) => worldX(posLogAt(keyOf(f), t)) - f.frontLocal;
+/* diorama-v3 : une troupe anéantie (effectif 0) FIGE à l'instant de sa
+   dernière perte (f.tEnd, calculé après le calendrier) — le log continue
+   d'émettre des positions pour une stack vide, la scène ne les suit plus. */
+for (const f of built) f.tEnd = Infinity;
+const offsetX = (f, t) => worldX(posLogAt(keyOf(f), Math.min(t, f.tEnd))) - f.frontLocal;
 function setFronts(t) { for (const f of built) { f.group.position.x = offsetX(f, t); f.group.position.z = offsetZ(f, t); } }
 const spotWorld = (f, i, d, y) => new THREE.Vector3(f.spots[i].x + offsetX(f, d), y, f.spots[i].z + offsetZ(f, d));
 const centroid = (f, d, y) => new THREE.Vector3(
@@ -923,6 +1205,7 @@ const zKeys = new Map(built.map((f) => [f, []]));
   }
 }
 function offsetZ(f, t) {
+  t = Math.min(t, f.tEnd);
   let z = 0;
   for (const k of zKeys.get(f)) {
     if (t >= k.t1) { z = k.to; continue; }
@@ -932,17 +1215,53 @@ function offsetZ(f, t) {
   return z;
 }
 
-/* Projectiles par type de tireur : flèche, carreau, balle (traceur),
-   grenade, pierre de catapulte, trait de baliste. */
+/* Projectiles PAR ARME (diorama-v3) — forme, trajectoire, impact :
+   - flèche : volée parabolique ; carreau d'arbalète : plus tendu ;
+   - carreau de baliste / espringale : long, RAPIDE et TENDU ;
+   - pierre (catapulte, onagre) : bloc irrégulier qui TOURNE, cloche haute,
+     poussière à l'impact, reste au sol ;
+   - BOULET (canons de l'époque, bombarde) : sphère de fer, trajectoire
+     TENDUE, impact SEC (poussière + éclat bref), REBONDIT s'il manque puis
+     reste au sol ;
+   - OBUS (obusier, Grosse Bertha, mortiers) : ogive orientée sur la
+     trajectoire, courbe HAUTE (mortier : quasi verticale), TRAÎNÉE de
+     fumée, EXPLOSION à l'impact (boule de feu, gerbe de terre, fumée qui
+     monte) et CRATÈRE qui reste ; canons modernes à tir tendu : obus tendu ;
+   - ROQUETTE (BM-13, canon à fusées) : traînée de feu + fumée, explosion ;
+   - balle (traceur), grenade : inchangées.
+   Couleurs : matériaux de la scène + encre #8b96a5 (fumée) + ambre
+   #fbbf24/#f59e0b pour le FEU seulement (lumière d'impact, jamais un camp). */
 const PROJ = {
   arrow: { shape: "shaft", len: 0.9, thick: 0.022, arc: 6, slow: 1, color: 0xe8dfc8, stay: true },
   bolt: { shape: "shaft", len: 0.6, thick: 0.03, arc: 3.2, slow: 0.85, color: 0xb9bec6, stay: true },
   ball: { shape: "shaft", len: 0.55, thick: 0.018, arc: 1.2, slow: 0.6, color: 0xfff2c8, stay: false },
   grenade: { shape: "sphere", len: 0.15, arc: 4.5, slow: 1, color: 0x30343b, stay: false },
-  stone: { shape: "sphere", len: 0.34, arc: 15, slow: 1.35, color: 0x6e6a62, stay: true },
-  heavy: { shape: "shaft", len: 2.0, thick: 0.06, arc: 2.6, slow: 1, color: 0x9aa0a8, stay: true },
+  stone: { shape: "rock", len: 0.3, arc: 15, slow: 1.35, color: 0x6e6a62, stay: true, y0: 2.6, spin: 7, dust: 0.9 },
+  heavy: { shape: "shaft", len: 2.0, thick: 0.06, arc: 1.3, slow: 0.68, color: 0x9aa0a8, stay: true, y0: 1.7 },
+  cannonball: { shape: "sphere", len: 0.21, arc: 1.4, slow: 0.7, color: 0x30343b, stay: true, bounce: 1, y0: 1.05, dust: 0.75 },
+  bigball: { shape: "sphere", len: 0.34, arc: 2.2, slow: 0.8, color: 0x30343b, stay: true, bounce: 0.7, y0: 1.2, dust: 1.1 },
+  smallball: { shape: "sphere", len: 0.12, arc: 1.0, slow: 0.62, color: 0x30343b, stay: true, bounce: 0.6, y0: 1.45, dust: 0.45 },
+  shell: { shape: "shell", len: 0.52, thick: 0.13, arc: 19, slow: 1.55, color: 0x9aa0a8, stay: false, trail: "smoke", boom: 1, crater: 1.5, y0: 2.0 },
+  bigshell: { shape: "shell", len: 0.95, thick: 0.23, arc: 27, slow: 1.75, color: 0x9aa0a8, stay: false, trail: "smoke", boom: 1.8, crater: 2.6, y0: 3.6 },
+  mortarshell: { shape: "shell", len: 0.42, thick: 0.13, arc: 32, slow: 1.7, color: 0x30343b, stay: false, trail: "smoke", boom: 0.95, crater: 1.3, y0: 1.7 },
+  lightshell: { shape: "shell", len: 0.28, thick: 0.08, arc: 20, slow: 1.4, color: 0x30343b, stay: false, trail: "smoke", boom: 0.55, crater: 0.8, y0: 0.9 },
+  flatshell: { shape: "shell", len: 0.42, thick: 0.1, arc: 2.2, slow: 0.75, color: 0x9aa0a8, stay: false, trail: "smoke", boom: 0.75, crater: 1, y0: 1.2 },
+  rocket: { shape: "shell", len: 1.1, thick: 0.1, arc: 9, slow: 1.1, color: 0x30343b, stay: false, trail: "fire", boom: 1, crater: 1.2, y0: 2.3, wobble: 0.6 },
+  firearrow: { shape: "shaft", len: 1.0, thick: 0.035, arc: 5, slow: 0.9, color: 0x6b5335, stay: true, trail: "fire", y0: 1.7, wobble: 0.35 },
 };
-const projOf = (kind) => ({ crossbow: PROJ.bolt, musket: PROJ.ball, grenadier: PROJ.grenade, catapult: PROJ.stone, cannon: PROJ.stone, ballista: PROJ.heavy }[kind] || PROJ.arrow);
+const PROJ_OF = {
+  crossbow: PROJ.bolt, musket: PROJ.ball, grenadier: PROJ.grenade,
+  catapult: PROJ.stone, onager: PROJ.stone, ballista: PROJ.heavy, springald: PROJ.heavy,
+  cannon: PROJ.cannonball, bombard: PROJ.bigball, handcannon: PROJ.smallball, camelgun: { ...PROJ.smallball, y0: 2.8 }, volleygun: PROJ.ball,
+  howitzer: PROJ.shell, bertha: PROJ.bigshell, mortar: PROJ.mortarshell, lightmortar: PROJ.lightshell,
+  fieldgun: PROJ.flatshell, lightgun: { ...PROJ.flatshell, len: 0.32, thick: 0.08, boom: 0.6, crater: 0.8, y0: 0.85 },
+  spgun: { ...PROJ.flatshell, y0: 2.0 }, tank: { ...PROJ.flatshell, y0: 1.1 }, tankette: { ...PROJ.flatshell, len: 0.3, thick: 0.07, boom: 0.5, crater: 0.7 },
+  katyusha: PROJ.rocket, rocketcart: PROJ.firearrow,
+};
+const projOf = (kind) => PROJ_OF[kind] || PROJ.arrow;
+/* Aléa DÉTERMINISTE sans consommer le RNG seedé (le reste du calendrier
+   reste identique) : hachage entier → [0, 1). */
+const hrand = (a, b = 0) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
 const REPLI_COLOR = 0xf0b25a; // tir en repli : ambre, trajectoire tendue
 
 /* Événements datés : journal, chutes, projectiles, éclats. */
@@ -1096,7 +1415,7 @@ for (const p of phases) {
     order.forEach((isHit, i) => {
       const t0 = launch + i * gap;
       const dur = (a.repli ? flight * 0.75 : flight) * (0.9 + rng() * 0.2);
-      const from = new THREE.Vector3(c.x + (rng() - 0.5) * 3, sf.kind === "catapult" ? 2.6 : 1.6, c.z + (rng() - 0.5) * Math.min(6, sf.width));
+      const from = new THREE.Vector3(c.x + (rng() - 0.5) * 3, pj.y0 ?? 1.6, c.z + (rng() - 0.5) * Math.min(6, sf.width));
       let to, hit = null;
       if (isHit) {
         const y = tf.kind === "elephant" ? 2.6 : tf.role === "shock" ? 1.8 : 1.2;
@@ -1116,10 +1435,10 @@ for (const p of phases) {
         const tcx = centroid(tf, t0 + dur, 0).x;
         const dx = zone < 0.45 ? tf.face * (2 + rng() * 5) : zone < 0.8 ? -tf.face * (4 + rng() * 6) : (rng() - 0.5) * 4;
         const dz = zone < 0.8 ? (rng() - 0.5) * Math.max(8, tf.width) : (rng() < 0.5 ? -1 : 1) * (tf.width / 2 + 2 + rng() * 4);
-        to = new THREE.Vector3(tcx + dx, pj.shape === "sphere" ? pj.len : 0.05, tc.z + dz);
+        to = new THREE.Vector3(tcx + dx, pj.shape === "sphere" || pj.shape === "rock" ? pj.len : 0.05, tc.z + dz);
       }
       arrowsPlan.push({ t0, dur, from, to, hit, miss: !isHit, repli: !!a.repli, arc: a.repli ? pj.arc * 0.45 : pj.arc, rz: (rng() - 0.5) * 0.3, pj });
-      if (pj === PROJ.stone) flashes.push({ t0: t0 + dur, at: to, scale: isHit ? 1.5 : 0.9 });
+      if (pj.dust || pj.boom) flashes.push({ t0: t0 + dur, at: to, scale: pj.boom ? 1.2 + pj.boom * 1.4 : isHit ? 1.5 : 0.9 });
     });
     shotTotals.hits += nHit;
     shotTotals.misses += nMiss;
@@ -1215,6 +1534,14 @@ for (let r = 0; r < ROUNDS.length; r++) {
   const last = ps[ps.length - 1];
   for (const x of fallenByRound[r]) fall(x.f, x.idx, end - (last ? 0.1 * last.ms : 0.3));
 }
+/* diorama-v3 — MORTS AU SOL : chaque soldat tombé reste à l'endroit EXACT
+   de sa chute (offset de sa formation à fallT), quoi que fasse ensuite sa
+   troupe (avance, repli, halte) — au scrub comme au rejeu (état = f(t)). */
+for (const f of built) {
+  const sds = soldiers[f.key];
+  for (const sd of sds) if (isFinite(sd.fallT)) { sd.dx = offsetX(f, sd.fallT); sd.dz = offsetZ(f, sd.fallT); }
+  if (sds.every((sd) => isFinite(sd.fallT))) f.tEnd = Math.max(...sds.map((sd) => sd.fallT));
+}
 /* L2 : plus de carte « Bilan round » — le score en direct (haut droite)
    porte déjà les effectifs (une information = un endroit). */
 /* Formation ANÉANTIE : au dernier soldat tombé (pertes du log). */
@@ -1289,22 +1616,40 @@ function renderSoldiers(t, movers) {
     const walking = !!movers && movers.has(keyOf(f));
     const amp = f.kind === "elephant" ? 0.18 : f.role === "shock" || f.kind === "horsearcher" ? 0.16 : f.role === "siege" ? 0.04 : 0.12;
     const freq = f.kind === "elephant" ? 3.2 : 6.4;
+    const gx = f.group.position.x, gz = f.group.position.z;
+    let tint = false;
     for (let i = 0; i < f.spots.length; i++) {
       const sd = soldiers[f.key][i];
+      const down = t >= sd.fallT;
       const q = Math.min(1, Math.max(0, (t - sd.fallT) / FALL_DUR));
       const e = 1 - Math.pow(1 - q, 3);
-      const bob = walking && e === 0 ? Math.abs(Math.sin(t * freq + f.spots[i].walk)) * amp : 0;
-      soldierMatrix(f, i, e, bob, _m);
+      const bob = walking && !down ? Math.abs(Math.sin(t * freq + f.spots[i].walk)) * amp : 0;
+      // tombé : figé à sa position de mort (monde) → décalage local vs formation
+      const dx = down ? sd.dx - gx : 0, dz = down ? sd.dz - gz : 0;
+      soldierMatrix(f, i, e, bob, _m, dx, dz);
       for (const s of f.slots) {
         // armes : lâchées à mi-chute
         if (s.weapon && e > 0.5) s.mesh.setMatrixAt(i, _m2.compose(ZERO, _q.identity(), ZERO));
         else s.mesh.setMatrixAt(i, _m);
+        if (s.camp && sd.tint !== e) s.mesh.setColorAt(i, _tint.copy(CAMP_COL[f.side]).lerp(DEAD_COL[f.side], e));
+      }
+      if (sd.tint !== e) { sd.tint = e; tint = true; }
+      // ombre au sol : suit le corps (figée avec lui)
+      if (down || sd.shadowShift) {
+        const sp = f.spots[i];
+        _q.setFromAxisAngle(AX_Y, sp.ry);
+        f.shadows.setMatrixAt(i, _m.compose(_v.set(sp.x + dx, 0.02, sp.z + dz), _q, f.shadowScale));
+        sd.shadowShift = down;
+        f.shadows.instanceMatrix.needsUpdate = true;
       }
     }
-    for (const s of f.slots) s.mesh.instanceMatrix.needsUpdate = true;
+    for (const s of f.slots) {
+      s.mesh.instanceMatrix.needsUpdate = true;
+      if (tint && s.camp) s.mesh.instanceColor.needsUpdate = true;
+    }
   }
 }
-const _m2 = new THREE.Matrix4();
+const _m2 = new THREE.Matrix4(), _tint = new THREE.Color();
 
 /* Barres de vie : se vident en 300 ms (tween déterministe en t). */
 const barShown = new Map();
@@ -1320,54 +1665,223 @@ function renderBars(t) {
   }
 }
 
-/* Projectiles : DEUX InstancedMesh (traits / sphères), couleur par
-   instance (flèche, carreau, traceur, pierre, trait de baliste ; ambre =
-   tir en repli). Ratés : plantés / posés au sol MISS_STAY s. */
+/* Projectiles (diorama-v3) : QUATRE InstancedMesh par FORME — trait
+   (flèche, carreau, traceur, fusée-flèche), sphère (boulet, grenade),
+   pierre (bloc irrégulier qui tourne), ogive (obus, roquette) — couleur par
+   instance (ambre = tir en repli). Ratés : flèches/carreaux plantés
+   MISS_STAY s ; boulets (après rebond) et pierres restent au sol. */
 const shaftGeo = new THREE.CylinderGeometry(1, 1, 1, 4);
 const sphereGeo = new THREE.SphereGeometry(1, 8, 6);
+const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+const shellGeo = merge([cyl(1, 1, 0.62, 0, -0.12, 0, 0, 0, 0, 8), part(new THREE.ConeGeometry(1, 0.42, 8), 0, 0.4, 0)]); // ogive : axe +y, longueur 1
 const projMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-const nShaft = arrowsPlan.filter((a) => a.pj.shape === "shaft").length, nSphere = arrowsPlan.length - nShaft;
-const shaftMesh = new THREE.InstancedMesh(shaftGeo, projMat, Math.max(1, nShaft));
-const sphereMesh = new THREE.InstancedMesh(sphereGeo, projMat, Math.max(1, nSphere));
-for (const mesh of [shaftMesh, sphereMesh]) { mesh.setColorAt(0, new THREE.Color(0xffffff)); mesh.count = 0; mesh.frustumCulled = false; scene.add(mesh); }
+const PMESH = {};
+for (const [shape, geo] of [["shaft", shaftGeo], ["sphere", sphereGeo], ["rock", rockGeo], ["shell", shellGeo]]) {
+  const n = arrowsPlan.filter((a) => a.pj.shape === shape).length;
+  const mesh = new THREE.InstancedMesh(geo, projMat, Math.max(1, n));
+  mesh.setColorAt(0, new THREE.Color(0xffffff));
+  mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false;
+  scene.add(mesh);
+  PMESH[shape] = mesh;
+}
 const _col = new THREE.Color(), _p = new THREE.Vector3(), _d = new THREE.Vector3(), _sc = new THREE.Vector3();
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), Y_UP = new THREE.Vector3(0, 1, 0);
-for (const a of arrowsPlan) {
-  // matrice « au sol » (raté) précalculée
+const BOUNCE_DUR = 0.55, TRAIL_LIFE = 1.6, TRAIL_STEP = 0.03;
+/* Impacts : explosions (obus, roquettes), poussière (boulets, pierres). */
+const booms = [], dusts = [], quakes = [];
+arrowsPlan.forEach((a, ai) => {
   const pj = a.pj;
+  a.ai = ai;
+  a.hdir = new THREE.Vector3(a.to.x - a.from.x, 0, a.to.z - a.from.z).normalize();
+  const tImp = a.t0 + a.dur;
+  // boulet qui manque : RICOCHET vers l'avant puis repos au sol
+  if (pj.bounce && a.miss) a.bTo = a.to.clone().addScaledVector(a.hdir, (3 + 4 * hrand(ai, 1)) * pj.bounce);
+  const rest = a.bTo || a.to;
   if (pj.shape === "shaft") {
     _qa.setFromEuler(new THREE.Euler(Math.PI / 2 - 0.08, 0, a.rz));
-    a.groundM = new THREE.Matrix4().compose(a.to, _qa, _sc.set(pj.thick, pj.len, pj.thick));
-  } else a.groundM = new THREE.Matrix4().compose(a.to, _qa.identity(), _sc.set(pj.len, pj.len, pj.len));
+    a.groundM = new THREE.Matrix4().compose(rest, _qa, _sc.set(pj.thick, pj.len, pj.thick));
+  } else {
+    if (pj.shape === "rock") a.spinAxis = new THREE.Vector3(hrand(ai, 2) - 0.5, hrand(ai, 3) - 0.5, hrand(ai, 4) - 0.5).normalize();
+    a.rockSc = new THREE.Vector3(1, 0.75 + 0.3 * hrand(ai, 5), 0.85 + 0.3 * hrand(ai, 6));
+    _qa.setFromAxisAngle(a.spinAxis || Y_UP, (pj.spin || 0) * a.dur);
+    a.groundM = new THREE.Matrix4().compose(rest, _qa, _sc.copy(pj.shape === "rock" ? a.rockSc : ONE).multiplyScalar(pj.len));
+  }
+  const ground = new THREE.Vector3(a.to.x, 0.05, a.to.z);
+  if (pj.boom) {
+    booms.push({ t: tImp, at: ground, boom: pj.boom, crater: pj.crater, i: ai });
+    if (pj.boom >= 1.5) quakes.push({ t: tImp, amp: 2.4, ms: 300 }); // Grosse Bertha : la terre tremble
+  }
+  if (pj.dust) {
+    dusts.push({ t: tImp, at: ground, size: pj.dust, i: ai });
+    if (a.bTo) dusts.push({ t: tImp + BOUNCE_DUR, at: new THREE.Vector3(a.bTo.x, 0.05, a.bTo.z), size: pj.dust * 0.6, i: ai + 7919 });
+  }
   a.visible = false;
+});
+booms.sort((x, y) => x.t - y.t);
+/* Position sur la trajectoire (q ∈ [0, 1]) : cloche (arc), roquette qui
+   ondule légèrement ; et direction (orientation des traits et ogives). */
+function trajAt(a, q, out) {
+  out.copy(a.from).lerp(a.to, q);
+  out.y += Math.sin(Math.PI * q) * a.arc;
+  if (a.pj.wobble) { const w = Math.sin(q * 11 + a.ai) * a.pj.wobble * 4 * q * (1 - q); out.x += -a.hdir.z * w; out.z += a.hdir.x * w; }
+  return out;
 }
 function renderArrows(t) {
-  let ns = 0, np = 0;
+  const n = { shaft: 0, sphere: 0, rock: 0, shell: 0 };
   for (const a of arrowsPlan) {
     const q = (t - a.t0) / a.dur;
+    const pj = a.pj;
     a.visible = false;
-    if (q < 0 || (q >= 1 && (a.hit || !a.pj.stay)) || t - a.t0 - a.dur > MISS_STAY) continue;
+    if (q < 0) continue;
+    const bouncing = a.bTo && q >= 1 && t < a.t0 + a.dur + BOUNCE_DUR;
+    const keep = pj.shape === "sphere" || pj.shape === "rock"; // boulets et pierres restent au sol
+    if (q >= 1 && !bouncing && (a.hit || !pj.stay || (!keep && t - a.t0 - a.dur > MISS_STAY))) continue;
     a.visible = true;
-    const pj = a.pj, shaft = pj.shape === "shaft";
-    const mesh = shaft ? shaftMesh : sphereMesh;
-    const n = shaft ? ns++ : np++;
-    if (q >= 1) mesh.setMatrixAt(n, a.groundM);
+    const mesh = PMESH[pj.shape];
+    const k = n[pj.shape]++;
+    if (bouncing) {
+      const s = (t - a.t0 - a.dur) / BOUNCE_DUR;
+      _p.copy(a.to).lerp(a.bTo, 1 - (1 - s) * (1 - s));
+      _p.y = pj.len + Math.sin(Math.PI * s) * 0.9 * pj.bounce;
+      mesh.setMatrixAt(k, _m.compose(_p, _qa.identity(), _sc.setScalar(pj.len)));
+    } else if (q >= 1) mesh.setMatrixAt(k, a.groundM);
     else {
-      _p.copy(a.from).lerp(a.to, q);
-      _p.y += Math.sin(Math.PI * q) * a.arc;
-      if (shaft) {
+      trajAt(a, q, _p);
+      if (pj.shape === "shaft" || pj.shape === "shell") {
         _d.copy(a.to).sub(a.from);
         _d.y += Math.cos(Math.PI * q) * a.arc * Math.PI;
         _qb.setFromUnitVectors(Y_UP, _d.normalize());
-        mesh.setMatrixAt(n, _m.compose(_p, _qb, _sc.set(pj.thick, pj.len, pj.thick)));
-      } else mesh.setMatrixAt(n, _m.compose(_p, _qa.identity(), _sc.set(pj.len, pj.len, pj.len)));
+        mesh.setMatrixAt(k, _m.compose(_p, _qb, _sc.set(pj.thick, pj.len, pj.thick)));
+      } else if (pj.shape === "rock") {
+        _qb.setFromAxisAngle(a.spinAxis, pj.spin * (t - a.t0)); // la pierre TOURNE en vol
+        mesh.setMatrixAt(k, _m.compose(_p, _qb, _sc.copy(a.rockSc).multiplyScalar(pj.len)));
+      } else mesh.setMatrixAt(k, _m.compose(_p, _qa.identity(), _sc.setScalar(pj.len)));
     }
-    mesh.setColorAt(n, _col.setHex(a.repli ? REPLI_COLOR : pj.color));
+    mesh.setColorAt(k, _col.setHex(a.repli ? REPLI_COLOR : pj.color));
   }
-  shaftMesh.count = ns; sphereMesh.count = np;
-  shaftMesh.instanceMatrix.needsUpdate = true; sphereMesh.instanceMatrix.needsUpdate = true;
-  if (shaftMesh.instanceColor) shaftMesh.instanceColor.needsUpdate = true;
-  if (sphereMesh.instanceColor) sphereMesh.instanceColor.needsUpdate = true;
+  for (const shape in PMESH) {
+    const mesh = PMESH[shape];
+    mesh.count = n[shape];
+    mesh.visible = n[shape] > 0;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  renderFx(t);
+}
+
+/* ── Fumée, feu, terre (diorama-v3) : UN nuage de points à taille et
+   opacité par point (un seul draw call), état = f(t) (aléa haché, aucun
+   RNG) : traînées des obus/roquettes, boule de feu + gerbe de terre +
+   fumée montante aux explosions, poussière des boulets/pierres. ── */
+const FX_N = 3000;
+const fxGeo = new THREE.BufferGeometry();
+const fxPos = new Float32Array(FX_N * 3), fxCol = new Float32Array(FX_N * 3), fxA = new Float32Array(FX_N), fxS = new Float32Array(FX_N);
+fxGeo.setAttribute("position", new THREE.BufferAttribute(fxPos, 3));
+fxGeo.setAttribute("fxColor", new THREE.BufferAttribute(fxCol, 3));
+fxGeo.setAttribute("fxAlpha", new THREE.BufferAttribute(fxA, 1));
+fxGeo.setAttribute("fxSize", new THREE.BufferAttribute(fxS, 1));
+const fxMat = new THREE.ShaderMaterial({
+  uniforms: { uScale: { value: 400 } },
+  vertexShader: [
+    "attribute vec3 fxColor; attribute float fxAlpha; attribute float fxSize;",
+    "uniform float uScale; varying vec3 vColor; varying float vAlpha;",
+    "void main() { vColor = fxColor; vAlpha = fxAlpha;",
+    "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
+    "  gl_PointSize = min(320.0, fxSize * uScale / max(0.1, -mv.z));",
+    "  gl_Position = projectionMatrix * mv; }",
+  ].join("\n"),
+  fragmentShader: [
+    "varying vec3 vColor; varying float vAlpha;",
+    "void main() { vec2 c = gl_PointCoord - 0.5; float d = length(c); if (d > 0.5) discard;",
+    "  gl_FragColor = vec4(vColor, vAlpha * smoothstep(0.5, 0.12, d));",
+    "#include <colorspace_fragment>",
+    "}",
+  ].join("\n"),
+  transparent: true, depthWrite: false,
+});
+const fxPts = new THREE.Points(fxGeo, fxMat);
+fxPts.frustumCulled = false;
+fxPts.renderOrder = 2;
+scene.add(fxPts);
+const FX = {
+  smoke: new THREE.Color("#8b96a5"), smokeDark: new THREE.Color(0x30343b), fire: new THREE.Color("#fbbf24"), fire2: new THREE.Color("#f59e0b"),
+  earth: new THREE.Color(0x5c4430), dust: new THREE.Color(0x6b5335).lerp(new THREE.Color("#8b96a5"), 0.4),
+};
+let fxN = 0;
+const _fc = new THREE.Color(), _fv = new THREE.Vector3(), _bufSize = new THREE.Vector2();
+function fx(x, y, z, col, alpha, size) {
+  if (fxN >= FX_N || alpha <= 0.01) return;
+  fxPos[fxN * 3] = x; fxPos[fxN * 3 + 1] = y; fxPos[fxN * 3 + 2] = z;
+  fxCol[fxN * 3] = col.r; fxCol[fxN * 3 + 1] = col.g; fxCol[fxN * 3 + 2] = col.b;
+  fxA[fxN] = alpha; fxS[fxN] = size; fxN++;
+}
+/* Cratères : disques sombres (fond #0b0f15 en opacité) posés à l'impact,
+   jamais nettoyés — matrices fixées une fois, seul le compte varie. */
+const craterMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b0f15, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), Math.max(1, booms.length));
+booms.forEach((b, k) => {
+  const r = b.crater * (0.85 + 0.3 * hrand(b.i, 9));
+  craterMesh.setMatrixAt(k, _m.compose(_fv.set(b.at.x, 0.03, b.at.z), _qa.setFromAxisAngle(Y_UP, hrand(b.i, 10) * Math.PI), _sc.set(r, 1, r * (0.75 + 0.25 * hrand(b.i, 11)))));
+});
+craterMesh.count = 0; craterMesh.visible = false; craterMesh.frustumCulled = false;
+scene.add(craterMesh);
+function renderFx(t) {
+  fxN = 0;
+  // 1) traînées (obus : fumée ; roquettes : feu puis fumée)
+  for (const a of arrowsPlan) {
+    const pj = a.pj;
+    if (!pj.trail) continue;
+    const tImp = a.t0 + a.dur;
+    if (t < a.t0 || t > tImp + TRAIL_LIFE) continue;
+    const fire = pj.trail === "fire", w = Math.max(0.35, pj.shape === "shell" ? pj.thick * 5 : 0.35);
+    for (let tk = Math.ceil(Math.max(a.t0, t - TRAIL_LIFE) / TRAIL_STEP) * TRAIL_STEP; tk <= Math.min(t, tImp); tk += TRAIL_STEP) {
+      const age = t - tk, j = Math.round(tk / TRAIL_STEP);
+      trajAt(a, (tk - a.t0) / a.dur, _fv);
+      const sp = 0.12 + age * 0.5;
+      _fv.x += (hrand(a.ai, j) - 0.5) * sp; _fv.y += age * 0.35 + (hrand(a.ai, j + 1) - 0.5) * sp; _fv.z += (hrand(a.ai, j + 2) - 0.5) * sp;
+      if (fire && age < 0.14) fx(_fv.x, _fv.y, _fv.z, age < 0.06 ? FX.fire : FX.fire2, 0.95, w * 0.9);
+      else fx(_fv.x, _fv.y, _fv.z, _fc.copy(FX.smoke).lerp(FX.smokeDark, 0.35 * hrand(a.ai, j + 3)), 0.55 * (1 - age / TRAIL_LIFE), w * (1.3 + age * 2.6));
+    }
+  }
+  // 2) explosions : boule de feu, gerbe de terre, fumée qui monte
+  let nCrater = 0;
+  for (const b of booms) {
+    const s = t - b.t;
+    if (s < 0) break;
+    nCrater++;
+    if (s > 3.4) continue;
+    const B = b.boom;
+    if (s < 0.55) for (let k = 0; k < 9; k++) {
+      const r = (0.35 + s * 2.6) * B;
+      fx(b.at.x + (hrand(b.i, k) - 0.5) * r, 0.5 * B + s * 1.6 * B + hrand(b.i, k + 20) * r * 0.6, b.at.z + (hrand(b.i, k + 40) - 0.5) * r,
+        k % 3 ? FX.fire : FX.fire2, 1 - s / 0.55, B * (1.3 + s * 5));
+    }
+    if (s < 1.2) for (let k = 0; k < 16; k++) {
+      const vx = (hrand(b.i, k + 60) - 0.5) * 9 * B, vz = (hrand(b.i, k + 80) - 0.5) * 9 * B, vy = (5 + 5 * hrand(b.i, k + 100)) * Math.sqrt(B);
+      fx(b.at.x + vx * s, Math.max(0.06, vy * s - 9.8 * s * s), b.at.z + vz * s, FX.earth, 1 - s / 1.2, 0.18 + 0.16 * B);
+    }
+    for (let k = 0; k < 12; k++) {
+      const r = (0.5 + s * 0.9) * B;
+      const a0 = Math.min(1, s / 0.18) * (1 - s / 3.4);
+      fx(b.at.x + (hrand(b.i, k + 120) - 0.5) * r * 2, 0.6 * B + s * (0.7 + 0.8 * hrand(b.i, k + 140)) * B, b.at.z + (hrand(b.i, k + 160) - 0.5) * r * 2,
+        _fc.copy(FX.smoke).lerp(FX.smokeDark, 0.5 * hrand(b.i, k + 180)), 0.6 * a0, B * (1.5 + s * 1.7));
+    }
+  }
+  craterMesh.count = nCrater;
+  craterMesh.visible = nCrater > 0;
+  // 3) poussière sèche (boulets, pierres, rebonds)
+  for (const d of dusts) {
+    const s = t - d.t;
+    if (s < 0 || s > 1.3) continue;
+    for (let k = 0; k < 8; k++) {
+      const r = (0.3 + s * 1.4) * d.size;
+      fx(d.at.x + (hrand(d.i, k + 200) - 0.5) * r * 2, 0.15 + s * 0.7 * d.size * hrand(d.i, k + 220), d.at.z + (hrand(d.i, k + 240) - 0.5) * r * 2, FX.dust, 0.55 * (1 - s / 1.3), d.size * (0.6 + s * 1.5));
+    }
+  }
+  fxGeo.setDrawRange(0, fxN);
+  fxPts.visible = fxN > 0;
+  for (const k of ["position", "fxColor", "fxAlpha", "fxSize"]) fxGeo.attributes[k].needsUpdate = true;
+  renderer.getDrawingBufferSize(_bufSize);
+  fxMat.uniforms.uScale.value = _bufSize.y / (2 * Math.tan((camera.fov * Math.PI) / 360));
 }
 
 /* Éclats (particules analytiques, 3 gerbes simultanées max) + onde de choc. */
@@ -1435,7 +1949,7 @@ const flashTex = (() => {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 })();
-const flashPool = [0, 1, 2, 3].map(() => {
+const flashPool = [0, 1, 2, 3, 4, 5].map(() => { // diorama-v3 : 6 (explosions en salve)
   const mat = new THREE.SpriteMaterial({ map: flashTex, color: 0xfff2c8, transparent: true, opacity: 0, depthWrite: false });
   const s = new THREE.Sprite(mat);
   s.visible = false;
@@ -1977,6 +2491,7 @@ function loop(now) {
     // Tremblement par événement : CHOC nettement plus marqué que la mêlée
     // (aucun tremblement en reduced-motion).
     if (!REDUCED) for (const b of bursts) if (prev < b.t0 && simT >= b.t0) window.camShake(b.shake[0], b.shake[1]);
+    if (!REDUCED) for (const q of quakes) if (prev < q.t && simT >= q.t) window.camShake(q.amp, q.ms); // diorama-v3 : obus lourd
     renderAt(simT);
     syncScrubUI();
   }
@@ -2388,6 +2903,50 @@ window.__lab = {
   /* v4 : positions (unités de log) à simT, et positions du log par round */
   posLog: () => Object.fromEntries(built.map((f) => [keyOf(f), Math.round(posLogAt(keyOf(f), simT))])),
   roundEnd: (r) => phases.filter((p) => p.round === r).reduce((m, p) => Math.max(m, p.t1), 0),
+  /* diorama-v3 : MORTS AU SOL — position monde (x, z) de chaque soldat
+     tombé, relevée juste après sa chute puis à 4 instants ultérieurs (dont
+     un scrub ARRIÈRE depuis la fin) : dérive max attendue = 0. Et chaque
+     troupe anéantie : son fanion ne bouge plus après sa dernière perte. */
+  deadProbe: () => {
+    const keep = simT;
+    const wpos = (f, i) => { const s = f.slots.find((x) => !x.weapon); s.mesh.getMatrixAt(i, _m); _v.setFromMatrixPosition(_m); return [_v.x + f.group.position.x, _v.z + f.group.position.z]; };
+    const dead = [];
+    for (const f of built) soldiers[f.key].forEach((sd, i) => { if (isFinite(sd.fallT) && sd.fallT < TOTAL) dead.push({ f, i, t: sd.fallT }); });
+    const ref = new Map();
+    for (const d of dead) { seek(d.t + 0.02); ref.set(d, wpos(d.f, d.i)); }
+    let drift = 0, worst = null, checks = 0;
+    const probeAt = (t) => { seek(t); for (const d of dead) { if (d.t > t) continue; const p = wpos(d.f, d.i), r = ref.get(d); const dd = Math.hypot(p[0] - r[0], p[1] - r[1]); checks++; if (dd > drift) { drift = dd; worst = d.f.key + "#" + d.i; } } };
+    for (const t of [TOTAL, TOTAL * 0.75, TOTAL * 0.5, TOTAL * 0.9]) probeAt(t); // fin puis scrub arrière
+    const wiped = built.filter((f) => isFinite(f.tEnd));
+    let flagDrift = 0;
+    for (const f of wiped) { seek(f.tEnd); const a = f.group.position.clone(); seek(TOTAL); flagDrift = Math.max(flagDrift, a.distanceTo(f.group.position)); }
+    /* contrôle : les soldats tombés de la v5 suivaient-ils leur formation ? (mouvement de la formation après la chute) */
+    let groupMoveAfterDeath = 0;
+    for (const d of dead) groupMoveAfterDeath = Math.max(groupMoveAfterDeath, Math.abs(worldX(posLogAt(keyOf(d.f), TOTAL)) - worldX(posLogAt(keyOf(d.f), d.t))));
+    /* cas d'illustration : troupe SURVIVANTE qui s'est le plus déplacée
+       après ses premières pertes (capture « morts au sol ») */
+    const tEndView = finPhase.t0 - 0.4;
+    let best = null;
+    for (const f of built) {
+      if (isFinite(f.tEnd)) continue;
+      const ds = dead.filter((d) => d.f === f && d.t < tEndView);
+      if (!ds.length) continue;
+      const mv = Math.max(...ds.map((d) => Math.hypot(offsetX(f, tEndView) - offsetX(f, d.t), offsetZ(f, tEndView) - offsetZ(f, d.t))));
+      if (!best || mv > best.move) best = { kind: base(f.id), side: f.side, move: Math.round(mv * 10) / 10, deaths: ds.length, t: tEndView };
+    }
+    seek(keep);
+    return { best, fallen: dead.length, checks, maxDrift: Math.round(drift * 1000) / 1000, worst, wiped: wiped.map((f) => f.key), flagDrift: Math.round(flagDrift * 1000) / 1000, logMoveAfterDeath: Math.round(groupMoveAfterDeath * 100) / 100 };
+  },
+  /* diorama-v3 : impacts (explosions, poussière), points d'effets, pause */
+  fx: () => ({ booms: booms.map((b) => ({ t: b.t, x: b.at.x, z: b.at.z, boom: b.boom })), dusts: dusts.length, quakes: quakes.length, points: fxN, craters: craterMesh.count,
+    shapes: Object.fromEntries(Object.entries(PMESH).map(([k, m]) => [k, m.count])),
+    kinds: [...new Set(arrowsPlan.map((a) => Object.keys(PROJ).find((k) => PROJ[k] === a.pj) || "variante"))] }),
+  pause: () => { paused = true; syncPauseBtn(); },
+  lookAt: (x, z, radius = 30, theta = 0.9, phi = 0.9) => {
+    camTouched = true; recentring = null; followAction = false;
+    Object.assign(goal, { theta, phi, radius, target: new THREE.Vector3(x, 2, z) });
+    Object.assign(orb, cloneView(goal));
+  },
   arrows: () => ({ planHit: arrowsPlan.filter((a) => !a.miss).length, planMiss: arrowsPlan.filter((a) => a.miss).length, ...shotTotals,
     grounded: arrowsPlan.filter((a) => a.miss && a.visible && simT >= a.t0 + a.dur).length }),
 };
