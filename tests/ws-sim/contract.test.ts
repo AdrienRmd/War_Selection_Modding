@@ -90,6 +90,12 @@ describe("contrat d'API @ws/sim (T1)", () => {
         "victimsV5",
         "cycleMsV5",
         "shotTimesV5",
+        // limits-v3 : doublons d'unités + seuils durs v4
+        "MAX_STACKS_PER_ARMY_V4",
+        "STACK_ID_SEP",
+        "stackIdsOf",
+        "unitIdOf",
+        "stackOrdinalOf",
         "validateArmy",
         "validateBudget",
         "validateRulesVersion",

@@ -31,15 +31,29 @@ export function validateBudget(budget: number | null | undefined): number | null
   return budget;
 }
 
-/** Valide une armée : ids connus, counts entiers positifs, pas de doublon,
- *  bornes de taille, budget supply respecté (F3). Retourne le coût total. */
-export function validateArmy(army: ArmyInput, budget: number | null): number {
+/** Options de validation (lane limits-v3) — défaut = comportement
+ *  historique (v1/v2/v3/v5 : doublon refusé, 12 stacks au plus). v4 passe
+ *  `{ allowDuplicates: true, maxStacks: MAX_STACKS_PER_ARMY_V4 }`. */
+export interface ValidateArmyOptions {
+  readonly allowDuplicates?: boolean;
+  readonly maxStacks?: number;
+}
+
+/** Valide une armée : ids connus, counts entiers positifs, pas de doublon
+ *  (sauf option), bornes de taille, budget supply respecté (F3). Retourne
+ *  le coût total. */
+export function validateArmy(
+  army: ArmyInput,
+  budget: number | null,
+  opts: ValidateArmyOptions = {},
+): number {
+  const maxStacks = opts.maxStacks ?? MAX_STACKS_PER_ARMY;
   if (!army || !Array.isArray(army.units) || army.units.length === 0) {
     throw new SimError("armée vide ou malformée", "empty-army");
   }
-  if (army.units.length > MAX_STACKS_PER_ARMY) {
+  if (army.units.length > maxStacks) {
     throw new SimError(
-      `plus de ${MAX_STACKS_PER_ARMY} stacks`,
+      `plus de ${maxStacks} stacks`,
       "too-many-stacks",
     );
   }
@@ -51,7 +65,7 @@ export function validateArmy(army: ArmyInput, budget: number | null): number {
     if (!spec) {
       throw new SimError(`unité inconnue : ${entry.id}`, "unknown-unit");
     }
-    if (seen.has(entry.id)) {
+    if (!opts.allowDuplicates && seen.has(entry.id)) {
       throw new SimError(`unité en double : ${entry.id}`, "duplicate-unit");
     }
     seen.add(entry.id);
