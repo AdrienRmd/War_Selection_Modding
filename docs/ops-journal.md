@@ -14,3 +14,8 @@
 - Veille pure : moteur d'amélioration ×6, raffinage nocturne 02:00.
 - Zéro incident, aucun dev (jour de pause).
 - Backups chiffrés ×8, OK.
+
+## 2026-12-16 (Wednesday)
+- Veille quotidienne : aucune intervention requise.
+- Backups chiffrés du jour : 3 run(s) dans ws-backup.log.
+- Rapports du jour : 80 fichier(s) dans ~/rapports/.
