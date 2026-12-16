@@ -99,7 +99,7 @@
   </url>
   <url>
     <loc>https://stats.warselection.fr/createurs</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -114,6 +114,12 @@
     <lastmod>2026-12-09</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://stats.warselection.fr/lab/battle-table</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://stats.warselection.fr/contact</loc>
@@ -144,17 +150,5 @@
     <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>
-  </url>
-  <url>
-    <loc>https://stats.warselection.fr/maps/892a586c-6d7d-42df-848a-42c7077139bd</loc>
-    <lastmod>2026-12-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://stats.warselection.fr/mods/f0403c53-dfff-47c3-bc6c-73f4e8a2e232</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
   </url>
 </urlset>

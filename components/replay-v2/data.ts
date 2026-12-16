@@ -23,6 +23,7 @@ import type { BenchmarksResponse } from "@/lib/replay/rating";
 import type { CatalogKey, CatalogVars } from "@/lib/i18n/catalog";
 import { buildMatchSheet, seasonOf, type MatchSheet, type ModeBucket } from "./model";
 import { sheetHref } from "./format";
+import { replayCodeFromLocation } from "@/lib/replay-url";
 
 export interface ReplayError {
   key: CatalogKey;
@@ -236,8 +237,8 @@ export function requestReplay(code: string): Promise<MatchSheet | ReplayError> {
 /** Lance le chargement du code présent dans l'URL dès l'évaluation du
  *  module client (avant l'hydratation, revue M8 P2). */
 export function prefetchFromLocation(): void {
-  if (typeof window === "undefined" || window.location.pathname !== "/replay") return;
-  const raw = new URLSearchParams(window.location.search).get("code")?.slice(0, 24);
+  if (typeof window === "undefined") return;
+  const raw = replayCodeFromLocation(window.location.pathname, window.location.search);
   const code = raw ? normalizeCode(raw) : null;
   if (code) void requestReplay(code);
 }

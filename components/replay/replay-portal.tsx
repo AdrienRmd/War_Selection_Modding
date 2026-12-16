@@ -15,6 +15,7 @@ import { getGameContext, loadLegacyUnitIds, parseReplayCode } from "@/lib/replay
 import { isReplaySuccess, type ReplayParseResult } from "@/lib/replay/structure";
 import { ReplayResult } from "./replay-result";
 import { ReplayFeedbackWidget } from "./replay-feedback";
+import { replayHref } from "@/lib/replay-url";
 
 interface LoadedReplay {
   result: ReplayParseResult;
@@ -185,7 +186,7 @@ export function ReplayPortal({
         replayCache.set(normalized, loaded);
         setData(loaded);
         if (scroll) {
-          window.history.replaceState(null, "", `/replay?code=${encodeURIComponent(normalized)}`);
+          window.history.replaceState(null, "", replayHref(normalized));
           // Retour visuel n° 6 : le scrollIntoView « block:start » plaçait le
           // résultat SOUS le header sticky (76–216 px selon le viewport), le
           // titre de section et le texte étaient recouverts/tronqués. On

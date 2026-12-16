@@ -5,7 +5,8 @@
 // Sorties : public/sitemap-static.xml (urlset) + lib/sitemap-static.json
 // ({ lastmod, urls } : lastmod de ce fichier dans l'index /sitemap.xml).
 // /sitemap.xml lui-même est un <sitemapindex> servi par route (statique +
-// /sitemap-players-<n>.xml depuis D1, cf. lib/player-sitemap.ts).
+// /sitemap-content.xml + /sitemap-replays-<n>.xml + /sitemap-players-<n>.xml
+// depuis D1, cf. lib/player-sitemap.ts et lib/content-sitemap.ts).
 // Appelé à CHAQUE build (`npm run build` → `npm run sitemap`, juste après
 // scripts/guard-build.mjs et avant vinext build) : le sitemap servi est donc
 // toujours celui de la branche buildée, avec les données D1 du moment. Aussi
@@ -24,12 +25,16 @@
 //   - "steam"    : dernier échantillon steam_samples / steam_player_samples.
 //   - "git"      : date du dernier commit touchant les fichiers de CONTENU de
 //                  la page (texte éditorial vivant dans le code).
-//   - cartes/mods détaillés : updated_at de la graine, ou de la surcharge D1.
+//   - cartes/mods détaillés (graines du code) : updated_at de la graine, ou de
+//     la surcharge D1.
 // La D1 est lue via le CLI sqlite3 en mode=ro (jamais d'écriture). Si elle est
 // illisible, les entrées dépendantes n'ont pas de <lastmod> (pas d'invention).
 //
-// Hors partie statique (documenté) : /player/<nom> (sitemap dynamique
-// /sitemap-players-<n>.xml), routes privées (/account, /admin, /submit,
+// Hors partie statique (documenté) : /player/<nom> (/sitemap-players-<n>.xml),
+// /replay/<code> (/sitemap-replays-<n>.xml), fiches D1 /createurs/<id>,
+// /maps/<id> et /mods/<id> des créations communautaires (/sitemap-content.xml
+// — ZÉRO doublon : elles servent ici au seul lastmod de /maps, /mods,
+// /createurs), routes privées (/account, /admin, /submit,
 // /submissions, /maps/collection/manage, */edit), auth (/signin, /signup,
 // /signout), API, variantes ?query.
 import { execFileSync } from "node:child_process";
@@ -126,27 +131,26 @@ const maps = (COLLECTED_MAPS_PUBLIC ? collectedSeeds : [])
   .map((m) => ({ id: m.id, lastmod: maxDay(day(m.updated_at), mapOverrides.get(m.id)?.updated) }));
 // Cartes communautaires approuvées ET publiques (D1 `maps`, 0024 — même
 // filtre que lib/visibility.ts PUBLIC_SQL ; base sans la colonne → requête en
-// échec → [] : on échoue FERMÉ, jamais de carte privée dans le sitemap).
-for (const [id, created, reviewed] of d1(
+// échec → [] : on échoue FERMÉ). Leurs fiches sont déclarées par
+// /sitemap-content.xml (lib/content-sitemap.ts) : ici, seul leur lastmod
+// alimente celui de /maps.
+const communityMaps = d1(
   "SELECT id, created_at, reviewed_at FROM maps WHERE status = 'approved' AND visibility = 'public' ORDER BY created_at",
-)) {
-  maps.push({ id, lastmod: maxDay(day(created), day(reviewed)) });
-}
-const mapsDay = maxDay(...maps.map((m) => m.lastmod));
+).map(([id, created, reviewed]) => ({ id, lastmod: maxDay(day(created), day(reviewed)) }));
+const mapsDay = maxDay(...maps.map((m) => m.lastmod), ...communityMaps.map((m) => m.lastmod));
 // Même règle que lib/mod-server.ts listMods() : une ligne D1 `community_mods`
 // masque la graine de même id ; seules les entrées 'approved' ET publiques
 // (0024) le sont — une ligne privée masque aussi sa graine.
 const modRows = d1("SELECT id, status, created_at, updated_at, visibility FROM community_mods");
 const overriddenMods = new Set(modRows.map(([id]) => id));
-const mods = [
-  ...(SEED_MODS_PUBLIC ? seedMods : [])
-    .filter((m) => !overriddenMods.has(m.id) && m.status === "approved")
-    .map((m) => ({ id: m.id, lastmod: day(m.updated_at) })),
-  ...modRows
-    .filter(([, status, , , visibility]) => status === "approved" && visibility === "public")
-    .map(([id, , created, updated]) => ({ id, lastmod: maxDay(day(created), day(updated)) })),
-];
-const modsDay = maxDay(...mods.map((m) => m.lastmod));
+const mods = (SEED_MODS_PUBLIC ? seedMods : [])
+  .filter((m) => !overriddenMods.has(m.id) && m.status === "approved")
+  .map((m) => ({ id: m.id, lastmod: day(m.updated_at) }));
+// Mods communautaires publics : fiches dans /sitemap-content.xml (pas ici).
+const communityMods = modRows
+  .filter(([, status, , , visibility]) => status === "approved" && visibility === "public")
+  .map(([id, , created, updated]) => ({ id, lastmod: maxDay(day(created), day(updated)) }));
+const modsDay = maxDay(...mods.map((m) => m.lastmod), ...communityMods.map((m) => m.lastmod));
 
 type Freq = "daily" | "weekly" | "monthly" | "yearly";
 type Entry = { path: string; lastmod: string | undefined; changefreq: Freq; priority: string };
@@ -186,7 +190,7 @@ const PAGES: Entry[] = [
   { path: "/stats", lastmod: replays, changefreq: "daily", priority: "0.7" },
   { path: "/steam", lastmod: steam, changefreq: "daily", priority: "0.7" },
   // /mods vide (aucun mod exposé) : joignable en direct mais hors sitemap.
-  ...(mods.length
+  ...(mods.length + communityMods.length
     ? [{ path: "/mods", lastmod: modsDay, changefreq: "weekly" as const, priority: "0.8" }]
     : []),
   {
@@ -223,6 +227,15 @@ const PAGES: Entry[] = [
     lastmod: g(["app/guidelines/page.tsx"]),
     changefreq: "yearly",
     priority: "0.4",
+  },
+  // Laboratoire de bataille BÊTA : HTML statique autonome
+  // (public/lab/battle-table.html, servi sous /lab/battle-table ; « .html »
+  // redirige en 307). Contenu = le fichier généré, committé.
+  {
+    path: "/lab/battle-table",
+    lastmod: g(["public/lab/battle-table.html"]),
+    changefreq: "weekly",
+    priority: "0.6",
   },
   { path: "/contact", lastmod: g(["app/contact/page.tsx"]), changefreq: "yearly", priority: "0.3" },
   {
@@ -298,7 +311,8 @@ if (process.argv.includes("--check")) {
 writeFileSync(OUT, xml);
 writeFileSync(META, meta);
 console.log(
-  `sitemap: ${PAGES.length} URL (${maps.length} cartes, ${mods.length} mods) ; ` +
+  `sitemap: ${PAGES.length} URL (${maps.length} cartes, ${mods.length} mods du code ; ` +
+    `${communityMaps.length} cartes + ${communityMods.length} mods D1 → sitemap-content) ; ` +
     `dataset=${dataset} replays=${replays} steam=${steam} D1=${DB ? "ok" : "absente"}` +
     (missing.length ? ` ; sans lastmod: ${missing.join(", ")}` : ""),
 );

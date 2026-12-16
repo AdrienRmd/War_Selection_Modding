@@ -32,6 +32,7 @@ import {
   type CareerMetricTotal,
   type CareerTotals,
 } from "@/lib/career-totals";
+import { replayHref } from "@/lib/replay-url";
 
 export type ProfileData =
   | { name: string; found: false }
@@ -76,9 +77,6 @@ export type ProfileData =
         xp: number | null;
       }>;
     };
-
-const replayHref = (code: string, name: string) =>
-  `/replay?code=${encodeURIComponent(code)}&p=${encodeURIComponent(name)}`;
 
 export function ProfileView({ data, signedIn = false }: { data: ProfileData; signedIn?: boolean }) {
   const t = useT();
