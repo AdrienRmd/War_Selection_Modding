@@ -384,14 +384,15 @@
 
 /* Méthode */
 .st-method {
-  padding: var(--ds-space-4) var(--ds-space-5);
-  border: 1px dashed var(--ds-line-strong);
+  padding: var(--ds-space-5);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-lg);
   background: var(--ds-surface-1);
+  overflow-wrap: anywhere;
 }
 .st-method h2 {
-  margin: 0 0 var(--ds-space-2);
-  font-size: var(--ds-text-md);
+  margin: 0 0 var(--ds-space-4);
+  font-size: var(--ds-text-lg);
   font-weight: 600;
   color: var(--ds-ink-strong);
 }
@@ -400,6 +401,94 @@
   font-size: var(--ds-text-sm);
   line-height: 1.6;
   color: var(--ds-ink-muted);
+}
+/* Méthode en trois blocs (ui-v2 16/12) : couverture ouverte, détails
+   repliables, puces courtes — plus de mur de texte. */
+.st-stats .st-method-blocks {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin-bottom: var(--ds-space-4);
+}
+.st-stats .st-method-block {
+  min-width: 0;
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: color-mix(in srgb, var(--ds-surface-2) 55%, transparent);
+}
+.st-stats .st-method-h {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+  color: var(--ds-ink-strong);
+}
+.st-stats .st-method-h svg {
+  flex: none;
+  color: var(--ds-amber-400);
+}
+.st-stats .st-method-block > .st-method-h + .st-method-list {
+  margin-top: var(--ds-space-3);
+}
+.st-stats .st-method-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 28px;
+}
+.st-stats .st-method-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.st-stats .st-method-fold > summary:hover {
+  color: var(--ds-amber-300);
+}
+.st-stats .st-method-fold > summary:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 4px;
+  border-radius: var(--ds-radius-xs);
+}
+.st-stats .st-method-chev {
+  margin-left: auto;
+  transition: transform var(--ds-dur) var(--ds-ease);
+}
+.st-stats .st-method-h .st-method-chev {
+  color: var(--ds-ink-faint);
+}
+.st-stats .st-method-fold[open] .st-method-chev {
+  transform: rotate(180deg);
+}
+.st-stats .st-method-body {
+  margin-top: var(--ds-space-3);
+}
+.st-stats .st-method-lead {
+  max-width: 78ch;
+  color: var(--ds-ink);
+}
+.st-stats .st-method-sub {
+  margin: var(--ds-space-4) 0 var(--ds-space-2);
+  font: 600 var(--ds-text-xs) / 1.3 var(--ds-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+}
+.st-stats .st-method-list {
+  display: grid;
+  gap: var(--ds-space-2);
+  max-width: 78ch;
+  margin: 0;
+  padding-left: 1.15em;
+  font-size: var(--ds-text-sm);
+  line-height: 1.6;
+  color: var(--ds-ink);
+}
+.st-stats .st-method-list li::marker {
+  color: var(--ds-amber-400);
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-stats .st-method-chev {
+    transition: none;
+  }
 }
 
 @media (max-width: 640px) {

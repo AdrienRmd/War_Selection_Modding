@@ -18,7 +18,7 @@ export const statsFr: Shape<typeof statsEn> = {
   modes: {
     all: "Toutes les parties",
     big: "Grandes parties",
-    solo: "Solo",
+    solo: "Solo / duo",
   },
   summary: {
     label: "Échantillon du mois",
@@ -80,10 +80,39 @@ export const statsFr: Shape<typeof statsEn> = {
   },
   method: {
     title: "Comment ces moyennes sont calculées",
-    body: "Chaque participation (un joueur dans une partie) compte une fois : la moyenne porte sur les parties où le replay a réellement mesuré la valeur (les anciens replays n'enregistrent pas tous les compteurs ; ils sont écartés plutôt que comptés à 0). La couverture indique la part de parties mesurées. La durée est moyennée par partie. Une moyenne exige au moins {min} parties mesurées.",
     ladder: "Classement du mois",
-    communities:
-      "Unités par âge & communautés : pour chaque âge, on additionne par partie les unités des types les plus produits de cet âge (les replays ne conservent que les 3 types phares par âge, bâtiments compris ; les bâtiments ne sont pas comptés) — c'est un plancher, pas la production complète. Un âge ne compte que pour les joueurs qui l'ont réellement atteint. Si le top 3 d'un âge ne contient que des bâtiments, les unités du joueur sont au-delà du top 3 : cet âge est écarté pour lui (pas compté 0), la couverture baisse d'autant. Un joueur qui a atteint un âge sans rien y produire compte 0. Les 7 âges du jeu sont distingués : pierre, bronze, fer, Moyen Âge, Moyen Âge tardif, Industriel I et II. L'âge d'une unité est celui où le jeu la débloque (prérequis de recherche et de bâtiment du jeu : par exemple le légionnaire est une unité du fer, le mousquetaire du Moyen Âge tardif). Âge de pierre : pas encore de nation, tous les joueurs ensemble. Âges du bronze et du fer : la nation du bronze (Europe ou Asie). Moyen Âge et Moyen Âge tardif : la branche (Europe de l'Ouest/de l'Est, Asie de l'Ouest/de l'Est) lue dans les unités de l'âge du joueur, ou sa nation finale si c'est une branche ; les joueurs dont la branche est inconnue sont écartés. Âges industriels : la nation industrielle du joueur. Les replays sans unités par âge sont écartés. Replays analysés avant le 12/12/2026 : ils regroupaient bronze + fer et Moyen Âge + Moyen Âge tardif dans un seul top 3 ; leurs unités sont reclassées une à une dans leur âge, mais un âge absent de ce top 3 commun n'y est pas mesuré (écarté, pas compté 0).",
+    coverageTitle: "Participation & couverture",
+    /** Puces : contenu identique au paragraphe d'origine, découpé (ui-v2 16/12). */
+    coverage: {
+      participation: "Chaque participation (un joueur dans une partie) compte une fois : la moyenne porte sur les parties où le replay a réellement mesuré la valeur (les anciens replays n'enregistrent pas tous les compteurs ; ils sont écartés plutôt que comptés à 0).",
+      coverage: "La couverture indique la part de parties mesurées.",
+      duration: "La durée est moyennée par partie.",
+      minimum: "Une moyenne exige au moins {min} parties mesurées.",
+      modes: "Modes : « Toutes les parties » réunit tous les modes ; « Grandes parties » = équipes de 3 joueurs ou plus ; « Solo / duo » = équipes de 1 ou 2 joueurs (solo et duo réunis dans ce filtre).",
+    },
+    communitiesTitle: "Unités par âge & communautés",
+    communitiesLead: "Pour chaque âge, on additionne par partie les unités des types les plus produits de cet âge (les replays ne conservent que les 3 types phares par âge, bâtiments compris ; les bâtiments ne sont pas comptés) — c'est un plancher, pas la production complète.",
+    whoTitle: "Qui est compté",
+    who: {
+      reached: "Un âge ne compte que pour les joueurs qui l'ont réellement atteint.",
+      buildingsOnly: "Si le top 3 d'un âge ne contient que des bâtiments, les unités du joueur sont au-delà du top 3 : cet âge est écarté pour lui (pas compté 0), la couverture baisse d'autant.",
+      zero: "Un joueur qui a atteint un âge sans rien y produire compte 0.",
+      noData: "Les replays sans unités par âge sont écartés.",
+    },
+    agesTitle: "Les 7 âges",
+    ages: {
+      seven: "Les 7 âges du jeu sont distingués : pierre, bronze, fer, Moyen Âge, Moyen Âge tardif, Industriel I et II.",
+      unlock: "L'âge d'une unité est celui où le jeu la débloque (prérequis de recherche et de bâtiment du jeu : par exemple le légionnaire est une unité du fer, le mousquetaire du Moyen Âge tardif).",
+    },
+    basisTitle: "Communauté retenue selon l'âge",
+    basis: {
+      stone: "Âge de pierre : pas encore de nation, tous les joueurs ensemble.",
+      bronzeIron: "Âges du bronze et du fer : la nation du bronze (Europe ou Asie).",
+      medieval: "Moyen Âge et Moyen Âge tardif : la branche (Europe de l'Ouest/de l'Est, Asie de l'Ouest/de l'Est) lue dans les unités de l'âge du joueur, ou sa nation finale si c'est une branche ; les joueurs dont la branche est inconnue sont écartés.",
+      industrial: "Âges industriels : la nation industrielle du joueur.",
+    },
+    historyTitle: "Historique avant le 12/12/2026",
+    history: "Replays analysés avant le 12/12/2026 : ils regroupaient bronze + fer et Moyen Âge + Moyen Âge tardif dans un seul top 3 ; leurs unités sont reclassées une à une dans leur âge, mais un âge absent de ce top 3 commun n'y est pas mesuré (écarté, pas compté 0).",
   },
   communities: {
     title: "Unités par âge & communautés",
