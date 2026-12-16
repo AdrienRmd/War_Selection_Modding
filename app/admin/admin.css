@@ -1267,6 +1267,195 @@ a.adm-thumb:focus-visible {
   }
 }
 
+/* ═════════════ Mobile — refonte responsive (16/12/2026) ═════════════
+   Desktop (≥ 768 px) inchangé : tout ce qui suit est sous max-width.
+   Constat avant : les 6 onglets (min-width: 0 + nowrap) se comprimaient à
+   43-58 px avec des libellés de 62-132 px ⇒ textes superposés ; colonne
+   identité des cartes (grille auto) élargie par un mot long ⇒ titre/auteur
+   coupés par le overflow: hidden de la carte ; cibles 32-36 px. */
+@media (max-width: 767px) {
+  /* — Menu des flux : grille de « segments » toujours entière à l'écran
+       (2 colonnes à 360-414 px, 3-4 au-delà), aucun défilement caché. — */
+  .adm-desk .submission-tabs > [role="tablist"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+    border-radius: var(--ds-radius-lg);
+  }
+  .adm-desk .submission-tabs [role="tab"] {
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-radius: var(--ds-radius-md);
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* — En-tête : liens d'accès ≥ 44 px. — */
+  .adm-hero-link {
+    min-height: 44px;
+  }
+
+  /* — Cartes : la colonne identité ne s'élargit plus sur un mot long. — */
+  .adm-desk .adm-card-id {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-desk .adm-card-who,
+  .adm-desk .adm-card-meta,
+  .adm-desk .adm-card-text {
+    overflow-wrap: anywhere;
+  }
+  .adm-desk .adm-card .eyebrow,
+  .adm-desk .adm-card-eyebrow {
+    flex-wrap: wrap;
+  }
+  .adm-desk .adm-card--row .adm-card-id {
+    overflow-wrap: anywhere;
+  }
+  /* Liseré ambre du titre (atlas.css, marge basse -12 px) : ne chevauche
+     plus la ligne auteur quand le titre passe sur plusieurs lignes. */
+  .adm-desk .adm-card .section-head h2::after {
+    margin: var(--ds-space-2) 0 var(--ds-space-1);
+  }
+  .adm-desk .adm-danger > .notice {
+    text-align: left;
+  }
+
+  /* — Cibles tactiles ≥ 44 px (boutons shadcn h-8/h-9, liens d'action,
+       déclencheurs de liste, résumés repliables). La case à cocher garde
+       sa taille visuelle : c'est la ligne-label entière qui devient cible. — */
+  .adm-desk button:not([role="checkbox"]):not([role="tab"]),
+  .adm-desk a.button,
+  .adm-desk .button,
+  .adm-desk [data-slot="select-trigger"] {
+    height: auto;
+    min-height: 44px;
+  }
+  .adm-desk summary {
+    min-height: 44px;
+    padding-block: var(--ds-space-3);
+  }
+  .adm-desk .review-controls .checklist {
+    gap: var(--ds-space-1);
+  }
+  .adm-desk .review-controls .check-line {
+    align-items: center;
+    margin: 0;
+    padding-block: var(--ds-space-1);
+    line-height: 1.5;
+  }
+  .adm-desk .review-controls .check-line [data-slot="checkbox"] {
+    margin-top: 0;
+  }
+  .adm-desk .review-controls .check-line,
+  .adm-desk .ann-check {
+    min-height: 44px;
+  }
+
+  /* — Tuiles de synthèse : une ligne compacte (chiffre + libellé) au lieu
+       de trois blocs hauts empilés. — */
+  .adm-desk .dashboard-summary {
+    gap: var(--ds-space-2);
+  }
+  .adm-desk .dashboard-summary button {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-4);
+    min-height: 56px;
+    padding: var(--ds-space-3) var(--ds-space-4);
+  }
+  .adm-desk .dashboard-summary strong {
+    display: inline;
+    flex: none;
+    font-size: var(--ds-text-xl);
+  }
+  .adm-desk .dashboard-summary span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .adm-desk .ann-check input {
+    width: 20px;
+    height: 20px;
+  }
+  .adm-desk .adm-card--row .rp-mono,
+  .adm-desk .name-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* — Champs : 16 px minimum (pas de zoom automatique iOS). — */
+  .adm-desk input:not([type="checkbox"]):not([type="radio"]),
+  .adm-desk select,
+  .adm-desk textarea,
+  .adm-desk [data-slot="select-trigger"] {
+    font-size: 16px;
+  }
+
+  /* — Curation : cartouches en pleine largeur, formulaire sans retrait. — */
+  .adm-desk .creator-featured,
+  .adm-desk .collection-management {
+    padding: var(--ds-space-4);
+  }
+  .adm-desk .creators-form {
+    max-width: none;
+  }
+  .adm-desk .ann-field--inline {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 480px) {
+  /* En-tête compact : le menu des flux remonte dans le premier écran. */
+  .adm-hero {
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-4);
+  }
+  .adm-hero-title {
+    font-size: var(--ds-text-2xl);
+  }
+  .adm-hero-intro {
+    font-size: var(--ds-text-sm);
+  }
+  .adm-hero-art {
+    display: none;
+  }
+  .adm-hero-links {
+    gap: var(--ds-space-2) var(--ds-space-3);
+  }
+  .adm-desk .adm-empty {
+    padding: var(--ds-space-5) var(--ds-space-4);
+  }
+  .adm-desk .adm-empty .adm-insignia {
+    width: 64px;
+    height: 64px;
+  }
+  /* Actions de carte : boutons qui se partagent la ligne, pas d'îlots. */
+  .adm-desk .adm-card-quick,
+  .adm-desk .adm-card-actions,
+  .adm-desk .review-buttons,
+  .adm-desk .mod-manage-actions,
+  .adm-desk .replay-mod-actions {
+    justify-content: stretch;
+  }
+  .adm-desk .adm-card-quick > *,
+  .adm-desk .adm-card-actions > *,
+  .adm-desk .review-buttons > *,
+  .adm-desk .mod-manage-actions > *,
+  .adm-desk .replay-mod-actions > * {
+    flex: 1 1 auto;
+  }
+  .adm-desk .adm-card :is(button, .button) {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 /* ═════════════ Joueurs — rôles des comptes (0031) ═════════════ */
 .adm-players-panel {
   display: grid;
