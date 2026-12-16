@@ -56,8 +56,9 @@ export {
   formationsOf,
   resolveFormation,
   relativeFormationEffects,
+  atypicalKindOf,
 } from "./formations.ts";
-export type { FormationFamily, FormationParams, FormationEffects } from "./formations.ts";
+export type { FormationFamily, FormationParams, FormationEffects, AtypicalKind } from "./formations.ts";
 export { dailyChallengeV4, DAILY_PILOT_AGE_V4 } from "./v4/challenge.ts";
 // v4 : constantes regroupées (précision, standoff).
 export { RULES_VERSION_V4, RULES_V4 } from "./v4/rules.ts";

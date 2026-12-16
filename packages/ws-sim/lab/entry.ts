@@ -13,5 +13,6 @@ export {
   defaultFormationOf,
   formationsOf,
   resolveFormation,
+  atypicalKindOf,
 } from "../src/formations.ts";
 export * from "./battle-lab.ts";

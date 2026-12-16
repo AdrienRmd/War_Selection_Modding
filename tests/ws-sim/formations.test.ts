@@ -20,6 +20,7 @@ import {
   FORMATIONS,
   formationFamilyOf,
   formationsOf,
+  atypicalKindOf,
   getUnit,
   NO_MANS_LAND,
   openingGapV4,
@@ -91,6 +92,7 @@ describe("CONTRAT — clés, familles, défauts de rôle", () => {
       cavalry: ["cavalry_line", "column", "wedge"],
       light_cav: ["skirmish"],
       siege: ["battery_grouped", "battery_spread"],
+      unformed: ["none"],
     });
   });
 
@@ -103,6 +105,7 @@ describe("CONTRAT — clés, familles, défauts de rôle", () => {
       cavalry: "wedge",
       light_cav: "skirmish",
       siege: "battery_grouped",
+      unformed: "none",
     });
     for (const [fam, key] of Object.entries(DEFAULT_FORMATION)) {
       expect(FORMATIONS[fam as keyof typeof FORMATIONS][key]).toBeDefined();
@@ -112,7 +115,9 @@ describe("CONTRAT — clés, familles, défauts de rôle", () => {
   it("mapping unité → famille : exemples du contrat", () => {
     const cases: Array<[string, string]> = [
       ["3/ee/catapult", "siege"],
-      ["3/ee/ram", "siege"],
+      ["3/ee/ram", "unformed"],
+      ["3/aw/ballista", "siege"],
+      ["4/ps/camel_cannon", "siege"],
       ["2/a/mounted_archer", "light_cav"],
       ["3/ew/mounted_crossbow", "light_cav"],
       ["3/ee/dragoon", "light_cav"],
@@ -139,9 +144,35 @@ describe("CONTRAT — clés, familles, défauts de rôle", () => {
       ["2/e/swordman", "melee"],
       ["2/e/legioneer", "melee"],
       ["2/e/lance_knight", "melee"],
-      ["3/aw/elephant_archer", "melee"],
+      ["3/aw/elephant_archer", "unformed"],
+      ["3/aw/janissary", "melee"],
+      ["4/it/semovente", "gunpowder"],
     ];
     for (const [id, fam] of cases) expect(formationFamilyOf(U(id)), id).toBe(fam);
+  });
+
+  it("M1 — atypiques (5 éléphants, 5 chars de l'âge 4, bélier) : famille unformed, formation UNIQUE « Sans formation »", () => {
+    const ATYP = [
+      ...["elephant", "elephant_archer", "elephant_armored", "elephant_basibozuk", "elephant_taran"].map((k) => [`3/aw/${k}`, "elephant"]),
+      ...["4/chn/tank_mark", "4/fr/tank_heavy", "4/gb/tank_mark", "4/pl/tank_heavy", "4/pl/tank_light"].map((k) => [k, "tank"]),
+      ["3/ee/ram", "ram"],
+    ] as const;
+    for (const [id, kind] of ATYP) {
+      const u = U(id);
+      expect(atypicalKindOf(u), id).toBe(kind);
+      expect(formationFamilyOf(u), id).toBe("unformed");
+      expect(formationsOf(u), id).toEqual(["none"]);
+      expect(defaultFormationOf(u), id).toBe("none");
+      expect(resolveFormation(u, null), id).toBe("none");
+      // plus aucune formation de mêlée / tir / batterie
+      for (const k of ["shield_wall", "testudo", "wedge", "fire_line", "square", "assault_column", "battery_grouped", "battery_spread"])
+        expect(resolveFormation(u, k), id + " " + k).toBeNull();
+    }
+    expect(FORMATIONS.unformed.none.label).toBe("Sans formation");
+    // exactement ces 11 unités dans le roster
+    expect(roster.filter((u) => formationFamilyOf(u) === "unformed").map((u) => u.id).sort()).toEqual(
+      ATYP.map(([id]) => W(id)).sort(),
+    );
   });
 
   it("tout le roster a une famille, et la portée « tir monté » = CONTACT_BAND v4", () => {
@@ -353,6 +384,31 @@ describe("formations — validation", () => {
     expect(codeOf(() => v4(one(1, ["2/e/swordman", 10, null, null], ["2/e/archer", 10, "skirmish", null])))).toBe("invalid-formation");
     // même clé, familles différentes : wedge existe en melee ET cavalry
     expect(codeOf(() => v4(one(1, ["2/e/axeman", 10, "wedge", null], ["3/ee/knight", 5, "wedge", null])))).toBeNull();
+    // M1 : formations de mêlée / tir / batterie refusées aux atypiques
+    expect(codeOf(() => v4(one(1, ["3/aw/elephant", 4, "testudo", null], ["2/e/archer", 10, null, null])))).toBe("invalid-formation");
+    expect(codeOf(() => v4(one(1, ["4/fr/tank_heavy", 2, "square", null], ["5/soldier", 10, null, null])))).toBe("invalid-formation");
+    expect(codeOf(() => v4(one(1, ["3/ee/ram", 2, "battery_spread", null], ["2/e/swordman", 10, null, null])))).toBe("invalid-formation");
+    // « none » réservé aux atypiques
+    expect(codeOf(() => v4(one(1, ["2/e/swordman", 10, "none", null], ["2/e/archer", 10, null, null])))).toBe("invalid-formation");
+  });
+
+  it("M1 — atypiques NEUTRES au moteur : effets ×1 exacts, log identique avec « none » explicite ou null", () => {
+    for (const u of roster.filter((r) => formationFamilyOf(r) === "unformed")) {
+      const fx = relativeFormationEffects(u, "none");
+      expect(fx.neutral, u.id).toBe(true);
+      for (const k of ["width", "speed", "atk", "def", "flank", "missile", "art", "brace", "impact", "fire", "accuracy", "focus"] as const)
+        expect(fx[k], u.id + " " + k).toBe(1000);
+    }
+    for (const [a, b] of [
+      [["3/aw/elephant_archer", 4], ["2/e/archer", 30]],
+      [["4/gb/tank_mark", 2], ["4/chn/soldier", 20]],
+      [["3/ee/ram", 3], ["2/e/swordman", 20]],
+    ] as const) {
+      const base = v4(one(7, [a[0], a[1], null, null], [b[0], b[1], null, null]));
+      const expl = v4(one(7, [a[0], a[1], "none", null], [b[0], b[1], null, null]));
+      expect(sha({ ...expl, armyA: base.armyA }), a[0]).toBe(sha(base));
+      expect(expl.armyA[0].formation).toBe("none");
+    }
   });
 
   it("formation / x refusés (unsupported-option) par les versions ≠ 4 ; nuls acceptés", () => {

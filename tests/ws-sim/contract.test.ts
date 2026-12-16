@@ -79,6 +79,7 @@ describe("contrat d'API @ws/sim (T1)", () => {
         "formationsOf",
         "resolveFormation",
         "relativeFormationEffects",
+        "atypicalKindOf",
         "openingGapV4",
         "campBoundsV4",
         "rangeBandV4",

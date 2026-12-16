@@ -28,7 +28,10 @@ export type FormationFamily =
   | "melee"
   | "cavalry"
   | "light_cav"
-  | "siege";
+  | "siege"
+  /** familles ATYPIQUES (éléphants, chars de l'âge 4, bélier) : formation
+   *  UNIQUE « Sans formation », neutre pour le moteur (correctif M1). */
+  | "unformed";
 
 /** Paramètres d'une formation (‰ sauf mention). Champ = valeur doc v7, le
  *  défaut doc §0 quand la fiche ne le donne pas. */
@@ -308,6 +311,16 @@ export const FORMATIONS: Readonly<Record<FormationFamily, Readonly<Record<string
       spacing: 25_000, // [P] ≈ 2× l'espacement normal
     },
   },
+  /* Atypiques (M1, QA 16/12) : aucune formation de mêlée / tir / batterie ne
+   * s'applique à un éléphant, un char ou un bélier. Formation unique = défaut
+   * → effets relatifs ×1 EXACTS, toujours (aucun choix possible). */
+  unformed: {
+    none: {
+      ...BASE,
+      label: "Sans formation",
+      ranks: 1,
+    },
+  },
 };
 
 /** Formation par défaut de chaque famille (formation null) — CONTRAT. */
@@ -319,6 +332,7 @@ export const DEFAULT_FORMATION: Readonly<Record<FormationFamily, string>> = {
   cavalry: "wedge",
   light_cav: "skirmish",
   siege: "battery_grouped",
+  unformed: "none",
 };
 
 /** Portée au-delà de laquelle une unité tire (= CONTACT_BAND v4, plus
@@ -335,12 +349,29 @@ const CROSSBOW_ID = /crossbow|chokonu/;
 
 type FamilyInput = Pick<UnitSpec, "id" | "cls" | "range">;
 
+/** Sorte d'unité ATYPIQUE (famille `unformed`) — affichage (tiroir, icône,
+ *  rôle) et mapping. Dernier segment de l'id :
+ *  - éléphants : `elephant`, `elephant_*` (âge 3, aw) ;
+ *  - chars : `tank_*` de l'âge 4 ;
+ *  - bélier : `ram`. */
+export type AtypicalKind = "elephant" | "tank" | "ram";
+export function atypicalKindOf(unit: Pick<UnitSpec, "id">): AtypicalKind | null {
+  const id = unit.id.toLowerCase();
+  const last = id.slice(id.lastIndexOf("/") + 1);
+  if (/^elephant(_[a-z]+)?$/.test(last)) return "elephant";
+  if (/^tank_[a-z]+$/.test(last) && /(^|\/)4\//.test(id)) return "tank";
+  if (last === "ram") return "ram";
+  return null;
+}
+
 /** Famille de formation d'une unité — mapping du CONTRAT (même règle côté UI) :
- *  siege → siege ; cavalerie qui tire (id d'archer monté connu OU portée >
- *  17 m) → light_cav ; autre cavalerie → cavalry ; tireur pré-poudre (arc,
+ *  atypique (éléphant, char âge 4, bélier) → unformed ; siege → siege ;
+ *  cavalerie qui tire (id d'archer monté connu OU portée > 17 m) →
+ *  light_cav ; autre cavalerie → cavalry ; tireur pré-poudre (arc,
  *  arbalète, fronde…) → archer ; autre tireur → gunpowder ; mêlée à piques
  *  / hallebardes → pike ; reste de la mêlée → melee. */
 export function formationFamilyOf(unit: FamilyInput): FormationFamily {
+  if (atypicalKindOf(unit)) return "unformed";
   const id = unit.id.toLowerCase();
   switch (unit.cls) {
     case "siege":
