@@ -37,8 +37,13 @@ const ENGINE_PLACES = (() => {
 
   /* ── Unités : famille (contrat), icône, nom ── */
   const familyOfId = (id) => (UNIT[id] ? ENGINE.familyOf(UNIT[id], roleOfUnit(id)) : "melee");
+  /* Atypiques (famille `unformed`, correctif M1) : éléphants, chars de
+     l'âge 4, bélier — sorte lue au MOTEUR (atypicalKindOf). */
+  const kindOfId = (id) => (UNIT[id] ? ENGINE.atypicalKindOf(UNIT[id]) : null);
   const FAM_ICON = { pike: "wi-piques", archer: "wi-arc", gunpowder: "wi-mousquet", melee: "wi-melee", cavalry: "wi-cav", light_cav: "wi-cav", siege: "wi-machines" };
-  const ico = (id, side, label) => `<svg class="w-ui ${side || ""}" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><use href="#${FAM_ICON[familyOfId(id)]}"/></svg>`;
+  const KIND_ICON = { elephant: "wi-elephant", tank: "wi-machines", ram: "wi-machines" };
+  const iconOf = (id) => KIND_ICON[kindOfId(id)] || FAM_ICON[familyOfId(id)] || "wi-melee";
+  const ico = (id, side, label) => `<svg class="w-ui ${side || ""}" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><use href="#${iconOf(id)}"/></svg>`;
   const ROSTER = ENGINE.roster.slice().sort((a, b) => a.age - b.age || unitName(a.id, 1).localeCompare(unitName(b.id, 1), "fr"));
   const plural = (id) => unitName(id, 2);
   const single = (id) => unitName(id, 1);
@@ -47,7 +52,10 @@ const ENGINE_PLACES = (() => {
   const men = (list) => list.reduce((s, t) => s + t.count, 0);
   const pts = (n) => n + " point" + (n > 1 ? "s" : "");
   /* Familles du catalogue (LEXIQUE) */
-  const CAT_FAM = [["melee", "Infanterie", ["melee"]], ["pike", "Piquiers et hallebardiers", ["pike"]], ["shoot", "Tireurs", ["archer", "gunpowder"]], ["cav", "Cavalerie", ["cavalry", "light_cav"]], ["siege", "Machines", ["siege"]]];
+  /* Familles du catalogue : par famille de formation, sauf les atypiques
+     rangés par sorte (éléphants à part ; chars et bélier avec les machines). */
+  const CAT_FAM = [["melee", "Infanterie", ["melee"]], ["pike", "Piquiers et hallebardiers", ["pike"]], ["shoot", "Tireurs", ["archer", "gunpowder"]], ["cav", "Cavalerie", ["cavalry", "light_cav"]], ["elephant", "Éléphants", ["elephant"]], ["siege", "Machines", ["siege", "tank", "ram"]]];
+  const catOfId = (id) => kindOfId(id) || familyOfId(id);
   const ROLE = {
     pike: "Mur de piques : arrête la cavalerie, lent à manœuvrer.",
     archer: "Tireurs à longue portée, fragiles au contact.",
@@ -57,6 +65,12 @@ const ENGINE_PLACES = (() => {
     light_cav: "Cavalerie rapide qui harcèle et tire en se repliant.",
     siege: "Machine de siège : frappe de très loin, sans défense au contact.",
   };
+  const KIND_ROLE = {
+    elephant: "Éléphant de guerre : une masse qui charge et piétine ; il ne se range pas en formation.",
+    tank: "Char blindé : il avance et tire sous le feu ; il ne se range pas en formation.",
+    ram: "Bélier : une machine de choc lente, sans défense ; il ne se range pas en formation.",
+  };
+  const roleOfId = (id) => KIND_ROLE[kindOfId(id)] || ROLE[familyOfId(id)];
 
   /* ── Formations (clés du CONTRAT). Puces + / − : reprises À LA LETTRE de
      ~/missions/20261216-bataille/formations-v7-valeurs.md (mission parallèle) ;
@@ -94,9 +108,20 @@ const ENGINE_PLACES = (() => {
       battery_grouped: { nom: "Batterie groupée", lay: "ligne", r: 1, ph: "Un feu concentré et terrible, mais une cible facile pour le canon adverse.", p: "Toutes les pièces frappent le même point : de quoi ouvrir une brèche dans une ligne.", m: "Un bloc de canons qui attire la contre-batterie et ne résiste pas à une charge de flanc.", ref: "Grandes batteries napoléoniennes" },
       battery_spread: { nom: "Batterie dispersée", lay: "ligne", r: 1, sp: 2.2, ph: "Plus difficile à toucher et couvre plus large, mais plus difficile à protéger.", p: "Plus dure à toucher, elle couvre un large secteur du champ.", m: "Les tirs s'éparpillent et chaque pièce isolée est une proie facile.", ref: "Batteries espacées" },
     },
+    /* Atypiques : formation unique, neutre au moteur → aucune puce + / −. */
+    unformed: {
+      none: { nom: "Sans formation", lay: "ligne", r: 1, ph: "Cette troupe ne se range pas en formation : elle combat telle quelle, sans bonus ni malus." },
+    },
   };
+  /* Rangs du rectangle « Sans formation » = ceux de l'ancienne formation de
+     rôle (mur de boucliers 2, ligne de feu 3, batterie 1) : emprise au sol
+     inchangée, donc placements des liens existants toujours valides. */
+  const NONE_RANKS = { elephant: 2, tank: 3, ram: 1 };
   const formKeyOf = (t) => t.formation || ENGINE.defaultFormation(familyOfId(t.id));
-  const formOf = (t) => FORM[familyOfId(t.id)][formKeyOf(t)] || Object.values(FORM[familyOfId(t.id)])[0];
+  const formOf = (t) => {
+    const fam = familyOfId(t.id), F = FORM[fam][formKeyOf(t)] || Object.values(FORM[fam])[0];
+    return fam === "unformed" ? { ...F, r: NONE_RANKS[kindOfId(t.id)] || 1 } : F;
+  };
   /* Rectangle à l'échelle (mètres) : W = largeur du front (latéral),
      D = profondeur (axe de la bataille) ; espacements KIND du rendu 3D. */
   function dimsOf(t) {
@@ -426,15 +451,15 @@ const ENGINE_PLACES = (() => {
     dbody.setAttribute("aria-labelledby", "w-t" + dAge);
     const L = draft[dSide], full = L.length >= LIM.maxStacks;
     dbody.innerHTML = CAT_FAM.map(([, label, fams]) => {
-      const g = list.filter((u) => fams.includes(familyOfId(u.id)));
+      const g = list.filter((u) => fams.includes(catOfId(u.id)));
       if (!g.length) return "";
       return `<section class="w-fam" aria-label="${label}"><h3><span>${label}</span><span>${g.length}</span></h3><ul>${g.map((u) => {
         const open = openId === u.id, inA = L.find((t) => t.id === u.id), cid = "w-c-" + u.id.replace(/\W/g, "_");
         let card = "";
         if (open) {
-          const prof = profileOf(u.id), fam = familyOfId(u.id), n = addN;
+          const prof = profileOf(u.id), n = addN;
           const foes = (l) => (l.length ? l.map((x) => FOE_FR[x] || x).join(", ") : "—");
-          card = `<div class="w-ucard" id="${cid}"><p class="role">${ROLE[fam]}</p>
+          card = `<div class="w-ucard" id="${cid}"><p class="role">${roleOfId(u.id)}</p>
             ${pips(prof.attack, "Attaque")}${pips(prof.protection, "Protection")}${pips(prof.speed, "Vitesse")}
             <div class="w-gauge"><span>Portée${tipB("Distance à laquelle la troupe peut frapper : courte = au contact, longue = tir de loin.", "portée")}</span><span style="color:var(--ink)">${reachTxt(prof.reach)}</span></div>
             <div class="vs"><div><b>Fort contre</b>${esc(cap(foes(prof.strong)))}</div><div><b>Faible contre</b>${esc(cap(foes(prof.weak)))}</div></div>
@@ -659,8 +684,8 @@ const ENGINE_PLACES = (() => {
         <p class="w-pos">Front ${d.front} × ${d.ranks} rang${d.ranks > 1 ? "s" : ""} · ${fmtN(d.W)} m de large, ${fmtN(d.D)} m de profondeur</p>${measHtml(x)}`;
       $c("[data-w-formbox]").innerHTML = `<fieldset class="w-forms"><legend><h2>Formation${tipB("La façon dont les soldats se rangent. Elle change ce que la troupe fait bien et ce qu'elle craint.", "formation")}</h2></legend>
         ${keys.map((k, i) => { const f = FORM[fam][k]; return `<label class="w-fo">${schem(f, x.side)}<span><input class="w-sr" type="radio" name="w-form" value="${k}" ${k === cur ? "checked" : ""}><span class="nm">${esc(f.nom)}</span>${i === 0 ? `<span class="df">par défaut</span>` : ""}</span></label>`; }).join("")}
-        ${keys.length === 1 ? `<p class="w-muted" style="margin:0;font-size:11px">Une seule formation pour cette famille.</p>` : ""}</fieldset>
-        <div class="w-what" aria-live="polite"><p>${esc(F.ph)}</p><ul><li class="p">${esc(F.p)}</li><li class="m">${esc(F.m)}</li></ul><span class="ref">Inspiré de : ${esc(F.ref)}</span></div>`;
+        ${fam === "unformed" ? `<p class="w-muted" style="margin:0;font-size:11px">Aucune formation ne s'applique à cette troupe.</p>` : keys.length === 1 ? `<p class="w-muted" style="margin:0;font-size:11px">Une seule formation pour cette famille.</p>` : ""}</fieldset>
+        <div class="w-what" aria-live="polite"><p>${esc(F.ph)}</p>${F.p ? `<ul><li class="p">${esc(F.p)}</li><li class="m">${esc(F.m)}</li></ul>` : ""}${F.ref ? `<span class="ref">Inspiré de : ${esc(F.ref)}</span>` : ""}</div>`;
     }
     const tl = $c("[data-w-tl]");
     if (tl) tl.innerHTML = troops().map((t) => `<li><button type="button" data-pick="${t.key}" aria-pressed="${t.key === sel}"><span class="w-dot ${t.side}"></span>${ico(t.t.id, t.side)}<span>${esc(plural(t.t.id))}</span><span class="x w-muted">${t.t.count}</span></button></li>`).join("");

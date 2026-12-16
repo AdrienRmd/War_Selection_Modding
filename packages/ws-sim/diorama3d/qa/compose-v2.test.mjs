@@ -299,6 +299,68 @@ await t("29 lien étendu illisible (formation inconnue) : refus propre", async (
   await p1.context().close();
 });
 
+/* ══ M1 : familles atypiques (éléphants, chars âge 4, bélier) = « Sans formation » ══ */
+const ATYP = "#s=5&b=0&A=3/aw/elephant_archer*4,3/ee/ram*2&B=4/fr/tank_heavy*2,3/aw/elephant*3";
+await t("36 M1 tiroir : « Éléphants-archers » sous Éléphants (icône éléphant), chars et bélier sous Machines", async () => {
+  const p1 = await open(1440, ATYP);
+  await p1.locator("[data-open-compose]").click();
+  await C(p1, () => window.__compose.goTo(2));
+  await p1.locator('[data-add="A"]').click();
+  await p1.locator("#w-t3").click();
+  const famOfBtn = (id) => C(p1, (i) => { const b = document.querySelector(`[data-u="${CSS.escape(i)}"]`); return b ? { fam: b.closest(".w-fam").getAttribute("aria-label"), icon: b.querySelector("use").getAttribute("href") } : null; }, id);
+  for (const k of ["elephant", "elephant_archer", "elephant_armored", "elephant_basibozuk", "elephant_taran"]) {
+    const r = await famOfBtn("WarSelection/3/aw/" + k);
+    ok(r && r.fam === "Éléphants" && r.icon === "#wi-elephant", k + " " + JSON.stringify(r));
+  }
+  const ram = await famOfBtn("WarSelection/3/ee/ram");
+  ok(ram && ram.fam === "Machines", "bélier " + JSON.stringify(ram));
+  const inf = await p1.locator('.w-fam[aria-label="Infanterie"]').innerText();
+  ok(!/léphant/i.test(inf), "éléphant resté en Infanterie");
+  await p1.locator('[data-u="WarSelection/3/aw/elephant_archer"]').click();
+  ok((await p1.locator(".w-ucard .role").innerText()).includes("ne se range pas en formation"), "rôle");
+  if (OUT) await p1.screenshot({ path: `${OUT}/m1_tiroir-elephants.png` });
+  await p1.locator("#w-t4").click();
+  for (const id of ["4/chn/tank_mark", "4/fr/tank_heavy", "4/gb/tank_mark", "4/pl/tank_heavy", "4/pl/tank_light"]) {
+    const r = await famOfBtn("WarSelection/" + id);
+    ok(r && r.fam === "Machines", id + " " + JSON.stringify(r));
+  }
+  await p1.keyboard.press("Escape");
+  await p1.context().close();
+});
+await t("37 M1 étape 3 : une seule formation « Sans formation » (par défaut), aucune puce + / −", async () => {
+  const p1 = await open(1440, ATYP);
+  await p1.locator("[data-open-compose]").click();
+  await C(p1, () => window.__compose.goTo(3));
+  for (const key of ["A:WarSelection/3/aw/elephant_archer", "A:WarSelection/3/ee/ram", "B:WarSelection/4/fr/tank_heavy", "B:WarSelection/3/aw/elephant"]) {
+    await p1.locator(`[data-pick="${key}"]`).click();
+    const names = await p1.locator(".w-fo .nm").allInnerTexts();
+    ok(names.join("|") === "Sans formation", key + " → " + names.join("|"));
+    ok((await p1.locator(".w-fo").first().innerText()).includes("par défaut"), "défaut");
+    ok((await p1.locator(".w-what li").count()) === 0, key + " : puces + / − affichées");
+    ok((await p1.locator(".w-what").innerText()).includes("sans bonus ni malus"), "phrase neutre");
+  }
+  if (OUT) await p1.screenshot({ path: `${OUT}/m1_etape3-sans-formation.png` });
+  ok((await draft(p1)).A.every((u) => u.formation === null), "formation écrite");
+  await C(p1, () => window.__compose.goTo(4));
+  const recap = await p1.locator(".w-recap").innerText();
+  ok((recap.match(/Sans formation/g) || []).length === 4, recap.slice(0, 300));
+  ok(!/Mur de boucliers|Tortue|Coin|Ligne de feu|Ligne \(3 rangs\)|Carré|Colonne|Batterie/.test(recap), "formation inapplicable au récap");
+  if (OUT) await p1.screenshot({ path: `${OUT}/m1_etape4-recap.png` });
+  await p1.context().close();
+});
+await t("38 M1 lien : formation inapplicable à un éléphant refusée proprement ; « none » explicite = bataille par défaut", async () => {
+  const p1 = await open(1440, ATYP + "&fA=testudo,");
+  ok(!(await C(p1, () => window.__lab.fromLink)), "lien accepté");
+  ok(/formation/.test(await p1.locator("[data-c-alert]").innerText()), "alerte");
+  await p1.context().close();
+  const p2 = await open(1440, ATYP), p3 = await open(1440, ATYP + "&fA=none,none");
+  const [a, b] = [await C(p2, () => window.__lab.duelJson()), await C(p3, () => window.__lab.duelJson())];
+  ok(await C(p3, () => window.__lab.fromLink), "none refusé");
+  const strip = (j) => { const o = JSON.parse(j); delete o.armyA; return JSON.stringify(o); };
+  ok(strip(a) === strip(b), "« none » change la bataille");
+  await p2.context().close(); await p3.context().close();
+});
+
 /* ══ 390 : mobile tactile ══ */
 page = await open(390);
 await t("30 mobile 390 : aucune largeur qui déborde, aux 4 étapes", async () => {

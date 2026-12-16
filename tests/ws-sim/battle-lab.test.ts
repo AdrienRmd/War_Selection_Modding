@@ -567,6 +567,33 @@ describe("lien étendu compose-v2 (formations + positions)", () => {
     expect(defaultFormation("cavalry")).toBe("wedge");
     expect(defaultFormation("light_cav")).toBe("skirmish");
     expect(defaultFormation("siege")).toBe("battery_grouped");
+    expect(defaultFormation("unformed")).toBe("none");
+  });
+
+  it("M1 — atypiques : formation unique « Sans formation », formations de mêlée/tir refusées au placement", () => {
+    const ids = [
+      "3/aw/elephant", "3/aw/elephant_archer", "3/aw/elephant_armored", "3/aw/elephant_basibozuk", "3/aw/elephant_taran",
+      "4/chn/tank_mark", "4/fr/tank_heavy", "4/gb/tank_mark", "4/pl/tank_heavy", "4/pl/tank_light", "3/ee/ram",
+    ].map((s) => "WarSelection/" + s);
+    for (const id of ids) {
+      expect(famOf(id), id).toBe("unformed");
+      expect(FORMATIONS[famOf(id)!], id).toEqual(["none"]);
+    }
+    const lab = (id: string, formation: string | null): LabSetup => ({
+      seed: 3, budget: null, A: [{ id, count: 3, formation, x: null }], B: [{ id: "WarSelection/2/e/archer", count: 20 }],
+    });
+    const g = 150;
+    expect(checkPlacement(lab(ids[1], "testudo"), g, famOf)).toEqual({ side: "A", index: 0, why: "formation" });
+    expect(checkPlacement(lab(ids[0], "shield_wall"), g, famOf)).toEqual({ side: "A", index: 0, why: "formation" });
+    expect(checkPlacement(lab(ids[6], "square"), g, famOf)).toEqual({ side: "A", index: 0, why: "formation" });
+    expect(checkPlacement(lab(ids[10], "battery_spread"), g, famOf)).toEqual({ side: "A", index: 0, why: "formation" });
+    expect(checkPlacement(lab(ids[1], "none"), g, famOf)).toBe(null);
+    expect(checkPlacement(lab(ids[1], null), g, famOf)).toBe(null);
+    // lien : « none » explicite rejoue EXACTEMENT la bataille par défaut
+    const run0 = simulateV4(toSimInput(lab(ids[1], null), RULES_VERSION_V4) as never);
+    const run1 = simulateV4(toSimInput(lab(ids[1], "none"), RULES_VERSION_V4) as never);
+    expect(JSON.stringify(run1.rounds)).toBe(JSON.stringify(run0.rounds));
+    expect(run1.result).toEqual(run0.result);
   });
 
   it("zones de déploiement : no man's land de 10 m centré sur g/2", () => {
@@ -615,6 +642,21 @@ describe("contrat inter-lanes — UI ≡ moteur", () => {
       const uiKeys = [...body.matchAll(/^ {6}([a-z_]+): \{/gm)].map((m) => m[1]);
       expect(uiKeys.sort(), fam).toEqual([...keys].sort());
     }
+  });
+
+  it("M1 — tiroir : famille « Éléphants » (icône éléphant) ; chars et bélier avec les machines ; aucune puce +/− pour « Sans formation »", () => {
+    const src = readFileSync("packages/ws-sim/diorama3d/compose/compose.js", "utf8");
+    const html = readFileSync("packages/ws-sim/diorama3d/compose/compose.html", "utf8");
+    expect(src).toContain(`["elephant", "Éléphants", ["elephant"]]`);
+    expect(src).toContain(`["siege", "Machines", ["siege", "tank", "ram"]]`);
+    expect(src).toMatch(/KIND_ICON = \{ elephant: "wi-elephant"/);
+    expect(html).toContain(`<symbol id="wi-elephant"`);
+    const none = src.slice(src.indexOf("    unformed: {"), src.indexOf("const formKeyOf"));
+    expect(none).toContain(`nom: "Sans formation"`);
+    expect(none).not.toMatch(/\bp: "|\bm: "|\bref: "/);
+    // le tiroir range par sorte d'atypique, lue au moteur
+    expect(src).toContain("const catOfId = (id) => kindOfId(id) || familyOfId(id);");
+    expect(src).toContain("fams.includes(catOfId(u.id))");
   });
 
   it("toute formation proposée par l'UI est acceptée par le moteur ; x posé = start moteur", () => {
