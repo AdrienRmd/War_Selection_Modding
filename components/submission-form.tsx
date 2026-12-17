@@ -10,7 +10,9 @@ import {
   ShieldCheck,
   FileArchive,
   RotateCcw,
+  History,
 } from "lucide-react";
+import { Reveal } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,6 +67,12 @@ import {
  *  (hidden), la saisie survit aux allers-retours. L'aperçu live (aside,
  *  chantier F) suit la saisie comme avant. */
 const MAP_STEPS = 5;
+/** Circuit de curation (libellé numéroté, explication) — clés i18n existantes. */
+const CURATION_STEPS: ReadonlyArray<readonly [string, string]> = [
+  ["01 · 玩家投稿", "地图文件、封面与说明进入待审核区。"],
+  ["02 · 管理员检阅", "核对分享权限、检查文件、实机测试和说明一致性。"],
+  ["03 · 发布或退回", "通过后展示给玩家；需要修改时附具体意见。"],
+];
 export function SubmissionForm({
   initialAuthor = "",
   modSuggestions = [],
@@ -375,7 +383,8 @@ export function SubmissionForm({
           }}
         >
           {draftOffer && (
-            <div className="notice map-draft-offer" role="status">
+            <div className="notice map-draft-offer draft-offer" role="status">
+              <History size={18} aria-hidden="true" className="draft-offer-icon" />
               <p>
                 {tk("submit.mapDraft.found", {
                   date: new Date(draftOffer.savedAt).toLocaleString(),
@@ -561,7 +570,7 @@ export function SubmissionForm({
                       )}
                     </label>
                     <div className="upload-grid">
-                      <label className="upload-box">
+                      <label className="upload-box" data-filled={fileName ? "" : undefined}>
                         <FileArchive size={30} />
                         <strong>
                           <T text={fileName || "选择地图 ZIP / PNG 文件"} />
@@ -576,7 +585,7 @@ export function SubmissionForm({
                           onChange={(e) => setFileName(e.target.files?.[0]?.name || "")}
                         />
                       </label>
-                      <label className="upload-box">
+                      <label className="upload-box" data-filled={coverName ? "" : undefined}>
                         <UploadCloud size={30} />
                         <strong>
                           <T text={coverName || "添加地图封面（必填）"} />
@@ -697,37 +706,44 @@ export function SubmissionForm({
               <T text={"先检查，再上架。"} />
             </h2>
           </div>
-          <ol>
-            <li>
-              <b>
-                <T text={"01 · 玩家投稿"} />
-              </b>
-              <p>
-                <T text={"地图文件、封面与说明进入待审核区。"} />
-              </p>
-            </li>
-            <li>
-              <b>
-                <T text={"02 · 管理员检阅"} />
-              </b>
-              <p>
-                <T text={"核对分享权限、检查文件、实机测试和说明一致性。"} />
-              </p>
-            </li>
-            <li>
-              <b>
-                <T text={"03 · 发布或退回"} />
-              </b>
-              <p>
-                <T text={"通过后展示给玩家；需要修改时附具体意见。"} />
-              </p>
-            </li>
+          {/* m24 : curation en frise (pastilles numérotées reliées, révélation
+            décalée au défilement — primitive Reveal, garde reduced-motion /
+            data-motion incluse). Textes i18n inchangés : le numéro « 01 »
+            est extrait du libellé traduit pour la pastille. */}
+          <ol className="submit-timeline">
+            {CURATION_STEPS.map(([label, text], i) => {
+              const full = t(label);
+              const m = full.match(/^(\d+)\s*·\s*(.+)$/);
+              return (
+                <Reveal as="li" key={label} index={i} className="submit-timeline-item">
+                  <span className="submit-timeline-dot" aria-hidden="true">
+                    {m ? m[1] : String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div className="submit-timeline-body">
+                    <b>{m ? m[2] : full}</b>
+                    <p>
+                      <T text={text} />
+                    </p>
+                  </div>
+                </Reveal>
+              );
+            })}
           </ol>
         </section>
       </div>
       <aside className="detail-aside submit-aside">
         <LivePreview>
-          <MapPreviewCard draft={{ ...draft, coverUrl, teamFormat: teamFormatShown }} />
+          <MapPreviewCard
+            draft={{
+              ...draft,
+              coverUrl,
+              teamFormat: teamFormatShown,
+              // Même règle que le serveur (author_verified) : auteur saisi ===
+              // pseudo du compte (trim). Aperçu seulement.
+              authorVerified:
+                !!initialAuthor.trim() && draft.author.trim() === initialAuthor.trim(),
+            }}
+          />
         </LivePreview>
       </aside>
     </div>

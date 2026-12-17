@@ -19,6 +19,11 @@
  *    (h2 tabIndex -1, annoncé par les lecteurs d'écran) ou sur le champ
  *    invalide signalé. Pas de focus volé au montage initial.
  *
+ *  - m24-submit (17/12/2026) : rail d'étapes vivant (pastilles reliées,
+ *    ligne remplie via --sw-fill), contenu échelonné à l'arrivée, secousse
+ *    douce sur champ invalide (nudge), boutons à micro-interactions —
+ *    couche CSS « m24 » de pages-ds.css, même garde mouvement.
+ *
  *  L'action finale (bouton submit du formulaire parent) est rendue par
  *  l'assistant en dernière étape : l'envoi part du même <form>, même API,
  *  mêmes garde-fous — aucune modification serveur. */
@@ -26,6 +31,7 @@ import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/components/i18n-catalog";
+import { isMotionOK } from "@/components/motion/use-motion-ok";
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -67,6 +73,33 @@ const invalidIn = (panel: HTMLElement | null): Control | null => {
     if (!control.checkValidity()) return control;
   }
   return null;
+};
+
+/** m24-submit (17/12/2026) — signal d'erreur « en douceur » : secousse
+ *  horizontale brève (classe `.sw-shake`, ~320 ms) sur le libellé qui porte
+ *  le champ invalide, liseré `aria-invalid` (retiré à la saisie) et message
+ *  natif.
+ *  Secousse coupée sous reduced-motion / data-motion="off" (isMotionOK). */
+const nudge = (control: Control | null) => {
+  if (!control) return;
+  // Liseré d'erreur (CSS [aria-invalid]) jusqu'à la prochaine saisie — aussi
+  // annoncé par les lecteurs d'écran ; posé même sans mouvement.
+  // Un aria-invalid déjà présent est piloté par React (format d'équipes,
+  // code mod) : on n'y touche pas.
+  if (!control.hasAttribute("aria-invalid")) {
+    control.setAttribute("aria-invalid", "true");
+    control.addEventListener("input", () => control.removeAttribute("aria-invalid"), {
+      once: true,
+    });
+  }
+  if (!isMotionOK()) return;
+  const target = (control.closest("label") as HTMLElement | null) ?? control;
+  target.classList.remove("sw-shake");
+  void target.offsetWidth; // relance l'animation si déjà posée
+  target.classList.add("sw-shake");
+  target.addEventListener("animationend", () => target.classList.remove("sw-shake"), {
+    once: true,
+  });
 };
 
 export function SubmitWizard({
@@ -115,6 +148,7 @@ export function SubmitWizard({
     if (next === step) {
       report?.focus();
       report?.reportValidity();
+      nudge(report ?? null);
       return;
     }
     navigated.current = true;
@@ -131,6 +165,7 @@ export function SubmitWizard({
     if (invalid) {
       invalid.focus();
       invalid.reportValidity();
+      nudge(invalid);
       return;
     }
     goTo(step + 1);
@@ -180,6 +215,7 @@ export function SubmitWizard({
     if (report) {
       report.focus();
       report.reportValidity();
+      nudge(report);
     } else headings.current[step]?.focus();
   }, [step]);
 
@@ -196,10 +232,25 @@ export function SubmitWizard({
   };
 
   return (
-    <div className={`submit-wizard${className ? " " + className : ""}`} onKeyDown={onPanelKeyDown}>
+    <div
+      className={`submit-wizard${className ? " " + className : ""}`}
+      onKeyDown={onPanelKeyDown}
+      data-step={step + 1}
+      data-dir={anim}
+    >
       {banner}
       <div className="sw-progress" role="group" aria-label={t("submit.progress")}>
-        <ol className="sw-steps">
+        {/* m24 : rail d'étapes — pastilles reliées par une ligne qui se
+            remplit (--sw-fill = part du parcours franchie). */}
+        <ol
+          className="sw-steps"
+          style={
+            {
+              "--sw-n": total,
+              "--sw-fill": total > 1 ? step / (total - 1) : 1,
+            } as React.CSSProperties
+          }
+        >
           {steps.map((s, i) => {
             const state = i < step ? "done" : i === step ? "current" : "todo";
             const inner = (
@@ -225,10 +276,12 @@ export function SubmitWizard({
             );
           })}
         </ol>
-        <div className="sw-meter" aria-hidden="true">
-          <span style={{ width: `${((step + 1) / total) * 100}%` }} />
+        <div className="sw-progress-foot">
+          <p className="sw-count">{t("submit.stepOf", { n: step + 1, total })}</p>
+          <div className="sw-meter" aria-hidden="true">
+            <span style={{ width: `${((step + 1) / total) * 100}%` }} />
+          </div>
         </div>
-        <p className="sw-count">{t("submit.stepOf", { n: step + 1, total })}</p>
       </div>
       <div className="sw-panels">
         {steps.map((s, i) => {
@@ -244,7 +297,7 @@ export function SubmitWizard({
               data-step={i + 1}
               aria-labelledby={headingId}
             >
-              <div className="form-section-heading">
+              <div className="form-section-heading sw-heading">
                 <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <div>
                   <h2
@@ -267,7 +320,7 @@ export function SubmitWizard({
       <div className="sw-footer">
         <Button
           type="button"
-          className="button"
+          className="button sw-back"
           onClick={() => goTo(step - 1)}
           disabled={step === 0}
         >
@@ -277,7 +330,7 @@ export function SubmitWizard({
         {step < last ? (
           <Button
             type="button"
-            className="button primary"
+            className="button primary sw-next"
             onClick={(e) => {
               // preventDefault : à la dernière étape, CE bouton est démonté
               // pendant le dispatch de son propre clic (remplacé par le

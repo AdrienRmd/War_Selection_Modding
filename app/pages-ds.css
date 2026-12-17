@@ -2475,3 +2475,798 @@ button.sw-step-btn:focus-visible {
 html[data-motion="off"] .sw-panel {
   animation: none;
 }
+
+/* ═══ m24-submit (17/12/2026) — redesign « plus beau, plus animé » ═══
+   /submit (carte) et /submit/mod. Couche purement visuelle par-dessus le
+   bloc .sw-* ci-dessus : rail d'étapes vivant, transitions directionnelles
+   échelonnées, micro-interactions (boutons, champs, dépôts de fichiers),
+   erreurs en douceur (secousse + liseré :user-invalid), curation en frise,
+   aperçu « carte finale » encadré, bandeau brouillon discret.
+   Jetons --ds-* uniquement (+ dérivés color-mix …, transparent) — zéro
+   teinte nouvelle. Sélecteurs à ≥ 2–3 classes : la feuille de page peut
+   précéder les feuilles globales (atlas/command/pro) dans le bundle vinext.
+   Mouvement : tout est coupé sous prefers-reduced-motion et
+   html[data-motion="off"] (fin de bloc) — état final direct. */
+
+/* — Rythme général — */
+.submit-layout .submit-main {
+  gap: var(--ds-space-5);
+}
+.submit-layout .atlas-form.panel,
+.mod-editor-layout .submit-wizard.panel {
+  padding: clamp(20px, 3.4vw, 36px);
+}
+
+/* — Rail d'étapes : pastilles reliées, ligne qui se remplit — */
+.submit-wizard .sw-progress {
+  gap: 14px;
+  margin-bottom: 30px;
+  padding-bottom: 22px;
+}
+.submit-wizard .sw-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--sw-n, 5), minmax(0, 1fr));
+  gap: 0;
+}
+.submit-wizard .sw-steps::before,
+.submit-wizard .sw-steps::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: calc(100% / (2 * var(--sw-n, 5)));
+  height: 2px;
+  border-radius: var(--ds-radius-pill);
+  pointer-events: none;
+}
+.submit-wizard .sw-steps::before {
+  right: calc(100% / (2 * var(--sw-n, 5)));
+  background: var(--ds-line);
+}
+.submit-wizard .sw-steps::after {
+  width: calc((100% - 100% / var(--sw-n, 5)) * var(--sw-fill, 0));
+  background: linear-gradient(90deg, var(--ds-amber-500), var(--ds-amber-300));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ds-amber-400) 45%, transparent);
+  transition: width 520ms var(--ds-ease-spring);
+}
+.submit-wizard .sw-step {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.submit-wizard .sw-step .sw-step-btn,
+.submit-wizard .sw-step[data-state] .sw-step-btn {
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 4px 2px;
+  border: 0;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--ds-ink-faint);
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.submit-wizard .sw-step .sw-step-num {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--ds-line-strong);
+  background: var(--ds-surface-1);
+  color: var(--ds-ink-muted);
+  font-weight: 600;
+  transition:
+    background-color var(--ds-dur-slow) var(--ds-ease),
+    border-color var(--ds-dur-slow) var(--ds-ease),
+    color var(--ds-dur-slow) var(--ds-ease),
+    box-shadow var(--ds-dur-slow) var(--ds-ease),
+    transform var(--ds-dur-slow) var(--ds-ease-spring);
+}
+.submit-wizard .sw-step-label {
+  max-width: 100%;
+  line-height: 1.35;
+  transition: color var(--ds-dur) var(--ds-ease);
+}
+.submit-wizard button.sw-step-btn:hover .sw-step-num {
+  border-color: var(--ds-amber-line);
+  transform: translateY(-1px);
+}
+.submit-wizard button.sw-step-btn:hover {
+  color: var(--ds-ink);
+}
+.submit-wizard button.sw-step-btn:active .sw-step-num {
+  transform: scale(0.94);
+}
+.submit-wizard button.sw-step-btn:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.submit-wizard .sw-step[data-state="done"] .sw-step-btn {
+  color: var(--ds-ink-muted);
+}
+.submit-wizard .sw-step[data-state="done"] .sw-step-num {
+  border-color: var(--ds-amber-400);
+  background: var(--ds-amber-400);
+  color: var(--ds-bg);
+}
+.submit-wizard .sw-step[data-state="done"] .sw-step-num svg {
+  animation: sw-pop 360ms var(--ds-ease-spring) both;
+}
+.submit-wizard .sw-step[data-state="current"] .sw-step-btn {
+  color: var(--ds-ink-strong);
+}
+.submit-wizard .sw-step[data-state="current"] .sw-step-num {
+  border-color: var(--ds-amber-400);
+  background: var(--ds-surface-2);
+  color: var(--ds-amber-300);
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px var(--ds-amber-soft);
+  animation: sw-halo 2.6s var(--ds-ease) 600ms infinite;
+}
+@keyframes sw-halo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px var(--ds-amber-soft);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px var(--ds-amber-soft),
+      0 0 18px color-mix(in srgb, var(--ds-amber-400) 30%, transparent);
+  }
+}
+@keyframes sw-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.submit-wizard .sw-progress-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.submit-wizard .sw-progress-foot .sw-count {
+  flex: none;
+}
+.submit-wizard .sw-progress-foot .sw-meter {
+  position: relative;
+  flex: 1;
+  height: 4px;
+}
+.submit-wizard .sw-meter > span {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ds-amber-500), var(--ds-amber-300));
+  transition: width 520ms var(--ds-ease-spring);
+}
+.submit-wizard .sw-meter > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ds-ink-strong) 55%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: sw-sheen 3.4s var(--ds-ease) 1s infinite;
+}
+@keyframes sw-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  40%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* — En-tête d'étape : numéro en exergue, titre, accroche — */
+.submit-wizard .form-section-heading.sw-heading {
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0 0 28px;
+}
+.submit-wizard .form-section-heading.sw-heading > span {
+  flex: none;
+  min-width: 2ch;
+  padding-right: 16px;
+  border-right: 1px solid var(--ds-amber-line);
+  font-family: var(--ds-font-mono);
+  font-style: normal;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ds-amber-400);
+  font-variant-numeric: tabular-nums;
+}
+.submit-wizard .form-section-heading.sw-heading h2 {
+  font-size: clamp(20px, 2.2vw, 24px);
+  line-height: 1.2;
+  color: var(--ds-ink-strong);
+}
+.submit-wizard .form-section-heading.sw-heading h2:focus {
+  outline: none;
+}
+.submit-wizard .form-section-heading.sw-heading h2:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 4px;
+  border-radius: var(--ds-radius-xs);
+}
+.submit-wizard .form-section-heading.sw-heading p {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ds-ink-muted);
+}
+
+/* — Transition d'étape : panneau + contenu échelonné, sens de navigation — */
+.submit-wizard .sw-panel.sw-in-fwd {
+  animation: sw-in-fwd 320ms var(--ds-ease-spring) both;
+}
+.submit-wizard .sw-panel.sw-in-back {
+  animation: sw-in-back 320ms var(--ds-ease-spring) both;
+}
+.submit-wizard .sw-panel.sw-in-fwd > *,
+.submit-wizard .sw-panel.sw-in-back > *,
+.submit-wizard .sw-panel.sw-in-fwd :is(.form-grid, .mod-form-grid, .upload-grid) > *,
+.submit-wizard .sw-panel.sw-in-back :is(.form-grid, .mod-form-grid, .upload-grid) > * {
+  animation: sw-rise 420ms var(--ds-ease) both;
+}
+.submit-wizard .sw-panel > :nth-child(2),
+.submit-wizard .sw-panel :is(.form-grid, .mod-form-grid, .upload-grid) > :nth-child(1) {
+  animation-delay: 60ms;
+}
+.submit-wizard .sw-panel > :nth-child(3),
+.submit-wizard .sw-panel :is(.form-grid, .mod-form-grid, .upload-grid) > :nth-child(2) {
+  animation-delay: 110ms;
+}
+.submit-wizard .sw-panel > :nth-child(4),
+.submit-wizard .sw-panel :is(.form-grid, .mod-form-grid, .upload-grid) > :nth-child(3) {
+  animation-delay: 160ms;
+}
+.submit-wizard .sw-panel > :nth-child(n + 5),
+.submit-wizard .sw-panel :is(.form-grid, .mod-form-grid, .upload-grid) > :nth-child(n + 4) {
+  animation-delay: 210ms;
+}
+@keyframes sw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Récapitulatif : lignes révélées en cascade à l'arrivée sur l'étape 05. */
+.submit-wizard .sw-panel:is(.sw-in-fwd, .sw-in-back) .sw-recap dl > div {
+  animation: sw-rise 380ms var(--ds-ease) both;
+  animation-delay: calc(140ms + var(--sw-row, 0) * 35ms);
+}
+.submit-wizard .sw-recap dl > div:nth-child(2) {
+  --sw-row: 1;
+}
+.submit-wizard .sw-recap dl > div:nth-child(3) {
+  --sw-row: 2;
+}
+.submit-wizard .sw-recap dl > div:nth-child(4) {
+  --sw-row: 3;
+}
+.submit-wizard .sw-recap dl > div:nth-child(5) {
+  --sw-row: 4;
+}
+.submit-wizard .sw-recap dl > div:nth-child(6) {
+  --sw-row: 5;
+}
+.submit-wizard .sw-recap dl > div:nth-child(7) {
+  --sw-row: 6;
+}
+.submit-wizard .sw-recap dl > div:nth-child(8) {
+  --sw-row: 7;
+}
+.submit-wizard .sw-recap dl > div:nth-child(n + 9) {
+  --sw-row: 8;
+}
+.submit-wizard .sw-recap {
+  border-color: var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ds-surface-3) 60%, transparent),
+    color-mix(in srgb, var(--ds-surface-2) 40%, transparent)
+  );
+}
+
+/* — Champs : survol, focus élégant, erreur en douceur — */
+.submit-wizard .sw-panel :is(input:not([type="file"]), textarea, [data-slot="select-trigger"]) {
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    box-shadow var(--ds-dur) var(--ds-ease),
+    background-color var(--ds-dur) var(--ds-ease);
+}
+.submit-wizard
+  .sw-panel
+  :is(input:not([type="file"]), textarea, [data-slot="select-trigger"]):hover {
+  border-color: var(--ds-line-strong);
+}
+.submit-wizard .sw-panel :is(input:not([type="file"]), textarea):focus,
+.submit-wizard .sw-panel [data-slot="select-trigger"]:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--ds-amber-400) 70%, transparent);
+  background-color: var(--ds-surface-1);
+  box-shadow:
+    0 0 0 3px var(--ds-amber-soft),
+    0 0 22px -6px color-mix(in srgb, var(--ds-amber-400) 40%, transparent);
+}
+.submit-wizard .sw-panel :is(input:not([type="file"]), textarea):user-invalid,
+.submit-wizard .sw-panel :is(input:not([type="file"]), textarea)[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--ds-bad) 65%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-bad) 14%, transparent);
+}
+.submit-wizard .sw-panel label:focus-within {
+  color: var(--ds-ink-strong);
+}
+.submit-wizard .sw-shake {
+  animation: sw-shake 340ms var(--ds-ease);
+}
+@keyframes sw-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* — Dépôts de fichiers : zone vivante, état « choisi » — */
+.submit-wizard .upload-box {
+  border: 1.5px dashed var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  background: color-mix(in srgb, var(--ds-surface-2) 70%, transparent);
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    background-color var(--ds-dur) var(--ds-ease),
+    transform var(--ds-dur) var(--ds-ease);
+}
+.submit-wizard .upload-box > svg {
+  transition:
+    transform var(--ds-dur-slow) var(--ds-ease-spring),
+    color var(--ds-dur) var(--ds-ease);
+}
+.submit-wizard .upload-box:hover {
+  border-color: var(--ds-amber-line);
+  background: var(--ds-amber-soft);
+}
+.submit-wizard .upload-box:hover > svg {
+  transform: translateY(-3px);
+}
+.submit-wizard .upload-box:active {
+  transform: scale(0.99);
+}
+.submit-wizard .upload-box:focus-within {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.submit-wizard .upload-box[data-filled] {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--ds-good) 45%, transparent);
+  background: color-mix(in srgb, var(--ds-good) 7%, transparent);
+}
+.submit-wizard .upload-box[data-filled] > svg {
+  color: var(--ds-good);
+}
+.submit-wizard .upload-box[data-filled] strong {
+  color: var(--ds-ink-strong);
+  animation: sw-rise 300ms var(--ds-ease) both;
+}
+
+.submit-wizard .upload-box:has(input[aria-invalid="true"]) {
+  border-color: color-mix(in srgb, var(--ds-bad) 65%, transparent);
+  background: color-mix(in srgb, var(--ds-bad) 7%, transparent);
+}
+
+/* — Boutons Précédent / Continuer / Envoyer — */
+.submit-wizard .sw-footer .button {
+  min-height: 44px;
+  transition:
+    background-color var(--ds-dur-fast) var(--ds-ease),
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    color var(--ds-dur-fast) var(--ds-ease),
+    box-shadow var(--ds-dur) var(--ds-ease),
+    transform var(--ds-dur-fast) var(--ds-ease);
+}
+.submit-wizard .sw-footer .button > svg {
+  transition: transform var(--ds-dur) var(--ds-ease-spring);
+}
+.submit-wizard .sw-footer .button:not(:disabled):hover > svg:last-child {
+  transform: translateX(3px);
+}
+.submit-wizard .sw-footer .button.sw-back:not(:disabled):hover > svg {
+  transform: translateX(-3px);
+}
+.submit-wizard .sw-footer .button.primary:not(:disabled):hover {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ds-amber-300) 50%, transparent),
+    0 8px 26px -8px color-mix(in srgb, var(--ds-amber-500) 70%, transparent);
+}
+.submit-wizard .sw-footer .button:not(:disabled):active {
+  transform: scale(0.97);
+}
+.submit-wizard .sw-footer .button:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.submit-wizard .sw-footer .button.sw-back:disabled {
+  opacity: 0.4;
+}
+
+/* — Bandeau brouillon : discret, une ligne, entrée en glissé — */
+form .notice.draft-offer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 22px;
+  padding: 11px 12px 11px 16px;
+  border: 1px solid var(--ds-line);
+  border-left: 2px solid var(--ds-amber-400);
+  border-radius: var(--ds-radius-md);
+  background: linear-gradient(90deg, var(--ds-amber-soft), transparent 60%), var(--ds-surface-2);
+  color: var(--ds-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  animation: sw-drop 420ms var(--ds-ease-spring) both;
+}
+form .notice.draft-offer .draft-offer-icon {
+  margin: 0;
+  color: var(--ds-amber-400);
+}
+form .notice.draft-offer p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+form .notice.draft-offer .review-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+form .notice.draft-offer .review-buttons .button {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+form .notice.draft-offer .review-buttons .button:not(.primary) {
+  background: transparent;
+  border-color: var(--ds-line-strong);
+  color: var(--ds-ink);
+}
+form .notice.draft-offer .review-buttons .button:not(.primary):hover {
+  border-color: var(--ds-line-highlight);
+  color: var(--ds-ink-strong);
+}
+form .notice.draft-offer .review-buttons .button:active {
+  transform: scale(0.97);
+}
+form .notice.draft-offer .review-buttons .button:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+form .notice.draft-offer .review-buttons svg {
+  margin: 0;
+  color: currentColor;
+}
+@keyframes sw-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.submit-layout .atlas-form .map-draft-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 18px;
+  font-size: 12.5px;
+  color: var(--ds-ink-faint);
+}
+
+/* — Curation 01/02/03 : frise à pastilles, révélation décalée — */
+.panel.submit-curation {
+  padding: 24px clamp(18px, 3vw, 28px) 26px;
+}
+.submit-curation .submit-curation-head > svg {
+  padding: 6px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-amber-soft);
+}
+.submit-curation ol.submit-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 22px;
+  margin: 22px 0 0;
+}
+.submit-curation .submit-timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  padding: 0;
+  border-top: 0;
+  min-width: 0;
+}
+.submit-curation .submit-timeline-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 46px;
+  right: -14px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--ds-amber-line), var(--ds-line));
+  transform-origin: left center;
+  transition: transform 700ms var(--ds-ease);
+  transition-delay: calc(var(--ds-i, 0) * var(--ds-stagger) + 260ms);
+}
+html.ds-js .submit-curation .submit-timeline-item:not([data-revealed])::after {
+  transform: scaleX(0);
+}
+.submit-curation .submit-timeline-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ds-amber-line);
+  border-radius: 50%;
+  background: var(--ds-amber-soft);
+  box-shadow: 0 0 0 5px var(--ds-surface-1);
+  color: var(--ds-amber-300);
+  font-family: var(--ds-font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    transform var(--ds-dur-slow) var(--ds-ease-spring),
+    background-color var(--ds-dur) var(--ds-ease);
+}
+.submit-curation .submit-timeline-item:hover .submit-timeline-dot {
+  transform: scale(1.08);
+  background: color-mix(in srgb, var(--ds-amber-400) 22%, transparent);
+}
+.submit-curation .submit-timeline-body {
+  min-width: 0;
+}
+.submit-curation .submit-timeline-body b {
+  display: block;
+  font-size: 14px;
+  color: var(--ds-ink-strong);
+  overflow-wrap: anywhere;
+}
+.submit-curation .submit-timeline-body p {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ds-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* — Aperçu en direct : « carte finale » encadrée, contenu qui respire — */
+.live-preview .live-preview-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ds-good);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ds-good) 50%, transparent);
+  animation: lp-live 2.2s var(--ds-ease) infinite;
+}
+@keyframes lp-live {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ds-good) 50%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+.live-preview .live-preview-toggle:hover .live-preview-chevron {
+  color: var(--ds-ink-strong);
+}
+.live-preview .live-preview-body {
+  animation: sw-rise 320ms var(--ds-ease) both;
+}
+.live-preview .live-map-card,
+.live-preview .live-mod-card {
+  position: relative;
+  padding: 16px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  background: linear-gradient(180deg, var(--ds-surface-2), var(--ds-surface-1) 70%);
+  box-shadow: var(--ds-shadow-2);
+}
+.live-preview .live-map-card::before,
+.live-preview .live-map-card::after,
+.live-preview .live-mod-card::before,
+.live-preview .live-mod-card::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  border: 0 solid var(--ds-amber-400);
+  opacity: 0.85;
+}
+.live-preview .live-map-card::before,
+.live-preview .live-mod-card::before {
+  top: -1px;
+  left: -1px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: var(--ds-radius-lg);
+}
+.live-preview .live-map-card::after,
+.live-preview .live-mod-card::after {
+  right: -1px;
+  bottom: -1px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-bottom-right-radius: var(--ds-radius-lg);
+}
+.live-preview .live-map-card .public-map-cover {
+  border-radius: var(--ds-radius-md);
+  animation: lp-cover 460ms var(--ds-ease) both;
+}
+@keyframes lp-cover {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.live-preview .lp-swap {
+  animation: lp-swap 360ms var(--ds-ease) both;
+}
+@keyframes lp-swap {
+  from {
+    opacity: 0.45;
+    color: var(--ds-amber-300);
+  }
+  to {
+    opacity: 1;
+  }
+}
+.live-preview .verified-chip.live-verified {
+  margin-left: 8px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--ds-good) 38%, transparent);
+  background: color-mix(in srgb, var(--ds-good) 12%, transparent);
+  color: var(--ds-good);
+  font-weight: 500;
+  animation: sw-pop 380ms var(--ds-ease-spring) both;
+}
+.live-preview .verified-chip.live-verified svg {
+  flex: none;
+}
+
+/* — Mobile (≤ 640 px) : rail compact, frise verticale, bandeau empilé — */
+@media (max-width: 640px) {
+  .submit-wizard .sw-steps::before,
+  .submit-wizard .sw-steps::after {
+    top: 17px;
+  }
+  .submit-wizard .sw-step .sw-step-num {
+    width: 30px;
+    height: 30px;
+  }
+  .submit-wizard .form-section-heading.sw-heading > span {
+    font-size: 24px;
+    padding-right: 12px;
+  }
+  .submit-wizard .form-section-heading.sw-heading {
+    gap: 12px;
+  }
+  form .notice.draft-offer {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  form .notice.draft-offer .review-buttons {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+  form .notice.draft-offer .review-buttons .button {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+  .submit-wizard .sw-recap {
+    padding: 14px 14px 6px;
+  }
+  .submit-wizard .sw-recap dl > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .submit-wizard .sw-recap dt {
+    font-size: var(--ds-text-xs);
+  }
+  .submit-wizard .sw-recap dd {
+    text-align: left;
+  }
+  .submit-curation ol.submit-timeline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .submit-curation .submit-timeline-item {
+    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 14px;
+  }
+  .submit-curation .submit-timeline-item:not(:last-child)::after {
+    top: 44px;
+    bottom: -14px;
+    left: 18px;
+    right: auto;
+    width: 1px;
+    height: auto;
+    background: linear-gradient(180deg, var(--ds-amber-line), var(--ds-line));
+    transform-origin: center top;
+  }
+  html.ds-js .submit-curation .submit-timeline-item:not([data-revealed])::after {
+    transform: scaleY(0);
+  }
+  .submit-curation .submit-timeline-body {
+    padding-top: 7px;
+  }
+}
+
+/* — Mouvement réduit / coupé : état final direct, aucune animation — */
+@media (prefers-reduced-motion: reduce) {
+  .submit-wizard *,
+  .submit-wizard *::before,
+  .submit-wizard *::after,
+  form .notice.draft-offer,
+  .submit-curation *,
+  .submit-curation *::after,
+  .live-preview * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html[data-motion="off"] .submit-wizard *,
+html[data-motion="off"] .submit-wizard *::before,
+html[data-motion="off"] .submit-wizard *::after,
+html[data-motion="off"] form .notice.draft-offer,
+html[data-motion="off"] .submit-curation *,
+html[data-motion="off"] .submit-curation *::after,
+html[data-motion="off"] .live-preview * {
+  animation: none !important;
+  transition: none !important;
+}
