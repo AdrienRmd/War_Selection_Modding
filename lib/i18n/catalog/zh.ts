@@ -324,6 +324,14 @@ export const zh: CatalogShape = {
         methodology: "计算方法",
         faq: "常见问题",
       },
+      siteUpdate: {
+        title: "网站最近更新",
+        elapsed: "已上线",
+        version: "版本",
+        deployedOn: "上线于 {date}",
+        loading: "正在读取线上版本…",
+        unavailable: "线上版本暂时无法获取。",
+      },
       faqTitle: "常见问题",
       faq: {
         playersQ: "WS ATLAS 统计了多少名玩家？",

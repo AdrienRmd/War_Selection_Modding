@@ -326,6 +326,14 @@ export const fr: CatalogShape = {
         methodology: "Méthodologie",
         faq: "Questions fréquentes",
       },
+      siteUpdate: {
+        title: "Dernière mise à jour du site",
+        elapsed: "En ligne depuis",
+        version: "Version",
+        deployedOn: "Mise en ligne le {date}",
+        loading: "Lecture de la version en ligne…",
+        unavailable: "Version en ligne momentanément indisponible.",
+      },
       faqTitle: "Questions fréquentes",
       faq: {
         playersQ: "Combien de joueurs WS ATLAS suit-il ?",

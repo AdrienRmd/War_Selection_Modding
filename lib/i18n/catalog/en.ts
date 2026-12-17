@@ -329,6 +329,14 @@ export const en = {
         methodology: "Methodology",
         faq: "Frequently asked questions",
       },
+      siteUpdate: {
+        title: "Last site update",
+        elapsed: "Live for",
+        version: "Version",
+        deployedOn: "Deployed on {date}",
+        loading: "Reading the live version…",
+        unavailable: "Live version temporarily unavailable.",
+      },
       faqTitle: "Frequently asked questions",
       faq: {
         playersQ: "How many players does WS ATLAS track?",
