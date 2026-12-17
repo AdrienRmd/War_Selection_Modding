@@ -1191,34 +1191,6 @@ html[data-motion="off"] .pg-hero-bg > span {
   line-height: 1.5;
   color: var(--ds-ink);
 }
-/* Contact : « grand merci » de l'éditeur, bloc dédié sous les contributeurs
- * (tokens de la charte uniquement : liseré ambre comme .pg-avatar). */
-.pg-card.pg-contact-thanks,
-.pg-card.pg-contact-thanks:hover {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--ds-space-2) var(--ds-space-3);
-  height: auto;
-  margin: var(--ds-space-4) 0 0;
-  border-color: var(--ds-amber-line);
-}
-.pg-contact-thanks > svg {
-  margin-top: 2px;
-  color: var(--ds-amber-400);
-}
-.pg-contact-thanks blockquote {
-  margin: 0;
-  font-size: var(--ds-text-md);
-  color: var(--ds-ink-strong);
-}
-.pg-contact-thanks blockquote p {
-  margin: 0;
-}
-.pg-contact-thanks figcaption {
-  grid-column: 2;
-  margin: 0;
-}
 .pg-dev-links {
   display: flex;
   flex-wrap: wrap;
