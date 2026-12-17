@@ -12,7 +12,7 @@ import { usePathname } from "next/navigation";
 import { translate, type Locale } from "@/lib/i18n";
 import { pickContent, resolveBilingual } from "@/lib/bilingual";
 import { localizePageMeta, resolvePageMeta } from "@/lib/page-titles";
-const htmlLang: Record<Locale, string> = { zh: "zh-CN", en: "en", fr: "fr" };
+const htmlLang: Record<Locale, string> = { zh: "zh-CN", en: "en", fr: "fr", ru: "ru" };
 const Context = createContext<{ locale: Locale; setLocale: (l: Locale) => void }>({
   locale: "zh",
   setLocale: () => {},
@@ -119,6 +119,7 @@ export function Bilingual({ zh, en }: { zh: string; en?: string }) {
 export function ContentText({ zh, en, fr }: { zh: string; en?: string; fr?: string }) {
   const { locale, t } = useI18n();
   // 11/12 (mission D) : source FR explicite prioritaire en français.
+  // (ru : pas de champ d'auteur russe — repli EN via pickContent, puis t().)
   if (locale === "fr" && fr) return fr;
   return pickContent(zh, en, locale) ?? t(zh);
 }
@@ -153,6 +154,15 @@ export function LanguageSwitcher() {
           onClick={() => setLocale("fr")}
         >
           FRANÇAIS
+        </button>
+        <span aria-hidden="true">/</span>
+        <button
+          type="button"
+          aria-pressed={locale === "ru"}
+          lang="ru"
+          onClick={() => setLocale("ru")}
+        >
+          РУССКИЙ
         </button>
       </div>
       <span className="language-caption">WAR SELECTION · MAPS & MODS</span>

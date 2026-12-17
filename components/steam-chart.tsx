@@ -82,7 +82,7 @@ export function SteamChart({
     months.length ? "monthly" : samples.length >= 2 ? (ranges[0] ?? "monthly") : "monthly",
   );
   const currentMonth = monthOf(nowSec);
-  const intlLocale = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : "fr-FR";
+  const intlLocale = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : locale === "ru" ? "ru-RU" : "fr-FR";
   const fmt = useMemo(
     () => new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 1 }),
     [intlLocale],

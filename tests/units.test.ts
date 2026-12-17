@@ -390,7 +390,7 @@ describe("étiquettes d'âges officielles dans la liste /units", () => {
   it("n'affiche plus aucun libellé générique « Ère 1-5 »", () => {
     const generic = /(?:Ère\s?\d|Age\s?\d$|第\s?\d\s?时代)/;
     for (const group of unitGroups(unitsIndex)) {
-      for (const locale of ["fr", "en", "zh"] as const) {
+      for (const locale of ["fr", "en", "zh", "ru"] as const) {
         const label = localizedGroupLabel(unitsIndex, group, locale);
         if (label) expect(`${group.key}:${label}`).not.toMatch(generic);
       }

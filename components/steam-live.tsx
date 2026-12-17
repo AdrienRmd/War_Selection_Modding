@@ -100,7 +100,7 @@ function useSharedSteamLive(initial: SteamSummary | null): SteamLiveState {
 }
 
 function playersFormat(locale: string) {
-  const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : "fr-FR";
+  const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : locale === "ru" ? "ru-RU" : "fr-FR";
   return new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
 }
 
@@ -108,7 +108,7 @@ export function SteamLiveStats({ initial }: { initial: SteamSummary | null }) {
   const { t, locale } = useI18n();
   const { summary, pulse } = useSteamLive(initial);
 
-  const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : "fr-FR";
+  const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : locale === "ru" ? "ru-RU" : "fr-FR";
   const n0 = new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
   const stampFmt = new Intl.DateTimeFormat(intl, {
     timeZone: "UTC",

@@ -61,12 +61,13 @@ export function splitElapsed(ms: number): ElapsedParts {
   };
 }
 
-export type ClockLocale = "fr" | "en" | "zh";
+export type ClockLocale = "fr" | "en" | "zh" | "ru";
 
 const UNITS: Record<ClockLocale, { d: string; h: string; m: string; s: string; sep: string }> = {
   fr: { d: " j", h: " h", m: " min", s: " s", sep: " " },
   en: { d: "d", h: "h", m: "m", s: "s", sep: " " },
   zh: { d: " 天", h: " 小时", m: " 分", s: " 秒", sep: " " },
+  ru: { d: " д", h: " ч", m: " мин", s: " с", sep: " " },
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");

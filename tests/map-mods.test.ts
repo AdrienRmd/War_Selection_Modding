@@ -458,7 +458,7 @@ describe("C — garde « texte mixte » (resolveBilingual = useBilingual)", () =
       "删除 Mod 第 3 项",
       "最多 20 个 Mod。",
     ])
-      for (const locale of ["fr", "en"] as const) {
+      for (const locale of ["fr", "en", "ru"] as const) {
         const out = translate(key, locale);
         expect(out, `${locale}: ${key}`).not.toBe(key);
         expect(hasHan(out), `${locale}: ${key} → ${out}`).toBe(false);

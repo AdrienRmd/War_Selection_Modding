@@ -212,7 +212,7 @@ describe("assistant — i18n ×3 immédiate (catalogue typé)", () => {
       "submit.recap.title",
       "submit.recap.empty",
     ] as const) {
-      for (const locale of ["fr", "en", "zh"] as const) {
+      for (const locale of ["fr", "en", "zh", "ru"] as const) {
         expect(makeT(locale)(key), `${locale} ${key}`).toMatch(/\S/);
       }
     }

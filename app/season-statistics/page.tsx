@@ -57,7 +57,7 @@ function unitLabel(unitId: string, locale: string): string {
   const entry = unitsIndex.units.find((u) => u.id === short);
   const names = entry?.names as UnitLocalizedNames | undefined;
   if (!names) return short.split("/").pop() ?? short;
-  const pick = locale === "fr" ? names.fr : locale === "en" ? names.en : (names.cn ?? names.tw);
+  const pick = locale === "fr" ? names.fr : locale === "zh" ? (names.cn ?? names.tw) : names.en;
   return pick ?? names.en ?? short.split("/").pop() ?? short;
 }
 

@@ -1,6 +1,7 @@
 import { english } from "./english";
 import { french } from "./french";
-export type Locale = "zh" | "en" | "fr";
+import { russian } from "./russian";
+export type Locale = "zh" | "en" | "fr" | "ru";
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
 const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const own = (dictionary: Record<string, string>, key: string) =>
@@ -44,11 +45,16 @@ const buildDictionary = (entries: Record<string, string>): Dictionary => ({
       };
     }),
 });
-const dictionaries = { en: buildDictionary(english), fr: buildDictionary(french) };
-// French falls back to the English dictionary, then to the original text.
-const chains: Record<"en" | "fr", Dictionary[]> = {
+const dictionaries = {
+  en: buildDictionary(english),
+  fr: buildDictionary(french),
+  ru: buildDictionary(russian),
+};
+// French and Russian fall back to the English dictionary, then to the original text.
+const chains: Record<"en" | "fr" | "ru", Dictionary[]> = {
   en: [dictionaries.en],
   fr: [dictionaries.fr, dictionaries.en],
+  ru: [dictionaries.ru, dictionaries.en],
 };
 const exactIn = (dictionary: Dictionary, text: string) =>
   own(dictionary.entries, text) ?? own(dictionary.normalized, normalize(text));

@@ -860,8 +860,8 @@ function medalReason(m: MedalAward, l: ReturnType<typeof useBilingual>): string 
 /* Divers                                                              */
 /* ------------------------------------------------------------------ */
 
-function localeOf(locale: string): "zh" | "en" | "fr" {
-  return locale === "zh" ? "zh" : locale === "fr" ? "fr" : "en";
+function localeOf(locale: string): "zh" | "en" | "fr" | "ru" {
+  return locale === "zh" ? "zh" : locale === "fr" ? "fr" : locale === "ru" ? "ru" : "en";
 }
 
 function compactNumberCurry(locale: string): (v: number) => string {

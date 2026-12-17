@@ -406,14 +406,14 @@ describe("buildExploits — valeur + contexte + rang, rien d'inventé", () => {
     for (const metric of EXPLOIT_METRICS) {
       const key = EXPLOIT_METRIC_KEYS[metric];
       expect(key).toBe(`replay.exploit.metric.${metric}`);
-      for (const locale of ["en", "fr", "zh"] as const) {
+      for (const locale of ["en", "fr", "zh", "ru"] as const) {
         const text = translateKey(locale, key, { value: 1234 });
         expect(text).not.toBe(key);
         expect(text).toContain("1234");
       }
     }
     for (const e of buildExploits("ace", match4)) expect(translateKey("en", e.key as never)).not.toBe(e.key);
-    for (const locale of ["en", "fr", "zh"] as const) {
+    for (const locale of ["en", "fr", "zh", "ru"] as const) {
       expect(catalogs[locale].replay.exploit.rankInMatch).toContain("{position}");
       expect(catalogs[locale].replay.exploit.rankInMatch).toContain("{of}");
       expect(catalogs[locale].replay.modes.big.length).toBeGreaterThan(0);

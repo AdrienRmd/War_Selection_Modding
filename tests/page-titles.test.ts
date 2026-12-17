@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { english } from "@/lib/english";
 import { french } from "@/lib/french";
+import { russian } from "@/lib/russian";
 import { translate } from "@/lib/i18n";
 import { localizePageMeta, pageRoutes, resolvePageMeta } from "@/lib/page-titles";
 
@@ -64,6 +65,8 @@ describe("registre des titres lib/page-titles", () => {
       expect(en, `titre EN brut pour ${key}`).not.toBe(route.meta.title);
       const fr = translate(route.meta.title, "fr");
       expect(fr, `titre FR brut pour ${key}`).not.toBe(route.meta.title);
+      const ru = translate(route.meta.title, "ru");
+      expect(ru, `titre RU brut pour ${key}`).not.toBe(route.meta.title);
     }
   });
 
@@ -99,6 +102,9 @@ describe("registre des titres lib/page-titles", () => {
       expect(translate(route.meta.description!, "fr"), `desc FR brute pour ${key}`).not.toBe(
         route.meta.description,
       );
+      expect(translate(route.meta.description!, "ru"), `desc RU brute pour ${key}`).not.toBe(
+        route.meta.description,
+      );
     }
   });
 
@@ -126,11 +132,12 @@ describe("registre des titres lib/page-titles", () => {
     );
     expect(keys.filter((k) => !(k in english))).toEqual([]);
     expect(keys.filter((k) => !(k in french))).toEqual([]);
+    expect(keys.filter((k) => !(k in russian))).toEqual([]);
   });
 
   it("conserve la marque « WS ATLAS » dans chaque titre localisé", () => {
     for (const [key, route] of Object.entries(pageRoutes)) {
-      for (const locale of ["en", "fr"] as const) {
+      for (const locale of ["en", "fr", "ru"] as const) {
         const title = translate(route.meta.title, locale);
         expect(
           /WS ATLAS/.test(title),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { generateGameplayLua } from "./mod-export.mjs";
+import { translate, type Locale } from "./i18n";
 
 // Mode simple de l'atelier mods (/workbench/simple) : chargement du catalogue
 // généré (scripts/gen-simple-catalog.mjs, données synchronisées wus-data),
@@ -9,6 +10,20 @@ import { generateGameplayLua } from "./mod-export.mjs";
 // Aucune valeur de jeu n'est codée ici : tout vient du catalogue généré.
 
 export type SimpleGroup = "construction" | "combat" | "economy";
+
+/**
+ * Libellé/aide d'un champ (triplet zh / en / fr du catalogue généré).
+ * m20 : pas de colonne russe dans le catalogue — ru passe le texte zh par le
+ * dictionnaire (lib/russian.ts) et replie sur l'anglais si la clé est
+ * inconnue (jamais de français ni de chinois affiché en russe).
+ */
+export function localizedFieldText(locale: Locale, zh: string, en: string, fr: string): string {
+  if (locale === "zh") return zh;
+  if (locale === "en") return en;
+  if (locale === "fr") return fr;
+  const translated = zh ? translate(zh, locale) : "";
+  return translated && translated !== zh ? translated : en;
+}
 
 export interface SimpleField {
   key: string;

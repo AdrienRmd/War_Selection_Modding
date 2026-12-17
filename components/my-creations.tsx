@@ -336,7 +336,7 @@ function CreationCard({
   }
 
   const date = new Date(it.date).toLocaleDateString(
-    locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : "en-GB",
+    locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : locale === "ru" ? "ru-RU" : "en-GB",
     { timeZone: "UTC" },
   );
 

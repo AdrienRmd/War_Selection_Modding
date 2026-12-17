@@ -76,7 +76,7 @@ describe("page méthodologie", () => {
     expect(makeT("fr")("methodology.footer.title")).toBe("Comment ça marche ?");
     expect(makeT("en")("methodology.footer.title")).toBe("How does it work?");
     expect(makeT("zh")("methodology.footer.title").length).toBeGreaterThan(0);
-    for (const locale of ["en", "fr", "zh"] as const) {
+    for (const locale of ["en", "fr", "zh", "ru"] as const) {
       const text = makeT(locale)("home.replay.rating");
       expect(text).toContain("S+");
       expect(text).toContain("E");
@@ -90,7 +90,7 @@ describe("page méthodologie", () => {
     const landing = readFileSync(join(root, "components/replay-v2/landing.tsx"), "utf8");
     expect(landing).toContain('["1", "2", "3", "4"]');
     expect(landing).toContain('<MethodLink labelKey="replay.ui.landing.how4Link"');
-    for (const locale of ["en", "fr", "zh"] as const) {
+    for (const locale of ["en", "fr", "zh", "ru"] as const) {
       const t = makeT(locale);
       for (const key of ["how4Title", "how4", "how4Link"]) {
         const value = t(`replay.ui.landing.${key}` as Parameters<typeof t>[0]);
@@ -99,7 +99,7 @@ describe("page méthodologie", () => {
       }
       const how1 = t("replay.ui.landing.how1");
       expect(how1).toContain("S+");
-      expect(how1).toMatch(/S\+ (to|à|到) E/);
+      expect(how1).toMatch(/S\+ (to|à|到|до) E/);
     }
     expect(makeT("fr")("replay.ui.landing.how4Link")).toBe("Voir la méthodologie");
   });
@@ -111,7 +111,7 @@ describe("page méthodologie", () => {
       expect(pageSources).toContain(`<MethodPart part="${part}">`);
     }
     expect(pageSources).toContain('<details className="methodology-details">');
-    for (const locale of ["en", "fr", "zh"] as const) {
+    for (const locale of ["en", "fr", "zh", "ru"] as const) {
       const t = makeT(locale);
       for (const key of ["parts.rating", "parts.replay", "parts.ladder", "ui.details"]) {
         const value = t(`methodology.${key}` as Parameters<typeof t>[0]);

@@ -15,7 +15,7 @@ import { PageHero } from "@/components/pages-ds/page-hero";
 import type { SteamSummary } from "@/lib/steam";
 
 const FRESH_SEC = 30 * 60;
-const INTL = { zh: "zh-CN", en: "en-GB", fr: "fr-FR" } as const;
+const INTL = { zh: "zh-CN", en: "en-GB", fr: "fr-FR", ru: "ru-RU" } as const;
 
 export interface LiveTrend {
   /** Variation en % (mois en cours vs dernier mois complet). */

@@ -17,7 +17,7 @@ vi.mock("next/navigation", async (orig) => ({
   usePathname: () => "/account",
 }));
 
-type Locale = "zh" | "en" | "fr";
+type Locale = "zh" | "en" | "fr" | "ru";
 const renderIn = (el: ReactElement, locale: Locale = "zh") =>
   render(h(LocaleProvider, { initial: locale, children: el }));
 
@@ -54,7 +54,7 @@ describe("CreationHub — tableau de bord compact", () => {
   });
 
   it("aucun caractère chinois en en/fr", () => {
-    for (const locale of ["en", "fr"] as const) {
+    for (const locale of ["en", "fr", "ru"] as const) {
       const html = renderIn(h(CreationHub, { counts }), locale);
       expect(html, locale).not.toMatch(/[一-鿿]/);
     }

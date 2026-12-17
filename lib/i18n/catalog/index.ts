@@ -4,13 +4,14 @@
  *  → la clé elle-même (jamais de chaîne vide). Module pur (client/serveur). */
 import { en } from "./en";
 import { fr } from "./fr";
+import { ru } from "./ru";
 import { zh } from "./zh";
 import type { CatalogKey, CatalogLocale, CatalogShape, CatalogVars } from "./types";
 import { translate } from "@/lib/i18n";
 
 export type { CatalogKey, CatalogLocale, CatalogShape, CatalogVars } from "./types";
 
-export const catalogs: Record<CatalogLocale, CatalogShape> = { en, fr, zh };
+export const catalogs: Record<CatalogLocale, CatalogShape> = { en, fr, zh, ru };
 
 /** Langue de repli finale du catalogue. */
 export const FALLBACK_LOCALE: CatalogLocale = "en";
@@ -44,7 +45,7 @@ export const makeT =
     translateKey(locale, key, vars);
 
 /** Variables chaîne traduites par le dictionnaire historique (clés
- *  chinoises canoniques → fr/en) ; nombres et chaînes inconnues inchangés. */
+ *  chinoises canoniques → fr/en/ru) ; nombres et chaînes inconnues inchangés. */
 export function localizeCatalogVars(vars: CatalogVars, locale: CatalogLocale): CatalogVars {
   if (locale === "zh") return vars;
   const out: CatalogVars = {};

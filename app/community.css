@@ -23,6 +23,17 @@
 .language-control button[aria-pressed="true"] {
   color: var(--primary);
 }
+/* m20 : 4 langues (中文 / ENGLISH / FRANÇAIS / РУССКИЙ) — sur très petit
+   écran, le sélecteur passe à la ligne plutôt que de déborder (aucune couleur). */
+@media (max-width: 420px) {
+  .language-control {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+  .language-control button {
+    padding: 3px 4px;
+  }
+}
 .atlas-emblem {
   width: 48px;
   height: 48px;

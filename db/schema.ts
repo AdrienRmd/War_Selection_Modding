@@ -158,7 +158,7 @@ export const users = sqliteTable(
     avatarKey: text("avatar_key"),
     avatarType: text("avatar_type"),
     // SB2 (migration 0007, additive) : préférence de langue du compte
-    // (zh/en/fr, NULL = aucun choix). Le cookie device atlas_locale reste
+    // (zh/en/fr/ru, NULL = aucun choix). Le cookie device atlas_locale reste
     // prioritaire sur l'appareil courant ; cette colonne s'applique sur un
     // nouvel appareil sans cookie. Rollback : revert code (nullable, jamais
     // lue par les requêtes existantes à colonnes explicites).
@@ -664,7 +664,7 @@ export const feedback = sqliteTable(
     /** 'suggestion' | 'question'. */
     kind: text("kind").notNull(),
     body: text("body").notNull(),
-    /** Locale de soumission (fr | en | zh) — pour contextualiser la réponse. */
+    /** Locale de soumission (fr | en | zh | ru) — pour contextualiser la réponse. */
     locale: text("locale").notNull().default("fr"),
     imageCount: integer("image_count").notNull().default(0),
     /** 'new' | 'read' | 'answered'. */

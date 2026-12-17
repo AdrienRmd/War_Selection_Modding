@@ -3,7 +3,7 @@ import type { Locale } from "@/lib/i18n";
 import { legalDocs, type LegalDoc, LegalDocKey } from "@/lib/legal";
 
 const docKeys: LegalDocKey[] = ["legal", "privacy", "terms"];
-const locales: Locale[] = ["zh", "en", "fr"];
+const locales: Locale[] = ["zh", "en", "fr", "ru"];
 
 const stringsOf = (doc: LegalDoc): string[] => [
   doc.title,
@@ -12,7 +12,7 @@ const stringsOf = (doc: LegalDoc): string[] => [
 ];
 
 describe("structure des documents légaux", () => {
-  it("définit les 3 documents × 3 locales", () => {
+  it("définit les 3 documents × 4 locales", () => {
     for (const key of docKeys)
       for (const locale of locales) expect(legalDocs[key][locale], `${key}/${locale}`).toBeTruthy();
   });
@@ -41,7 +41,7 @@ describe("structure des documents légaux", () => {
       }
   });
 
-  it("porte une date de mise à jour ISO, identique dans les 3 locales", () => {
+  it("porte une date de mise à jour ISO, identique dans les 4 locales", () => {
     for (const key of docKeys) {
       const dates = locales.map((l) => legalDocs[key][l].updated);
       for (const date of dates) expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -49,7 +49,7 @@ describe("structure des documents légaux", () => {
     }
   });
 
-  it("ne contient aucun placeholder ${} cassé dans les 3 langues", () => {
+  it("ne contient aucun placeholder ${} cassé dans les 4 langues", () => {
     for (const key of docKeys)
       for (const locale of locales)
         for (const text of stringsOf(legalDocs[key][locale]))
@@ -122,6 +122,14 @@ describe("invariants éditoriaux", () => {
         "CNIL",
         "service d'authentification",
       ],
+      ru: [
+        "ID аккаунта Discord",
+        "15 минут",
+        "автоматически удаляются примерно через час",
+        "ответственный за обработку данных",
+        "CNIL",
+        "служба аутентификации",
+      ],
     };
     for (const locale of locales) {
       const text = stringsOf(legalDocs.privacy[locale]).join("\n");
@@ -137,6 +145,7 @@ describe("invariants éditoriaux", () => {
       zh: "临时保存（15 分钟窗口）",
       en: "kept temporarily as sign-in attempt counters (15-minute window)",
       fr: "conservée temporairement sous forme de compteurs de tentatives de connexion (fenêtre de 15 minutes)",
+      ru: "временно хранится в виде счётчиков попыток входа (окно 15 минут)",
     };
     for (const locale of locales) {
       const text = stringsOf(legalDocs.privacy[locale]).join("\n");
@@ -149,6 +158,7 @@ describe("invariants éditoriaux", () => {
       zh: "创作者权利",
       en: "Creators' rights",
       fr: "Droits des créateurs",
+      ru: "Права авторов",
     };
     for (const locale of locales) {
       const doc = legalDocs.legal[locale];
@@ -156,8 +166,8 @@ describe("invariants éditoriaux", () => {
       expect(section, `${locale} : section « ${headings[locale]} »`).toBeTruthy();
       const text = section?.paragraphs.join("\n") ?? "";
       expect(text).toContain("stats.warselection.fr/feedback");
-      expect(/7\s*(天|days|jours)/.test(text)).toBe(true); // délai de traitement annoncé
-      expect(/营利|monetize|monétise/.test(text)).toBe(true); // aucune monétisation
+      expect(/7\s*(天|days|jours|дней)/.test(text)).toBe(true); // délai de traitement annoncé
+      expect(/营利|monetize|monétise|монетиз/.test(text)).toBe(true); // aucune monétisation
     }
   });
 
@@ -166,6 +176,7 @@ describe("invariants éditoriaux", () => {
       zh: "法国法律",
       en: "French law",
       fr: "droit français",
+      ru: "французского права",
     };
     for (const locale of locales) {
       const text = stringsOf(legalDocs.terms[locale]).join("\n");

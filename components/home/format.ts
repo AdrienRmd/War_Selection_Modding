@@ -1,8 +1,8 @@
 /** Formatage pur de l'accueil (refonte M4) — testé (tests/home-live.test.ts). */
 import type { CatalogKey } from "@/lib/i18n/catalog";
 
-export type HomeLocale = "en" | "fr" | "zh";
-export const LOCALE_TAG: Record<HomeLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN" };
+export type HomeLocale = "en" | "fr" | "zh" | "ru";
+export const LOCALE_TAG: Record<HomeLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN", ru: "ru-RU" };
 
 /** « il y a 12 min » à partir d'un horodatage serveur figé (déterministe). */
 export function relativeTime(iso: string, now: number, locale: HomeLocale): string {

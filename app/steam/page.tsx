@@ -39,7 +39,7 @@ export default async function Steam() {
   const locale = await requestLocale();
   const t = makeT(locale);
   const data = await readSteamData();
-  const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : "fr-FR";
+  const intl = locale === "zh" ? "zh-CN" : locale === "en" ? "en-GB" : locale === "ru" ? "ru-RU" : "fr-FR";
   const n0 = new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
   const n1 = new Intl.NumberFormat(intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const signed1 = new Intl.NumberFormat(intl, {

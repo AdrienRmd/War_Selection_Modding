@@ -46,7 +46,7 @@ export const feedbackSchema = z.object({
   name: z.string().trim().min(1).max(60),
   kind: z.enum(["suggestion", "question"]),
   body: z.string().trim().min(1).max(5000),
-  locale: z.enum(["fr", "en", "zh"]).default("fr"),
+  locale: z.enum(["fr", "en", "zh", "ru"]).default("fr"),
 });
 
 export type FeedbackInput = z.infer<typeof feedbackSchema>;

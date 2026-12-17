@@ -3,7 +3,7 @@ import type { BenchmarkMetric } from "@/lib/replay/rating";
 import type { CatalogLocale } from "@/lib/i18n/catalog";
 import { replayHref } from "@/lib/replay-url";
 
-export const LOCALE_TAG: Record<CatalogLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN" };
+export const LOCALE_TAG: Record<CatalogLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN", ru: "ru-RU" };
 
 // Instances Intl mises en cache par (locale, variante) : la fiche formate
 // des centaines de valeurs par rendu (revue M8 P1, même motif que /players).
