@@ -11,6 +11,12 @@ const { envStub, getChatGPTUser } = vi.hoisted(() => ({
 
 vi.mock("cloudflare:workers", () => ({ env: envStub }));
 vi.mock("@/app/chatgpt-auth", () => ({ getChatGPTUser }));
+// m17-biofix : throttle compilé hors DEV (RATE_LIMITS_ENABLED = !DEV) — activé
+// ici pour tester le comportement PRODUCTION (10 PATCH/min, 11ᵉ → 429).
+vi.mock("@/lib/auth-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth-server")>()),
+  RATE_LIMITS_ENABLED: true,
+}));
 
 import { GET, PATCH } from "@/app/api/creators/me/route";
 import { CREATOR_BIO_MAX, cleanCreatorBio, cleanCreatorApplication } from "@/lib/creators-server";
@@ -24,6 +30,7 @@ const OTHER_USER = { userId: OTHER, email: "other@sites.test" };
 type Row = Record<string, unknown>;
 let creators: Row[];
 let sqlLog: string[];
+let attempts: Map<string, { window_start: number; count: number }>;
 
 function makeDb() {
   return {
@@ -32,11 +39,20 @@ function makeDb() {
       sqlLog.push(q);
       let args: unknown[] = [];
       const stmt = {
+        // marqueurs lus par batch() (statements liés réels de D1)
+        get __q() {
+          return q;
+        },
+        get __args() {
+          return args;
+        },
         bind(...values: unknown[]) {
           args = values;
           return stmt;
         },
         async first<T>() {
+          if (q.startsWith("SELECT window_start, count FROM auth_attempts WHERE attempt_key = ?"))
+            return (attempts.get(String(args[0])) ?? null) as T;
           if (
             q.startsWith(
               "SELECT id, name, bio FROM creators WHERE user_id = ? AND status = 'published'",
@@ -51,6 +67,11 @@ function makeDb() {
           throw new Error("unexpected first: " + q);
         },
         async run() {
+          if (q.startsWith("UPDATE auth_attempts SET count = count + 1 WHERE attempt_key = ?")) {
+            const row = attempts.get(String(args[0]));
+            if (row) row.count += 1;
+            return { meta: { changes: row ? 1 : 0 } };
+          }
           if (
             q.startsWith(
               "UPDATE creators SET bio = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status = 'published'",
@@ -68,6 +89,15 @@ function makeDb() {
         },
       };
       return stmt;
+    },
+    async batch(stmts: { __q: string; __args: unknown[] }[]) {
+      for (const st of stmts) {
+        if (st.__q.startsWith("INSERT INTO auth_attempts"))
+          attempts.set(String(st.__args[0]), { window_start: Number(st.__args[1]), count: 1 });
+        else if (!st.__q.startsWith("DELETE FROM auth_attempts"))
+          throw new Error("unexpected batch: " + st.__q);
+      }
+      return stmts.map(() => ({ meta: { changes: 1 } }));
     },
   };
 }
@@ -108,6 +138,7 @@ beforeEach(() => {
     },
   ];
   sqlLog = [];
+  attempts = new Map();
   envStub.DB = makeDb();
   envStub.BUCKET = {};
   getChatGPTUser.mockReset();
@@ -252,6 +283,86 @@ describe("PATCH /api/creators/me", () => {
     expect((await PATCH(patch([{ bio: "x" }]))).status).toBe(400);
     expect((await PATCH(patch({ bio: "x".repeat(5000) }))).status).toBe(413);
     expect(byId("c-author").bio).toBe("ancienne bio");
+  });
+});
+
+describe("PATCH /api/creators/me — throttle creator-bio:<userId> (10/min)", () => {
+  it("rafale de 11 PATCH : #1 à #10 → 200, #11 → 429 multilingue + Retry-After, rien d'écrit", async () => {
+    for (let i = 1; i <= 10; i++) {
+      const r = await PATCH(patch({ bio: `v${i}` }));
+      expect(r.status, `PATCH n°${i} de la fenêtre`).toBe(200);
+    }
+    const r11 = await PATCH(patch({ bio: "v11" }));
+    expect(r11.status).toBe(429);
+    const retry = r11.headers.get("Retry-After");
+    expect(retry).toMatch(/^\d+$/);
+    expect(Number(retry)).toBeGreaterThan(0);
+    expect(Number(retry)).toBeLessThanOrEqual(60);
+    expect(r11.headers.get("cache-control")).toBe("no-store");
+    const { error } = await j(r11);
+    expect(error).toMatch(/。 \/ .+\. \/ .+\./);
+    expect(error).toContain("Too many edits");
+    expect(byId("c-author").bio).toBe("v10");
+    expect(sqlLog.filter((q) => q.startsWith("UPDATE creators")).length).toBe(10);
+    expect(attempts.get(`creator-bio:${AUTHOR}`)?.count).toBe(10);
+  });
+
+  it("budget par compte, distinct du budget profil ; GET non compté", async () => {
+    attempts.set(`creator-bio:${AUTHOR}`, { window_start: Date.now(), count: 10 });
+    attempts.set(`profile:${OTHER}`, { window_start: Date.now(), count: 10 });
+    expect((await PATCH(patch({ bio: "x" }))).status).toBe(429);
+    expect((await PATCH(patch({ bio: "à moi" }, { user: OTHER_USER }))).status).toBe(200);
+    as(AUTHOR_USER);
+    const res = await GET();
+    expect(res.status).toBe(200);
+    expect(await j(res)).toEqual({ id: "c-author", name: "Auteur", bio: "ancienne bio" });
+    expect(attempts.get(`creator-bio:${AUTHOR}`)?.count).toBe(10);
+  });
+
+  it("fenêtre expirée : le compteur repart à zéro", async () => {
+    attempts.set(`creator-bio:${AUTHOR}`, { window_start: Date.now() - 61_000, count: 99 });
+    expect((await PATCH(patch({ bio: "neuf" }))).status).toBe(200);
+    expect(attempts.get(`creator-bio:${AUTHOR}`)).toEqual({
+      window_start: expect.any(Number),
+      count: 1,
+    });
+  });
+
+  it("refus 401/403 et 429 : pas de comptage hors session, ni d'écriture", async () => {
+    expect((await PATCH(patch({ bio: "x" }, { user: null }))).status).toBe(401);
+    expect((await PATCH(patch({ bio: "x" }, { origin: "https://evil.test" }))).status).toBe(403);
+    expect(attempts.size).toBe(0);
+  });
+});
+
+describe("PATCH /api/creators/me — drain du corps sur refus précoce", () => {
+  it.each([
+    ["401 sans session", { user: null }, 401],
+    ["403 hors origine", { origin: "https://evil.test" }, 403],
+  ] as const)("%s : corps consommé avant réponse", async (_l, opts, status) => {
+    const req = patch({ bio: "x" }, opts as { user?: unknown; origin?: string });
+    const res = await PATCH(req);
+    expect(res.status).toBe(status);
+    expect(req.bodyUsed).toBe(true);
+  });
+
+  it("413 Content-Length annoncé trop gros : corps drainé", async () => {
+    as(AUTHOR_USER);
+    const req = new Request(ORIGIN + "/api/creators/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Origin: ORIGIN, "Content-Length": "999999" },
+      body: JSON.stringify({ bio: "x" }),
+    });
+    const res = await PATCH(req);
+    expect(res.status).toBe(413);
+    expect(req.bodyUsed).toBe(true);
+  });
+
+  it("429 : corps drainé", async () => {
+    attempts.set(`creator-bio:${AUTHOR}`, { window_start: Date.now(), count: 10 });
+    const req = patch({ bio: "x" });
+    expect((await PATCH(req)).status).toBe(429);
+    expect(req.bodyUsed).toBe(true);
   });
 });
 
