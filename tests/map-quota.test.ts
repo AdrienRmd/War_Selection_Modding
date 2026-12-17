@@ -20,6 +20,7 @@ vi.mock("@/app/chatgpt-auth", () => ({ getChatGPTUser }));
 
 import { POST as atlasPost } from "@/app/api/atlas/[[...path]]/route";
 import type { MapRecord } from "@/lib/atlas-server";
+import { validCoverFile } from "./fixtures/map-cover";
 
 const ORIGIN = "http://localhost:8787";
 const AUTHOR_ID = "22222222-2222-4222-8222-222222222222";
@@ -217,6 +218,7 @@ const postSubmission = (id = crypto.randomUUID()) => {
   getChatGPTUser.mockResolvedValue(authorUser());
   const f = new FormData();
   for (const [k, v] of Object.entries({ ...baseFields, map_code: "map-1c54042c" })) f.set(k, v);
+  f.set("cover", validCoverFile()); // m15b : couverture obligatoire
   return atlasPost(
     new Request(`${ORIGIN}/api/atlas/submissions`, {
       method: "POST",

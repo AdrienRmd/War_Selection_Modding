@@ -31,6 +31,13 @@ export const submitZh: Shape<typeof submitEn> = {
     confirm: "核对与授权",
     confirmIntro: "核对填写内容，确认分享条款后提交审核。",
   },
+  mapDraft: {
+    found: "此设备上有一份未完成的地图草稿（保存于 {date}）。地图文件和封面需重新选择。",
+    resume: "继续编辑草稿",
+    restart: "从头开始",
+    note: "草稿会自动保存在此设备上（不含文件和图片），不会上传到服务器；提交成功后自动清除。",
+    saved: "最近保存：{time}",
+  },
   modHeadings: {
     setup: "Mod 类型与使用状态",
     setupIntro: "你的 Mod 如何归类，以及当前可用程度。",
@@ -72,7 +79,7 @@ export const submitZh: Shape<typeof submitEn> = {
     mods: "所需 Mod",
     mapCode: "游戏内分享码",
     modCode: "Mod 分享码",
-    file: "地图 ZIP 包",
+    file: "地图文件（ZIP / PNG）",
     modFile: "Mod 文件",
     cover: "封面图片",
     source: "来源链接",

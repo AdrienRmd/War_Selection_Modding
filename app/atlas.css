@@ -995,6 +995,29 @@ button.account-link:disabled {
   margin: 0;
   cursor: pointer;
 }
+/* m15b (17/12/2026) — brouillon local du formulaire carte : offre de
+   reprise (même rendu que .mod-draft-offer du formulaire mod) et mention
+   d'enregistrement. Jetons --ds-* uniquement. */
+.atlas-form .map-draft-offer {
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--ds-amber-line);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+}
+.atlas-form .map-draft-offer p {
+  margin: 0;
+}
+.atlas-form .map-draft-offer .review-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.atlas-form .map-draft-note {
+  margin-top: 14px;
+  color: var(--ds-ink-muted);
+  font-size: 13px;
+}
 .upload-box:focus-within {
   outline: 2px solid var(--primary);
   outline-offset: 4px;

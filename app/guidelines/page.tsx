@@ -30,7 +30,7 @@ export default function Guidelines() {
           <p>
             <T
               text={
-                "地图包以 ZIP 上传，最大 10 MB；可选封面为 PNG 或 JPEG，最大 2 MB。不接受安装器或可执行程序。地图实际导出文件请放入 ZIP，并附 README，避免只上传一个不可用的快捷方式。"
+                "地图文件以 ZIP 或 PNG（游戏导出的地图图片）上传，最大 10 MB；封面为必填，PNG 或 JPEG，最大 2 MB。不接受安装器或可执行程序。多文件地图请放入 ZIP，并附 README，避免只上传一个不可用的快捷方式。"
               }
             />
           </p>

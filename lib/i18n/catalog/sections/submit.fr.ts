@@ -33,6 +33,13 @@ export const submitFr: Shape<typeof submitEn> = {
     confirmIntro:
       "Relisez vos réponses, confirmez les conditions de partage, puis envoyez en revue.",
   },
+  mapDraft: {
+    found: "Un brouillon de carte inachevé a été trouvé sur cet appareil (enregistré le {date}). Le fichier de carte et la couverture doivent être sélectionnés à nouveau.",
+    resume: "Reprendre le brouillon",
+    restart: "Recommencer à zéro",
+    note: "Votre brouillon est enregistré automatiquement sur cet appareil (fichiers et images exclus), jamais sur le serveur, et effacé après un envoi réussi.",
+    saved: "Dernier enregistrement : {time}",
+  },
   modHeadings: {
     setup: "Type et état du mod",
     setupIntro: "Comment votre mod est classé et son niveau d'utilisation actuel.",
@@ -76,7 +83,7 @@ export const submitFr: Shape<typeof submitEn> = {
     mods: "Mods requis",
     mapCode: "Code de partage",
     modCode: "Codes de mod",
-    file: "ZIP de la carte",
+    file: "Fichier de la carte (ZIP / PNG)",
     modFile: "Fichier du mod",
     cover: "Image de couverture",
     source: "Lien source",

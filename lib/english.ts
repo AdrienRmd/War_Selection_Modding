@@ -867,8 +867,8 @@ export const english: Record<string, string> = {
   "01 / 什么可以投稿": "01 / What you can submit",
   "你创作或获得明确分享授权的 War Selection 地图、配套 Mod 与使用说明。请保留共同作者署名，说明所需游戏版本、DLC、玩家数量、加载顺序和已知问题。":
     "Submit War Selection maps, accompanying mods, and instructions that you created or have explicit permission to share. Preserve co-author credits and state the required game version, DLC, player count, load order, and known issues.",
-  "地图包以 ZIP 上传，最大 10 MB；可选封面为 PNG 或 JPEG，最大 2 MB。不接受安装器或可执行程序。地图实际导出文件请放入 ZIP，并附 README，避免只上传一个不可用的快捷方式。":
-    "Upload map packages as ZIP files, up to 10 MB. Optional covers must be PNG or JPEG, up to 2 MB. Installers and executable programs are not accepted. Include the actual exported map files and a README in the ZIP, not an unusable shortcut.",
+  "地图文件以 ZIP 或 PNG（游戏导出的地图图片）上传，最大 10 MB；封面为必填，PNG 或 JPEG，最大 2 MB。不接受安装器或可执行程序。多文件地图请放入 ZIP，并附 README，避免只上传一个不可用的快捷方式。":
+    "Upload the map file as a ZIP or a PNG (the map image exported by the game), up to 10 MB. A cover is required: PNG or JPEG, up to 2 MB. Installers and executable programs are not accepted. Put multi-file maps in a ZIP with a README, not an unusable shortcut.",
   "02 / 审核并非自动通过": "02 / Approval is not automatic",
   "投稿一律进入待审核，只有作者和管理员能访问待审文件。":
     "Every submission enters pending review. Only its author and administrators can access files awaiting review.",
@@ -2589,6 +2589,25 @@ export const english: Record<string, string> = {
   "该地图未提供 ZIP 包，请使用游戏内分享码。":
     "No ZIP archive for this map — use the in-game share code.",
   "该投稿仅含分享码，未上传 ZIP 包。": "Code-only submission — no ZIP archive uploaded.",
+  // --- m15b (17/12/2026) : paquet de carte ZIP ou PNG, couverture obligatoire ---
+  "请填写游戏内分享码，或上传地图 ZIP / PNG 文件（至少一项）。":
+    "Enter an in-game share code or upload a map ZIP / PNG file (at least one).",
+  "请选择 10 MB 以内的地图 ZIP 或 PNG 文件。": "Choose a map ZIP or PNG file no larger than 10 MB.",
+  "地图包必须是 10 MB 以内的 ZIP 或 PNG 文件。": "The map file must be a ZIP or PNG file up to 10 MB.",
+  "文件不是有效的 PNG 图片。请重新导出地图。": "The file is not a valid PNG image. Please export the map again.",
+  "请上传地图封面图片（PNG 或 JPEG，最大 2 MB）。": "Add a map cover image (PNG or JPEG, up to 2 MB).",
+  "选择地图 ZIP / PNG 文件": "Choose a map ZIP / PNG file",
+  "选填 · ZIP / PNG · 最大 10 MB · 与分享码至少提供一项":
+    "Optional · ZIP / PNG · max 10 MB · code or file, at least one",
+  "添加地图封面（必填）": "Add a map cover (required)",
+  "必填 · PNG / JPEG · 最大 2 MB": "Required · PNG / JPEG · Maximum 2 MB",
+  "没有 ZIP / PNG 文件？只填分享码也可以投稿；封面图片必填。文件在审核前保持私有。":
+    "No ZIP / PNG file? A share code alone is enough; a cover image is required. Files stay private until review.",
+  "例如：map-1c54042c，与 ZIP / PNG 文件至少提供一项":
+    "e.g. map-1c54042c — code or ZIP / PNG file, at least one",
+  "我拥有或已获授权分享上述内容，同意审核通过后公开地图资料、作者名、封面及地图文件（ZIP / PNG）。我已阅读":
+    "I own this content or have permission to share it, and I agree to publish the map information, author name, cover, and map file (ZIP / PNG) after approval. I have read the ",
+  "下载地图 PNG 文件": "Download map PNG file",
   "⚠ 分享码格式不像游戏导出的 map-XXXXXXXX，请核对。":
     "⚠ Share code does not look like a game-exported map-XXXXXXXX — please verify.",
   "⚠ 该分享码已用于另一张已发布地图（可能是变体，请人工判断）。":

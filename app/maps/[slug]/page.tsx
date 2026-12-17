@@ -1,4 +1,3 @@
-import { LocalizedImage } from "@/components/localized-media";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 
@@ -21,6 +20,8 @@ import { voteSummary } from "@/lib/votes";
 import { canViewCreation, isPublicCreation } from "@/lib/visibility";
 import { VoteButton } from "@/components/vote-button";
 import { TeamFormatBadge } from "@/components/team-format-badge";
+import { MapImageFigure } from "@/components/map-image-figure";
+import { storedMapPackageKind } from "@/lib/map-files";
 import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -138,13 +139,6 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
           title={m.title}
           lead={m.summary}
         />
-        {m.has_cover && (
-          <LocalizedImage
-            className="public-map-cover"
-            src={`/api/atlas/files/${m.id}?type=cover`}
-            alt={`${m.title} 的地图封面`}
-          />
-        )}
         {isPrivate && (
           <p className="notice" role="status" data-visibility="private">
             <Tk k="creations.privateBanner.map" />
@@ -168,6 +162,9 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
             <p className="preserve-text">
               <T text={m.description} />
             </p>
+            {/* m15b — image de la carte en grand (ex-bannière sous le titre),
+                entre la description et les mods requis. */}
+            {m.has_cover && <MapImageFigure mapId={m.id} title={m.title} />}
             <h2 className="mt-8">
               <T text={"所需 Mod 与加载顺序"} />
             </h2>
@@ -282,7 +279,14 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
             )}
             {m.has_file ? (
               <a className="button primary" href={`/api/atlas/files/${m.id}`}>
-                <Download size={18} /> <T text={"下载地图 ZIP 包"} />
+                <Download size={18} />{" "}
+                <T
+                  text={
+                    storedMapPackageKind(record.file_key, record.file_name) === "png"
+                      ? "下载地图 PNG 文件"
+                      : "下载地图 ZIP 包"
+                  }
+                />
               </a>
             ) : (
               <p className="caption">

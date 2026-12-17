@@ -45,6 +45,7 @@ import {
   validateModList,
 } from "@/lib/map-mods";
 import { kindLabels, publicationLabels, usageLabels } from "@/lib/mod-types";
+import { validCoverFile } from "./fixtures/map-cover";
 
 const renderIn = (el: ReactElement, locale: Locale = "zh") =>
   render(h(LocaleProvider, { initial: locale, children: el }));
@@ -268,6 +269,7 @@ const baseFields = {
 const formOf = (fields: Record<string, string>) => {
   const f = new FormData();
   for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  f.set("cover", validCoverFile()); // m15b : couverture obligatoire
   return f;
 };
 const user = { userId: AUTHOR_ID, displayName: "Ada Code", email: "ada@example.test" };

@@ -25,6 +25,7 @@ import {
 import { collectionTestStates } from "@/lib/collection";
 import { translate } from "@/lib/i18n";
 import type { MapRecord } from "@/lib/atlas-server";
+import { validCoverFile } from "./fixtures/map-cover";
 
 const ORIGIN = "http://localhost:8787";
 const AUTHOR_ID = "22222222-2222-4222-8222-222222222222";
@@ -239,8 +240,10 @@ const patchTestStatus = (
 // ---------------------------------------------------------------- SB5 — POST soumission
 
 describe("SB5 — soumission carte : code OU ZIP", () => {
-  it("code seul (sans fichier, sans couverture) est accepté : pending, colonnes fichiers vides, aucun objet R2", async () => {
-    const r = await postSubmission(form({ ...baseFields, map_code: "map-1c54042c" }));
+  it("code seul (sans fichier, avec la couverture obligatoire) est accepté : pending, colonnes fichiers vides, seul objet R2 = couverture", async () => {
+    const r = await postSubmission(
+      form({ ...baseFields, map_code: "map-1c54042c" }, { cover: validCoverFile() }),
+    );
     expect(r.status).toBe(201);
     const insert = log.bindings.at(-1) as unknown[];
     // id, owner, author, title, summary, description, game_version, players,
@@ -250,7 +253,7 @@ describe("SB5 — soumission carte : code OU ZIP", () => {
     expect(insert[12]).toBe("");
     expect(insert[13]).toBe(0);
     expect(insert[14]).toBe("");
-    expect(bucket.puts).toEqual([]);
+    expect(bucket.puts.map((p) => p.key.split("/").at(-1))).toEqual(["cover"]);
     // SB7 : badge créateur vérifié — match exact auteur ↔ displayName.
     expect(insert[18]).toBe(1);
   });
@@ -271,7 +274,10 @@ describe("SB5 — soumission carte : code OU ZIP", () => {
 
   it("author différent du pseudo → author_verified = 0 (pas de fuzzy)", async () => {
     const r = await postSubmission(
-      form({ ...baseFields, map_code: "map-1c54042c", author: "Ada Code Team" }),
+      form(
+        { ...baseFields, map_code: "map-1c54042c", author: "Ada Code Team" },
+        { cover: validCoverFile() },
+      ),
     );
     expect(r.status).toBe(201);
     const insert = log.bindings.at(-1) as unknown[];

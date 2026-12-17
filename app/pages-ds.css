@@ -1583,6 +1583,35 @@ html[data-motion="off"] .pg-hero-bg > span {
 .pg-page :is(.panel, .collection-card, .map-card, .mod-card) > * {
   max-width: 100%;
 }
+/* m15b (17/12/2026) — fiche carte : image de la carte EN GRAND entre la
+   description et les mods requis (components/map-image-figure.tsx).
+   Responsive, ratio d'origine, filet + rayon DS, clic → taille réelle. */
+.pg-page .map-image-figure {
+  margin: 24px 0 8px;
+}
+.pg-page .map-image-figure a {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-md);
+  background-color: var(--ds-surface-1);
+  cursor: zoom-in;
+  transition: border-color var(--ds-dur) var(--ds-ease);
+}
+.pg-page .map-image-figure a:hover {
+  border-color: var(--ds-amber-line);
+}
+.pg-page .map-image-figure a:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 3px;
+}
+.pg-page .map-image-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 80vh;
+  object-fit: contain;
+}
 .pg-page .tag,
 .pg-page .collection-state,
 .pg-page .verified-chip,

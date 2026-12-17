@@ -884,8 +884,8 @@ export const french: Record<string, string> = {
   "01 / 什么可以投稿": "01 / Ce que vous pouvez soumettre",
   "你创作或获得明确分享授权的 War Selection 地图、配套 Mod 与使用说明。请保留共同作者署名，说明所需游戏版本、DLC、玩家数量、加载顺序和已知问题。":
     "Soumettez des cartes War Selection, des mods associés et des instructions que vous avez créés ou que vous êtes explicitement autorisé à partager. Conservez les crédits des co-auteurs et indiquez la version du jeu requise, les DLC, le nombre de joueurs, l'ordre de chargement et les problèmes connus.",
-  "地图包以 ZIP 上传，最大 10 MB；可选封面为 PNG 或 JPEG，最大 2 MB。不接受安装器或可执行程序。地图实际导出文件请放入 ZIP，并附 README，避免只上传一个不可用的快捷方式。":
-    "Téléversez les paquets de cartes au format ZIP, 10 Mo maximum. Les couvertures facultatives doivent être en PNG ou JPEG, 2 Mo maximum. Installateurs et programmes exécutables ne sont pas acceptés. Placez les fichiers de carte réellement exportés dans le ZIP, avec un README, plutôt qu'un simple raccourci inutilisable.",
+  "地图文件以 ZIP 或 PNG（游戏导出的地图图片）上传，最大 10 MB；封面为必填，PNG 或 JPEG，最大 2 MB。不接受安装器或可执行程序。多文件地图请放入 ZIP，并附 README，避免只上传一个不可用的快捷方式。":
+    "Téléversez le fichier de carte en ZIP ou en PNG (l'image de carte exportée par le jeu), 10 Mo maximum. La couverture est obligatoire : PNG ou JPEG, 2 Mo maximum. Installateurs et programmes exécutables ne sont pas acceptés. Placez les cartes en plusieurs fichiers dans un ZIP, avec un README, plutôt qu'un simple raccourci inutilisable.",
   "02 / 审核并非自动通过": "02 / L'approbation n'est pas automatique",
   "投稿一律进入待审核，只有作者和管理员能访问待审文件。":
     "Chaque soumission passe en attente de modération. Seuls son auteur et les administrateurs peuvent accéder aux fichiers en attente.",
@@ -2632,6 +2632,28 @@ export const french: Record<string, string> = {
     "Aucune archive ZIP pour cette carte — utilisez le code de partage en jeu.",
   "该投稿仅含分享码，未上传 ZIP 包。":
     "Soumission par code uniquement — aucune archive ZIP téléversée.",
+  // --- m15b (17/12/2026) : paquet de carte ZIP ou PNG, couverture obligatoire ---
+  "请填写游戏内分享码，或上传地图 ZIP / PNG 文件（至少一项）。":
+    "Saisissez un code de partage en jeu ou téléversez un fichier de carte ZIP / PNG (au moins l'un des deux).",
+  "请选择 10 MB 以内的地图 ZIP 或 PNG 文件。": "Choisissez un fichier de carte ZIP ou PNG de 10 Mo maximum.",
+  "地图包必须是 10 MB 以内的 ZIP 或 PNG 文件。":
+    "Le fichier de carte doit être un ZIP ou un PNG de 10 Mo maximum.",
+  "文件不是有效的 PNG 图片。请重新导出地图。":
+    "Le fichier n'est pas une image PNG valide. Exportez de nouveau la carte.",
+  "请上传地图封面图片（PNG 或 JPEG，最大 2 MB）。":
+    "Ajoutez une image de couverture de la carte (PNG ou JPEG, 2 Mo maximum).",
+  "选择地图 ZIP / PNG 文件": "Choisir un fichier de carte ZIP / PNG",
+  "选填 · ZIP / PNG · 最大 10 MB · 与分享码至少提供一项":
+    "Facultatif · ZIP / PNG · 10 Mo max. · code ou fichier, au moins l'un des deux",
+  "添加地图封面（必填）": "Ajouter la couverture de la carte (obligatoire)",
+  "必填 · PNG / JPEG · 最大 2 MB": "Obligatoire · PNG / JPEG · 2 Mo maximum",
+  "没有 ZIP / PNG 文件？只填分享码也可以投稿；封面图片必填。文件在审核前保持私有。":
+    "Pas de fichier ZIP / PNG ? Un code de partage suffit ; l'image de couverture est obligatoire. Les fichiers restent privés jusqu'à la modération.",
+  "例如：map-1c54042c，与 ZIP / PNG 文件至少提供一项":
+    "ex. map-1c54042c — code ou fichier ZIP / PNG, au moins l'un des deux",
+  "我拥有或已获授权分享上述内容，同意审核通过后公开地图资料、作者名、封面及地图文件（ZIP / PNG）。我已阅读":
+    "Je possède ce contenu ou j'ai l'autorisation de le partager, et j'accepte la publication des informations de la carte, du nom d'auteur, de la couverture et du fichier de carte (ZIP / PNG) après approbation. J'ai lu les ",
+  "下载地图 PNG 文件": "Télécharger le fichier PNG de la carte",
   "⚠ 分享码格式不像游戏导出的 map-XXXXXXXX，请核对。":
     "⚠ Le code de partage ne ressemble pas à un map-XXXXXXXX exporté par le jeu — à vérifier.",
   "⚠ 该分享码已用于另一张已发布地图（可能是变体，请人工判断）。":

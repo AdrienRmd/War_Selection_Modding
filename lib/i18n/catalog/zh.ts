@@ -712,6 +712,8 @@ export const zh: CatalogShape = {
       featuredCta: "查看斯大林格勒",
       unavailable: "收藏地图暂时无法读取，请稍后重试。",
       mapEyebrow: "{category} · 社区地图",
+      mapImageAlt: "{title} 的地图图片",
+      mapImageOpen: "查看地图原图",
       editEyebrow: "创作者 · 地图编辑",
       editTitle: "编辑地图档案",
       editLead: "维护资料、更新文件，让玩家看到当前版本。",
