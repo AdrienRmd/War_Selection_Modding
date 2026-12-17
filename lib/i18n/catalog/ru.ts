@@ -329,7 +329,7 @@ export const ru: CatalogShape = {
       },
       siteUpdate: {
         title: "Последнее обновление сайта",
-        elapsed: "В сети уже",
+        elapsed: "С момента последнего изменения",
         version: "Версия",
         deployedOn: "Опубликовано {date}",
         loading: "Чтение текущей версии…",
