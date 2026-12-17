@@ -87,5 +87,21 @@ export const adminDeskFr: Shape<typeof adminDeskEn> = {
       generic: "Changement non enregistré — réessayez.",
     },
   },
+  history: {
+    title: "Candidatures traitées",
+    count: "{n} traitée(s)",
+    listLabel: "Candidatures créateur traitées",
+    processedOn: "Traitée le {date}",
+    submittedOn: "Déposée le {date}",
+    note: "Note de rejet",
+    noNote: "Aucune note laissée.",
+    viewProfile: "Voir le profil",
+    withdraw: "Retirer",
+    status: {
+      published: "Publiée",
+      rejected: "Rejetée",
+      withdrawn: "Retirée",
+    },
+  },
   pending: "{n} en attente",
 };

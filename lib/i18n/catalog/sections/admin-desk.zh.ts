@@ -87,5 +87,21 @@ export const adminDeskZh: Shape<typeof adminDeskEn> = {
       generic: "修改未保存——请重试。",
     },
   },
+  history: {
+    title: "已处理的申请",
+    count: "已处理 {n} 份",
+    listLabel: "已处理的创作者申请",
+    processedOn: "处理于 {date}",
+    submittedOn: "提交于 {date}",
+    note: "拒绝备注",
+    noNote: "未留备注。",
+    viewProfile: "查看档案",
+    withdraw: "撤回",
+    status: {
+      published: "已公开",
+      rejected: "已拒绝",
+      withdrawn: "已撤回",
+    },
+  },
   pending: "{n} 待审核",
 };

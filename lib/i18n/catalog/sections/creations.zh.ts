@@ -4,6 +4,28 @@ import type { creationsEn } from "./creations.en";
 type Shape<T> = { readonly [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 
 export const creationsZh: Shape<typeof creationsEn> = {
+  page: {
+    eyebrow: "你的贡献",
+    title: "我的创作",
+    lead: "管理地图与 Mod、编辑资料和发布码、查看审核意见。",
+  },
+  bio: {
+    title: "我的介绍",
+    hint: "显示在你的公开创作者档案中。纯文本，最多 {max} 个字符。",
+    label: "创作者简介",
+    placeholder: "你是谁、创作什么、在哪里关注你……",
+    count: "{n} / {max}",
+    viewProfile: "查看我的公开档案",
+    save: "保存",
+    saving: "正在保存…",
+    saved: "介绍已保存。",
+    errors: {
+      signIn: "登录已过期，请重新登录后保存。",
+      tooLong: "内容过长：最多 {max} 个字符。",
+      rateLimited: "保存过于频繁，请稍后再试。",
+      generic: "介绍未保存，请重试。",
+    },
+  },
   privateBanner: {
     map: "私密地图：仅你和管理员可以查看此页面。可在「我的创作」中重新公开。",
     mod: "私密 Mod：仅你和管理员可以查看此页面。可在「我的创作」中重新公开。",

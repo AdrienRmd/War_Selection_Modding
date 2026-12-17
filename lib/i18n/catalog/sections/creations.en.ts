@@ -1,6 +1,28 @@
 /** Section `creations.*` — English (reference). « My creations » author page
  *  (/submissions) + private/public visibility (migration 0024, 10/12/2026). */
 export const creationsEn = {
+  page: {
+    eyebrow: "Your contributions",
+    title: "My creations",
+    lead: "Manage your maps and mods, edit their details and release codes, read the moderation feedback.",
+  },
+  bio: {
+    title: "My introduction",
+    hint: "Shown on your public creator profile. Plain text, {max} characters max.",
+    label: "Creator bio",
+    placeholder: "Who you are, what you build, where to follow you…",
+    count: "{n} / {max}",
+    viewProfile: "View my public profile",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Introduction saved.",
+    errors: {
+      signIn: "Your session has expired. Sign in again to save.",
+      tooLong: "Too long: {max} characters max.",
+      rateLimited: "Too many saves in a row. Try again shortly.",
+      generic: "Introduction not saved. Try again.",
+    },
+  },
   privateBanner: {
     map: "Private map: only you and the administrators can see this page. Make it public again from My creations.",
     mod: "Private mod: only you and the administrators can see this page. Make it public again from My creations.",

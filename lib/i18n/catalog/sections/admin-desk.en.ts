@@ -85,5 +85,21 @@ export const adminDeskEn = {
       generic: "Change not saved — try again.",
     },
   },
+  history: {
+    title: "Processed applications",
+    count: "{n} processed",
+    listLabel: "Processed creator applications",
+    processedOn: "Processed on {date}",
+    submittedOn: "Submitted on {date}",
+    note: "Rejection note",
+    noNote: "No note left.",
+    viewProfile: "View profile",
+    withdraw: "Withdraw",
+    status: {
+      published: "Published",
+      rejected: "Rejected",
+      withdrawn: "Withdrawn",
+    },
+  },
   pending: "{n} pending",
 };

@@ -914,7 +914,6 @@ export const zh: CatalogShape = {
       teamRole: "网站编辑者",
       contributors: "贡献者",
       austinRole: "合作者",
-      austinNote: "与 JSuisMort 一同发起本项目，共同构思各项创意，并为模组贡献想法、参与共同开发。",
       maxfrRole: "首位内测玩家",
       maxfrNote: "其反馈让网站得以持续改进。",
       feedbackLink: "联系表单",

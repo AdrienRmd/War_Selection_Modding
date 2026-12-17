@@ -19,6 +19,180 @@
   --adm-tone: var(--ds-viz-6);
 }
 
+/* ─── En-tête de page + « Ma présentation » (m12-ui, 17/12/2026) ───
+   PageHero (pages-ds) au-dessus ; bloc bio = carte surface 2 à filet
+   ambré, compteur mono, pied aligné (compteur · retour · Enregistrer).
+   Spécificité ≥ 2 classes (.mc-page …) : la feuille de page peut être
+   chargée avant pages-ds.css sous vinext. */
+.mc-page .pg-hero {
+  padding-bottom: var(--ds-space-5);
+}
+.mc-page .mc-bio {
+  position: relative;
+  display: grid;
+  gap: var(--ds-space-3);
+  margin-bottom: var(--ds-space-5);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  overflow: hidden;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-2);
+  box-shadow: inset 0 1px 0 var(--ds-line);
+  transition:
+    border-color var(--ds-dur) var(--ds-ease),
+    box-shadow var(--ds-dur-slow) var(--ds-ease);
+}
+.mc-page .mc-bio::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ds-amber-400);
+}
+.mc-page .mc-bio:focus-within {
+  border-color: var(--ds-amber-line);
+  box-shadow:
+    inset 0 1px 0 var(--ds-line-highlight),
+    var(--ds-shadow-2);
+}
+.mc-page .mc-bio-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
+}
+.mc-page .mc-bio-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-300);
+}
+.mc-page .mc-bio-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.mc-page .mc-bio-heading > * {
+  margin: 0;
+}
+.mc-page .mc-bio-title {
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-lg);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+  line-height: 1.25;
+}
+.mc-page .mc-bio-name {
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.mc-page .mc-bio-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ds-line-strong);
+  transition:
+    color var(--ds-dur) var(--ds-ease),
+    border-color var(--ds-dur) var(--ds-ease);
+}
+.mc-page .mc-bio-profile:hover {
+  color: var(--ds-ink-strong);
+  border-color: var(--ds-amber-line);
+}
+.mc-page .mc-bio-hint {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.mc-page .mc-bio-form {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+.mc-page .mc-bio-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 7.5rem;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  resize: vertical;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-1);
+  color: var(--ds-ink-strong);
+  font: inherit;
+  font-size: var(--ds-text-sm);
+  line-height: 1.6;
+  transition: border-color var(--ds-dur) var(--ds-ease);
+}
+.mc-page .mc-bio-input::placeholder {
+  color: var(--ds-ink-faint);
+}
+.mc-page .mc-bio-input:hover {
+  border-color: var(--ds-line-highlight);
+}
+.mc-page .mc-bio-input:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 1px;
+  border-color: var(--ds-amber-line);
+}
+.mc-page .mc-bio-input[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--ds-bad) 60%, transparent);
+}
+.mc-page .mc-bio-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
+}
+.mc-page .mc-bio-count {
+  color: var(--ds-ink-faint);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.mc-page .mc-bio[data-state="dirty"] .mc-bio-count {
+  color: var(--ds-ink-muted);
+}
+.mc-page .mc-bio-count[data-over] {
+  color: var(--ds-bad);
+}
+.mc-page .mc-bio-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--ds-good);
+  font-size: var(--ds-text-sm);
+}
+.mc-page .mc-bio-feedback[role="alert"],
+.mc-page .mc-bio[data-state="over"] .mc-bio-feedback {
+  color: var(--ds-bad);
+}
+.mc-page .mc-bio-foot > button {
+  margin-left: auto;
+  min-height: 34px;
+}
+
+/* ─── Onglets Cartes / Mods / Replays : panneau propre sous la barre ─── */
+.mc-page .submission-tabs [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 4px;
+  border-radius: var(--ds-radius-md);
+}
+
 /* ─── Barre : filtres (compteurs) + actions ─── */
 .mc-toolbar {
   display: flex;
@@ -26,6 +200,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ds-space-3);
+  padding: var(--ds-space-3);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: color-mix(in srgb, var(--ds-surface-2) 60%, transparent);
 }
 .mc-filters {
   display: flex;
@@ -325,7 +503,19 @@
   }
 }
 
+@media (max-width: 720px) {
+  .mc-page .mc-bio {
+    padding: var(--ds-space-4);
+  }
+  .mc-page .mc-bio-foot > button {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mc-page .mc-bio,
+  .mc-page .mc-bio-input,
+  .mc-page .mc-bio-profile,
   .mc-card,
   .mc-filter {
     transition: none;

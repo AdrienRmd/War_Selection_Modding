@@ -4,6 +4,28 @@ import type { creationsEn } from "./creations.en";
 type Shape<T> = { readonly [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 
 export const creationsFr: Shape<typeof creationsEn> = {
+  page: {
+    eyebrow: "Vos contributions",
+    title: "Mes créations",
+    lead: "Gérez vos cartes et vos mods, modifiez leurs fiches et codes de publication, consultez les retours de modération.",
+  },
+  bio: {
+    title: "Ma présentation",
+    hint: "Affichée sur votre profil créateur public. Texte brut, {max} caractères maximum.",
+    label: "Bio de créateur",
+    placeholder: "Qui vous êtes, ce que vous créez, où vous suivre…",
+    count: "{n} / {max}",
+    viewProfile: "Voir mon profil public",
+    save: "Enregistrer",
+    saving: "Enregistrement…",
+    saved: "Présentation enregistrée.",
+    errors: {
+      signIn: "Votre session a expiré. Reconnectez-vous pour enregistrer.",
+      tooLong: "Trop long : {max} caractères maximum.",
+      rateLimited: "Trop d'enregistrements d'affilée. Réessayez dans un instant.",
+      generic: "Présentation non enregistrée. Réessayez.",
+    },
+  },
   privateBanner: {
     map: "Carte privée : seuls vous et les administrateurs voyez cette page. Rendez-la publique depuis Mes créations.",
     mod: "Mod privé : seuls vous et les administrateurs voyez cette page. Rendez-le public depuis Mes créations.",

@@ -1781,3 +1781,183 @@ a.adm-thumb:focus-visible {
   background: var(--ds-amber-soft);
   color: var(--ds-ink);
 }
+
+/* ═════════════ Candidatures créateur : historique en liste (m12-ui, 17/12/2026) ═════════════
+   Remplace le compteur replié « N traitée(s) » : une ligne par candidature
+   traitée — [photo] [nom + date de traitement] [puce statut], note de rejet
+   en encart, actions (profil, À la une, retrait) en pied. Filet gauche par
+   statut, doublé par la puce libellée (jamais la couleur seule).
+   Jetons --ds-* uniquement, variations par color-mix. */
+.adm-desk .creators-history {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-5);
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-line);
+}
+.adm-desk .creators-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+}
+.adm-desk .creators-history-title {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+}
+.adm-desk .creators-history-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.adm-desk .creators-history-list {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-desk .creators-history-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "thumb id status"
+    "thumb note note"
+    "thumb actions actions";
+  align-items: center;
+  column-gap: var(--ds-space-4);
+  row-gap: var(--ds-space-2);
+  min-width: 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-1);
+  transition: border-color var(--ds-dur) var(--ds-ease);
+}
+.adm-desk .creators-history-item:hover,
+.adm-desk .creators-history-item:focus-within {
+  border-color: var(--ds-line-strong);
+}
+.adm-desk .creators-history-item::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ds-line-strong);
+}
+.adm-desk .creators-history-item[data-status="published"]::before {
+  background: var(--ds-good);
+}
+.adm-desk .creators-history-item[data-status="rejected"]::before {
+  background: color-mix(in srgb, var(--ds-bad) 75%, transparent);
+}
+.adm-desk .creators-history-item[data-status="withdrawn"]::before {
+  background: var(--ds-ink-faint);
+}
+.adm-desk .creators-history-item[data-status="withdrawn"] .adm-thumb {
+  opacity: 0.6;
+}
+.adm-desk .creators-history-item > .adm-thumb {
+  grid-area: thumb;
+  align-self: start;
+  width: 56px;
+}
+.adm-desk .creators-history-id {
+  grid-area: id;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.adm-desk .creators-history-id > * {
+  margin: 0;
+}
+.adm-desk .creators-history-name {
+  color: var(--ds-ink-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.adm-desk .creators-history-meta {
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  overflow-wrap: anywhere;
+}
+.adm-desk .creators-history-status {
+  grid-area: status;
+  justify-self: end;
+}
+.adm-desk .creators-history-note {
+  grid-area: note;
+  display: grid;
+  gap: 2px;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 1px solid var(--ds-line);
+  border-left: 3px solid color-mix(in srgb, var(--ds-bad) 45%, transparent);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  font-size: var(--ds-text-sm);
+}
+.adm-desk .creators-history-item:not([data-status="rejected"]) .creators-history-note {
+  border-left-color: var(--ds-line-strong);
+}
+.adm-desk .creators-history-note strong {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.adm-desk .creators-history-note p {
+  margin: 0;
+  color: var(--ds-ink);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.adm-desk .creators-history-note[data-empty] p {
+  color: var(--ds-ink-faint);
+  font-style: italic;
+}
+.adm-desk .creators-history-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+.adm-desk .creators-history-actions > button:last-child {
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  .adm-desk .creators-history-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "thumb id"
+      "status status"
+      "note note"
+      "actions actions";
+  }
+  .adm-desk .creators-history-status {
+    justify-self: start;
+  }
+  .adm-desk .creators-history-actions > button:last-child {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adm-desk .creators-history-item {
+    transition: none;
+  }
+}

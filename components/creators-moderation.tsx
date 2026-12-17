@@ -6,9 +6,12 @@
  *  une revendication douteuse). Actions admin : publier / rejeter (+note) /
  *  retirer ; décocher une revendication AVANT publication la retire
  *  (itemIds remplace la sélection). Les profils publiés restent listés
- *  dans le gestionnaire de bannière existant (creators-manager). */
+ *  dans le gestionnaire de bannière existant (creators-manager).
+ *  m12-ui (17/12/2026) : historique des candidatures traitées rendu en
+ *  liste (statut, date de traitement, note de rejet) au lieu d'un compteur
+ *  replié ; libellés de l'historique via le catalogue admin.desk.history. */
 import { useEffect, useState } from "react";
-import { useBilingual } from "@/components/i18n";
+import { useBilingual, useI18n } from "@/components/i18n";
 import SiteLink from "@/components/site-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,9 +54,25 @@ const STATUS_KEYS: Record<string, { zh: string; en: string }> = {
   withdrawn: { zh: "已撤回", en: "Withdrawn" },
 };
 
+type HistoryStatus = "published" | "rejected" | "withdrawn";
+const HISTORY_STATUSES: HistoryStatus[] = ["published", "rejected", "withdrawn"];
+
+/** Date courte de traitement (UTC, comme la page auteur). */
+function formatDate(iso: string, locale: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : "en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export function CreatorsModeration() {
   const l = useBilingual();
   const tk = useT();
+  const { locale } = useI18n();
   const [items, setItems] = useState<ApplicationView[] | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [kept, setKept] = useState<Record<string, Set<string>>>({});
@@ -116,7 +135,10 @@ export function CreatorsModeration() {
     );
 
   const pending = items.filter((x) => x.status === "pending");
-  const rest = items.filter((x) => x.status !== "pending");
+  // Historique : le plus récemment traité d'abord (repli : date de dépôt).
+  const rest = items
+    .filter((x) => x.status !== "pending")
+    .sort((a, b) => (b.moderatedAt ?? b.createdAt).localeCompare(a.moderatedAt ?? a.createdAt));
 
   return (
     /* Présentation /admin (09/12/2026) : titre porté par DeskSection ;
@@ -148,6 +170,11 @@ export function CreatorsModeration() {
                       {l("申请人：", "Applicant: ")}
                       {app.ownerName ?? "?"}
                       {app.ownerEmail ? ` (${app.ownerEmail})` : ""}
+                    </p>
+                    <p className="adm-card-meta">
+                      <time dateTime={app.createdAt}>
+                        {tk("admin.desk.history.submittedOn", { date: formatDate(app.createdAt, locale) })}
+                      </time>
                     </p>
                   </div>
                   <div className="adm-card-side">
@@ -204,10 +231,10 @@ export function CreatorsModeration() {
                     aria-label={l("审核备注", "Moderation note")}
                   />
                   <Button type="button" disabled={busy} onClick={() => moderate(app.id, "publish")}>
-                    <Check size={15} /> {l("公开档案", "Publish")}
+                    <Check size={15} aria-hidden="true" /> {l("公开档案", "Publish")}
                   </Button>
                   <Button type="button" variant="outline" className="adm-act-warn" disabled={busy} onClick={() => moderate(app.id, "reject")}>
-                    <X size={15} /> {l("拒绝", "Reject")}
+                    <X size={15} aria-hidden="true" /> {l("拒绝", "Reject")}
                   </Button>
                 </div>
               </li>
@@ -216,31 +243,87 @@ export function CreatorsModeration() {
         </ul>
       )}
       {rest.length ? (
-        <details className="creators-queue-rest adm-archive">
-          <summary>
-            {l(`已处理的申请（${rest.length} 份）`, `${rest.length} processed application(s)`)}
-          </summary>
-          <ul>
-            {rest.map((app) => (
-              <li key={app.id}>
-                <strong>{app.name}</strong>
-                <span className={`tag label-text creator-status-${app.status}`}>
-                  {l(STATUS_KEYS[app.status]?.zh ?? app.status, STATUS_KEYS[app.status]?.en ?? app.status)}
-                </span>
-                {app.status === "published" ? (
-                  <SiteLink className="name-link" href={`/createurs/${app.id}`}>{l("查看档案", "View profile")}</SiteLink>
-                ) : null}
-                {app.status === "published" ? (
-                  <FeaturedControl id={app.id} rank={app.featuredRank ?? null} onRanks={applyRanks} />
-                ) : null}
-                {app.note ? <small className="label-text">{app.note}</small> : null}
-                <Button type="button" variant="outline" className="adm-act-warn" disabled={busy} onClick={() => moderate(app.id, "withdraw")}>
-                  <LogOut size={14} /> {l("撤回", "Withdraw")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </details>
+        /* m12-ui (17/12/2026) : l'historique n'est plus un simple compteur
+           replié mais une LISTE lisible — statut (puce libellée), date de
+           traitement (moderatedAt, repli date de dépôt), note de rejet,
+           puis actions (profil, À la une, retrait) pour les publiées. */
+        <section className="creators-history" aria-labelledby="creators-history-title">
+          <header className="creators-history-head">
+            <h3 id="creators-history-title" className="creators-history-title">
+              {tk("admin.desk.history.title")}
+            </h3>
+            <span className="creators-history-count">
+              {tk("admin.desk.history.count", { n: rest.length })}
+            </span>
+          </header>
+          <ol className="creators-history-list" aria-label={tk("admin.desk.history.listLabel")}>
+            {rest.map((app) => {
+              const status = HISTORY_STATUSES.includes(app.status as HistoryStatus)
+                ? (app.status as HistoryStatus)
+                : null;
+              const processed = app.moderatedAt ?? null;
+              return (
+                <li key={app.id} className="creators-history-item" data-status={app.status}>
+                  <DeskThumb
+                    kind="creator"
+                    shape="square"
+                    src={app.has_photo ? `/api/creators/${app.id}` : null}
+                    label={app.name.slice(0, 2).toUpperCase()}
+                  />
+                  <div className="creators-history-id">
+                    <p className="creators-history-name">{app.name}</p>
+                    <p className="creators-history-meta">
+                      {processed ? (
+                        <time dateTime={processed}>
+                          {tk("admin.desk.history.processedOn", { date: formatDate(processed, locale) })}
+                        </time>
+                      ) : (
+                        <time dateTime={app.createdAt}>
+                          {tk("admin.desk.history.submittedOn", { date: formatDate(app.createdAt, locale) })}
+                        </time>
+                      )}
+                      {app.ownerName ? <span> · {app.ownerName}</span> : null}
+                    </p>
+                  </div>
+                  <span className="adm-status creators-history-status" data-status={app.status}>
+                    {status ? tk(`admin.desk.history.status.${status}`) : app.status}
+                  </span>
+                  {app.status === "rejected" ? (
+                    <div className="creators-history-note" data-empty={app.note ? undefined : ""}>
+                      <strong>{tk("admin.desk.history.note")}</strong>
+                      <p className="preserve-text">{app.note || tk("admin.desk.history.noNote")}</p>
+                    </div>
+                  ) : app.note ? (
+                    <div className="creators-history-note">
+                      <p className="preserve-text">{app.note}</p>
+                    </div>
+                  ) : null}
+                  {app.status !== "withdrawn" ? (
+                    <div className="creators-history-actions">
+                      {app.status === "published" ? (
+                        <>
+                          <SiteLink className="name-link" href={`/createurs/${app.id}`}>
+                            {tk("admin.desk.history.viewProfile")}
+                          </SiteLink>
+                          <FeaturedControl id={app.id} rank={app.featuredRank ?? null} onRanks={applyRanks} />
+                        </>
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="adm-act-warn"
+                        disabled={busy}
+                        onClick={() => moderate(app.id, "withdraw")}
+                      >
+                        <LogOut size={14} aria-hidden="true" /> {tk("admin.desk.history.withdraw")}
+                      </Button>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       ) : null}
       {message ? (
         <p role={ok ? "status" : "alert"} className={ok ? "notice success" : "notice error"}>
