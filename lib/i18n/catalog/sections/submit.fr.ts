@@ -56,14 +56,14 @@ export const submitFr: Shape<typeof submitEn> = {
     label: "Format des équipes (facultatif)",
     placeholder: "ex. 6vs6",
     hint: "{n} joueurs → {format}",
-    hintNone: "{n} joueurs : pas de répartition égale, laissez vide.",
+    hintNone: "{n} joueurs : pas de répartition en 2 à 8 équipes égales, laissez vide.",
     optional: "Laissez vide si la carte n'a pas d'équipes fixes.",
     badgeTitle: "Format des équipes",
     errors: {
-      pattern: "Utilisez la forme XvsX ou XvX (ex. 6vs6, 6v6), avec des nombres de 1 à 99.",
-      unequal: "Les deux équipes doivent avoir la même taille (ex. 6vs6).",
+      pattern: "Utilisez la forme XvsX, XvX ou multi-équipes (ex. 6vs6, 6v6, 3v3v3v3), de 2 à 8 équipes, nombres de 1 à 99, tailles identiques.",
+      unequal: "Toutes les équipes doivent avoir la même taille (ex. 6vs6, 3vs3vs3vs3).",
       players: "Le format doit correspondre au nombre maximal de joueurs : {n} joueurs → {format}.",
-      playersNone: "{n} joueurs ne se répartissent pas en deux équipes égales : laissez le format vide.",
+      playersNone: "{n} joueurs ne se répartissent pas en 2 à 8 équipes égales : laissez le format vide.",
     },
   },
   recap: {

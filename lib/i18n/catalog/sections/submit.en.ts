@@ -53,14 +53,14 @@ export const submitEn = {
     label: "Team format (optional)",
     placeholder: "e.g. 6vs6",
     hint: "{n} players → {format}",
-    hintNone: "{n} players: no even split, leave empty.",
+    hintNone: "{n} players: no even split into 2 to 8 teams, leave empty.",
     optional: "Leave empty if the map has no fixed teams.",
     badgeTitle: "Team format",
     errors: {
-      pattern: "Use the form XvsX or XvX (e.g. 6vs6, 6v6), with numbers from 1 to 99.",
-      unequal: "Both teams must have the same size (e.g. 6vs6).",
+      pattern: "Use the form XvsX, XvX or multi-team (e.g. 6vs6, 6v6, 3v3v3v3), 2 to 8 teams, numbers from 1 to 99, equal sizes.",
+      unequal: "All teams must have the same size (e.g. 6vs6, 3vs3vs3vs3).",
       players: "The format must match max players: {n} players → {format}.",
-      playersNone: "{n} players cannot be split into two equal teams: leave the format empty.",
+      playersNone: "{n} players cannot be split into 2 to 8 equal teams: leave the format empty.",
     },
   },
   recap: {

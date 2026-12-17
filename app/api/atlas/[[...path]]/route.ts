@@ -48,7 +48,7 @@ const fields = z.object({
   mods: z.string().max(4000).default("").transform(normalizeModsText),
   map_code: z.string().trim().max(150),
   // 0034 — format des équipes (optionnel) ; validé après parse contre
-  // `players` (lib/team-format.ts : motif XvX/XvsX, X égaux, 2X = players).
+  // `players` (lib/team-format.ts : motif XvX/XvsX ou multi-équipes 2–8, X égaux, équipes × X = players).
   team_format: z.string().max(TEAM_FORMAT_MAX_LENGTH).default(""),
   rights: z.literal("true"),
 });
