@@ -87,10 +87,15 @@ describe("sections harmonisées", () => {
       expect(src, p).toContain('import "../pages-ds.css";');
     }
   });
-  it("/mods, /stats, /maps, /createurs : même variante animée (plus d'ambient)", () => {
-    for (const p of ["app/mods/page.tsx", "app/stats/stats-view.tsx", "app/maps/page.tsx", "app/createurs/page.tsx"])
+  it("/stats, /maps, /createurs : même variante animée (plus d'ambient)", () => {
+    for (const p of ["app/stats/stats-view.tsx", "app/maps/page.tsx", "app/createurs/page.tsx"])
       expect(read(p), p).toMatch(/<PageHero\s+animated/);
     expect(read("app/stats/stats-view.tsx")).not.toMatch(/<PageHero\s+ambient/);
+  });
+  it("m19-herorevert : /mods revenu au titre simple (ni décor ni balayage)", () => {
+    const src = read("app/mods/page.tsx");
+    expect(src).toContain('title={<Tk k="pages.mods.title" />}');
+    expect(src).not.toMatch(/<PageHero\s+animated|HeroShimmer/);
   });
   it("accueil : bande classement + mods et bloc REPLAY sous la même famille", () => {
     expect(read("app/page.tsx")).toContain('<SurveyField className="home-split-survey" />');
