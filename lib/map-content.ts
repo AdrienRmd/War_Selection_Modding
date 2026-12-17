@@ -18,7 +18,7 @@ export type EditableMap = {
   has_file: boolean;
   updated_at?: string;
   rules?: { label: string; value: string }[];
-  /** 0034 — format des équipes « XvsX » (cartes D1 uniquement). */
+  /** 0034 — format des équipes « XvsX » ou multi-équipes « XvsXvsX… » (cartes D1 uniquement). */
   team_format?: string | null;
 };
 export const stalingradDefault: EditableMap = {

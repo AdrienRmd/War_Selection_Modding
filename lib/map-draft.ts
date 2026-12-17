@@ -12,6 +12,8 @@
  *
  *  Fonctions pures + accès Storage injecté (testables sans navigateur). */
 
+import { TEAM_FORMAT_MAX_LENGTH } from "@/lib/team-format";
+
 export const MAP_DRAFT_KEY = "ws-atlas:map-draft:v1";
 export const MAP_DRAFT_DEBOUNCE_MS = 1000;
 /** Un brouillon plus vieux est ignoré et purgé (30 jours). */
@@ -50,7 +52,7 @@ const LIMITS: Record<keyof MapDraftFields, number> = {
   title: 60,
   author: 40,
   players: 4,
-  team_format: 20,
+  team_format: TEAM_FORMAT_MAX_LENGTH,
   category: 20,
   summary: 180,
   description: 6000,

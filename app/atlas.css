@@ -2066,11 +2066,15 @@ code {
   white-space: nowrap;
   vertical-align: middle;
 }
-/* 0034 — badge « 6vs6 » (format des équipes) à côté du nombre de joueurs.
+/* 0034 — badge « 6vs6 » / « 3vs3vs3vs3 » (format des équipes) à côté du nombre de joueurs.
    Même gabarit que .verified-chip, teinte neutre (jetons existants). */
 .team-format-chip {
-  display: inline-flex;
-  align-items: center;
+  /* m21 : multi-équipes (jusqu'à « 99vs99vs…vs99 ») — inline-block borné
+     pour l'ellipse sur cartes étroites (valeur complète en title). */
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-style: normal;
   font-size: 12px;
   font-weight: 600;

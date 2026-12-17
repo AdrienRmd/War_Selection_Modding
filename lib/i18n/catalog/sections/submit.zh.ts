@@ -52,14 +52,14 @@ export const submitZh: Shape<typeof submitEn> = {
     label: "队伍规模（选填）",
     placeholder: "例如：6vs6",
     hint: "{n} 名玩家 → {format}",
-    hintNone: "{n} 名玩家无法平分两队，请留空。",
+    hintNone: "{n} 名玩家无法平分为 2–8 支队伍，请留空。",
     optional: "地图没有固定队伍时请留空。",
     badgeTitle: "队伍规模",
     errors: {
-      pattern: "请使用 XvsX 或 XvX 格式（如 6vs6、6v6），数字为 1–99。",
-      unequal: "两队人数必须相同（如 6vs6）。",
+      pattern: "请使用 XvsX、XvX 或多队格式（如 6vs6、6v6、3v3v3v3），2–8 队，数字为 1–99，各队人数相同。",
+      unequal: "各队人数必须相同（如 6vs6、3vs3vs3vs3）。",
       players: "队伍规模必须与最大玩家数一致：{n} 名玩家 → {format}。",
-      playersNone: "{n} 名玩家无法平分为两支人数相同的队伍：请留空队伍规模。",
+      playersNone: "{n} 名玩家无法平分为 2–8 支人数相同的队伍：请留空队伍规模。",
     },
   },
   recap: {

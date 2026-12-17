@@ -45,7 +45,7 @@ export type MapRecord = {
   // Toujours présent en base (DEFAULT 'public') ; optionnel côté type pour
   // les fixtures antérieures — absent ⇒ public (visibilityOf).
   visibility?: string;
-  // 0034 — format des équipes canonique « XvsX » ou NULL (lib/team-format.ts).
+  // 0034 — format des équipes canonique « XvsX » / « XvsXvsX… » ou NULL (lib/team-format.ts).
   // Optionnel côté type : absent avant apply-0034 et dans les fixtures.
   team_format?: string | null;
 };

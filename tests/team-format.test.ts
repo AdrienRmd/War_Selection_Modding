@@ -19,7 +19,10 @@ import {
   checkTeamFormat,
   displayTeamFormat,
   expectedTeamFormat,
+  teamFormatsFor,
   teamSizeFor,
+  teamFormatServerMessages,
+  TEAM_FORMAT_MAX_LENGTH,
 } from "@/lib/team-format";
 import { POST as atlasPost } from "@/app/api/atlas/[[...path]]/route";
 import { PATCH as editorPatch } from "@/app/api/editor/[id]/route";
@@ -27,6 +30,7 @@ import { publicMap, type MapRecord } from "@/lib/atlas-server";
 import { LocaleProvider } from "@/components/i18n";
 import { SubmissionForm } from "@/components/submission-form";
 import { TeamFormatBadge } from "@/components/team-format-badge";
+import { TeamFormatField } from "@/components/team-format-field";
 import { catalogs } from "@/lib/i18n/catalog";
 import type { Locale } from "@/lib/i18n";
 import { validCoverFile } from "./fixtures/map-cover";
@@ -54,8 +58,11 @@ describe("motif XvsX / XvX", () => {
       "vs6",
       "6vs",
       "six vs six",
-      "6vs6vs6",
       "100vs100",
+      "6vs6vs",
+      "vs6vs6",
+      "6vsvs6",
+      "6vs6 6",
       "0vs0",
       "00v00",
       "6 v s 6",
@@ -75,14 +82,71 @@ describe("motif XvsX / XvX", () => {
   });
 });
 
-describe("parité 2X = nombre maximal de joueurs", () => {
-  it("12 joueurs → 6vs6 ; 30 → 15vs15 ; 2 → 1vs1", () => {
-    expect(expectedTeamFormat(12)).toBe("6vs6");
-    expect(expectedTeamFormat(30)).toBe("15vs15");
+describe("m21 — multi-équipes (2 à 8 équipes de taille égale)", () => {
+  it("3Vs3Vs3Vs3 (saisie d'Adrien) accepté pour 12 joueurs → canonique 3vs3vs3vs3", () => {
+    for (const raw of ["3Vs3Vs3Vs3", "3v3v3v3", "3VS3vs3V3", " 3 vs 3 VS 3 v 3 ", "03v3v03v3"])
+      expect(checkTeamFormat(raw, 12), raw).toEqual({ ok: true, value: "3vs3vs3vs3" });
+    expect(checkTeamFormat("4v4v4", 12)).toEqual({ ok: true, value: "4vs4vs4" });
+    expect(checkTeamFormat("2v2v2v2v2v2", 12)).toEqual({ ok: true, value: "2vs2vs2vs2vs2vs2" });
+  });
+  it("rétrocompat : 6vs6 inchangé, 6v6 → 6vs6", () => {
+    expect(checkTeamFormat("6vs6", 12)).toEqual({ ok: true, value: "6vs6" });
+    expect(checkTeamFormat("6v6", 12)).toEqual({ ok: true, value: "6vs6" });
+    expect(displayTeamFormat("6vs6", 12)).toBe("6vs6");
+  });
+  it("tailles différentes → unequal (2 ou N équipes)", () => {
+    expect(checkTeamFormat("3vs4", 7)).toEqual({ ok: false, problem: "unequal" });
+    expect(checkTeamFormat("3vs3vs3vs4", 13)).toEqual({ ok: false, problem: "unequal" });
+    expect(checkTeamFormat("4v3v3v3", 13)).toEqual({ ok: false, problem: "unequal" });
+  });
+  it("bornes : 8 équipes OK, 9 équipes KO (pattern) ; 1–99 par équipe", () => {
+    expect(checkTeamFormat("1v1v1v1v1v1v1v1", 8)).toEqual({ ok: true, value: "1vs1vs1vs1vs1vs1vs1vs1" });
+    expect(checkTeamFormat("1v1v1v1v1v1v1v1v1", 9)).toEqual({ ok: false, problem: "pattern" });
+    const max8 = Array(8).fill("99").join("vs");
+    expect(max8.length).toBeLessThanOrEqual(TEAM_FORMAT_MAX_LENGTH);
+    expect(checkTeamFormat(max8, 792)).toEqual({ ok: true, value: max8 });
+    expect(checkTeamFormat("100v100v100", 300)).toEqual({ ok: false, problem: "pattern" });
+    expect(checkTeamFormat("0v0v0", 0)).toEqual({ ok: false, problem: "pattern" });
+    expect(checkTeamFormat("1v1v1", 3)).toEqual({ ok: true, value: "1vs1vs1" });
+  });
+  it("équipes × taille ≠ max joueurs → players", () => {
+    expect(checkTeamFormat("3vs3vs3vs3", 10)).toEqual({ ok: false, problem: "players" });
+    expect(checkTeamFormat("6vs6vs6", 12)).toEqual({ ok: false, problem: "players" });
+    expect(checkTeamFormat("4vs4vs4", 12)).toEqual({ ok: true, value: "4vs4vs4" });
+  });
+  it("au-delà de la longueur maximale → pattern", () => {
+    expect(checkTeamFormat(" ".repeat(TEAM_FORMAT_MAX_LENGTH) + "6v6", 12)).toEqual({ ok: false, problem: "pattern" });
+  });
+  it("teamFormatsFor : toutes les répartitions possibles, 2 → 8 équipes", () => {
+    expect(teamFormatsFor(12)).toEqual(["6vs6", "4vs4vs4", "3vs3vs3vs3", "2vs2vs2vs2vs2vs2"]);
+    expect(teamFormatsFor(9)).toEqual(["3vs3vs3"]);
+    expect(teamFormatsFor(7)).toEqual(["1vs1vs1vs1vs1vs1vs1"]);
+    expect(teamFormatsFor(11)).toEqual([]);
+  });
+  it("displayTeamFormat : multi-équipes cohérent affiché, sinon rien", () => {
+    expect(displayTeamFormat("3vs3vs3vs3", 12)).toBe("3vs3vs3vs3");
+    expect(displayTeamFormat("3vs3vs3vs3", 14)).toBeNull();
+  });
+  it("messages serveur : mention du multi-équipes", () => {
+    expect(teamFormatServerMessages.pattern).toContain("3v3v3v3");
+    expect(teamFormatServerMessages.pattern).toContain("2–8");
+  });
+});
+
+describe("parité équipes × X = nombre maximal de joueurs", () => {
+  it("12 joueurs → 6vs6, … ; 30 → 15vs15, … ; 2 → 1vs1", () => {
+    expect(expectedTeamFormat(12)).toBe("6vs6, 4vs4vs4, 3vs3vs3vs3, 2vs2vs2vs2vs2vs2");
+    expect(expectedTeamFormat(30)?.startsWith("15vs15, 10vs10vs10")).toBe(true);
     expect(expectedTeamFormat(2)).toBe("1vs1");
   });
-  it("max impair, nul ou non entier : aucun format possible", () => {
-    for (const n of [1, 7, 31, 0, -4, 12.5, Number.NaN]) {
+  it("teamSizeFor (2 équipes par défaut, N sinon)", () => {
+    expect(teamSizeFor(12)).toBe(6);
+    expect(teamSizeFor(12, 4)).toBe(3);
+    expect(teamSizeFor(12, 5)).toBeNull();
+    expect(teamSizeFor(18, 9)).toBeNull();
+  });
+  it("max sans répartition égale possible (1, 11, 31, nul, non entier) : aucun format", () => {
+    for (const n of [1, 11, 31, 0, -4, 12.5, Number.NaN]) {
       expect(teamSizeFor(n), String(n)).toBeNull();
       expect(expectedTeamFormat(n), String(n)).toBeNull();
     }
@@ -229,6 +293,10 @@ describe("serveur — POST /api/atlas/submissions (validation identique au clien
     ["6vs5", "team_format_unequal"],
     ["12vs12", "team_format_players"],
     ["5vs5", "team_format_players"],
+    ["3vs4", "team_format_unequal"],
+    ["3v3v3v4", "team_format_unequal"],
+    ["1v1v1v1v1v1v1v1v1", "team_format_pattern"],
+    ["6vs6vs6", "team_format_players"],
   ] as const)
     it(`« ${raw} » pour 12 joueurs → 400 ${code}, rien écrit`, async () => {
       const r = await submit({ team_format: raw });
@@ -238,13 +306,18 @@ describe("serveur — POST /api/atlas/submissions (validation identique au clien
       expect(body.error).toBeTruthy();
       expect(inserted()).toBeUndefined();
     });
+  it("multi-équipes « 3Vs3Vs3Vs3 » pour 12 joueurs → 201, stocké 3vs3vs3vs3", async () => {
+    const r = await submit({ team_format: "3Vs3Vs3Vs3" });
+    expect(r.status).toBe(201);
+    expect(inserted()?.team_format).toBe("3vs3vs3vs3");
+  });
   it("max impair (7) + format quelconque → 400 players", async () => {
     const r = await submit({ players: "7", team_format: "3vs3" });
     expect(r.status).toBe(400);
     expect(((await r.json()) as { code?: string }).code).toBe("team_format_players");
   });
   it("entrée surdimensionnée → 400 (zod), rien écrit", async () => {
-    const r = await submit({ team_format: "6vs6".padEnd(40, " ") });
+    const r = await submit({ team_format: "6vs6".padEnd(TEAM_FORMAT_MAX_LENGTH + 1, " ") });
     expect(r.status).toBe(400);
     expect(inserted()).toBeUndefined();
   });
@@ -295,6 +368,22 @@ describe("serveur — PATCH /api/editor/[id] (édition d'une soumission)", () =>
     expect((await patch({ team_format: "" })).status).toBe(200);
     expect(updatedFormat()).toBeNull();
   });
+  it("multi-équipes valide → 200 canonique ; invalide → 400, rien écrit", async () => {
+    const ok = await patch({ team_format: "2V2v2VS2" });
+    expect(ok.status).toBe(200);
+    expect(updatedFormat()).toBe("2vs2vs2vs2");
+    writes = [];
+    for (const [raw, code] of [
+      ["2v2v2v3", "team_format_unequal"],
+      ["1v1v1v1v1v1v1v1v1", "team_format_pattern"],
+      ["4v4v4", "team_format_players"],
+    ] as const) {
+      const r = await patch({ team_format: raw });
+      expect(r.status, raw).toBe(400);
+      expect(((await r.json()) as { code?: string }).code, raw).toBe(code);
+      expect(updatedFormat(), raw).toBe("not-written");
+    }
+  });
   it("incohérent avec players → 400 code players, rien écrit", async () => {
     const r = await patch({ team_format: "6vs6" });
     expect(r.status).toBe(400);
@@ -324,6 +413,8 @@ describe("publicMap — exposition assainie", () => {
     expect(publicMap(mapRow({ team_format: "4vs4" })).team_format).toBe("4vs4");
     expect(publicMap(mapRow({ team_format: "6vs6" })).team_format).toBeNull();
     expect(publicMap(mapRow()).team_format).toBeNull();
+    expect(publicMap(mapRow({ team_format: "2vs2vs2vs2" })).team_format).toBe("2vs2vs2vs2");
+    expect(publicMap(mapRow({ team_format: "2vs2vs2" })).team_format).toBeNull();
   });
 });
 
@@ -355,6 +446,26 @@ describe("UI — champ à l'étape 02 et badge", () => {
   it("badge : rendu « 6vs6 » si présent, rien sinon", () => {
     expect(render(h(TeamFormatBadge, { format: "6vs6" }))).toContain(">6vs6</span>");
     expect(render(h(TeamFormatBadge, { format: null }))).toBe("");
+  });
+  it("badge multi-équipes : « 3vs3vs3vs3 » rendu tel quel, title complet", () => {
+    const html = render(h(TeamFormatBadge, { format: "3vs3vs3vs3", title: "Format des équipes" }));
+    expect(html).toContain('data-team-format="3vs3vs3vs3"');
+    expect(html).toContain(">3vs3vs3vs3</span>");
+    expect(html).toContain('title="Format des équipes — 3vs3vs3vs3"');
+  });
+  it("aide du champ : multi-équipes listé pour 12 joueurs (×3 locales)", () => {
+    for (const [locale, hint] of [
+      ["fr", "12 joueurs → 6vs6, 4vs4vs4, 3vs3vs3vs3"],
+      ["en", "12 players → 6vs6, 4vs4vs4, 3vs3vs3vs3"],
+      ["zh", "12 名玩家 → 6vs6, 4vs4vs4, 3vs3vs3vs3"],
+    ] as const) {
+      const html = renderIn(h(TeamFormatField, { value: "", onChange: () => {}, players: 12 }), locale);
+      expect(html, locale).toContain(hint);
+    }
+  });
+  it("messages pattern ×3 locales mentionnent le multi-équipes (3v3v3v3)", () => {
+    for (const loc of ["en", "fr", "zh"] as const)
+      expect(catalogs[loc].submit.teamFormat.errors.pattern, loc).toContain("3v3v3v3");
   });
   it("clés submit.teamFormat.* et recap.teamFormat présentes et non vides ×3", () => {
     for (const loc of ["en", "fr", "zh"] as const) {
