@@ -26,6 +26,13 @@ import {
 import type { EditableMap } from "@/lib/map-content";
 import { DeleteCreation } from "@/components/delete-creation";
 import { MapModsField, modListProblem } from "@/components/map-mods-field";
+import { useT } from "@/components/i18n-catalog";
+import {
+  TeamFormatField,
+  teamFormatErrorText,
+  teamFormatProblemFromCode,
+} from "@/components/team-format-field";
+import { checkTeamFormat } from "@/lib/team-format";
 export function MapEditor({
   initial,
   modSuggestions = [],
@@ -35,6 +42,7 @@ export function MapEditor({
   modSuggestions?: readonly string[];
 }) {
   const { t } = useI18n();
+  const tk = useT();
   const [data, setData] = useState(initial),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -59,12 +67,23 @@ export function MapEditor({
       setError(modsProblem);
       return;
     }
+    // 0034 — format des équipes (cartes D1 seulement) : mêmes règles que le
+    // serveur ; vide ⇒ effacé.
+    if (!featured) {
+      const teamCheck = checkTeamFormat(String(form.get("team_format") || ""), data.players);
+      if (!teamCheck.ok) {
+        setError(teamFormatErrorText(tk, teamCheck.problem, data.players));
+        return;
+      }
+    }
     setBusy(true);
     setError("");
     setSaved(false);
     try {
       const r = await fetch(`/api/editor/${data.id}`, { method: "PATCH", body: form });
-      const body = (await r.json()) as { error?: string; revision: number };
+      const body = (await r.json()) as { error?: string; code?: string; revision: number };
+      const teamProblem = teamFormatProblemFromCode(body.code);
+      if (!r.ok && teamProblem) throw new Error(teamFormatErrorText(tk, teamProblem, data.players));
       if (!r.ok) throw new Error(body.error || "保存失败");
       const uploaded = form.get("file");
       const cover = form.get("cover");
@@ -164,6 +183,13 @@ export function MapEditor({
                 required
               />
             </label>
+            {!featured && (
+              <TeamFormatField
+                value={data.team_format ?? ""}
+                onChange={(v) => change("team_format", v)}
+                players={data.players}
+              />
+            )}
             <label>
               <T text={"地图类型"} />
               <Select value={data.category} onValueChange={(v) => change("category", v)}>

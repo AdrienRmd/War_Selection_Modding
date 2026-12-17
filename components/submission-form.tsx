@@ -20,11 +20,20 @@ import { MapModsField, modListProblem } from "@/components/map-mods-field";
 import { LivePreview, MapPreviewCard, type MapDraft } from "@/components/live-preview";
 import { SubmitWizard, type SubmitWizardHandle } from "@/components/submit-wizard";
 import { useT } from "@/components/i18n-catalog";
+import {
+  TeamFormatField,
+  teamFormatErrorText,
+  teamFormatProblemFromCode,
+} from "@/components/team-format-field";
+import { TeamFormatBadge } from "@/components/team-format-badge";
+import { checkTeamFormat } from "@/lib/team-format";
 
 /** Assistant multi-étapes (15/12/2026, demande joueur) : une question à la
  *  fois — 01 nom + auteur (prérempli SB7-a), 02 joueurs max + type, 03
  *  description + mods requis, 04 code de partage + fichiers, 05
- *  récapitulatif + autorisation + envoi. Aucun champ retiré ni ajouté :
+ *  récapitulatif + autorisation + envoi. Aucun champ retiré ; un seul
+ *  ajouté (17/12/2026, m14) : « Format des équipes » (team_format, étape 02,
+ *  optionnel, validé client ET serveur — lib/team-format.ts) :
  *  même <form>, mêmes noms de champs, mêmes garde-fous serveur (l'API
  *  /api/atlas/submissions est inchangée) — les panneaux restent montés
  *  (hidden), la saisie survit aux allers-retours. L'aperçu live (aside,
@@ -48,6 +57,8 @@ export function SubmissionForm({
     [fileName, setFileName] = useState(""),
     [coverName, setCoverName] = useState(""),
     [mapCode, setMapCode] = useState(""),
+    [players, setPlayers] = useState("30"),
+    [teamFormat, setTeamFormat] = useState(""),
     [coverUrl, setCoverUrl] = useState("");
   const formEl = useRef<HTMLFormElement>(null);
   const wizard = useRef<SubmitWizardHandle>(null);
@@ -146,6 +157,15 @@ export function SubmissionForm({
       wizard.current?.revealField("mods");
       return;
     }
+    // 0034 — même règle que le serveur (filet si la validité native a été
+    // contournée) : motif XvX/XvsX, X égaux, 2X = joueurs max.
+    const playersNow = Number(data.get("players"));
+    const teamCheck = checkTeamFormat(String(data.get("team_format") || ""), playersNow);
+    if (!teamCheck.ok) {
+      setError(teamFormatErrorText(tk, teamCheck.problem, playersNow));
+      wizard.current?.revealField("team_format");
+      return;
+    }
     if (!rights) {
       setError("请确认投稿授权与公开范围。");
       return;
@@ -159,7 +179,13 @@ export function SubmissionForm({
         headers: { "X-Submission-Id": id.current },
         body: data,
       });
-      const d = (await r.json()) as { error?: string };
+      const d = (await r.json()) as { error?: string; code?: string };
+      const teamProblem = teamFormatProblemFromCode(d.code);
+      if (!r.ok && teamProblem) {
+        setError(teamFormatErrorText(tk, teamProblem, playersNow));
+        wizard.current?.revealField("team_format");
+        return;
+      }
       if (!r.ok) throw new Error(d.error);
       setDone(true);
     } catch (e) {
@@ -196,6 +222,8 @@ export function SubmissionForm({
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
+  const teamCheckNow = checkTeamFormat(teamFormat, Number(players));
+  const teamFormatShown = teamCheckNow.ok ? teamCheckNow.value : null;
   const recapRow = (label: string, dd: React.ReactNode) => (
     <div>
       <dt>{label}</dt>
@@ -276,9 +304,15 @@ export function SubmissionForm({
                         min={1}
                         max={60}
                         required
-                        defaultValue={30}
+                        value={players}
+                        onChange={(e) => setPlayers(e.target.value)}
                       />
                     </label>
+                    <TeamFormatField
+                      value={teamFormat}
+                      onChange={setTeamFormat}
+                      players={Number(players)}
+                    />
                     <label>
                       <T text={"地图类型"} />{" "}
                       <Select
@@ -421,6 +455,14 @@ export function SubmissionForm({
                           tk("submit.recap.players"),
                           draft.players.trim() ? `${draft.players.trim()} ${t("人")}` : value(""),
                         )}
+                        {recapRow(
+                          tk("submit.recap.teamFormat"),
+                          teamFormatShown ? (
+                            <TeamFormatBadge format={teamFormatShown} />
+                          ) : (
+                            tk("submit.recap.empty")
+                          ),
+                        )}
                         {recapRow(tk("submit.recap.category"), t(draft.category))}
                         {recapRow(tk("submit.recap.summary"), value(draft.summary))}
                         {recapRow(tk("submit.recap.description"), value(brief(draft.description)))}
@@ -518,7 +560,7 @@ export function SubmissionForm({
       </div>
       <aside className="detail-aside submit-aside">
         <LivePreview>
-          <MapPreviewCard draft={{ ...draft, coverUrl }} />
+          <MapPreviewCard draft={{ ...draft, coverUrl, teamFormat: teamFormatShown }} />
         </LivePreview>
       </aside>
     </div>

@@ -10,6 +10,7 @@
  * Cadre `LivePreview` : bouton « Aperçu » repliable (mobile-friendly),
  * ouvert par défaut ; contenu = `<MapPreviewCard/>` (carte) ou
  * `<ModPreviewCard/>` (mod). Sobre, DS : aucune nouvelle couleur. */
+import { TeamFormatBadge } from "@/components/team-format-badge";
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown, Eye, Layers3 } from "lucide-react";
 import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
@@ -30,6 +31,8 @@ export interface MapDraft {
   mods: string;
   coverUrl: string;
   mapCode: string;
+  /** 0034 — format des équipes déjà validé (« 6vs6 ») ; absent/null ⇒ rien. */
+  teamFormat?: string | null;
 }
 
 export function LivePreview({
@@ -115,7 +118,8 @@ export function MapPreviewCard({ draft }: { draft: MapDraft }) {
                 <T text={"玩家数量"} />
               </dt>
               <dd>
-                <T text={draft.players || "—"} /> <T text={"人"} />
+                <T text={draft.players || "—"} /> <T text={"人"} />{" "}
+                <TeamFormatBadge format={draft.teamFormat} />
               </dd>
             </div>
           </dl>

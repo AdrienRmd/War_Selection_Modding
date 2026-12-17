@@ -28,6 +28,7 @@ import {
 import { Status } from "@/components/dossier";
 import { DeleteCreation } from "@/components/delete-creation";
 import type { PublicMap } from "@/components/community-maps";
+import { TeamFormatBadge } from "@/components/team-format-badge";
 import { DeskEmpty, DeskThumb } from "@/components/admin/desk";
 import { MapModsList } from "@/components/map-mods-list";
 import { Tk, useT } from "@/components/i18n-catalog";
@@ -259,13 +260,18 @@ export function SubmissionCard({
         )}
         <div className="adm-card-id">
           <p className="eyebrow">
-            <T text={m.category} /> /{" "}
-            {m.game_version.trim() && (
-              <>
-                <T text={m.game_version} /> /{" "}
-              </>
-            )}
-            <T text={m.players} /> <T text={"人"} />
+            {/* Sur-titre en flex space-between : tout le libellé + badge 0034
+                dans un même élément, pour rester côte à côte. */}
+            <span>
+              <T text={m.category} /> /{" "}
+              {m.game_version.trim() && (
+                <>
+                  <T text={m.game_version} /> /{" "}
+                </>
+              )}
+              <T text={m.players} /> <T text={"人"} />
+              {m.team_format && <TeamFormatBadge format={m.team_format} />}
+            </span>
           </p>
           <h2>
             <T text={m.title} />

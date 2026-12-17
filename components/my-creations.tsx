@@ -115,6 +115,7 @@ export function MyCreations({ kind }: { kind: Kind }) {
             legacy(m.category),
             m.game_version.trim(),
             t("creations.card.playersShort", { n: m.players }),
+            m.team_format ?? "",
           ]
             .filter(Boolean)
             .join(" · "),

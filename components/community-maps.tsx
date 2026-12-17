@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { mapTestStates, mapTestLabels, type MapTestState } from "@/lib/map-code";
 import { VoteButton } from "@/components/vote-button";
+import { TeamFormatBadge } from "@/components/team-format-badge";
 import { mapCategoryToneClass } from "@/lib/map-category-tone";
 import {
   applyCommunityView,
@@ -69,6 +70,8 @@ export type PublicMap = {
   mine?: boolean;
   // 0026 — rang « À la une » (null = pas à la une).
   featured_rank?: number | null;
+  // 0034 — format des équipes « XvsX » (null = non renseigné).
+  team_format?: string | null;
 };
 export type CommunityMapsPage = { items: PublicMap[]; hasMore: boolean };
 const orderKeys: Record<CommunityOrder, string> = {
@@ -411,6 +414,10 @@ export function CommunityMaps({
                     <div>
                       <span>
                         <Users size={15} aria-hidden="true" /> {ck("playersMax", { n: m.players })}
+                        <TeamFormatBadge
+                          format={m.team_format}
+                          title={tk("submit.teamFormat.badgeTitle")}
+                        />
                       </span>
                       <span className="map-card-author">
                         <T text={m.author} />

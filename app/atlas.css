@@ -2043,6 +2043,28 @@ code {
   white-space: nowrap;
   vertical-align: middle;
 }
+/* 0034 — badge « 6vs6 » (format des équipes) à côté du nombre de joueurs.
+   Même gabarit que .verified-chip, teinte neutre (jetons existants). */
+.team-format-chip {
+  display: inline-flex;
+  align-items: center;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 1px 7px;
+  margin-left: 6px;
+  border-radius: 999px;
+  color: var(--foreground);
+  background: var(--ws-neutral-900);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  /* Hérité des sur-titres (.eyebrow en majuscules) : garder « 6vs6 ». */
+  text-transform: none;
+  letter-spacing: normal;
+}
 .map-author-line {
   display: flex;
   align-items: center;

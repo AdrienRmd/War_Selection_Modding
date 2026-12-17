@@ -16,6 +16,7 @@ import { ownMaps } from "@/lib/account-server";
 import { canViewCreation, decideVisibilityChange, visibilityValues } from "@/lib/visibility";
 import { inspectCover } from "@/lib/profile";
 import { mapCodeLooksPlausible, mapTestStates } from "@/lib/map-code";
+import { TEAM_FORMAT_MAX_LENGTH, checkTeamFormat, teamFormatServerMessages } from "@/lib/team-format";
 import {
   creationDeleteAttemptKey,
   deletionRateLimited,
@@ -38,6 +39,9 @@ const fields = z.object({
   // Une ligne par mod, ordre = ordre de chargement (lib/map-mods) : trim + lignes vides retirées.
   mods: z.string().max(4000).default("").transform(normalizeModsText),
   map_code: z.string().trim().max(150),
+  // 0034 — format des équipes (optionnel) ; validé après parse contre
+  // `players` (lib/team-format.ts : motif XvX/XvsX, X égaux, 2X = players).
+  team_format: z.string().max(TEAM_FORMAT_MAX_LENGTH).default(""),
   rights: z.literal("true"),
 });
 const checks = ["ownership", "files", "gameplay", "description"] as const;
@@ -175,6 +179,9 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         body: bytes,
       }).formData();
       const input = fields.parse(Object.fromEntries(form.entries()));
+      const teamFormat = checkTeamFormat(input.team_format, input.players);
+      if (!teamFormat.ok)
+        throw new HttpError(400, teamFormatServerMessages[teamFormat.problem], `team_format_${teamFormat.problem}`);
       const file = form.get("file");
       const cover = form.get("cover");
       // SB5 : code de partage OU ZIP — au moins l'un des deux (comme les
@@ -236,7 +243,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         // existantes (la migration 0008 pose 0 par défaute).
         const authorVerified = input.author.trim() === user.displayName.trim() ? 1 : 0;
         const r = await DB.prepare(
-          "INSERT INTO maps (id, owner_id, author, title, summary, description, game_version, players, category, mods, map_code, status, file_name, file_key, file_size, sha256, cover_key, cover_type, created_at, author_verified) SELECT ?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM maps WHERE owner_id = ? AND status = 'pending') < 3 AND (SELECT COUNT(*) FROM maps WHERE owner_id = ? AND created_at > ?) < 5",
+          "INSERT INTO maps (id, owner_id, author, title, summary, description, game_version, players, category, mods, map_code, status, file_name, file_key, file_size, sha256, cover_key, cover_type, created_at, author_verified, team_format) SELECT ?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM maps WHERE owner_id = ? AND status = 'pending') < 3 AND (SELECT COUNT(*) FROM maps WHERE owner_id = ? AND created_at > ?) < 5",
         )
           .bind(
             id,
@@ -258,6 +265,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
             coverType,
             now,
             authorVerified,
+            teamFormat.value,
             user.userId,
             user.userId,
             since,

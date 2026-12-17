@@ -40,6 +40,20 @@ export const submitEn = {
     confirm: "Review & confirmation",
     confirmIntro: "Check your answers, confirm the sharing terms, then submit for review.",
   },
+  teamFormat: {
+    label: "Team format (optional)",
+    placeholder: "e.g. 6vs6",
+    hint: "{n} players → {format}",
+    hintNone: "{n} players: no even split, leave empty.",
+    optional: "Leave empty if the map has no fixed teams.",
+    badgeTitle: "Team format",
+    errors: {
+      pattern: "Use the form XvsX or XvX (e.g. 6vs6, 6v6), with numbers from 1 to 99.",
+      unequal: "Both teams must have the same size (e.g. 6vs6).",
+      players: "The format must match max players: {n} players → {format}.",
+      playersNone: "{n} players cannot be split into two equal teams: leave the format empty.",
+    },
+  },
   recap: {
     title: "Final recap",
     intro: "Everything below will be sent to the moderators.",
@@ -48,6 +62,7 @@ export const submitEn = {
     nameMod: "Mod name",
     author: "Author / team",
     players: "Max players",
+    teamFormat: "Team format",
     category: "Map type",
     kind: "Mod type",
     usage: "Usage status",

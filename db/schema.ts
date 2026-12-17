@@ -62,6 +62,9 @@ export const maps = sqliteTable(
     // 0024 : visibilité choisie par l'auteur ('public' | 'private'),
     // indépendante du statut de modération (lib/visibility.ts).
     visibility: text("visibility").notNull().default("public"),
+    // 0034 (m14-mapformat) : format des équipes « XvsX » (lib/team-format.ts),
+    // NULL = non renseigné. Additif, aucune réécriture des lignes existantes.
+    teamFormat: text("team_format"),
   },
   (t) => [
     index("idx_maps_status_created").on(t.status, t.createdAt),
