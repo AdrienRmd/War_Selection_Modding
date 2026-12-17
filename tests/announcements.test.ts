@@ -232,7 +232,7 @@ describe("rendu accueil", () => {
     expect(html).not.toContain("<b>");
   });
 
-  it("corps structuré (m16a → m23) : accroche, tuiles, encadré, PS — toujours échappé", () => {
+  it("corps structuré (m16a → m32) : accroche, liste épurée, objectif, PS — toujours échappé", () => {
     const html = render(
       h(LocaleProvider, {
         initial: "fr",
@@ -254,9 +254,11 @@ describe("rendu accueil", () => {
     // m23-annonce : rendu par rôle (lib/announcement-layout), texte inchangé.
     expect(html).toContain('<p class="ds-reveal home-ann-p home-ann-lead" style="--ds-i:0">Au menu :</p>');
     expect(html).toContain('<ul class="home-ann-features" role="list">');
-    expect(html).toContain('<span class="home-ann-feature-mark" aria-hidden="true">01</span><span class="home-ann-feature-text">Archives de mods</span>');
-    expect(html).toContain('<span class="home-ann-feature-text">&lt;i&gt;Cartes&lt;/i&gt;</span>');
-    expect(html).toContain('style="--ds-i:2"');
+    // m32-annonce2 : liste épurée, ni numéros ni décalage par item.
+    expect(html).toContain('<li class="home-ann-feature">Archives de mods</li>');
+    expect(html).toContain('<li class="home-ann-feature">&lt;i&gt;Cartes&lt;/i&gt;</li>');
+    expect(html).not.toContain("home-ann-feature-mark");
+    expect(html).not.toMatch(/>0[1-9]</);
     expect(html).toContain('home-ann-callout" style="--ds-i:0">Merci !</p>');
     expect(html).toContain('<span class="home-ann-ps-tag">PS</span> publiez vos mods</p>');
     expect(html).not.toContain("<i>");
