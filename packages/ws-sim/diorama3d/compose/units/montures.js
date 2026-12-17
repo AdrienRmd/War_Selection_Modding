@@ -243,7 +243,8 @@ DIO.units((() => {
           for (const x of [-1.0, 0, 1.0]) o.steel.push(K.box(0.92, 1.2, 1.82, x, 2.5, 0));
           o.steel.push(K.box(0.9, 0.7, 1.12, 1.78, 3.0, 0));
           o.wood.push(K.box(2.2, 0.12, 2.0, -0.3, 3.46, 0)); // plateforme
-          o.dark.push(K.box(2.2, 0.3, 0.05, -0.3, 3.65, 1.0), K.box(2.2, 0.3, 0.05, -0.3, 3.65, -1.0));
+          /* parapet de camp (intégration : distingue la plateforme du howdah v3 au P1, D 0,095 → ≥ 0,10) */
+          o.camp.push(K.box(2.2, 0.5, 0.06, -0.3, 3.75, 1.0), K.box(2.2, 0.5, 0.06, -0.3, 3.75, -1.0));
           if (v === "mitrailleuse") { mg(o, K, 0.1, 3.95, 0, 0); return; }
           K.barrel(o.dark, 0.32, 0.26, 0.85, -0.5, 3.55, 0, 1.0, 10); // mortier trapu
           o.dark.push(K.box(0.7, 0.3, 0.7, -0.5, 3.65, 0));

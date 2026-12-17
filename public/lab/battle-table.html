@@ -5368,6 +5368,1710 @@ function horse(o, s = 1, caparison = false) {
 function wheels(o, xs, zs, r = 0.48) {
   for (const x of xs) for (const z of zs) o.dark.push(cyl(r, r, 0.14, x, r, z, Math.PI / 2, 0, 0, 10));
 }
+/* ── compose/registry.js ── */
+/* compose/registry.js — SOCLE diorama-v4 (S0) : registre DIO, kit K,
+   résolution typeOf(id), validation, jetons de couleur.
+   Fragment de script (ni import ni export) injecté dans SCENE avant MODELS
+   et évalué aussi dans Node (vm) par build.mjs pour la validation : tout ce
+   qui touche THREE / MODELS est résolu PARESSEUSEMENT (au premier appel). */
+const DIO = (() => {
+  /* §3.5 — jetons de couleur (seul endroit où vivent les valeurs). */
+  const TOKENS = {
+    dark: "#30343b", steel: "#9aa0a8", wood: "#6b5335", bone: "#d6cfbf", hide: "#5c4430", stone: "#6e6a62",
+    ink: "#8b96a5", smoke: "#8b96a5", fire: "#fbbf24", fire2: "#f59e0b", spark: "#ffe9a6", choc: "#ffc46b",
+    tracer: "#fff2c8", arrow: "#e8dfc8", bolt: "#b9bec6", crater: "#0b0f15",
+  };
+  const CLASSES = ["volley", "flat", "pellet", "musket", "rifle", "burst", "stream", "lob", "ball", "shell", "mortar", "rocket", "grenade", "canister", "gas", "blast", "melee", "pikes", "charge", "trample", "ram"];
+  const PRIMS_P1 = ["dust", "sparks", "splinters", "smoke", "flash", "boom", "crater", "shake", "ring", "slash", "fire", "stream"];
+  const PRIMS_P2 = ["gas", "recoil", "lunge"];
+  const SHAPES = ["shaft", "sphere", "rock", "shell", "pellet", "tracer", "none"];
+  const PREFIX = { infanterie: "inf.", montures: "mon.", artillerie: "art." };
+  /* Défauts d'un projectile (mêmes champs que PROJ v3). */
+  const PROJ_DEF = { shape: "shaft", len: 0.9, thick: 0.022, color: "arrow", arc: 6, slow: 1, y0: 1.6, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 1, gap: 0, spread: 0, launchWindow: 0.22 };
+
+  const TYPES = {}, BYID = {}, FX = {}, FXVAR = {}, errors = [], modules = [];
+  const strip = (id) => String(id).replace(/#\d+$/, "").replace(/^WarSelection\//, "");
+
+  const DIO = {
+    TOKENS, CLASSES, PRIMS_P1, PRIMS_P2, SHAPES, PREFIX, TYPES, BYID, FX, FXVAR, errors, modules,
+    /* Enregistrement d'une famille de modèles. `exemple: true` = module de
+       démonstration (priorité basse : remplacé sans erreur par le module
+       propriétaire de la famille dès qu'il déclare le même type). */
+    units(mod) {
+      const fam = mod && mod.family, pre = PREFIX[fam], low = !!mod.exemple;
+      modules.push({ kind: "units", family: fam, exemple: low, n: Object.keys((mod && mod.types) || {}).length });
+      if (!pre) { errors.push("famille inconnue : " + fam); return; }
+      for (const [t, d] of Object.entries(mod.types || {})) {
+        if (!t.startsWith(pre)) { errors.push(t + " : préfixe ≠ " + pre); continue; }
+        const prev = TYPES[t];
+        if (prev && !(prev.exemple && !low)) { if (!low) errors.push("type déclaré 2 fois : " + t); continue; }
+        if (prev) for (const raw of prev.ids) delete BYID[strip(raw.split(":")[0])];
+        if (typeof d.model !== "function") errors.push(t + " : model n'est pas une fonction");
+        if (!Array.isArray(d.ids) || !d.ids.length) errors.push(t + " : aucun id");
+        if (d.fall && ("sx" in d.fall || "sz" in d.fall || "aspect" in d.fall)) errors.push(t + " : fall.sx/sz/aspect interdits (emprise figée)");
+        TYPES[t] = { ...d, type: t, family: fam, exemple: low };
+        for (const raw of d.ids || []) {
+          const [id, v] = String(raw).split(":");
+          if (v !== undefined && !/^[a-z0-9_]+$/.test(v)) errors.push(t + " : variante invalide " + raw);
+          if (BYID[id]) errors.push("id déclaré 2 fois : " + id + " (" + BYID[id].type + ", " + t + ")");
+          BYID[id] = { type: t, variant: v || null };
+        }
+      }
+    },
+    /* Enregistrement des effets d'une famille. */
+    fx(mod) {
+      const low = !!(mod && mod.exemple);
+      modules.push({ kind: "fx", family: mod && mod.family, exemple: low, n: Object.keys((mod && mod.fx) || {}).length });
+      for (const [t, d] of Object.entries((mod && mod.fx) || {})) {
+        if (FX[t] && !(FX[t].exemple && !low)) { if (!low) errors.push("fx déclaré 2 fois : " + t); continue; }
+        FX[t] = { ...d, exemple: low };
+      }
+      for (const [k, d] of Object.entries((mod && mod.variants) || {})) if (!FXVAR[k] || !low) FXVAR[k] = d;
+    },
+    /* id du roster (avec ou sans « WarSelection/ », « #n ») → {type, variant} | null */
+    typeOf(id) { return BYID[strip(id)] || null; },
+    /* Effet résolu (type + surcharge partielle de variante). */
+    fxOf(type, v) {
+      const base = FX[type];
+      if (!base) return null;
+      const o = v ? FXVAR[type + ":" + v] : null;
+      if (!o) return base;
+      return { ...base, ...o, proj: base.proj || o.proj ? { ...(base.proj || {}), ...(o.proj || {}) } : undefined, muzzle: "muzzle" in o ? o.muzzle : base.muzzle };
+    },
+    melee(type, v) { const f = DIO.fxOf(type, v); return (f && f.melee) || null; },
+    hex(tok) { return TOKENS[tok] || null; },
+  };
+  return DIO;
+})();
+/* ── Partie navigateur seulement (THREE, géométrie, MODELS) : ignorée par
+   la validation Node, qui ne définit pas THREE. ── */
+if (typeof THREE !== "undefined") {
+  const K = {
+    THREE, part, box, cyl, cone, ball, arc, man, horse, wheels,
+    barrel: (...a) => barrel(...a), wheel: (...a) => wheel(...a),
+    legacy: (kind) => (o) => MODELS[kind](o),
+    SLOTS,
+  };
+  DIO.K = K;
+  const GEO_CACHE = {};
+  /* Géométrie d'un type (clé type|variante), fusionnée par SLOT. */
+  DIO.model = (type, v) => {
+    const key = type + "|" + (v || "");
+    if (!GEO_CACHE[key]) {
+      const o = newParts();
+      DIO.TYPES[type].model(o, K, v || null);
+      GEO_CACHE[key] = Object.fromEntries(SLOTS.filter((s) => o[s].length).map((s) => [s, merge(o[s])]));
+    }
+    return GEO_CACHE[key];
+  };
+  DIO.tris = (type, v) => Object.values(DIO.model(type, v)).reduce((s, g) => s + g.index.count / 3, 0);
+  const PJ_CACHE = {};
+  /* Projectile d'un type au format PROJ v3 (couleur → entier). */
+  DIO.proj = (type, v) => {
+    const key = type + "|" + (v || "");
+    if (!(key in PJ_CACHE)) {
+      const f = DIO.fxOf(type, v);
+      PJ_CACHE[key] = f && f.proj ? (() => {
+        const p = { ...PROJ_DEFAULTS(), ...f.proj };
+        p.color = new THREE.Color(DIO.TOKENS[p.color] || DIO.TOKENS.arrow).getHex();
+        p.dioType = type; p.dioVariant = v || null;
+        return p;
+      })() : null;
+    }
+    return PJ_CACHE[key];
+  };
+  function PROJ_DEFAULTS() { return { shape: "shaft", len: 0.9, thick: 0.022, arc: 6, slow: 1, y0: 1.6, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 1, gap: 0, spread: 0, launchWindow: 0.22 }; }
+}
+
+/* ── compose/fx/_core.js ── */
+/* compose/fx/_core.js — primitives d'effet (diorama-v4, §3.4).
+   Fragment de script évalué dans SCENE (navigateur) et dans Node (vm, sans
+   THREE : seule la liste des primitives sert à la validation).
+   DÉTERMINISTE (hrand, aucun Math.random) et SCRUBBABLE : emit() ne fait
+   qu'enregistrer des événements datés pendant la construction du plan ;
+   render(t) est une fonction pure de t qui pousse des points dans le nuage
+   fx v3 (un seul draw call). flash/boom/crater/shake réutilisent les
+   tableaux v3 (flashes, booms, quakes) via flush(). */
+const FXCORE = (() => {
+  const P1 = {}, events = [], logs = [], pend = { boom: [], shake: [] };
+  let seq = 0;
+  const C = {};
+  const col = (tok, def) => {
+    const k = tok || def;
+    return C[k] || (C[k] = new THREE.Color(DIO.TOKENS[k] || DIO.TOKENS[def]));
+  };
+  const H = (e, k) => hrand(e.seed, k);
+  /* Repère local : fwd = direction source → point (horizontale), side = ⟂. */
+  const frame = (e) => {
+    if (e.fw) return e;
+    let dx = e.at.x - e.from.x, dz = e.at.z - e.from.z;
+    const l = Math.hypot(dx, dz) || 1;
+    e.fw = [dx / l, dz / l]; e.sd = [-dz / l, dx / l]; e.dist = Math.hypot(e.at.x - e.from.x, e.at.y - e.from.y, e.at.z - e.from.z);
+    return e;
+  };
+  /* ── Primitives P1 : (e, s) → points ; s = âge en secondes ── */
+  P1.dust = { life: (a) => a.life || 1.2, draw(e, s) {
+    const a = e.a, n = a.n || 8, size = a.size || 0.4, rise = a.rise ?? 0.8, life = a.life || 1.2, q = s / life, c = col(a.color, "stone");
+    for (let k = 0; k < n; k++) {
+      let x = e.at.x, z = e.at.z;
+      const ang = H(e, k) * Math.PI * 2, r = (0.15 + q * 1.1) * (0.4 + size) * (0.4 + H(e, k + 50));
+      if (a.shape === "ring") { x += Math.cos(ang) * (0.3 + q * 2.4); z += Math.sin(ang) * (0.3 + q * 2.4); }
+      else if (a.shape === "trail") { const b = H(e, k + 90) * 3; x -= e.fw[0] * b; z -= e.fw[1] * b; x += Math.cos(ang) * r * 0.5; z += Math.sin(ang) * r * 0.5; }
+      else { x += Math.cos(ang) * r; z += Math.sin(ang) * r; }
+      const y = 0.1 + rise * (0.4 + 0.6 * H(e, k + 20)) * Math.sin(Math.min(1, q * 1.6) * Math.PI * 0.5) * (1 - 0.45 * q);
+      fx(x, y, z, c, 0.62 * (1 - q), size * (0.6 + q * 1.4));
+    }
+  } };
+  P1.sparks = { life: () => 0.32, draw(e, s) {
+    const a = e.a, n = a.n || 8, sp = a.speed || 3, dir = a.dir || "fan", c = col(a.color, "spark"), q = s / 0.32;
+    for (let k = 0; k < n; k++) {
+      let vx, vy, vz;
+      if (dir === "fwd") { const f = sp * (0.7 + 0.6 * H(e, k)), l = (H(e, k + 7) - 0.5) * (a.lat ?? 0.4) * 2; vx = e.fw[0] * f + e.sd[0] * l; vz = e.fw[1] * f + e.sd[1] * l; vy = 0.6 * H(e, k + 3); }
+      else if (dir === "down") { const ang = H(e, k) * 6.283; vx = Math.cos(ang) * 1.2; vz = Math.sin(ang) * 1.2; vy = -2 - H(e, k + 3); }
+      else { const ang = H(e, k) * 6.283; vx = Math.cos(ang) * sp; vz = Math.sin(ang) * sp; vy = (a.up ?? 1.2) * (0.5 + H(e, k + 3)); }
+      let y = e.at.y + vy * s - 4.9 * s * s;
+      if (y < 0.05) y = 0.05 + Math.abs(y - 0.05) * 0.3; // rebond au sol
+      fx(e.at.x + vx * s, y, e.at.z + vz * s, c, 1 - q * 0.8, 0.13);
+    }
+  } };
+  P1.splinters = { life: () => 1.0, draw(e, s) {
+    const a = e.a, n = a.n || 8, sp = a.speed || 3, c = col(a.color, "wood");
+    const back = a.back ? -1 : 0;
+    for (let k = 0; k < n; k++) {
+      const ang = H(e, k) * 6.283, f = sp * (0.4 + 0.6 * H(e, k + 5));
+      const vx = Math.cos(ang) * f + back * e.fw[0] * sp, vz = Math.sin(ang) * f + back * e.fw[1] * sp, vy = (a.rise ?? 1) * 4 * (0.5 + H(e, k + 9));
+      const y = Math.max(0.06, e.at.y + vy * s - 4.9 * s * s);
+      fx(e.at.x + vx * Math.min(s, 0.8), y, e.at.z + vz * Math.min(s, 0.8), c, 0.95 * (1 - s), 0.14);
+    }
+  } };
+  P1.smoke = { life: (a) => a.life || 2, draw(e, s) {
+    const a = e.a, n = a.n || 4, size = a.size || 0.8, life = a.life || 2, q = s / life, d = a.drift || [0, 0.3, 0.3], c = col(a.color, "ink");
+    const o = a.at === "from" ? e.from : e.at;
+    for (let k = 0; k < n; k++) {
+      const j = (H(e, k) - 0.5) * size * 1.2, jz = (H(e, k + 11) - 0.5) * size * 1.2;
+      fx(o.x + j + d[0] * s + e.fw[0] * k * (a.line || 0), o.y + 0.2 + d[1] * s + H(e, k + 3) * 0.3, o.z + jz + d[2] * s + e.fw[1] * k * (a.line || 0) + e.sd[1] * 0, c, 0.5 * (1 - q), size * (0.7 + q * 1.6));
+    }
+  } };
+  P1.ring = { life: (a) => a.life || 0.6, draw(e, s) {
+    const a = e.a, life = a.life || 0.6, q = s / life, R = (a.r || 3) * (a.wall ? Math.min(q, 0.35) / 0.35 * 0.5 : q), c = col(a.color, "stone");
+    for (let k = 0; k < 24; k++) {
+      const ang = (k / 24) * 6.283;
+      if (a.wall && Math.cos(ang) * e.fw[0] + Math.sin(ang) * e.fw[1] > 0.2) continue; // s'arrête sur le front
+      fx(e.at.x + Math.cos(ang) * R, 0.15, e.at.z + Math.sin(ang) * R, c, 0.7 * (1 - q), 0.35);
+    }
+  } };
+  P1.slash = { life: (a) => a.life || 0.15, draw(e, s) {
+    const a = e.a, life = a.life || 0.15, q = s / life, R = (a.d || 1.2) / 2, c = col(a.color, "bone");
+    const cx = e.at.x - e.fw[0] * 0.3, cz = e.at.z - e.fw[1] * 0.3, cy = 1.3, sweep = Math.min(1, q * 1.6);
+    for (let k = 0; k <= 16; k++) {
+      const u = k / 16; if (u > sweep) break;
+      const ang = Math.PI * u;
+      let x, y, z;
+      if (a.axis === "v") { x = cx + e.fw[0] * Math.sin(ang) * R; z = cz + e.fw[1] * Math.sin(ang) * R; y = cy + Math.cos(ang) * R; }
+      else { x = cx + e.fw[0] * Math.sin(ang) * R + e.sd[0] * Math.cos(ang) * R; z = cz + e.fw[1] * Math.sin(ang) * R + e.sd[1] * Math.cos(ang) * R; y = cy; }
+      fx(x, y, z, c, 0.95 * (1 - q * 0.7), 0.16 + 0.08 * (1 - u));
+    }
+  } };
+  P1.fire = { life: (a) => a.life || 1.2, draw(e, s) {
+    const a = e.a, n = a.n || 8, size = a.size || 0.5, life = a.life || 1.2, q = s / life;
+    for (let k = 0; k < n; k++) {
+      const ph = (s * 1.8 + H(e, k)) % 1;
+      fx(e.at.x + (H(e, k + 4) - 0.5) * size * 2, 0.1 + ph * size * 2.2, e.at.z + (H(e, k + 8) - 0.5) * size * 2, col(ph < 0.4 ? "fire" : "fire2"), 0.9 * (1 - ph) * (1 - q * 0.6), size * (1 - ph * 0.5));
+    }
+  } };
+  P1.stream = { life: (a) => a.life || 0.9, draw(e, s) {
+    const a = e.a, n = a.n || 20, life = a.life || 0.9, k0 = (a.k || [0.15, 0.7])[0], k1 = (a.k || [0.15, 0.7])[1];
+    const L = Math.min(a.len || 8, e.dist || 8), fade = s > life - 0.15 ? (life - s) / 0.15 : 1;
+    for (let k = 0; k < n; k++) {
+      const u = (s * 2.2 + k / n) % 1, d = u * L, sw = (H(e, k) - 0.5) * u * 0.9;
+      fx(e.from.x + e.fw[0] * d + e.sd[0] * sw, e.from.y + (e.at.y - e.from.y) * (d / (e.dist || 1)) + Math.sin(u * Math.PI) * 0.35, e.from.z + e.fw[1] * d + e.sd[1] * sw,
+        col(u < 0.35 ? "fire" : "fire2"), 0.95 * fade, k0 + (k1 - k0) * u);
+    }
+  } };
+  /* P2 implémentée simplement (nuage bas) ; recoil / lunge : no-op déclarés. */
+  P1.gas = { p2: true, life: (a) => a.life || 6, draw(e, s) {
+    const a = e.a, n = a.n || 12, life = a.life || 6, q = s / life, r0 = a.r0 || 0.6, r1 = a.r1 || 2.2, c = col(a.color, "bone");
+    for (let k = 0; k < n; k++) {
+      const ang = H(e, k) * 6.283, r = (0.3 + q * 2.5) * (0.5 + H(e, k + 3));
+      fx(e.at.x + Math.cos(ang) * r, 0.3 + H(e, k + 6) * 0.9, e.at.z + Math.sin(ang) * r + (a.drift || 2) * q, c, 0.35 * (1 - q), r0 + (r1 - r0) * q);
+    }
+  } };
+  const IMMEDIATE = { flash: 1, boom: 1, crater: 1, shake: 1 };
+  const NOOP = { recoil: 1, lunge: 1 };
+  const P3 = (v) => ({ x: v.x, y: v.y, z: v.z });
+  const api = {
+    has: (p) => !!(P1[p] || IMMEDIATE[p]),
+    /* Enregistre une primitive datée. at = point d'effet, from = source. */
+    emit(p, args, t0, at, from, type) {
+      const a = args || {};
+      if (type) api.log(type, "prim", t0, p);
+      if (NOOP[p]) return;
+      if (p === "flash") { flashes.push({ t0, at: at.clone ? at.clone() : at, scale: a.scale || 1 }); return; }
+      if (p === "boom" || p === "crater") { pend.boom.push({ t: t0, at: { x: at.x, y: 0.05, z: at.z }, boom: p === "boom" ? a.scale || 0.5 : 0, crater: p === "crater" ? a.r || 0.5 : a.crater || 0 }); return; }
+      if (p === "shake") { const v = a.v || [a.amp || 1, a.ms || 150]; pend.shake.push({ t: t0, amp: v[0], ms: v[1] }); return; }
+      const P = P1[p];
+      if (!P) return;
+      const e = frame({ p, a, t0, at: P3(at), from: P3(from || at), seed: 7001 + seq++ });
+      e.t1 = t0 + P.life(a) + 0.05;
+      events.push(e);
+    },
+    /* Liste de primitives (impact[] / melee[] / muzzle) ; mul = ×n (acte choc). */
+    play(list, t0, at, from, type, mul = 1) {
+      for (const it of list || []) {
+        const a = mul !== 1 && it.n ? { ...it, n: Math.round(it.n * mul) } : it;
+        const dt = it.dt || 0;
+        api.emit(it.p, a, t0 + dt, it.at === "from" ? from : at, from, type);
+      }
+    },
+    log(type, key, t0, p) { logs.push({ type, key, t0, p }); },
+    /* Après la construction des booms/quakes v3 : y verse boom/crater/shake. */
+    flush(booms, quakes) {
+      let i = 900000;
+      for (const b of pend.boom) booms.push({ t: b.t, at: new THREE.Vector3(b.at.x, 0.05, b.at.z), boom: b.boom, crater: b.crater, i: i++ });
+      for (const q of pend.shake) quakes.push({ t: q.t, amp: q.amp, ms: q.ms });
+      pend.boom.length = 0; pend.shake.length = 0;
+    },
+    render(t) {
+      for (const e of events) {
+        if (t < e.t0 || t > e.t1) continue;
+        P1[e.p].draw(e, t - e.t0);
+      }
+    },
+    /* Compteurs par type à l'instant t (scrubbable : f(t) seulement). */
+    fxLog(t) {
+      const out = {};
+      for (const l of logs) {
+        if (l.t0 > t) continue;
+        const o = out[l.type] || (out[l.type] = { launch: 0, impact: 0, muzzle: 0, melee: 0, extra: 0, prims: {} });
+        if (l.key === "prim") o.prims[l.p] = (o.prims[l.p] || 0) + 1; else o[l.key]++;
+      }
+      return out;
+    },
+    count: () => events.length,
+    first(type) { let m = Infinity; for (const l of logs) if (l.type === type && l.key !== "prim" && l.t0 < m) m = l.t0; return m === Infinity ? null : m; },
+  };
+  return api;
+})();
+
+/* ── compose/units/artillerie.js ── */
+/* compose/units/artillerie.js — lane C — types art.* (diorama-v4)
+   Fragment de script (ni import ni export) : UNE instruction DIO.units(…).
+   17 portages diorama-v3 (K.legacy) + servants, 6 types neufs (chars,
+   blindés à roues, Goliath) et leurs variantes. Repère SOLDAT : sol y = 0,
+   regard +x, z = largeur. Matériaux = SLOTS uniquement, aucune couleur. */
+DIO.units((() => {
+  const PI = Math.PI;
+  /* Pose un sous-modèle (servant, tourelle…) translaté (x, z) et tourné ry. */
+  const at = (o, K, x, z, ry, fn, y = 0) => {
+    const t = Object.fromEntries(K.SLOTS.map((s) => [s, []]));
+    fn(t);
+    const M = new K.THREE.Matrix4().compose(
+      new K.THREE.Vector3(x, y, z),
+      new K.THREE.Quaternion().setFromEuler(new K.THREE.Euler(0, ry, 0)),
+      new K.THREE.Vector3(1, 1, 1),
+    );
+    for (const s of K.SLOTS) for (const g of t[s]) o[s].push(g.applyMatrix4(M));
+  };
+  /* Servant : homme debout + casque/bonnet selon l'époque. */
+  const crew = (o, K, x, z, ry, hat = "steel", extra) =>
+    at(o, K, x, z, ry, (t) => {
+      K.man(t);
+      if (hat === "steel") t.steel.push(K.cyl(0.2, 0.24, 0.12, 0, 1.92, 0, 0, 0, 0, 8));
+      else if (hat) t[hat].push(K.cyl(0.17, 0.19, 0.2, 0, 1.95, 0, 0, 0, 0, 8));
+      if (extra) extra(t);
+    });
+  /* Chenilles : patin + galets (n) — z = ±zc. */
+  const tracks = (o, K, L, h, w, zc, n, y = 0) => {
+    for (const z of [zc, -zc]) {
+      o.dark.push(K.box(L, h, w, 0, y + h / 2, z));
+      for (let i = 0; i < n; i++) o.steel.push(K.cyl(h * 0.32, h * 0.32, w * 1.08, -L / 2 + h * 0.4 + (i * (L - h * 0.8)) / Math.max(1, n - 1), y + h * 0.36, z, PI / 2, 0, 0, 6));
+    }
+  };
+  const ROOF_RAM = (o, K) => { // bélier v3 re-tracé (variante « div » : toit acier + tête de démon)
+    K.wheels(o, [0.95, -0.95], [0.82, -0.82], 0.4);
+    for (const z of [0.7, -0.7]) o.wood.push(K.box(2.9, 0.2, 0.2, 0, 0.55, z));
+    for (const [x, z] of [[1.2, 0.7], [1.2, -0.7], [-1.2, 0.7], [-1.2, -0.7]]) o.dark.push(K.box(0.2, 1.5, 0.2, x, 1.35, z));
+    for (const z of [0.44, -0.44]) o.steel.push(K.box(3.2, 0.12, 1.05, 0, 2.3, z, Math.sign(z) * 0.62, 0, 0));
+    o.dark.push(K.box(3.2, 0.2, 0.2, 0, 2.65, 0));
+    o.wood.push(K.cyl(0.2, 0.2, 3.3, 0.35, 1.3, 0, 0, 0, -PI / 2, 8));
+    o.dark.push(K.cone(0.34, 0.7, 2.3, 1.3, 0, 0, 0, -PI / 2)); // tête de démon
+    o.bone.push(K.cone(0.07, 0.6, 2.1, 1.75, 0.22, 0.5, 0, -0.4), K.cone(0.07, 0.6, 2.1, 1.75, -0.22, -0.5, 0, -0.4));
+    for (const z of [0.8, -0.8]) o.camp.push(K.box(2.5, 0.55, 0.04, 0, 1.25, z));
+  };
+  const TYPES = {
+    "art.catapult": {
+      label: ["catapulte", "catapultes", 1], ids: ["3/ee/catapult"],
+      glyph: "M1.5 11.5 H12.5 M4 11.5 L10.5 3 M9.5 2 H12 V4.5",
+      model(o, K) {
+        K.legacy("catapult")(o);
+        crew(o, K, -2.0, 0.55, 0, "hide", (t) => t.wood.push(K.box(0.1, 0.1, 0.6, 0.3, 1.2, -0.3)));
+        crew(o, K, -2.0, -0.55, 0, "hide", (t) => t.wood.push(K.box(0.1, 0.1, 0.6, 0.3, 1.2, 0.3)));
+        o.wood.push(K.cyl(0.14, 0.14, 1.5, -1.6, 0.85, 0, PI / 2, 0, 0, 8)); // treuil
+      },
+    },
+    "art.onager": {
+      label: ["onagre", "onagres"], ids: ["3/ew/onager"],
+      glyph: "M1.5 11.5 H12.5 M5 11.5 L7 2.5 M9.5 11.5 V5.5 H6.2",
+      model(o, K) { K.legacy("onager")(o); crew(o, K, -1.7, 0.7, 0.3, "hide"); },
+    },
+    "art.ballista": {
+      label: ["baliste", "balistes", 1], ids: ["3/aw/ballista"],
+      glyph: "M2 7 H12.5 M8 2 Q4.5 7 8 12 M10.5 5 L12.5 7 L10.5 9",
+      model(o, K) { K.legacy("ballista")(o); crew(o, K, -1.6, 0, 0, "bone"); },
+    },
+    "art.springald": {
+      label: ["espringale", "espringales", 1], ids: ["3/ae/springald"],
+      glyph: "M3 3 V11 H11 V3 Z M3 7 H13",
+      model(o, K) { K.legacy("springald")(o); },
+    },
+    "art.ram": {
+      label: ["bélier", "béliers"], ids: ["3/ee/ram", "4/ps/ram:div"],
+      glyph: "M2 5 L7 2 L12 5 M3 8.5 H12.5 M3 11.5 H11",
+      model(o, K, v) { if (v === "div") ROOF_RAM(o, K); else K.legacy("ram")(o); },
+    },
+    "art.bombard": {
+      label: ["bombarde", "bombardes", 1], ids: ["3/ew/bombard/elevation"],
+      glyph: "M2 10 L11 6.5 M10 4 L12.5 9 M3 12 H8",
+      model(o, K) { K.legacy("bombard")(o); },
+    },
+    "art.cannon": {
+      label: ["canon", "canons"], ids: ["3/aw/cannon/elevation", "3/ee/cannon/elevation", "3/ew/cannon/elevation"],
+      glyph: "M2 9 L12 5 M4.5 11 m-1.5 0 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0",
+      model(o, K) {
+        K.legacy("cannon")(o);
+        crew(o, K, 0.2, 1.25, 0, "dark", (t) => t.wood.push(K.cyl(0.03, 0.03, 2.0, 0.45, 1.1, 0.36, 0, 0, -1.25, 4), K.cyl(0.08, 0.08, 0.18, 1.35, 1.48, 0.36, 0, 0, -1.25, 6)));
+        crew(o, K, -1.6, -1.0, 0.4, "dark");
+      },
+    },
+    "art.handcannon": {
+      label: ["canon à main", "canons à main"], ids: ["3/ae/cannon/elevation"],
+      glyph: "M2 9 L12 6 M9 7 V12.5 M7.5 12.5 H10.5",
+      model(o, K) { // ajout v4 : équipe de pièce (chargeur à la poudre + porte-mèche), caisson
+        K.legacy("handcannon")(o);
+        crew(o, K, -0.9, 1.0, 0.3, "dark", (t) => t.wood.push(K.cyl(0.03, 0.03, 1.6, 0.35, 0.95, 0.36, 0, 0, -0.25, 4)));
+        crew(o, K, -1.0, -1.3, -0.2, "hide", (t) => t.wood.push(K.box(0.35, 0.3, 0.3, 0.25, 1.1, 0.36)));
+        o.wood.push(K.box(0.8, 0.5, 0.55, -1.9, 0.25, 0));
+      },
+    },
+    "art.rocketcart": {
+      label: ["canon à fusées", "canons à fusées"], ids: ["3/ae/rocket_dragon"],
+      glyph: "M3 12 L11 3 M11 3 L8.5 3.5 M11 3 L10.5 5.5 M2 8.5 L6 12.5",
+      model(o, K) { K.legacy("rocketcart")(o); },
+    },
+    "art.lightmortar": {
+      label: ["mortier léger", "mortiers légers"], ids: ["4/chn/mortar", "4/it/grenadetrower", "5/trench_mortar", "4/hu/mortar:gaz"],
+      glyph: "M5 11.5 L9 3 M3 12 H10 M9 12 L11 8",
+      model(o, K, v) {
+        K.legacy("lightmortar")(o);
+        /* ajout v4 : pourvoyeur debout avec obus, chef de pièce, caisses de munitions */
+        crew(o, K, -0.7, 1.05, 0, "steel", (t) => t.dark.push(K.cyl(0.07, 0.06, 0.4, 0.3, 1.25, 0.36, 0, 0, 0.3, 6)));
+        crew(o, K, -1.3, -0.8, 0.3, "steel");
+        o.wood.push(K.box(0.7, 0.35, 0.45, -1.6, 0.18, 0.4), K.box(0.7, 0.35, 0.45, -1.6, 0.53, 0.4));
+        if (v === "gaz") { // masque à gaz (groin + cartouche) + caisse à bande de camp
+          o.dark.push(K.box(0.14, 0.18, 0.22, 0.17, 1.12, 0), K.cyl(0.07, 0.07, 0.16, 0.3, 1.0, 0, 0, 0, -0.9, 6));
+          o.wood.push(K.box(0.6, 0.45, 0.45, -0.45, 0.22, 0.6));
+          o.camp.push(K.box(0.62, 0.1, 0.47, -0.45, 0.3, 0.6));
+        }
+      },
+    },
+    "art.mortar": {
+      label: ["mortier", "mortiers"], ids: ["4/tutu/mortus/elevation"],
+      glyph: "M4 11 L9 3 M2.5 12 H11.5 M8 2.5 L10.5 3.8",
+      model(o, K) { K.legacy("mortar")(o); crew(o, K, -1.3, 0.9, 0, "steel", (t) => t.wood.push(K.cyl(0.03, 0.03, 1.8, 0.4, 1.1, 0.36, 0, 0, -0.5, 4))); },
+    },
+    "art.howitzer": {
+      label: ["obusier", "obusiers"], ids: ["4/it/howitzer", "5/cannon", "5/chn/cannon"],
+      glyph: "M2 11 L11 4 M4 12 m-1.5 0 a1.5 1.5 0 1 0 3 0 M8 7 V12",
+      model(o, K) {
+        K.legacy("howitzer")(o);
+        crew(o, K, -1.2, 1.2, 0);
+        crew(o, K, -2.3, -0.9, 0.5, "steel", (t) => t.steel.push(K.cyl(0.1, 0.1, 0.5, 0.25, 1.1, 0.36, 0, 0, 0, 6))); // obus
+      },
+    },
+    "art.bertha": {
+      label: ["grosse Bertha", "grosses Bertha", 1], ids: ["4/de/cannon/big_bertha"],
+      glyph: "M1.5 11 L12 2.5 M4.5 10.5 m-2.5 0 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0",
+      model(o, K) { K.legacy("bertha")(o); },
+    },
+    "art.fieldgun": {
+      label: ["canon de campagne", "canons de campagne"], ids: ["5/squadron_cannon", "5/chn/squadron_cannon", "4/tutu/cannon/elevation:leger"],
+      glyph: "M1.5 8 L13 5.5 M4 11 m-1.5 0 a1.5 1.5 0 1 0 3 0 M6 5 V10",
+      model(o, K, v) { // ajout v4 : 2 servants (pointeur, chargeur avec obus) + caisson de munitions
+        K.legacy(v === "leger" ? "lightgun" : "fieldgun")(o);
+        crew(o, K, -0.6, 1.0, 0);
+        crew(o, K, -1.9, -1.0, 0.4, "steel", (t) => t.steel.push(K.cyl(0.08, 0.08, 0.5, 0.28, 1.15, 0.36, 0, 0, 0.2, 6)));
+        o.wood.push(K.box(0.9, 0.6, 0.6, -2.6, 0.3, 0.9));
+      },
+    },
+    "art.volleygun": {
+      label: ["canon à tubes", "canons à tubes"], ids: ["5/plu/cannon/elevation"],
+      glyph: "M2 5 H12 M2 7.5 H12 M2 10 H12 M4 12.5 V3",
+      model(o, K) { K.legacy("volleygun")(o); crew(o, K, -0.9, 1.05, 0, "dark"); crew(o, K, -1.6, -0.9, 0.3, "dark", (t) => t.wood.push(K.box(0.4, 0.3, 0.3, 0.25, 1.1, 0.36))); },
+    },
+    "art.katyusha": {
+      label: ["lance-roquettes", "lance-roquettes"], ids: ["5/plu/rocketlauncher/wheels"],
+      glyph: "M1.5 11 H12.5 M3 9 L11 3.5 M5 9 L12.5 5",
+      model(o, K) { K.legacy("katyusha")(o); },
+    },
+    "art.spgun": {
+      label: ["automoteur", "automoteurs"], ids: ["4/it/semovente", "4/hu/tank:casemate", "4/hu/zrinyi_i:casemate", "5/gb/destroyer:casemate"],
+      glyph: "M1.5 11 H11 M2.5 8.5 H10 V11 M6 8.5 L13 4",
+      model(o, K, v) {
+        if (v !== "casemate") return K.legacy("spgun")(o);
+        tracks(o, K, 3.5, 0.68, 0.46, 0.68, 5);
+        o.camp.push(K.box(3.1, 0.5, 1.4, -0.1, 0.92, 0)); // caisse basse
+        o.camp.push(K.box(1.2, 0.5, 1.3, 1.6, 0.88, 0, 0, 0, 0.5), K.box(2.0, 0.55, 1.2, -0.5, 1.4, 0)); // glacis + casemate
+        for (const z of [0.62, -0.62]) o.camp.push(K.box(2.0, 0.55, 0.12, -0.5, 1.38, z, Math.sign(z) * 0.5, 0, 0));
+        o.steel.push(K.box(0.5, 0.42, 0.5, 0.75, 1.32, 0, 0, 0, 0.5)); // rotule
+        K.barrel(o.dark, 0.13, 0.1, 3.3, 0.7, 1.38, 0, 0.04, 8);
+      },
+    },
+    "art.tank1": {
+      label: ["char", "chars"], ids: ["4/gb/tank_mark", "4/chn/tank_mark", "4/fr/tank_heavy:2c", "4/fr/apc:stchamond"],
+      glyph: "M1.5 9 L3.5 5 H10.5 L12.5 9 L10.5 12 H3.5 Z M5 5 V3.5 H8 V5",
+      model(o, K, v) {
+        if (v === "2c") { // caisse TRÈS longue, chenilles enveloppantes, 2 tourelles
+          for (const z of [0.82, -0.82]) {
+            o.dark.push(K.box(4.4, 1.1, 0.44, -0.1, 0.75, z), K.box(1.0, 0.5, 0.44, 2.3, 1.05, z, 0, 0, 0.7));
+            for (let i = 0; i < 7; i++) o.steel.push(K.cyl(0.22, 0.22, 0.48, -2.0 + i * 0.62, 0.4, z, PI / 2, 0, 0, 6));
+          }
+          o.camp.push(K.box(4.3, 1.05, 1.2, -0.1, 1.15, 0));
+          for (const x of [1.15, -1.45]) o.steel.push(K.cyl(0.42, 0.46, 0.55, x, 1.95, 0, 0, 0, 0, 8));
+          K.barrel(o.dark, 0.08, 0.07, 1.4, 1.4, 1.98, 0, 0, 6);
+          K.barrel(o.dark, 0.05, 0.05, 0.8, -1.4, 2.0, 0, PI, 6);
+          return;
+        }
+        if (v === "stchamond") { // caisse longue à NEZ POINTU débordant, chenilles courtes sous la caisse
+          tracks(o, K, 2.6, 0.55, 0.36, 0.55, 5);
+          o.camp.push(K.box(3.4, 0.95, 1.5, -0.1, 1.15, 0));
+          o.camp.push(K.box(1.1, 0.75, 1.5, 1.95, 1.0, 0, 0, 0, -0.45)); // nez
+          o.steel.push(K.box(0.6, 0.3, 0.6, 1.0, 1.78, 0), K.box(0.6, 0.3, 0.6, -1.0, 1.78, 0));
+          K.barrel(o.dark, 0.09, 0.08, 1.1, 2.2, 0.95, 0, 0, 6);
+          return;
+        }
+        K.legacy("tank")(o);
+      },
+    },
+    "art.tanklight": {
+      label: ["char léger", "chars légers"],
+      ids: ["4/fr/tank_light", "4/chn/tank_ft", "4/chn/tank_light", "4/it/tank_light", "5/tank_light", "5/hu/tank_light:aa", "4/pl/tank_heavy:tankette", "4/pl/tank_light:tankette"],
+      glyph: "M2 12 H11 M2.5 9.5 H10 V12 M6 9.5 V6.5 H8.5 V9.5 M8.5 7.5 H12.5",
+      model(o, K, v) {
+        if (v === "tankette") return K.legacy("tankette")(o);
+        if (v === "aa") { // châssis bas + affût jumelé relevé (1,1 rad)
+          tracks(o, K, 3.0, 0.55, 0.36, 0.62, 5);
+          o.camp.push(K.box(2.8, 0.5, 1.0, 0, 0.8, 0));
+          o.camp.push(K.box(1.3, 0.55, 1.1, -0.3, 1.32, 0));
+          o.steel.push(K.box(0.4, 0.5, 0.5, -0.2, 1.8, 0));
+          for (const z of [0.16, -0.16]) K.barrel(o.dark, 0.06, 0.05, 2.0, -0.2, 1.9, z, 1.1, 6);
+          return;
+        }
+        // FT : chenilles étroites hautes, caisse haute et courte, tourelle ronde arrière, queue
+        for (const z of [0.5, -0.5]) {
+          o.dark.push(K.box(2.4, 0.9, 0.3, 0, 0.55, z), K.box(0.7, 0.5, 0.3, 1.25, 0.75, z, 0, 0, 0.6));
+          for (let i = 0; i < 4; i++) o.steel.push(K.cyl(0.2, 0.2, 0.34, -0.9 + i * 0.6, 0.3, z, PI / 2, 0, 0, 6));
+        }
+        o.camp.push(K.box(1.8, 0.8, 0.9, 0, 1.2, 0), K.box(0.6, 0.55, 0.9, 1.0, 1.0, 0, 0, 0, -0.5));
+        o.camp.push(K.cyl(0.35, 0.38, 0.55, -0.3, 1.88, 0, 0, 0, 0, 10));
+        o.steel.push(K.cone(0.28, 0.22, -0.3, 2.26, 0));
+        K.barrel(o.dark, 0.06, 0.05, 0.75, -0.05, 1.9, 0, 0, 6);
+        o.dark.push(K.box(0.9, 0.12, 0.6, -1.4, 0.55, 0, 0, 0, 0.5)); // queue
+      },
+    },
+    "art.tankmed": {
+      label: ["char moyen", "chars moyens"],
+      ids: ["4/de/tank_medium", "4/it/tank_medium", "5/plu/tank_medium", "5/chn/tank_medium", "4/pl/tank_waterprof/land:amphibie", "5/plu/gephest:flamme"],
+      glyph: "M1.5 11.5 H12 M2 8.5 L3.5 7 H10 L12 8.5 M5 7 V5 H8.5 V7 M8.5 5.8 H13",
+      model(o, K, v) {
+        if (v === "amphibie") { // coque de bateau + hélice
+          tracks(o, K, 3.0, 0.55, 0.36, 0.72, 5);
+          o.camp.push(K.box(3.3, 0.6, 1.5, 0, 0.95, 0), K.box(1.0, 0.6, 1.5, 1.95, 0.95, 0, 0, 0, 0.7));
+          o.camp.push(K.cyl(0.42, 0.45, 0.4, -0.2, 1.45, 0, 0, 0, 0, 8));
+          K.barrel(o.dark, 0.05, 0.05, 1.0, 0.1, 1.45, 0, 0, 6);
+          for (const r of [0, PI / 2]) o.steel.push(K.box(0.04, 0.6, 0.12, -1.8, 0.75, 0, r, 0, 0));
+          return;
+        }
+        // glacis incliné, 5 galets sur chenilles larges, tourelle centrale à pans coupés
+        tracks(o, K, 3.8, 0.75, 0.45, 0.78, 5);
+        o.camp.push(K.box(3.0, 0.55, 1.6, -0.25, 1.02, 0));
+        o.camp.push(K.box(1.2, 0.18, 1.6, 1.55, 0.98, 0, 0, 0, -(PI / 2 - 0.9))); // glacis incliné à 0,9 rad de la verticale
+        o.camp.push(K.box(1.5, 0.6, 1.3, -0.35, 1.6, 0));
+        o.camp.push(K.box(0.5, 0.5, 1.2, 0.5, 1.58, 0, 0, 0, -0.6)); // biseau
+        if (v === "flamme") {
+          K.barrel(o.dark, 0.1, 0.12, 0.9, 0.6, 1.6, 0, 0, 8);
+          o.dark.push(K.cyl(0.25, 0.25, 1.3, -1.6, 1.55, 0, PI / 2, 0, 0, 8)); // réservoir arrière
+          return;
+        }
+        K.barrel(o.dark, 0.08, 0.07, 3.0, 0.4, 1.66, 0, 0.02, 8);
+        K.barrel(o.dark, 0.11, 0.11, 0.25, 3.35, 1.72, 0, 0.02, 8); // frein de bouche
+        K.barrel(o.dark, 0.035, 0.035, 0.4, 1.3, 1.15, 0.4, 0, 4); // MG de caisse
+      },
+    },
+    "art.tankheavy": {
+      label: ["char lourd", "chars lourds"],
+      ids: ["4/de/tank_heavy", "5/plu/tank_heavy", "5/tank_heavy/elevation", "5/fr/tank_heavy", "5/gb/churchill:churchill", "5/chn/churchill:churchill"],
+      glyph: "M1 11.5 H12 M1.5 8.5 H12 V11.5 M3.5 8.5 V5.5 H9 V8.5 M9 6.5 H13.5",
+      model(o, K, v) {
+        if (v === "churchill") { // boîte haute, chenilles enveloppant la caisse, petite tourelle carrée
+          for (const z of [0.85, -0.85]) {
+            o.dark.push(K.box(3.9, 1.15, 0.4, 0, 0.8, z));
+            for (let i = 0; i < 9; i++) o.steel.push(K.cyl(0.13, 0.13, 0.44, -1.7 + i * 0.42, 0.3, z, PI / 2, 0, 0, 6));
+          }
+          o.camp.push(K.box(3.7, 1.25, 1.3, 0, 1.15, 0));
+          o.steel.push(K.box(1.0, 0.6, 1.0, 0.1, 2.08, 0));
+          K.barrel(o.dark, 0.07, 0.06, 1.6, 0.6, 2.08, 0, 0, 6);
+          return;
+        }
+        // caisse massive 4,2 × 1,9, jupes, tourelle large et basse + mantelet, canon très long
+        tracks(o, K, 4.4, 0.8, 0.5, 0.95, 6);
+        o.camp.push(K.box(4.2, 0.7, 1.9, 0, 1.15, 0));
+        for (const z of [1.2, -1.2]) o.camp.push(K.box(3.8, 0.55, 0.06, 0, 0.95, z)); // jupes
+        o.camp.push(K.box(1.6, 0.7, 1.5, -0.4, 1.85, 0));
+        o.steel.push(K.box(0.3, 0.6, 0.9, 0.5, 1.85, 0)); // mantelet
+        K.barrel(o.dark, 0.11, 0.09, 3.6, 0.6, 1.88, 0, 0.02, 8);
+        K.barrel(o.dark, 0.17, 0.17, 0.35, 4.2, 1.95, 0, 0.02, 8);
+      },
+    },
+    "art.wheeled": {
+      label: ["blindé à roues", "blindés à roues"],
+      ids: ["5/armored_car", "4/chn/armored_car", "4/it/armored_car_terni", "5/it/armored_car_ab41", "5/ind/tank_wheeled", "5/apc:apc", "4/hu/apc:apc", "4/hu/apc_at:apc", "4/ps/apc:apc", "5/aad_truck:aa"],
+      glyph: "M2 9 H12 L11 6 H3 Z M4 12 m-1.2 0 a1.2 1.2 0 1 0 2.4 0 M10 12 m-1.2 0 a1.2 1.2 0 1 0 2.4 0 M6 6 V4 H8 V6",
+      model(o, K, v) {
+        if (v === "aa") { // camion : cabine + plateau, affût AA quadruple relevé
+          K.wheels(o, [1.5, -0.6, -1.4], [0.62, -0.62], 0.42);
+          o.dark.push(K.box(3.8, 0.25, 1.1, 0, 0.75, 0));
+          o.camp.push(K.box(0.9, 0.95, 1.25, 1.35, 1.35, 0), K.box(0.7, 0.55, 1.1, 2.05, 1.1, 0));
+          o.wood.push(K.box(2.4, 0.4, 1.5, -0.75, 1.08, 0));
+          o.steel.push(K.cyl(0.3, 0.35, 0.4, -0.75, 1.5, 0, 0, 0, 0, 8));
+          for (const [y, z] of [[0, 0.18], [0, -0.18], [0.22, 0.18], [0.22, -0.18]]) K.barrel(o.dark, 0.04, 0.035, 1.7, -0.85, 1.75 + y, z, 1.1, 5);
+          o.steel.push(K.box(0.05, 0.5, 0.8, -0.45, 1.9, 0, 0, 0, -0.45));
+          return;
+        }
+        if (v === "apc") { // caisse haute sans tourelle, hublots, 6 roues
+          K.wheels(o, [1.1, 0, -1.1], [0.66, -0.66], 0.4);
+          o.camp.push(K.box(3.4, 1.25, 1.3, 0, 1.25, 0), K.box(0.8, 0.8, 1.3, 1.9, 1.05, 0, 0, 0, -0.6));
+          for (const x of [0.5, -0.5]) o.dark.push(K.cyl(0.13, 0.13, 1.34, x, 1.5, 0, PI / 2, 0, 0, 8));
+          return;
+        }
+        K.wheels(o, [0.95, -0.95], [0.66, -0.66], 0.42);
+        o.camp.push(K.box(2.6, 0.7, 1.3, 0, 0.95, 0));
+        for (const [x, rz] of [[1.45, 0.6], [-1.45, -0.6]]) o.camp.push(K.box(0.6, 0.55, 1.3, x, 0.95, 0, 0, 0, rz));
+        o.camp.push(K.cone(0.55, 0.65, -0.1, 1.62, 0));
+        K.barrel(o.dark, 0.05, 0.045, 1.2, 0.1, 1.55, 0, 0, 6);
+      },
+    },
+    "art.goliath": {
+      label: ["Goliath", "Goliath"], ids: ["4/de/agent"],
+      glyph: "M2 9 L4 6 H10 L12 9 L10 12 H4 Z M10.5 9 H13",
+      fall: { flag: 2.2 },
+      model(o, K) { // mini-chenillette en losange aplati + câble enroulé, sans soldat
+        for (const z of [0.42, -0.42]) {
+          o.dark.push(K.box(1.0, 0.36, 0.22, 0, 0.2, z), K.box(0.42, 0.24, 0.22, 0.62, 0.22, z, 0, 0, 0.7), K.box(0.42, 0.24, 0.22, -0.62, 0.22, z, 0, 0, -0.7));
+        }
+        o.dark.push(K.box(1.3, 0.3, 0.62, 0, 0.28, 0), K.box(0.6, 0.14, 0.62, 0, 0.47, 0));
+        o.wood.push(K.cyl(0.16, 0.16, 0.5, -0.82, 0.32, 0, PI / 2, 0, 0, 10)); // tambour de câble
+        o.wood.push(K.box(1.6, 0.03, 0.03, -1.65, 0.02, 0));
+        o.camp.push(K.box(0.04, 0.12, 0.66, 0.66, 0.36, 0, 0, 0, 0.7));
+      },
+    },
+  };
+  return { family: "artillerie", types: TYPES };
+})());
+
+/* ── compose/units/infanterie.js ── */
+/* compose/units/infanterie.js — lane A — types inf.* (diorama-v4)
+   Repère SOLDAT : sol y = 0, regard +x, z = largeur. Matériaux = SLOTS
+   seulement (camp teinté par instance). Helpers LOCAUX (fermeture). */
+DIO.units((() => {
+  const PI = Math.PI;
+  /* Corps paramétrable (variante de K.man) : torso = slot du torse, arms =
+     slot des bras, raise = bras droit levé, puff = manches bouffantes,
+     long = kaftan jusqu'aux genoux, lean = buste penché (rad), k = largeur. */
+  const body = (o, K, p = {}) => {
+    const t = p.torso || "camp", a = p.arms || t, k = p.k || 1, ln = p.lean || 0, dx = Math.sin(ln) * 0.45;
+    if (p.legs !== false) o[p.legs || "dark"].push(K.box(0.28, 0.62, 0.42, 0, 0.31, 0));
+    o[t].push(K.box(0.34 * k, p.long ? 1.3 : 0.92, 0.54 * k, dx * 0.5, p.long ? 0.89 : 1.08, 0, 0, 0, -ln));
+    const aw = p.puff ? 0.3 : 0.2;
+    o[a].push(p.raise ? K.box(0.18, 0.62, aw, -0.02 + dx, 1.86, 0.36) : K.box(0.2, 0.62, aw, 0.05 + dx, 1.12, 0.36, 0, 0, p.armF || 0));
+    o[a].push(K.box(0.2, 0.62, aw, 0.05 + dx, 1.12, -0.36, 0, 0, p.armF || 0));
+    o.skin.push(K.box(0.28, 0.3, 0.28, dx, 1.72, 0));
+    return dx;
+  };
+  /* Bouclier rond (axe z) de camp + umbo d'acier. */
+  const roundShield = (o, K, r, x, y, z) => { o.camp.push(K.cyl(r, r, 0.06, x, y, z, PI / 2, 0, 0, 12)); o.steel.push(K.ball(r * 0.25, x, y, z - Math.sign(z) * 0.04, 1, 1, 0.6)); };
+  /* Hampe oblique (a = inclinaison depuis la verticale vers l'avant). */
+  const pole = (o, K, len, a, gx, gy, z, slot = "wwood", r = 0.035) => {
+    o[slot].push(K.cyl(r, r, len, gx + Math.sin(a) * (len / 2 - 0.6), gy + Math.cos(a) * (len / 2 - 0.6), z, 0, 0, -a, 5));
+    return [gx + Math.sin(a) * (len - 0.6), gy + Math.cos(a) * (len - 0.6)];
+  };
+  const jingasa = (o, K, y = 1.92) => o.dark.push(K.cone(0.32, 0.16, 0, y, 0));
+  const brimHat = (o, K, R = 0.31, slot = "dark") => o[slot].push(K.cyl(R, R, 0.03, 0, 1.89, 0, 0, 0, 0, 10), K.cyl(0.15, 0.17, 0.16, 0, 1.98, 0, 0, 0, 0, 8));
+  const steelHelmet = (o, K) => o.steel.push(K.ball(0.21, 0, 1.88, 0, 1, 0.55, 1), K.cyl(0.27, 0.27, 0.02, 0, 1.86, 0, 0, 0, 0, 10));
+  const prone = (o, K, x = 0, z = 0, cape = false) => { // tireur couché (hauteur ≤ 0,5)
+    o.dark.push(K.box(0.62, 0.2, 0.36, x - 1.05, 0.12, z));
+    o[cape ? "hide" : "camp"].push(K.box(0.92, 0.26, 0.52, x - 0.3, 0.17, z));
+    o.skin.push(K.box(0.26, 0.24, 0.24, x + 0.28, 0.3, z));
+    o.camp.push(K.box(0.5, 0.12, 0.14, x + 0.25, 0.12, z + 0.22), K.box(0.5, 0.12, 0.14, x + 0.25, 0.12, z - 0.22));
+  };
+  const gun = (o, K, len, x, y, z, a = 0, r = 0.03) => o.wsteel.push(K.cyl(r, r, len, x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2, z, 0, 0, -PI / 2 + a, 5));
+
+  return {
+    family: "infanterie",
+    types: {
+      "inf.stone": {
+        label: ["guerrier", "guerriers"], ids: ["1/maceman", "1/warrior", "1/slinger:fronde"],
+        glyph: "M4 12 L9 3 M8 2 a1.6 1.6 0 1 0 3 2",
+        model(o, K, v) {
+          body(o, K, { torso: "skin", raise: true, legs: "skin" });
+          o.hide.push(K.box(0.4, 0.3, 0.58, 0, 0.66, 0)); // pagne
+          o.camp.push(K.box(0.24, 0.1, 0.22, -0.02, 1.95, 0.36)); // brassard
+          o.hide.push(K.ball(0.22, -0.04, 1.9, 0, 1.1, 0.8, 1.15)); // cheveux en boule
+          if (v === "fronde") {
+            o.hide.push(K.arc(0.32, 0.03, 0.05, 2.55, 0.36, PI / 2, 0, 0), K.ball(0.16, -0.1, 0.9, -0.36, 1, 1.2, 0.8));
+            o.grey.push(K.ball(0.07, 0.05, 2.9, 0.36));
+          } else {
+            // massue noueuse levée (1/warrior n'a pas de clé de variante dans le contrat : même modèle)
+            o.wwood.push(K.cyl(0.09, 0.035, 0.9, 0.05, 2.45, 0.36, 0, 0, 0.25, 6));
+            o.wwood.push(K.ball(0.12, 0.17, 2.85, 0.36));
+          }
+        },
+      },
+      "inf.sword": {
+        label: ["épéiste", "épéistes"], ids: ["2/e/swordman", "2/e/legioneer:scutum", "2/e/axeman:hache"],
+        glyph: "M7 1.5 V10 M5 9 H9 M7 10 V12.5",
+        model(o, K, v) {
+          body(o, K);
+          o.steel.push(K.ball(0.19, 0, 1.9, 0, 1, 0.7, 1), K.box(0.42, 0.24, 0.05, -0.02, 2.1, 0)); // casque à crête
+          if (v === "hache") { o.wwood.push(K.cyl(0.035, 0.035, 1.1, 0.3, 1.45, 0.36, 0, 0, -0.35, 5)); o.wsteel.push(K.box(0.08, 0.32, 0.26, 0.52, 1.95, 0.36, 0, 0, -0.35)); return; }
+          if (v === "scutum") { o.camp.push(K.box(0.08, 1.0, 0.65, 0.3, 1.05, -0.42)); o.steel.push(K.box(0.06, 0.12, 0.3, 0.12, 1.75, 0.15)); }
+          else roundShield(o, K, 0.4, 0.26, 1.15, -0.42);
+          o.wsteel.push(K.box(0.6, 0.06, 0.04, 0.55, 1.0, 0.36));
+        },
+      },
+      "inf.spear": {
+        label: ["lancier", "lanciers"], ids: ["2/a/lance_knight", "2/e/lance_knight", "2/a/lance_knight_heavy:lourd", "2/e/lance_knight_heavy:lourd", "3/aw/azap:azap"],
+        glyph: "M7 1.5 V12.5 M5.5 3.5 L7 1.5 L8.5 3.5 M4 8 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0",
+        model(o, K, v) {
+          body(o, K);
+          if (v === "lourd") o.steel.push(K.box(0.38, 0.6, 0.58, 0, 1.25, 0));
+          o.wwood.push(K.cyl(0.035, 0.035, 2.9, 0.28, 1.55, 0.36, 0, 0, -0.14, 5));
+          o.wsteel.push(K.cone(0.07, 0.3, 0.48, 3.08, 0.36, 0, 0, -0.14));
+          roundShield(o, K, v === "lourd" ? 0.46 : 0.36, 0.26, 1.18, -0.4);
+          if (v === "azap") o.bone.push(K.cyl(0.13, 0.17, 0.32, -0.02, 2.0, 0, 0, 0, 0.15, 8));
+          else o.steel.push(K.cone(0.18, 0.3, 0, 2.02, 0));
+        },
+      },
+      "inf.ashigaru": {
+        label: ["ashigaru", "ashigarus"], ids: ["3/ae/asigaru-yari", "3/ae/asigaru"],
+        glyph: "M2 9 L12 5 M7 1.5 V5 M5 1.5 H9 V4 H5",
+        model(o, K) {
+          body(o, K);
+          jingasa(o, K);
+          o.wood.push(K.cyl(0.02, 0.02, 1.1, -0.28, 2.0, 0, 0, 0, 0, 4));
+          o.camp.push(K.box(0.03, 0.6, 0.35, -0.3, 2.3, 0)); // sashimono
+          const a = PI / 2 - 0.2; // yari 4,2 m tenu bas
+          o.wwood.push(K.cyl(0.03, 0.03, 4.2, 0.15 + Math.sin(a) * 1.5, 1.05 + Math.cos(a) * 1.5, 0.36, 0, 0, -a, 5));
+          o.wsteel.push(K.cone(0.05, 0.3, 0.15 + Math.sin(a) * 3.7, 1.05 + Math.cos(a) * 3.7, 0.36, 0, 0, -a));
+        },
+      },
+      "inf.samurai": {
+        label: ["samouraï", "samouraïs"], ids: ["3/ae/samurai"],
+        glyph: "M3 12 L11 2 M4 4 L7 7 M10 4 L7 7",
+        model(o, K) {
+          body(o, K, { raise: true });
+          o.camp.push(K.box(0.18, 0.04, 0.3, -0.02, 1.98, 0.48), K.box(0.3, 0.06, 0.25, 0, 1.52, -0.42)); // sode
+          o.camp.push(K.box(0.3, 0.25, 0.08, 0, 1.52, 0.42));
+          o.dark.push(K.ball(0.2, 0, 1.92, 0, 1.05, 0.65, 1.05), K.cyl(0.3, 0.3, 0.04, 0, 1.84, 0, 0.15, 0, 0, 10)); // kabuto
+          o.wsteel.push(K.box(0.04, 0.42, 0.04, 0.16, 2.2, 0.12, 0.5, 0, -0.35), K.box(0.04, 0.42, 0.04, 0.16, 2.2, -0.12, -0.5, 0, -0.35)); // cornes en V
+          o.wsteel.push(K.box(0.05, 1.05, 0.05, 0.25, 2.65, 0.3, 0.2, 0, -0.45)); // katana levé à deux mains
+          o.camp.push(K.box(0.18, 0.6, 0.16, 0.02, 1.86, 0.12, 0.4));
+        },
+      },
+      "inf.pike": {
+        label: ["piquier", "piquiers"], ids: ["3/ee/pikeman", "3/ew/pikeman"],
+        glyph: "M3 12 L11 2 M9 2 L11 2 L11 4",
+        model(o, K) { K.legacy("pikeman")(o); },
+      },
+      "inf.halberd": {
+        label: ["hallebardier", "hallebardiers"], ids: ["3/ee/halberdier", "3/ew/halberdier"],
+        glyph: "M6 1.5 V12.5 M6 3 H10 V6.5 H6",
+        model(o, K) {
+          body(o, K);
+          o.steel.push(K.box(0.4, 0.62, 0.6, 0.02, 1.25, 0)); // cuirasse
+          o.dark.push(K.cyl(0.27, 0.27, 0.03, 0, 1.9, 0, 0, 0, 0, 10), K.cyl(0.14, 0.16, 0.22, 0, 2.0, 0, 0, 0, 0, 8));
+          o.wwood.push(K.cyl(0.035, 0.035, 2.6, 0.22, 1.3, 0.36, 0, 0, 0, 5));
+          o.wsteel.push(K.box(0.34, 0.26, 0.04, 0.38, 2.36, 0.36), K.box(0.14, 0.1, 0.04, 0.04, 2.36, 0.36), K.cone(0.05, 0.3, 0.22, 2.75, 0.36));
+        },
+      },
+      "inf.shock": {
+        label: ["fantassin de choc", "fantassins de choc"], ids: ["3/ew/landsknecht", "3/ee/landsknecht", "3/ew/morgenstern:masse", "3/ee/pernatch:masse", "3/ee/militiaman:masse"],
+        glyph: "M2 11 L12 3 M4 7 L7 10",
+        model(o, K, v) {
+          body(o, K, { puff: true });
+          if (v === "masse") {
+            o.steel.push(K.cyl(0.2, 0.24, 0.14, 0, 1.93, 0, 0, 0, 0, 8), K.box(0.6, 0.04, 0.3, 0, 1.88, 0));
+            o.wwood.push(K.cyl(0.03, 0.03, 0.9, 0.3, 1.6, 0.4, 0, 0, -0.5, 5));
+            o.wsteel.push(K.ball(0.14, 0.52, 2.0, 0.4), K.cone(0.04, 0.12, 0.52, 2.17, 0.4));
+          } else {
+            o.camp.push(K.cyl(0.26, 0.26, 0.08, 0.03, 1.9, 0, 0, 0, 0.2, 10)); // béret
+            o.bone.push(K.box(0.5, 0.05, 0.1, -0.18, 2.05, 0.12, 0, 0, 0.5)); // plume
+            o.wsteel.push(K.box(0.07, 1.7, 0.05, -0.2, 2.15, 0.3, 0, 0, 0.9), K.box(0.06, 0.05, 0.36, 0.17, 1.85, 0.3)); // épée à deux mains à l'épaule
+          }
+        },
+      },
+      "inf.janissary": {
+        label: ["janissaire", "janissaires"], ids: ["3/aw/janissary"],
+        glyph: "M5 2 L9 2 L8 7 L6 7 Z M7 7 V12.5",
+        model(o, K) {
+          body(o, K);
+          o.bone.push(K.cyl(0.13, 0.16, 0.55, -0.02, 2.12, 0, 0, 0, 0.12, 8), K.box(0.4, 0.55, 0.06, -0.26, 1.95, 0, 0, 0, -0.25)); // börk + pan
+          o.wsteel.push(K.arc(0.32, 0.025, 0.25, 0.95, 0.36, 0, 0, 0.4, 0.6)); // yatagan
+          o.wwood.push(K.cyl(0.03, 0.03, 1.55, -0.2, 1.3, 0, 0.75, 0, 0, 5)); // mousquet dans le dos
+        },
+      },
+      "inf.archer": {
+        label: ["archer", "archers"], ids: ["2/a/archer_light", "2/e/archer", "2/a/archer_heavy:lourd", "3/ae/bowman:yumi"],
+        glyph: "M5 2 Q12 7 5 12 M5 2 V12",
+        model(o, K, v) {
+          body(o, K);
+          if (v === "yumi") { o.wwood.push(K.arc(1.0, 0.045, 0.05, 1.55, 0.34, 0, 0, -PI / 2, 0.42)); jingasa(o, K); }
+          else o.wwood.push(K.arc(0.6, 0.05, 0.05, 1.3, 0.34, 0, 0, -PI / 2, 0.6));
+          o.wood.push(K.box(0.14, 0.6, 0.14, -0.24, 1.3, 0.12, 0.3, 0, 0));
+          if (v === "lourd") o.steel.push(K.box(0.38, 0.6, 0.58, 0, 1.25, 0), K.cone(0.18, 0.32, 0, 2.03, 0));
+          else if (v !== "yumi") o.hide.push(K.ball(0.18, 0, 1.88, 0, 1, 0.6, 1));
+        },
+      },
+      "inf.longbow": {
+        label: ["archer long", "archers longs"], ids: ["3/ew/longbow"],
+        glyph: "M4 1 Q13 7 4 13 M4 1 V13",
+        model(o, K) {
+          K.legacy("longbow")(o);
+          o.dark.push(K.cyl(0.3, 0.3, 0.03, 0, 1.97, 0, 0, 0, 0.12, 10));
+          o.wood.push(K.cyl(0.03, 0.05, 0.9, 0.75, 0.35, 0.25, 0, 0, -0.7, 4), K.cyl(0.03, 0.05, 0.9, 0.75, 0.35, -0.25, 0, 0, -0.7, 4)); // pieux
+        },
+      },
+      "inf.crossbow": {
+        label: ["arbalétrier", "arbalétriers"], ids: ["3/ee/crossbow", "3/ae/chokonu:repetition"],
+        glyph: "M2 7 H12 M7 2 V12",
+        model(o, K, v) {
+          K.legacy("crossbow")(o);
+          o.camp.push(K.box(0.08, 0.9, 0.6, -0.3, 1.25, 0, 0, 0, 0.15)); // pavois dans le dos
+          if (v === "repetition") { o.wood.push(K.box(0.3, 0.1, 0.1, 0.55, 1.45, 0.12)); o.dark.push(K.cyl(0.32, 0.32, 0.03, 0, 1.97, 0, 0, 0, 0, 10)); }
+        },
+      },
+      "inf.musket": {
+        label: ["mousquetaire", "mousquetaires"], ids: ["3/ew/musketeer", "3/ae/arquebusier:asie", "3/ee/strelets:strelets", "3/aw/sarbaz:turban", "3/aw/basibozuk:turban"],
+        glyph: "M2 9 L12 5 M4 13 L5 7",
+        model(o, K, v) {
+          body(o, K, { long: v === "strelets" });
+          o.wsteel.push(K.cyl(0.035, 0.035, 1.5, 0.78, 1.52, 0.22, 0, 0, -PI / 2 + 0.08, 5));
+          o.wwood.push(K.box(0.42, 0.11, 0.08, 0.06, 1.47, 0.22));
+          o.wood.push(K.cyl(0.025, 0.025, 1.2, 1.05, 0.65, 0.22, 0, 0, -0.12, 4), K.box(0.04, 0.14, 0.14, 1.12, 1.27, 0.22)); // fourquine
+          if (v === "asie") jingasa(o, K);
+          else if (v === "turban") o.bone.push(K.ball(0.2, 0, 1.94, 0, 1, 0.65, 1));
+          else if (v === "strelets") { o.camp.push(K.cyl(0.15, 0.17, 0.25, 0, 1.98, 0, 0, 0, 0, 8)); o.wwood.push(K.cyl(0.03, 0.03, 1.5, -0.25, 1.4, 0, 0, 0, 0.3, 5)); o.wsteel.push(K.box(0.05, 0.4, 0.2, -0.05, 2.05, 0, 0, 0, 0.3)); }
+          else brimHat(o, K, 0.31);
+        },
+      },
+      "inf.grenadier": {
+        label: ["grenadier", "grenadiers"], ids: ["3/ee/grenadier", "3/ew/grenadier"],
+        glyph: "M7 4 a3 3 0 1 0 0.1 0 M7 4 L9 1",
+        model(o, K) {
+          K.legacy("grenadier")(o);
+          o.camp.push(K.box(0.06, 0.5, 0.26, 0.1, 2.2, 0)); // mitre haute
+          o.dark.push(K.box(0.22, 0.2, 0.12, -0.2, 0.95, -0.3)); // giberne
+        },
+      },
+      "inf.melee5": {
+        label: ["fantassin", "fantassins"], ids: ["4/chn/soldier", "4/chn/militia:milice", "4/ind/skywalker:sikh"],
+        glyph: "M2 10 L12 4 M10 3 L12 4 L11 6",
+        model(o, K, v) {
+          body(o, K, { raise: v === "sikh" });
+          if (v === "sikh") {
+            o.bone.push(K.cyl(0.17, 0.2, 0.42, 0, 2.06, 0, 0, 0, 0, 8));
+            o.wsteel.push(K.arc(0.45, 0.025, -0.02, 2.55, 0.36, PI / 2, 0, 0.6, 0.5));
+            o.dark.push(K.cyl(0.24, 0.24, 0.05, 0.22, 1.2, -0.42, PI / 2, 0, 0, 10));
+            return;
+          }
+          if (v === "milice") { o.bone.push(K.cone(0.38, 0.22, 0, 1.98, 0)); o.wsteel.push(K.arc(0.4, 0.025, 0.5, 1.2, 0.36, PI / 2, 0, -0.9, 0.5)); return; }
+          o.dark.push(K.cyl(0.17, 0.17, 0.12, 0, 1.92, 0, 0, 0, 0, 8), K.box(0.16, 0.03, 0.26, 0.18, 1.88, 0)); // casquette
+          gun(o, K, 1.3, 0.0, 1.25, 0, 0.5); // fusil croisé devant
+          o.wsteel.push(K.box(0.35, 0.03, 0.03, 1.25, 1.88, 0, 0, 0, 0.5));
+        },
+      },
+      "inf.rifle": {
+        label: ["fusilier", "fusiliers"], ids: ["5/soldier", "5/plu/soldier", "4/ps/immortal:age5", "4/it/stormtrooper:arditi"],
+        glyph: "M1 7 H13 M3 7 V10",
+        model(o, K, v) {
+          body(o, K, { armF: -1.25 });
+          o.dark.push(K.box(0.36, 0.5, 0.06, 0.02, 1.2, 0.28, 0.55), K.box(0.36, 0.5, 0.06, 0.02, 1.2, -0.28, -0.55)); // cartouchières en X
+          gun(o, K, 1.25, 0.05, 1.5, 0.12); // fusil épaulé horizontal
+          o.wwood.push(K.box(0.3, 0.1, 0.07, 0.15, 1.46, 0.12));
+          if (v === "age5") o.dark.push(K.cyl(0.15, 0.15, 0.18, 0, 1.95, 0, 0, 0, 0, 8));
+          else if (v === "arditi") { o.dark.push(K.cyl(0.12, 0.15, 0.2, 0, 1.96, 0, 0, 0, 0, 8)); o.wsteel.push(K.box(0.04, 0.3, 0.04, 0.05, 0.8, 0.3)); }
+          else steelHelmet(o, K);
+        },
+      },
+      "inf.sniper": {
+        label: ["tireur d'élite", "tireurs d'élite"], ids: ["5/ranger", "5/tutu/ranger"],
+        glyph: "M1 9 H13 M7 7 H10",
+        fall: { flag: 3.6 },
+        model(o, K) {
+          prone(o, K, 0, 0, false);
+          o.hide.push(K.box(1.4, 0.06, 0.8, -0.35, 0.33, 0)); // cape de camouflage
+          gun(o, K, 1.5, 0.15, 0.28, 0.12);
+          o.dark.push(K.cyl(0.04, 0.04, 0.25, 0.55, 0.36, 0.12, 0, 0, PI / 2, 6)); // lunette
+        },
+      },
+      "inf.smg": {
+        label: ["tireur au PM", "tireurs au PM"], ids: ["5/submachine", "5/plu/partyman:partisan"],
+        glyph: "M2 7 H10 M6 7 a2 2 0 1 0 0.1 0",
+        model(o, K, v) {
+          body(o, K, { lean: 0.25, k: v === "partisan" ? 1.15 : 1, armF: -0.9 });
+          gun(o, K, 0.6, 0.3, 1.4, 0, 0, 0.04);
+          o.dark.push(K.cyl(0.09, 0.09, 0.08, 0.6, 1.3, 0, PI / 2, 0, 0, 8)); // tambour
+          if (v === "partisan") o.hide.push(K.box(0.36, 0.22, 0.4, 0.12, 1.96, 0), K.box(0.06, 0.26, 0.42, 0.12, 1.78, 0, 0, 0, 0));
+          else { o.steel.push(K.ball(0.21, 0.12, 1.88, 0, 1, 0.55, 1)); }
+        },
+      },
+      "inf.mg": {
+        label: ["mitrailleur", "mitrailleurs"], ids: ["5/machinegunner", "5/gb/machinegunner:leger"],
+        glyph: "M2 8 H12 M5 8 L3 12 M5 8 L7 12",
+        fall: { flag: 3.8 },
+        model(o, K, v) {
+          if (v === "leger") {
+            prone(o, K, -0.3, 0);
+            gun(o, K, 1.1, 0.2, 0.32, 0.12, 0, 0.04);
+            o.dark.push(K.box(0.04, 0.32, 0.04, 1.1, 0.16, 0.2, 0.3), K.box(0.04, 0.32, 0.04, 1.1, 0.16, 0.04, -0.3), K.box(0.14, 0.05, 0.22, 0.45, 0.44, 0.12, 0, 0, 0.3));
+            return;
+          }
+          prone(o, K, -0.4, 0.35);
+          o.dark.push(K.cyl(0.08, 0.08, 1.1, 0.75, 0.55, 0.35, 0, 0, PI / 2, 8)); // manchon
+          for (const [rx, rz] of [[0.5, 0], [-0.5, 0]]) o.dark.push(K.box(0.04, 0.6, 0.04, 0.55, 0.27, 0.35 + rz * 0.6, rx, 0, 0));
+          o.dark.push(K.box(0.6, 0.04, 0.04, 0.3, 0.27, 0.35, 0, 0, 0.5));
+          o.steel.push(K.box(0.04, 0.45, 0.5, 1.0, 0.65, 0.35));
+          // 2e servant agenouillé + caisse
+          o.dark.push(K.box(0.5, 0.25, 0.4, -0.2, 0.15, -0.55));
+          o.camp.push(K.box(0.34, 0.7, 0.5, -0.25, 0.65, -0.55));
+          o.skin.push(K.box(0.26, 0.28, 0.26, -0.25, 1.14, -0.55));
+          o.steel.push(K.ball(0.2, -0.25, 1.28, -0.55, 1, 0.55, 1));
+          o.wood.push(K.box(0.4, 0.25, 0.3, 0.25, 0.13, -0.6));
+        },
+      },
+      "inf.antitank": {
+        label: ["antichar", "antichars"], ids: ["5/atr", "5/faustpatrone:faust"],
+        glyph: "M1 8 H13 M11 6 V10",
+        model(o, K, v) {
+          if (v === "faust") {
+            body(o, K, { armF: -1.3 });
+            steelHelmet(o, K);
+            o.dark.push(K.cyl(0.05, 0.05, 1.0, 0.15, 1.72, 0.3, 0, 0, PI / 2, 6), K.cone(0.1, 0.3, 0.8, 1.72, 0.3, 0, 0, -PI / 2));
+            return;
+          }
+          prone(o, K, -0.4, 0);
+          o.dark.push(K.cyl(0.04, 0.04, 1.8, 0.65, 0.3, 0.12, 0, 0, PI / 2, 6), K.cyl(0.07, 0.07, 0.18, 1.55, 0.3, 0.12, 0, 0, PI / 2, 6));
+          o.dark.push(K.box(0.04, 0.32, 0.04, 1.2, 0.15, 0.25, 0.4), K.box(0.04, 0.32, 0.04, 1.2, 0.15, 0.0, -0.4));
+          o.steel.push(K.ball(0.18, -0.1, 0.42, 0, 1, 0.55, 1));
+        },
+      },
+      "inf.flame": {
+        label: ["lance-flammes", "lance-flammes"], ids: ["4/de/godofhellfire", "4/de/firewatch_heavy:armure"],
+        glyph: "M2 10 H7 M7 10 Q10 6 13 9 Q10 12 7 10",
+        model(o, K, v) {
+          body(o, K, { k: v === "armure" ? 1.2 : 1 });
+          o.dark.push(K.cyl(0.13, 0.13, 0.6, -0.32, 1.2, 0.15, 0, 0, 0, 8), K.cyl(0.13, 0.13, 0.6, -0.32, 1.2, -0.15, 0, 0, 0, 8)); // réservoirs
+          o.wsteel.push(K.cyl(0.03, 0.04, 0.9, 0.55, 0.95, 0.3, 0, 0, -PI / 2 + 0.25, 5)); // lance basse
+          o.dark.push(K.ball(0.16, 0.12, 1.7, 0, 1, 1, 1), K.cyl(0.06, 0.06, 0.12, 0.28, 1.62, 0, 0, 0, PI / 2, 6)); // masque + filtre
+          if (v === "armure") o.steel.push(K.box(0.45, 0.7, 0.7, 0.04, 1.2, 0), K.cyl(0.22, 0.25, 0.25, 0, 1.92, 0, 0, 0, 0, 8));
+        },
+      },
+      "inf.handram": {
+        label: ["bélier à main", "béliers à main"], ids: ["2/a/handram"],
+        glyph: "M1 7 H12 M12 5 V9",
+        model(o, K) {
+          for (const [x, z] of [[0.35, 0.35], [0.35, -0.35], [-0.35, 0.35], [-0.35, -0.35]]) {
+            o.dark.push(K.box(0.22, 0.62, 0.3, x, 0.31, z));
+            o.camp.push(K.box(0.26, 0.8, 0.36, x, 1.02, z));
+            o.skin.push(K.box(0.22, 0.24, 0.22, x, 1.55, z));
+          }
+          o.wood.push(K.cyl(0.18, 0.18, 3.2, 0.6, 1.3, 0, 0, 0, PI / 2, 8)); // tronc
+          o.dark.push(K.cyl(0.22, 0.2, 0.3, 2.3, 1.3, 0, 0, 0, PI / 2, 8)); // tête
+        },
+      },
+    },
+  };
+})());
+
+/* ── compose/units/montures.js ── */
+/* compose/units/montures.js — lane B — types mon.* (diorama-v4)
+ * Fragment de script (ni import ni export) : une seule instruction DIO.units({...}).
+ * Repère SOLDAT : sol y = 0, regard +x, z = largeur. Matériaux = SLOTS uniquement.
+ * Helpers LOCAUX à la fermeture (aucun nom global) : steed, rider, camel, elephantBody.
+ */
+DIO.units((() => {
+  const PI = Math.PI;
+  /* Cheval (géométrie v3 de K.horse) avec ROBE paramétrable par slot (hide/dark/grey/bone).
+     s = échelle ; selle à 1,57·s ; cap = drap de camp ("full" | "bands" | null). */
+  const steed = (o, K, s, coat, cap) => {
+    const T = K.THREE, S = new T.Matrix4().makeScale(s, s, s), L = [], D = [], C = [];
+    L.push(K.box(1.75, 0.7, 0.62, 0, 1.25, 0));
+    L.push(K.box(0.36, 0.78, 0.34, 0.86, 1.62, 0, 0, 0, -0.55));
+    L.push(K.box(0.64, 0.28, 0.28, 1.2, 1.96, 0, 0, 0, -0.35));
+    for (const [x, z] of [[0.66, 0.2], [0.66, -0.2], [-0.66, 0.2], [-0.66, -0.2]]) L.push(K.box(0.16, 0.95, 0.16, x, 0.47, z));
+    D.push(K.cyl(0.04, 0.1, 0.62, -0.98, 1.2, 0, 0, 0, 0.6)); // queue
+    D.push(K.box(0.5, 0.1, 0.66, -0.05, 1.62, 0)); // selle
+    if (cap === "full") C.push(K.box(1.9, 0.42, 0.7, -0.05, 1.12, 0));
+    if (cap === "bands") for (const x of [-0.62, -0.05, 0.52]) C.push(K.box(0.42, 0.62, 0.7, x, 1.02, 0)); // pans découpés
+    for (const g of L) o[coat].push(g.applyMatrix4(S));
+    for (const g of D) o.dark.push(g.applyMatrix4(S));
+    for (const g of C) o.camp.push(g.applyMatrix4(S));
+  };
+  /* Cavalier assis : y0 tel que le bas du torse touche la selle (1,57·s). Retourne y0. */
+  const rider = (o, K, s) => { const y0 = 1.57 * s - 0.62; K.man(o, y0, true); return y0; };
+  /* Corps d'éléphant v3 (sans howdah) ; tapis = slot du tapis de dos. */
+  const elephantBody = (o, K) => {
+    o.grey.push(K.box(3.0, 1.8, 1.7, 0, 2.5, 0));
+    for (const [x, z] of [[1.05, 0.55], [1.05, -0.55], [-1.05, 0.55], [-1.05, -0.55]]) o.grey.push(K.cyl(0.38, 0.34, 1.7, x, 0.85, z, 0, 0, 0, 7));
+    o.grey.push(K.box(1.0, 1.15, 1.05, 1.75, 2.85, 0));
+    o.grey.push(K.cyl(0.2, 0.11, 1.8, 2.3, 1.7, 0, 0, 0, 0.22, 7));
+    o.grey.push(K.box(0.12, 1.0, 0.85, 1.42, 2.95, 0.78), K.box(0.12, 1.0, 0.85, 1.42, 2.95, -0.78));
+    o.grey.push(K.cyl(0.05, 0.1, 0.6, -1.6, 2.4, 0, 0, 0, 0.5));
+    o.bone.push(K.cyl(0.035, 0.08, 1.0, 2.55, 2.2, 0.3, 0, 0, -1.15), K.cyl(0.035, 0.08, 1.0, 2.55, 2.2, -0.3, 0, 0, -1.15));
+    o.camp.push(K.box(0.3, 0.55, 0.42, 1.25, 3.75, 0)); // cornac
+    o.skin.push(K.box(0.24, 0.26, 0.24, 1.25, 4.18, 0));
+  };
+  /* Chameau v3 (bosse, long cou, selle de camp). */
+  const camel = (o, K) => {
+    o.hide.push(K.box(1.6, 0.7, 0.6, 0, 1.75, 0), K.ball(0.42, -0.15, 2.15, 0, 1.15, 0.75, 0.85));
+    for (const [x, z] of [[0.6, 0.2], [0.6, -0.2], [-0.6, 0.2], [-0.6, -0.2]]) o.hide.push(K.box(0.14, 1.45, 0.14, x, 0.72, z));
+    o.hide.push(K.box(0.24, 1.05, 0.24, 1.0, 2.15, 0, 0, 0, -0.75), K.box(0.55, 0.24, 0.24, 1.42, 2.6, 0));
+    o.camp.push(K.box(1.0, 0.14, 0.78, -0.15, 2.18, 0));
+  };
+  /* Mitrailleuse à bouclier (canon à manchon + bouclier d'acier). a = cap (0 → +x, π → arrière). */
+  const mg = (o, K, x, y, z, a = 0) => {
+    const c = Math.cos(a);
+    K.barrel(o.dark, 0.07, 0.06, 1.0, x, y, z, a, 8);
+    o.steel.push(K.box(0.05, 0.5, 0.55, x + 0.2 * c, y + 0.05, z));
+    o.dark.push(K.cyl(0.04, 0.04, 0.4, x, y - 0.22, z, 0, 0, 0, 4));
+  };
+  const plume = (o, K, x, y, z) => o.camp.push(K.cyl(0.02, 0.06, 0.5, x, y, z, 0, 0, 0.3, 4));
+
+  return {
+    family: "montures",
+    types: {
+      "mon.rider": {
+        label: ["cavalier antique", "cavaliers antiques"],
+        ids: ["2/a/horseman", "2/e/horseman"],
+        glyph: "M2 12 V8 Q4 5 7 7 H11 M9 2 V12 M11 2 V12",
+        model(o, K) { // petit cheval sans caparaçon, tapis de camp, javelots droits, petit bouclier
+          const s = 0.82; steed(o, K, s, "hide", null);
+          o.camp.push(K.box(0.8, 0.06, 0.72, -0.05 * s, 1.5 * s, 0)); // tapis de selle
+          const y0 = rider(o, K, s);
+          o.hide.push(K.ball(0.17, 0, y0 + 1.85, 0, 1, 0.8, 1)); // tête nue, cheveux
+          o.wwood.push(K.cyl(0.025, 0.025, 1.4, 0.12, y0 + 1.55, 0.44, 0, 0, 0.12, 4), K.cyl(0.025, 0.025, 1.4, 0.22, y0 + 1.55, 0.44, 0, 0, 0.12, 4));
+          o.wsteel.push(K.cone(0.05, 0.16, 0.03, y0 + 2.3, 0.44), K.cone(0.05, 0.16, 0.13, y0 + 2.3, 0.44));
+          o.camp.push(K.cyl(0.36, 0.36, 0.05, 0.05, y0 + 1.1, -0.46, PI / 2, 0, 0, 8)); o.steel.push(K.ball(0.08, 0.05, y0 + 1.1, -0.5)); // bouclier rond + umbo
+        },
+      },
+      "mon.horsearcher": {
+        label: ["archer monté", "archers montés"],
+        ids: ["2/a/mounted_archer", "3/ee/mounted_archer", "3/aw/oglan", "3/ew/horse_archer", "3/ew/mounted_crossbow:arbalete"],
+        glyph: "M2 12 H12 M6 2 Q12 6.5 6 11 M6 2 V11",
+        model(o, K, v) { // cheval léger (robe claire) + arc composite + carquois à la hanche + bonnet de fourrure
+          const s = 0.86; steed(o, K, s, "bone", null);
+          const y0 = rider(o, K, s);
+          o.wood.push(K.box(0.14, 0.6, 0.14, -0.55, 1.45, 0.42, 0.25, 0, 0.5)); // carquois sur la hanche du cheval
+          if (v === "arbalete") {
+            o.wwood.push(K.box(0.9, 0.08, 0.08, 0.5, y0 + 1.42, 0.36));
+            o.wsteel.push(K.arc(0.38, 0.03, 0.92, y0 + 1.42, 0.36, PI / 2, 0, 0, 0.5));
+            o.steel.push(K.cyl(0.32, 0.32, 0.04, 0, y0 + 1.9, 0, 0, 0, 0, 8), K.cyl(0.16, 0.18, 0.18, 0, y0 + 1.98, 0, 0, 0, 0, 8));
+          } else {
+            o.wwood.push(K.arc(0.66, 0.05, 0.2, y0 + 1.26, 0.38, 0, 0, -PI / 2, 0.55));
+            o.hide.push(K.cyl(0.19, 0.22, 0.24, 0, y0 + 1.9, 0, 0, 0, 0, 8)); // bonnet de fourrure
+          }
+        },
+      },
+      "mon.knight": {
+        label: ["chevalier", "chevaliers"],
+        ids: ["3/ew/knight", "3/ee/knight:leger"],
+        glyph: "M1.5 12 L12.5 3 M3 6.5 V11 Q5 12.5 7 11 V6.5 Z",
+        model(o, K, v) { // v3 knight + heaume à cimier ; leger : sans caparaçon, cotte
+          steed(o, K, 1, "hide", v === "leger" ? null : "full");
+          K.man(o, 0.95, true);
+          if (v === "leger") o.steel.push(K.box(0.38, 0.6, 0.58, 0, 1.9, 0));
+          o.steel.push(K.cone(0.2, 0.42, 0, 2.86, 0));
+          o.camp.push(K.ball(0.14, 0, 3.12, 0));
+          o.wwood.push(K.cyl(0.04, 0.05, 3.4, 0.95, 2.05, 0.4, 0, 0, -PI / 2 + 0.12, 5));
+          o.wsteel.push(K.cone(0.07, 0.3, 2.68, 2.26, 0.4, 0, 0, -PI / 2 + 0.12));
+          o.camp.push(K.cyl(0.34, 0.3, 0.06, 0.05, 1.95, -0.46, PI / 2, 0, 0, 3));
+        },
+      },
+      "mon.sipahi": {
+        label: ["sipahi", "sipahis"],
+        ids: ["3/aw/sipah", "3/aw/mamluk"],
+        glyph: "M2 12 V7 L7 2 L12 7 V12 M4 5 Q8 1 12 4",
+        model(o, K) { // cheval gris à caparaçon en 3 pans, casque à pointe + camail, sabre courbe levé
+          steed(o, K, 1, "grey", "bands");
+          const y0 = rider(o, K, 1);
+          o.steel.push(K.cone(0.19, 0.62, 0, y0 + 2.12, 0));
+          o.dark.push(K.box(0.34, 0.3, 0.5, -0.06, y0 + 1.62, 0)); // camail
+          o.wsteel.push(K.arc(0.5, 0.035, 0.25, y0 + 2.15, 0.42, 0, 0, 0.3));
+          o.camp.push(K.cyl(0.24, 0.24, 0.05, 0.05, y0 + 1.15, -0.44, PI / 2, 0, 0, 8));
+        },
+      },
+      "mon.samurai": {
+        label: ["samouraï monté", "samouraïs montés"],
+        ids: ["3/ae/samurai_mounted", "3/ae/horseman:ronin"],
+        glyph: "M3 12 L11 2 M2 6 Q5 2 8 5 M5 9 A3 3 0 1 1 5 8.9",
+        model(o, K, v) { // cheval sombre, kabuto à cornes + HORO (cape gonflée) + sashimono, naginata oblique
+          const s = 0.9; steed(o, K, s, "dark", null);
+          const y0 = rider(o, K, s);
+          o.wwood.push(K.cyl(0.03, 0.03, 2.4, 0.55, y0 + 1.75, 0.42, 0, 0, -0.7, 5));
+          o.wsteel.push(K.arc(0.32, 0.03, 1.32, y0 + 2.6, 0.42, 0, 0, -0.9, 0.5));
+          if (v === "ronin") { o.bone.push(K.cone(0.42, 0.22, 0, y0 + 1.98, 0)); return; }
+          o.dark.push(K.cyl(0.2, 0.22, 0.2, 0, y0 + 1.92, 0, 0, 0, 0, 8));
+          o.wsteel.push(K.box(0.04, 0.36, 0.04, 0.14, y0 + 2.15, 0.1, 0.35, 0, -0.2), K.box(0.04, 0.36, 0.04, 0.14, y0 + 2.15, -0.1, -0.35, 0, -0.2));
+          o.camp.push(K.ball(0.45, -0.42, y0 + 1.25, 0, 1, 1.1, 1.05)); // horo
+          o.wood.push(K.cyl(0.02, 0.02, 1.1, -0.28, y0 + 2.2, 0, 0, 0, 0, 4));
+          o.camp.push(K.box(0.04, 0.6, 0.35, -0.3, y0 + 2.45, 0)); // sashimono
+        },
+      },
+      "mon.cuirassier": {
+        label: ["cuirassier", "cuirassiers"],
+        ids: ["3/ee/cuirassier", "3/ew/cuirassier"],
+        glyph: "M3.5 12 V7 Q7 2 10.5 7 V12 M7 3.5 L11 1.5",
+        model(o, K) { // v3 cuirassier (cheval bai) + pistolets d'arçon + bottes hautes
+          steed(o, K, 1, "hide", null);
+          K.man(o, 0.95, true);
+          o.steel.push(K.box(0.4, 0.52, 0.6, 0, 1.84, 0), K.ball(0.2, 0, 2.72, 0));
+          o.camp.push(K.box(0.5, 0.14, 0.06, -0.05, 2.92, 0));
+          o.wsteel.push(K.box(0.06, 0.95, 0.05, 0.32, 2.62, 0.42, 0, 0, -0.5));
+          o.dark.push(K.box(0.3, 0.08, 0.08, 0.3, 1.5, 0.38, 0, 0, -0.4), K.box(0.3, 0.08, 0.08, 0.3, 1.5, -0.38, 0, 0, -0.4)); // fontes
+          o.dark.push(K.box(0.2, 0.75, 0.16, 0.08, 1.2, 0.38), K.box(0.2, 0.75, 0.16, 0.08, 1.2, -0.38)); // bottes
+        },
+      },
+      "mon.hussar": {
+        label: ["hussard ailé", "hussards ailés"],
+        ids: ["3/ee/husaria"],
+        glyph: "M2 12 L12 2 M4 3 Q1 7 4 11 M6 3 Q3 7 6 11",
+        model(o, K) { // cheval gris, AILES dans le dos (2 arcs + 12 plumes), lance 5 m à flamme, peau de léopard
+          steed(o, K, 1, "grey", null);
+          const y0 = rider(o, K, 1);
+          o.steel.push(K.ball(0.18, 0, y0 + 1.88, 0, 1, 1.1, 1));
+          for (const z of [0.16, -0.16]) {
+            o.wwood.push(K.arc(0.7, 0.03, -0.38, y0 + 1.9, z, 0, 0, PI / 2 + 0.25));
+            for (let i = 0; i < 6; i++) { const a = 0.35 + i * 0.42; o.bone.push(K.box(0.05, 0.22, 0.12, -0.38 - 0.74 * Math.sin(a) * 0.6, y0 + 1.9 + 0.74 * Math.cos(a), z)); }
+          }
+          o.wwood.push(K.cyl(0.035, 0.05, 5.0, 1.3, y0 + 1.55, 0.42, 0, 0, -PI / 2 + 0.22, 5));
+          o.camp.push(K.box(0.6, 0.3, 0.02, 3.2, y0 + 2.15, 0.42, 0, 0, 0.22)); // flamme de lance
+          o.hide.push(K.box(0.42, 0.55, 0.62, -0.06, y0 + 1.3, 0)); // peau de léopard
+        },
+      },
+      "mon.saber": {
+        label: ["cavalier au sabre", "cavaliers au sabre"],
+        ids: ["3/ee/cossack", "5/cavalryman:age6", "5/plu/reddevil:age6"],
+        glyph: "M3 12 L10 2 M5 3 Q10 4 11 9",
+        model(o, K, v) { // cheval s 0,88 bai, papakha, shashka levée, lance oblique 3 m ; age6 : budenovka + carabine
+          const s = 0.88; steed(o, K, s, "hide", null);
+          const y0 = rider(o, K, s);
+          o.wsteel.push(K.arc(0.45, 0.03, 0.15, y0 + 2.25, 0.4, 0, 0, 0.55));
+          if (v === "age6") {
+            o.camp.push(K.cone(0.2, 0.45, 0, y0 + 2.05, 0));
+            o.dark.push(K.box(1.0, 0.07, 0.07, -0.12, y0 + 1.25, -0.3, 0, 0, 0.7)); // carabine dans le dos
+            return;
+          }
+          o.hide.push(K.cyl(0.2, 0.18, 0.32, 0, y0 + 2.0, 0, 0, 0, 0, 8)); // papakha
+          o.wwood.push(K.cyl(0.03, 0.03, 3.0, -0.2, y0 + 1.9, -0.4, 0, 0, 1.0, 5));
+        },
+      },
+      "mon.dragoon": {
+        label: ["dragon", "dragons"],
+        ids: ["3/ae/dragoon", "3/ee/dragoon", "3/ew/dragoon"],
+        glyph: "M2 9 H12 M3 4 L7 2 L11 4 L7 6 Z M2 12 H8",
+        model(o, K) { // cheval noir s 0,95, tricorne, mousquet court à l'horizontale, épée au côté
+          const s = 0.95; steed(o, K, s, "hide", null);
+          o.camp.push(K.box(1.0, 0.5, 0.74, -0.2, 1.3, 0)); // chabraque de camp
+          const y0 = rider(o, K, s);
+          for (const a of [0, 2.1, 4.2]) o.dark.push(K.box(0.36, 0.12, 0.14, 0.1 * Math.cos(a), y0 + 1.9, 0.1 * Math.sin(a), 0, a, 0));
+          o.dark.push(K.cyl(0.17, 0.17, 0.12, 0, y0 + 1.98, 0, 0, 0, 0, 8));
+          o.wwood.push(K.box(1.15, 0.08, 0.07, 0.55, y0 + 1.45, 0.36));
+          o.dark.push(K.cyl(0.03, 0.03, 0.5, 1.3, y0 + 1.47, 0.36, 0, 0, PI / 2, 5));
+          o.wsteel.push(K.box(0.05, 0.85, 0.04, -0.2, y0 + 0.8, -0.34, 0, 0, 0.9));
+        },
+      },
+      "mon.carbine": {
+        label: ["ulan", "ulans"],
+        ids: ["4/pl/horseman", "4/chn/guard_mounted:garde"],
+        glyph: "M3 12 L11 2 M9 2 L12 4 M2 7 H7",
+        model(o, K, v) { // cheval blanc s 0,95, czapka carrée, lance à flamme 3 m + carabine ; garde : casquette + sabre
+          const s = 0.95; steed(o, K, s, "bone", null);
+          const y0 = rider(o, K, s);
+          o.dark.push(K.box(0.9, 0.07, 0.07, -0.1, y0 + 1.2, -0.3, 0, 0, -0.7)); // carabine en bandoulière
+          if (v === "garde") {
+            o.camp.push(K.cyl(0.18, 0.18, 0.1, 0, y0 + 1.92, 0, 0, 0, 0, 8)); o.dark.push(K.box(0.18, 0.03, 0.3, 0.16, y0 + 1.88, 0));
+            o.wsteel.push(K.box(0.05, 0.85, 0.04, 0.3, y0 + 2.0, 0.42, 0, 0, -0.5));
+            return;
+          }
+          o.dark.push(K.cyl(0.16, 0.17, 0.16, 0, y0 + 1.94, 0, 0, 0, 0, 8));
+          o.camp.push(K.box(0.36, 0.18, 0.36, 0, y0 + 2.14, 0, 0, PI / 4, 0)); // czapka
+          o.wwood.push(K.cyl(0.03, 0.03, 3.0, 0.2, y0 + 2.4, 0.42, 0, 0, -0.25, 5));
+          o.camp.push(K.box(0.45, 0.25, 0.02, 0.32, y0 + 3.62, 0.42, 0, 0, -0.25));
+        },
+      },
+      "mon.elephant": {
+        label: ["éléphant", "éléphants"],
+        ids: ["3/aw/elephant", "3/aw/elephant_armored:armure", "3/aw/elephant_taran:belier", "3/aw/elephant_archer:archers", "3/aw/elephant_basibozuk:fusils"],
+        glyph: "M2 11 V6 Q2 3 6 3 H9 Q12.5 3 12.5 7 V12 M5 11 V12.5 M9.5 9 V12.5",
+        fall: { sh: [2.0, 1.15], flag: 8.2 },
+        model(o, K, v) { // v3 elephant (corps, trompe, défenses, howdah, cornac) + variantes de howdah/armure
+          elephantBody(o, K);
+          o.camp.push(K.box(1.7, 0.08, 1.9, -0.2, 3.44, 0));
+          o.wood.push(K.box(1.5, 0.7, 1.5, -0.3, 3.82, 0));
+          for (const [x, z] of [[0.35, 0.65], [0.35, -0.65], [-0.95, 0.65], [-0.95, -0.65]]) o.wood.push(K.cyl(0.05, 0.05, 0.9, x, 4.6, z, 0, 0, 0, 4));
+          o.camp.push(K.box(1.8, 0.14, 1.75, -0.3, 5.1, 0));
+          if (v === "armure") { o.steel.push(K.box(2.4, 1.0, 0.06, 0, 2.4, 0.88), K.box(2.4, 1.0, 0.06, 0, 2.4, -0.88), K.box(0.08, 0.9, 0.8, 2.27, 2.95, 0)); }
+          if (v === "belier") { o.dark.push(K.box(0.4, 0.7, 0.9, 2.4, 2.95, 0)); o.wood.push(K.cyl(0.14, 0.14, 2.2, 2.0, 3.35, 0, 0, 0, PI / 2, 6)); }
+          if (v === "archers" || v === "fusils") for (const z of [0.4, -0.4]) {
+            o.camp.push(K.box(0.3, 0.5, 0.3, -0.3, 4.5, z)); o.skin.push(K.box(0.22, 0.22, 0.22, -0.3, 4.9, z));
+            if (v === "archers") o.wwood.push(K.arc(0.45, 0.03, -0.05, 4.6, z, 0, 0, -PI / 2, 0.55));
+            else o.wwood.push(K.box(1.1, 0.06, 0.06, 0.25, 4.6, z));
+          }
+        },
+      },
+      "mon.elephant5": {
+        label: ["éléphant d'appui", "éléphants d'appui"],
+        ids: ["4/ind/elephant:mortier", "4/ind/elephant_armored:mitrailleuse"],
+        glyph: "M2 11 V6 Q2 3 6 3 H9 Q12.5 3 12.5 7 V12 M4 2 H10 M7 2 L9 0",
+        fall: { sh: [2.0, 1.15], flag: 7.4 },
+        model(o, K, v) { // corps v3 + caparaçon de PLAQUES d'acier + plateforme plate ; arme selon variante
+          elephantBody(o, K);
+          for (const x of [-1.0, 0, 1.0]) o.steel.push(K.box(0.92, 1.2, 1.82, x, 2.5, 0));
+          o.steel.push(K.box(0.9, 0.7, 1.12, 1.78, 3.0, 0));
+          o.wood.push(K.box(2.2, 0.12, 2.0, -0.3, 3.46, 0)); // plateforme
+          /* parapet de camp (intégration : distingue la plateforme du howdah v3 au P1, D 0,095 → ≥ 0,10) */
+          o.camp.push(K.box(2.2, 0.5, 0.06, -0.3, 3.75, 1.0), K.box(2.2, 0.5, 0.06, -0.3, 3.75, -1.0));
+          if (v === "mitrailleuse") { mg(o, K, 0.1, 3.95, 0, 0); return; }
+          K.barrel(o.dark, 0.32, 0.26, 0.85, -0.5, 3.55, 0, 1.0, 10); // mortier trapu
+          o.dark.push(K.box(0.7, 0.3, 0.7, -0.5, 3.65, 0));
+        },
+      },
+      "mon.camel": {
+        label: ["chameau armé", "chameaux armés"],
+        ids: ["4/ps/camel_cannon", "4/tutu/camel_granedeer:grenade", "4/ps/camel_machinegun:mitrailleuse"],
+        glyph: "M2 12 V8 Q4 5 7 7 Q9 3 11 6 V12 M8 4 L13 3",
+        fall: { sh: [1.2, 0.5], flag: 6.2 },
+        model(o, K, v) { // v3 camelgun (zamburak sur fourche) ; grenade : tube court relevé ; mitrailleuse : MG à bouclier, 2 cavaliers
+          camel(o, K);
+          K.man(o, 1.15, true);
+          if (v === "mitrailleuse") { mg(o, K, -0.65, 2.75, 0, PI); o.camp.push(K.box(0.3, 0.7, 0.45, -0.65, 2.4, 0)); o.skin.push(K.box(0.24, 0.26, 0.24, -0.65, 2.9, 0)); return; }
+          o.dark.push(K.cyl(0.03, 0.03, 0.45, 0.45, 2.55, 0, 0, 0, 0, 4));
+          if (v === "grenade") { K.barrel(o.dark, 0.1, 0.09, 0.6, 0.3, 2.8, 0, 0.6, 8); return; }
+          K.barrel(o.dark, 0.08, 0.065, 1.05, 0.05, 2.82, 0, 0.06, 8);
+        },
+      },
+      "mon.tachanka": {
+        label: ["tachanka", "tachankas", 1],
+        ids: ["4/plu/tachanka"],
+        glyph: "M1 9 H9 M3 12 A1.5 1.5 0 1 1 3 11.9 M8 12 A1.5 1.5 0 1 1 8 11.9 M9 7 H13",
+        model(o, K) { // charrette 4 roues + 2 chevaux attelés devant + MG à bouclier tournée vers l'ARRIÈRE + servant assis
+          const T = K.THREE;
+          for (const x of [-0.75, 0.55]) for (const z of [0.62, -0.62]) K.wheel(o.wood, 0.45, x, z, 0.1, 10);
+          o.camp.push(K.box(1.9, 0.45, 1.1, -0.1, 1.0, 0));
+          o.wood.push(K.box(1.2, 0.08, 0.06, 1.45, 0.85, 0)); // timon
+          for (const z of [0.38, -0.38]) {
+            const h = { hide: [], dark: [], camp: [] }; steed(h, K, 0.8, "hide", null);
+            const M = new T.Matrix4().makeTranslation(2.35, 0, z);
+            for (const k in h) for (const g of h[k]) o[k].push(g.applyMatrix4(M));
+          }
+          mg(o, K, -0.55, 1.55, 0, PI);
+          K.man(o, 0.62, true); // servant assis (bas du torse sur la caisse)
+          o.dark.push(K.box(0.28, 0.12, 0.28, 0, 2.38, 0)); // casquette
+        },
+      },
+      "mon.moto": {
+        label: ["moto", "motos", 1],
+        ids: ["5/motorcycle", "4/it/motorcycle:sidecar_ac", "4/ja/motorcycle:sidecar_lg"],
+        glyph: "M3 12 A2 2 0 1 1 3 11.9 M11 12 A2 2 0 1 1 11 11.9 M3 10 L7 7 H10 L11 10",
+        model(o, K, v) { // moto (2 roues, réservoir, guidon) + pilote casqué à lunettes ; side-car selon variante
+          K.wheel(o.dark, 0.32, 0.75, 0, 0.12, 10); K.wheel(o.dark, 0.32, -0.75, 0, 0.12, 10);
+          o.dark.push(K.box(1.3, 0.22, 0.2, 0, 0.62, 0)); o.camp.push(K.box(0.6, 0.32, 0.36, 0.28, 0.86, 0), K.box(0.4, 0.3, 0.5, 0.75, 0.95, 0, 0, 0, -0.3)); // réservoir + carénage
+          o.hide.push(K.box(0.4, 0.32, 0.18, -0.5, 0.8, 0.22), K.box(0.4, 0.32, 0.18, -0.5, 0.8, -0.22)); // sacoches
+          o.steel.push(K.box(0.06, 0.06, 0.6, 0.55, 1.12, 0), K.box(0.05, 0.5, 0.05, 0.62, 0.86, 0, 0, 0, 0.35));
+          K.man(o, 0.35, true); o.dark.push(K.box(0.5, 0.16, 0.2, 0.2, 0.95, 0.2), K.box(0.5, 0.16, 0.2, 0.2, 0.95, -0.2)); // pilote + jambes
+          o.steel.push(K.ball(0.18, 0, 2.12, 0, 1, 0.8, 1));
+          o.bone.push(K.box(0.06, 0.08, 0.3, 0.15, 2.07, 0)); // lunettes
+          if (!v) { o.dark.push(K.box(1.0, 0.07, 0.07, -0.12, 1.5, -0.3, 0, 0, 0.6)); return; }
+          K.wheel(o.dark, 0.28, 0.2, 1.05, 0.12, 10);
+          o.camp.push(K.box(1.3, 0.45, 0.6, 0.1, 0.7, 1.0, 0, 0, 0)); // nacelle
+          o.camp.push(K.box(0.3, 0.6, 0.45, -0.1, 1.2, 1.0)); o.skin.push(K.box(0.24, 0.26, 0.24, -0.1, 1.65, 1.0));
+          if (v === "sidecar_ac") { K.barrel(o.dark, 0.05, 0.04, 1.7, 0.2, 1.08, 1.0, 0.02, 6); o.dark.push(K.cyl(0.07, 0.07, 0.18, 1.85, 1.1, 1.0, 0, 0, PI / 2, 6)); }
+          else K.barrel(o.dark, 0.08, 0.07, 0.6, 0.45, 1.05, 1.0, 0.7, 8);
+        },
+      },
+    },
+  };
+})());
+
+/* ── compose/fx/artillerie.js ── */
+/* compose/fx/artillerie.js — lane C — effets des types art.* (diorama-v4)
+   Fragment de script : UNE instruction DIO.fx(…). Données seulement
+   (classes §2.0, primitives §3.4, jetons §3.5 ; aucune couleur littérale).
+   Projectiles : portage des PROJ v3 (mêmes len/arc/slow/y0/boom/crater)
+   + l'ajout v4 du spec §2.3. Les effets « au départ » passent par `muzzle.prims`
+   (forme posée par S0, `at: "from"` = bouche) ; `recoil` = P2 (no-op). */
+DIO.fx({
+  family: "artillerie",
+  fx: {
+    "art.catapult": {
+      cls: "lob",
+      proj: { shape: "rock", len: 0.3, color: "stone", arc: 15, slow: 1.35, y0: 2.6, stay: true, spin: 7, dust: 0.9 },
+      muzzle: { flash: 0, smoke: 0, prims: [{ p: "recoil", d: 1.2, ms: 250, target: "arm" }, { p: "dust", n: 6, size: 0.5, rise: 0.4, at: "from" }] },
+      impact: [{ p: "dust", n: 10, size: 0.9, rise: 1.0 }, { p: "splinters", n: 5, color: "stone", speed: 2.5 }],
+      melee: [{ p: "splinters", n: 8 }, { p: "dust", n: 6 }],
+    },
+    "art.onager": {
+      cls: "lob",
+      proj: { shape: "rock", len: 0.22, color: "stone", arc: 11, slow: 1.1, y0: 2.2, stay: true, spin: 11, dust: 0.7 },
+      muzzle: { flash: 0, smoke: 0, prims: [{ p: "shake", v: [1.5, 160] }] },
+      impact: [{ p: "dust", n: 10, size: 0.7, rise: 0.8 }, { p: "splinters", n: 4, color: "stone", speed: 3 }, { p: "shake", v: [0.6, 90] }],
+      melee: [{ p: "splinters", n: 6 }, { p: "dust", n: 8 }, { p: "shake", v: [0.5, 80] }],
+    },
+    "art.ballista": {
+      cls: "flat",
+      proj: { shape: "shaft", len: 3.2, thick: 0.16, color: "dark", arc: 1.3, slow: 0.68, y0: 1.7, stay: true },
+      muzzle: null,
+      impact: [{ p: "dust", n: 6, size: 0.45, rise: 0.4, shape: "trail" }, { p: "splinters", n: 3, speed: 1.5 }],
+      melee: [{ p: "splinters", n: 10, speed: 2 }],
+    },
+    "art.springald": {
+      cls: "flat",
+      proj: { shape: "shaft", len: 1.8, thick: 0.12, color: "dark", arc: 0.8, slow: 0.55, y0: 1.6, stay: true },
+      muzzle: null,
+      impact: [{ p: "splinters", n: 4, speed: 2.2 }],
+      melee: [{ p: "splinters", n: 9, speed: 2.4 }],
+    },
+    "art.ram": {
+      cls: "ram",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "recoil", d: 0.6, ms: 800, target: "barrel" }, { p: "splinters", n: 20, speed: 3.5 },
+        { p: "dust", n: 14, size: 0.6, rise: 0.9 }, { p: "shake", v: [2, 200] },
+        { p: "splinters", n: 12, speed: 3, dt: 0.4 }, { p: "shake", v: [2, 200], dt: 0.4 }],
+    },
+    "art.bombard": {
+      cls: "ball",
+      proj: { shape: "sphere", len: 0.34, color: "dark", arc: 2.2, slow: 0.8, y0: 1.2, stay: true, bounce: 0.7, dust: 1.1 },
+      muzzle: { flash: 1.2, smoke: 12, size: 1.6, life: 4, drift: [0, 0.25, 0.3], prims: [{ p: "shake", v: [3, 300] }] },
+      impact: [{ p: "dust", n: 12, size: 1.0, rise: 1.1 }, { p: "splinters", n: 8, color: "stone", speed: 3 }],
+      melee: [{ p: "dust", n: 10 }, { p: "smoke", n: 3, size: 0.9 }],
+    },
+    "art.cannon": {
+      cls: "ball",
+      proj: { shape: "sphere", len: 0.21, color: "dark", arc: 1.4, slow: 0.7, y0: 1.05, stay: true, bounce: 1, dust: 0.75 },
+      muzzle: { flash: 0.8, smoke: 6, size: 1.0, life: 2.5, drift: [0, 0.3, 0.4], prims: [{ p: "recoil", d: -0.6, ms: 150, target: "body" }] },
+      impact: [{ p: "dust", n: 8, size: 0.7, rise: 0.7 }],
+      melee: [{ p: "dust", n: 8 }, { p: "smoke", n: 3, size: 0.8 }],
+    },
+    "art.handcannon": {
+      cls: "ball",
+      proj: { shape: "sphere", len: 0.12, color: "dark", arc: 1.0, slow: 0.62, y0: 1.45, stay: true, bounce: 0.6, dust: 0.45 },
+      muzzle: { flash: 0.5, smoke: 3, size: 0.7, life: 1.8, drift: [0, 0.3, 0.3], prims: [{ p: "sparks", n: 3, speed: 0.6, dir: "fan", at: "from", dt: -0.3 }] },
+      impact: [{ p: "dust", n: 4, size: 0.4, rise: 0.5 }],
+      melee: [{ p: "sparks", n: 6 }, { p: "dust", n: 4 }],
+    },
+    "art.rocketcart": {
+      cls: "rocket",
+      proj: { shape: "shaft", len: 1.0, thick: 0.035, color: "wood", arc: 5, slow: 0.9, y0: 1.7, stay: true, trail: "fire", wobble: 0.35, perShot: 4, gap: 0.03, spread: 3 },
+      muzzle: { flash: 0.4, smoke: 4, size: 0.8, life: 1.6, drift: [0, 0.4, 0.2] },
+      impact: [{ p: "fire", n: 4, size: 0.35, life: 1.0 }, { p: "sparks", n: 6, speed: 2 }],
+      melee: [{ p: "fire", n: 3, size: 0.3 }, { p: "sparks", n: 8 }],
+    },
+    "art.lightmortar": {
+      cls: "mortar",
+      proj: { shape: "shell", len: 0.28, thick: 0.08, color: "dark", arc: 20, slow: 1.4, y0: 0.9, trail: "smoke", boom: 0.55, crater: 0.8 },
+      muzzle: { flash: 0.4, smoke: 2, size: 0.5, life: 1.2, drift: [0, 0.6, 0], prims: [{ p: "dust", n: 4, size: 0.35, rise: 0.3, at: "from" }] },
+      impact: [{ p: "dust", n: 6, size: 0.5 }],
+      melee: [{ p: "dust", n: 5 }, { p: "smoke", n: 2, size: 0.5 }],
+    },
+    "art.mortar": {
+      cls: "mortar",
+      proj: { shape: "shell", len: 0.42, thick: 0.13, color: "dark", arc: 32, slow: 1.7, y0: 1.7, trail: "smoke", boom: 0.95, crater: 1.3, dive: 0.25 },
+      muzzle: { flash: 0.9, smoke: 4, size: 1.0, life: 2.2, drift: [0, 0.9, 0] },
+      impact: [{ p: "shake", v: [2.5, 260] }, { p: "dust", n: 14, size: 0.8, rise: 2.2 }],
+      melee: [{ p: "dust", n: 6 }, { p: "smoke", n: 2 }],
+    },
+    "art.howitzer": {
+      cls: "shell",
+      proj: { shape: "shell", len: 0.52, thick: 0.13, color: "steel", arc: 19, slow: 1.55, y0: 2.0, trail: "smoke", boom: 1, crater: 1.5 },
+      muzzle: { flash: 1.2, smoke: 5, size: 1.1, life: 2.4, drift: [0, 0.5, 0.2], prims: [{ p: "ring", r: 1.5, color: "smoke", life: 0.8, at: "from" }, { p: "recoil", d: 0.4, ms: 200, target: "barrel" }] },
+      impact: [{ p: "dust", n: 12, size: 0.8, rise: 1.6 }, { p: "ring", r: 2.5 }],
+      melee: [{ p: "dust", n: 6 }, { p: "ring", r: 1.2 }, { p: "smoke", n: 2 }],
+    },
+    "art.bertha": {
+      cls: "shell",
+      proj: { shape: "shell", len: 0.95, thick: 0.23, color: "steel", arc: 27, slow: 1.75, y0: 3.6, trail: "smoke", boom: 1.8, crater: 2.6 },
+      muzzle: { flash: 2.0, smoke: 10, size: 2.0, life: 4, drift: [0, 0.6, 0.3], prims: [{ p: "shake", v: [9, 700] }, { p: "dust", n: 20, size: 1.0, rise: 0.8, shape: "ring", at: "from" }] },
+      impact: [{ p: "shake", v: [9, 700] }, { p: "dust", n: 40, size: 1.3, rise: 6, life: 2.4 }, { p: "smoke", n: 6, size: 2.2, life: 4, drift: [0, 1.2, 0] }],
+      melee: [{ p: "shake", v: [1, 120] }, { p: "dust", n: 12 }, { p: "smoke", n: 4 }],
+    },
+    "art.fieldgun": {
+      cls: "shell",
+      proj: { shape: "shell", len: 0.42, thick: 0.1, color: "steel", arc: 2.2, slow: 0.75, y0: 1.2, trail: "smoke", boom: 0.75, crater: 1 },
+      muzzle: { flash: 0.9, smoke: 3, size: 0.8, life: 1.6, drift: [0, 0.4, 0.2], prims: [{ p: "dust", n: 8, size: 0.5, rise: 0.35, shape: "trail", at: "from" }] },
+      impact: [{ p: "dust", n: 6, size: 0.6 }],
+      melee: [{ p: "dust", n: 6, shape: "trail" }, { p: "smoke", n: 2, size: 0.6 }],
+    },
+    "art.volleygun": {
+      cls: "burst",
+      proj: { shape: "tracer", len: 0.55, thick: 0.018, color: "tracer", arc: 1.2, slow: 0.6, y0: 1.05, perShot: 7, gap: 0.06, spread: 4 },
+      muzzle: { flash: 0.5, smoke: 7, size: 0.7, life: 2.2, drift: [0, 0.3, 0.5], line: 0.14 },
+      impact: [{ p: "dust", n: 2, size: 0.3, rise: 0.5 }, { p: "sparks", n: 2, speed: 1.5 }],
+      melee: [{ p: "sparks", n: 10 }, { p: "smoke", n: 2, size: 0.6 }],
+    },
+    "art.katyusha": {
+      cls: "rocket",
+      proj: { shape: "shell", len: 1.1, thick: 0.1, color: "dark", arc: 9, slow: 1.1, y0: 2.3, trail: "fire", wobble: 0.6, boom: 1, crater: 1.2, perShot: 8, gap: 0.12, spread: 6 },
+      muzzle: { flash: 0.7, smoke: 8, size: 1.4, life: 3, drift: [-0.6, 0.5, 0.3] },
+      impact: [{ p: "fire", n: 5, size: 0.5, life: 1.4 }],
+      melee: [{ p: "fire", n: 4 }, { p: "smoke", n: 3, size: 0.9 }],
+    },
+    "art.spgun": {
+      cls: "shell",
+      proj: { shape: "shell", len: 0.42, thick: 0.1, color: "steel", arc: 2.6, slow: 0.8, y0: 2.0, trail: "smoke", boom: 0.8, crater: 1 },
+      muzzle: { flash: 1.0, smoke: 2, size: 0.8, life: 1.4, drift: [0, 0.4, 0], prims: [{ p: "ring", r: 2.5, color: "stone", at: "from" }] },
+      impact: [{ p: "sparks", n: 6, speed: 2.5 }],
+      melee: [{ p: "sparks", n: 6, dir: "fwd" }, { p: "ring", r: 1.8, color: "stone" }],
+    },
+    "art.tank1": {
+      cls: "flat",
+      proj: { shape: "shell", len: 0.42, thick: 0.1, color: "steel", arc: 1.6, slow: 0.9, y0: 1.1, trail: "smoke", boom: 0.5, crater: 0.8 },
+      muzzle: { flash: 0.6, smoke: 2, size: 0.7, life: 2.5, drift: [-0.8, 0.4, 0] },
+      impact: [{ p: "sparks", n: 4, speed: 2, dt: 0.08 }, { p: "dust", n: 3, size: 0.3 }],
+      melee: [{ p: "dust", n: 10, shape: "trail" }, { p: "smoke", n: 2, size: 0.6 }],
+    },
+    "art.tanklight": {
+      cls: "flat",
+      proj: { shape: "shell", len: 0.3, thick: 0.07, color: "steel", arc: 1.8, slow: 0.7, y0: 1.9, trail: "smoke", boom: 0.4, crater: 0.5 },
+      muzzle: { flash: 0.5, smoke: 1, size: 0.5, life: 1.2, drift: [0, 0.3, 0] },
+      impact: [{ p: "dust", n: 3, size: 0.35 }],
+      melee: [{ p: "dust", n: 6, shape: "trail" }, { p: "smoke", n: 1, size: 0.5 }],
+    },
+    "art.tankmed": {
+      cls: "shell",
+      proj: { shape: "shell", len: 0.45, thick: 0.1, color: "steel", arc: 1.0, slow: 0.55, y0: 1.66, trail: "smoke", boom: 0.85, crater: 1.1 },
+      muzzle: { flash: 1.1, smoke: 2, size: 0.8, life: 1.5, drift: [0, 0.4, 0], prims: [{ p: "dust", n: 10, size: 0.5, rise: 0.3, shape: "ring", at: "from" }, { p: "recoil", d: -0.05, ms: 300, target: "body" }] },
+      impact: [{ p: "sparks", n: 8, speed: 3 }],
+      melee: [{ p: "dust", n: 8, shape: "trail" }, { p: "sparks", n: 6, dir: "fwd" }],
+    },
+    "art.tankheavy": {
+      cls: "shell",
+      proj: { shape: "shell", len: 0.6, thick: 0.14, color: "steel", arc: 1.2, slow: 0.65, y0: 1.9, trail: "smoke", boom: 1.1, crater: 1.4 },
+      muzzle: { flash: 1.4, smoke: 6, size: 1.3, life: 2.4, drift: [0, 1.0, 0], prims: [{ p: "shake", v: [2, 240] }] },
+      impact: [{ p: "dust", n: 12, size: 0.9, rise: 1.6 }, { p: "splinters", n: 6, color: "stone" }],
+      melee: [{ p: "dust", n: 12, shape: "trail" }, { p: "shake", v: [1.5, 180] }, { p: "splinters", n: 8 }],
+    },
+    "art.wheeled": {
+      cls: "burst",
+      proj: { shape: "tracer", len: 0.4, thick: 0.014, color: "tracer", arc: 0.3, slow: 0.4, y0: 1.55, perShot: 4, gap: 0.06, spread: 2 },
+      muzzle: { flash: 0.3, smoke: 0, size: 0.3, life: 0.5 },
+      impact: [{ p: "dust", n: 1, size: 0.25, rise: 0.6 }],
+      melee: [{ p: "dust", n: 6, shape: "trail", color: "bone" }],
+    },
+    "art.goliath": {
+      cls: "blast",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "boom", scale: 1.4 }, { p: "crater", r: 1.8 }, { p: "dust", n: 40, size: 1.1, rise: 3.5, life: 2 }, { p: "shake", v: [6, 500] }, { p: "flash", scale: 1.6 }],
+    },
+  },
+  variants: {
+    "art.ram:div": { melee: [{ p: "recoil", d: 0.6, ms: 800, target: "barrel" }, { p: "splinters", n: 20, speed: 3.5 }, { p: "sparks", n: 10 },
+      { p: "dust", n: 14, size: 0.6, rise: 0.9 }, { p: "shake", v: [2.4, 220] }, { p: "splinters", n: 12, speed: 3, dt: 0.4 }, { p: "shake", v: [2.4, 220], dt: 0.4 }] },
+    "art.lightmortar:gaz": {
+      proj: { boom: 0, crater: 0 },
+      impact: [{ p: "gas", n: 12, r0: 0.6, r1: 2.2, life: 6, drift: 2 }, { p: "smoke", n: 10, size: 1.6, life: 6, drift: [0, 0.1, 0.35], color: "bone" }, { p: "dust", n: 3, size: 0.4 }],
+    },
+    "art.fieldgun:leger": { proj: { len: 0.32, thick: 0.08, boom: 0.6, crater: 0.8, y0: 0.85 }, impact: [{ p: "dust", n: 5, size: 0.5 }] },
+    "art.spgun:casemate": { proj: { y0: 1.1, arc: 1.2 } },
+    "art.tank1:2c": { proj: { y0: 2.0 } },
+    "art.tank1:stchamond": { proj: { y0: 0.95 } },
+    /* tankette / aa : rafale MG dans la classe du type (règle « même cls ») */
+    "art.tanklight:tankette": { proj: { shape: "tracer", len: 0.3, thick: 0.014, color: "tracer", arc: 0.3, slow: 0.4, y0: 1.2, trail: null, boom: 0, crater: 0, perShot: 3, gap: 0.06, spread: 1.5 },
+      impact: [{ p: "dust", n: 1, size: 0.25 }] },
+    "art.tanklight:aa": { proj: { shape: "tracer", len: 0.45, thick: 0.016, color: "tracer", arc: 3, slow: 0.5, y0: 2.6, trail: null, boom: 0, crater: 0, perShot: 4, gap: 0.05, spread: 2.5 },
+      impact: [{ p: "sparks", n: 2, speed: 1.5 }] },
+    "art.tankmed:flamme": { proj: { shape: "none", len: 0, arc: 0, slow: 0.9, y0: 1.6, trail: null, boom: 0, crater: 0 }, muzzle: null,
+      impact: [{ p: "stream", len: 12.8, n: 28, life: 0.9, k: [0.24, 1.1] }, { p: "fire", n: 10, size: 0.8, life: 1.5 }, { p: "smoke", n: 4, size: 1.0 }] },
+    "art.wheeled:apc": { proj: { perShot: 2, y0: 1.5 }, muzzle: { flash: 0.3, smoke: 1, size: 0.3, life: 0.6 } },
+    "art.wheeled:aa": { proj: { arc: 3, slow: 0.5, y0: 2.4, perShot: 8, gap: 0.035, spread: 3 }, impact: [{ p: "sparks", n: 2, speed: 1.5 }] },
+  },
+});
+
+/* ── compose/fx/infanterie.js ── */
+/* compose/fx/infanterie.js — lane A — effets d'attaque des types inf.*
+   Données seulement (classes §2.0, primitives §3.4, jetons §3.5). */
+DIO.fx({
+  family: "infanterie",
+  fx: {
+    "inf.stone": {
+      cls: "melee",
+      proj: { shape: "pellet", len: 0.06, color: "stone", arc: 3, slow: 0.7, y0: 2.2, stay: true, perShot: 1 },
+      impact: [{ p: "dust", n: 4, size: 0.25, rise: 0.3 }],
+      melee: [{ p: "dust", n: 10, size: 0.35, rise: 0.6, color: "stone" }],
+    },
+    "inf.sword": {
+      cls: "melee",
+      melee: [{ p: "sparks", n: 14, dir: "fan", speed: 3, up: 1.2 }, { p: "flash", scale: 0.5 }],
+    },
+    "inf.spear": {
+      cls: "melee",
+      melee: [{ p: "sparks", n: 8, dir: "fwd", speed: 4, lat: 0.4 }, { p: "dust", n: 6, size: 0.35 }],
+    },
+    "inf.ashigaru": {
+      cls: "pikes",
+      melee: [{ p: "splinters", n: 12, color: "wood", rise: 1.0 }, { p: "dust", n: 8, size: 0.3, rise: 0.25 }],
+    },
+    "inf.samurai": {
+      cls: "melee",
+      melee: [{ p: "slash", d: 1.4, color: "bone", life: 0.15, axis: "h" }, { p: "sparks", n: 6, dir: "fan", speed: 2.5 }],
+    },
+    "inf.pike": {
+      cls: "pikes",
+      melee: [{ p: "splinters", n: 24, color: "wood", back: true, speed: 3.5 }, { p: "shake", v: [2.2, 220] }, { p: "ring", r: 3, color: "wood", wall: true, life: 0.5 }],
+    },
+    "inf.halberd": {
+      cls: "melee",
+      melee: [{ p: "sparks", n: 10, dir: "down", speed: 2 }, { p: "dust", n: 8, size: 0.4 }],
+    },
+    "inf.shock": {
+      cls: "melee",
+      melee: [{ p: "sparks", n: 18, dir: "fan", speed: 3.5 }, { p: "dust", n: 14, size: 0.5, rise: 0.9 }, { p: "shake", v: [1.2, 140] }],
+    },
+    "inf.janissary": {
+      cls: "melee",
+      melee: [{ p: "slash", d: 0.9, color: "steel", life: 0.15, axis: "h" }, { p: "sparks", n: 8, dir: "fan", speed: 2.5 }],
+    },
+    "inf.archer": {
+      cls: "volley",
+      proj: { shape: "shaft", len: 0.8, thick: 0.022, color: "arrow", arc: 6, slow: 1, y0: 1.6, stay: true, perShot: 1 },
+      impact: [{ p: "dust", n: 2, size: 0.25, rise: 0.2 }],
+      melee: [{ p: "dust", n: 6, size: 0.3 }, { p: "sparks", n: 4, dir: "fan", speed: 2 }],
+    },
+    "inf.longbow": {
+      cls: "volley",
+      proj: { shape: "shaft", len: 0.95, thick: 0.024, color: "arrow", arc: 11, slow: 1.25, y0: 1.7, stay: true, perShot: 1, launchWindow: 0.06 },
+      impact: [{ p: "dust", n: 3, size: 0.25, rise: 0.2 }],
+      melee: [{ p: "dust", n: 6, size: 0.3 }, { p: "sparks", n: 3, dir: "fan", speed: 2 }],
+    },
+    "inf.crossbow": {
+      cls: "flat",
+      proj: { shape: "shaft", len: 0.6, thick: 0.03, color: "bolt", arc: 3.2, slow: 0.85, y0: 1.35, stay: true, perShot: 1 },
+      impact: [{ p: "dust", n: 2, size: 0.2, rise: 0.15 }, { p: "splinters", n: 2, color: "wood", speed: 1.5 }],
+      melee: [{ p: "dust", n: 5, size: 0.3 }, { p: "sparks", n: 4, dir: "fwd", speed: 2 }],
+    },
+    "inf.musket": {
+      cls: "musket",
+      proj: { shape: "tracer", len: 0.55, thick: 0.018, color: "tracer", arc: 1.2, slow: 0.6, y0: 1.5, perShot: 1 },
+      muzzle: { flash: 0.6, smoke: 6, size: 0.9, life: 2.0, drift: [0, 0.15, 0.45] },
+      impact: [{ p: "dust", n: 3, size: 0.3, rise: 0.3 }],
+      melee: [{ p: "dust", n: 7, size: 0.35 }, { p: "sparks", n: 5, dir: "fwd", speed: 2.5 }],
+    },
+    "inf.grenadier": {
+      cls: "grenade",
+      proj: { shape: "sphere", len: 0.15, color: "dark", arc: 4.5, slow: 1, y0: 2.2, trail: "spark", perShot: 1 },
+      impact: [{ p: "boom", scale: 0.45 }, { p: "dust", n: 10, size: 0.45, rise: 1.2 }, { p: "crater", r: 0.5 }],
+      melee: [{ p: "dust", n: 8, size: 0.35 }, { p: "sparks", n: 5, dir: "fan", speed: 2 }],
+    },
+    "inf.melee5": {
+      cls: "melee",
+      melee: [{ p: "dust", n: 12, size: 0.4, shape: "trail" }, { p: "sparks", n: 6, dir: "fwd", speed: 3.5 }, { p: "lunge", d: 0.4, ms: 200, ranks: 3 }],
+    },
+    "inf.rifle": {
+      cls: "rifle",
+      proj: { shape: "tracer", len: 0.4, thick: 0.012, color: "tracer", arc: 0.3, slow: 0.35, y0: 1.5, perShot: 1 },
+      muzzle: { flash: 0.35 },
+      impact: [{ p: "dust", n: 2, size: 0.18, rise: 0.7 }],
+      melee: [{ p: "dust", n: 6, size: 0.3 }, { p: "sparks", n: 6, dir: "fwd", speed: 3 }],
+    },
+    "inf.sniper": {
+      cls: "rifle",
+      proj: { shape: "tracer", len: 1.2, thick: 0.015, color: "tracer", arc: 0, slow: 0.3, y0: 0.35, perShot: 1 },
+      muzzle: { flash: 0.3 },
+      impact: [{ p: "dust", n: 6, size: 0.3, rise: 1.2 }],
+      melee: [{ p: "dust", n: 4, size: 0.25 }],
+    },
+    "inf.smg": {
+      cls: "burst",
+      proj: { shape: "tracer", len: 0.3, thick: 0.012, color: "tracer", arc: 0.2, slow: 0.4, y0: 1.35, perShot: 4, gap: 0.05, spread: 1.5 },
+      muzzle: { flash: 0.25, each: true },
+      impact: [{ p: "dust", n: 1, size: 0.18, rise: 0.4 }],
+      melee: [{ p: "dust", n: 6, size: 0.3 }, { p: "sparks", n: 7, dir: "fan", speed: 2.5 }],
+    },
+    "inf.mg": {
+      cls: "burst",
+      proj: { shape: "tracer", len: 0.5, thick: 0.014, color: "tracer", arc: 0.2, slow: 0.4, y0: 0.6, perShot: 8, gap: 0.04, spread: 3 },
+      muzzle: { flash: 0.3, each: true },
+      impact: [{ p: "dust", n: 1, size: 0.2, rise: 0.3, shape: "trail" }],
+      melee: [{ p: "dust", n: 5, size: 0.3 }, { p: "sparks", n: 3, dir: "fan", speed: 2 }],
+    },
+    "inf.antitank": {
+      cls: "flat",
+      proj: { shape: "tracer", len: 0.7, thick: 0.04, color: "tracer", arc: 0.4, slow: 0.4, y0: 0.35, perShot: 1 },
+      muzzle: { flash: 0.7, prims: [{ p: "dust", n: 6, size: 0.5, rise: 0.3, at: "from" }] },
+      impact: [{ p: "dust", n: 5, size: 0.35, rise: 0.8 }, { p: "sparks", n: 6, dir: "fan", speed: 3 }],
+      melee: [{ p: "dust", n: 4, size: 0.3 }, { p: "sparks", n: 2, dir: "fan", speed: 2 }],
+    },
+    "inf.flame": {
+      cls: "stream",
+      proj: { shape: "none", len: 0.1, color: "fire", arc: 0.5, slow: 0.5, y0: 1.0, perShot: 1 },
+      muzzle: { prims: [{ p: "stream", len: 8, n: 20, life: 0.9, k: [0.15, 0.7] }] },
+      impact: [{ p: "fire", n: 8, size: 0.5, life: 1.5 }, { p: "smoke", n: 4, size: 0.9, life: 2 }],
+      melee: [{ p: "fire", n: 10, size: 0.5, life: 1.2 }, { p: "smoke", n: 3, size: 0.8, life: 1.6 }],
+    },
+    "inf.handram": {
+      cls: "ram",
+      melee: [{ p: "splinters", n: 16, color: "wood", speed: 3 }, { p: "dust", n: 10, size: 0.45 }, { p: "shake", v: [0.8, 120] }, { p: "recoil", d: -0.5, ms: 250, target: "body" }],
+    },
+  },
+  variants: {
+    "inf.stone:fronde": { cls: "pellet" },
+    "inf.crossbow:repetition": { proj: { perShot: 3, gap: 0.07, len: 0.4, arc: 2.4 } },
+    "inf.mg:leger": { proj: { perShot: 5, y0: 0.35 } },
+    "inf.antitank:faust": {
+      proj: { shape: "shell", len: 0.3, thick: 0.1, color: "dark", arc: 2, slow: 0.6, y0: 1.7, trail: "smoke", boom: 0.5, crater: 0.6 },
+      muzzle: { flash: 0.5, prims: [{ p: "smoke", n: 5, size: 0.8, life: 1.6, drift: [0, 0.2, 0], at: "from" }] },
+      impact: [{ p: "boom", scale: 0.5 }, { p: "dust", n: 6, size: 0.4, rise: 1 }],
+    },
+    "inf.flame:armure": { muzzle: { prims: [{ p: "stream", len: 8, n: 24, life: 1.0, k: [0.18, 0.8] }] } },
+  },
+});
+
+/* ── compose/fx/montures.js ── */
+/* compose/fx/montures.js — lane B — effets d'attaque des types mon.* (diorama-v4)
+ * Fragment de script : une seule instruction DIO.fx({...}). Couleurs = JETONS §3.5 uniquement.
+ * Primitives §3.4 ; P2 (recoil, lunge, gas) = no-op déclarés côté moteur.
+ * Écarts au contrat (signalés au rapport) :
+ *  - variantes à classe différente dans la spec (elephant5:mitrailleuse = burst, camel:grenade/mitrailleuse,
+ *    moto:sidecar_lg = grenade) : la règle « même cls » prime → la variante garde la classe du type et
+ *    n'en change que les paramètres de tir (forme, arc, cadence, impact) ;
+ *  - mon.elephant archers/fusils : rôle moteur = melee → pas de `proj` (le contrat l'interdit), volée non jouée ;
+ *  - `launchSpread: "front"` (archer monté) : clé additionnelle, ignorée tant que le moteur ne la lit pas ;
+ *  - mon.saber + sparks ×4, mon.hussar + sparks ×12 : sans eux, leurs signatures P1 seraient
+ *    celles de mon.samurai et de mon.knight (même liste de primitives).
+ */
+DIO.fx({
+  family: "montures",
+  fx: {
+    "mon.rider": {
+      cls: "charge",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "dust", n: 20, size: 0.5, rise: 0.8, shape: "trail", life: 1.4 }, { p: "sparks", n: 6, speed: 2.5, dir: "fan" }],
+    },
+    "mon.horsearcher": {
+      cls: "volley",
+      proj: { shape: "shaft", len: 0.75, thick: 0.02, color: "arrow", arc: 4, slow: 0.9, y0: 2.3, stay: true, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 1, gap: 0, spread: 0, launchWindow: 0.22, launchSpread: "front" },
+      muzzle: null,
+      impact: [{ p: "dust", n: 2, size: 0.25 }],
+      melee: [{ p: "dust", n: 12, size: 0.45, shape: "trail" }, { p: "sparks", n: 3, dir: "fan" }],
+    },
+    "mon.knight": {
+      cls: "charge",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "dust", n: 40, size: 0.8, rise: 1.2, shape: "ring" }, { p: "splinters", n: 10, color: "wood", speed: 4 }, { p: "ring", r: 3, color: "choc" }, { p: "shake", v: [7.5, 480] }],
+    },
+    "mon.sipahi": {
+      cls: "charge",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "dust", n: 24, size: 0.6 }, { p: "slash", d: 1.2, color: "steel", axis: "h" }, { p: "slash", d: 1.2, color: "steel", axis: "h", dt: 0.12 }, { p: "shake", v: [3, 260] }],
+    },
+    "mon.samurai": {
+      cls: "charge",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "dust", n: 22, size: 0.6 }, { p: "slash", d: 1.6, color: "bone", axis: "v" }, { p: "shake", v: [3.5, 300] }],
+    },
+    "mon.cuirassier": {
+      cls: "charge",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "flash", scale: 0.5, dt: -0.25, at: "from" }, { p: "smoke", n: 3, size: 0.6, life: 1.5, dt: -0.25, at: "from" }, { p: "dust", n: 30, size: 0.7 }, { p: "sparks", n: 10, dir: "fan" }, { p: "shake", v: [6, 420] }],
+    },
+    "mon.hussar": {
+      cls: "charge",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "dust", n: 50, size: 0.85, rise: 1.4, shape: "ring" }, { p: "splinters", n: 18, color: "wood", speed: 5 }, { p: "ring", r: 4, color: "choc" }, { p: "sparks", n: 12, dir: "fwd", speed: 4 }, { p: "shake", v: [8.5, 520] }],
+    },
+    "mon.saber": {
+      cls: "charge",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "dust", n: 26, size: 0.5, color: "bone" }, { p: "slash", d: 1.0, color: "steel", axis: "h" }, { p: "sparks", n: 4, dir: "fan" }, { p: "shake", v: [2.5, 200] }],
+    },
+    "mon.dragoon": {
+      cls: "musket",
+      proj: { shape: "sphere", len: 0.1, thick: 0.05, color: "dark", arc: 1.4, slow: 0.65, y0: 2.2, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 1, gap: 0, spread: 0, launchWindow: 0.22 },
+      muzzle: { flash: 0.5, smoke: 4, size: 0.7, life: 1.6, drift: [-0.6, 0, 0] },
+      impact: [{ p: "dust", n: 3, size: 0.3 }],
+      melee: [{ p: "dust", n: 14, size: 0.5 }, { p: "sparks", n: 5, dir: "fan" }, { p: "smoke", n: 2, size: 0.5, life: 1.0 }],
+    },
+    "mon.carbine": {
+      cls: "rifle",
+      proj: { shape: "tracer", len: 0.4, thick: 0.012, color: "tracer", arc: 0.4, slow: 0.4, y0: 2.2, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 1, gap: 0, spread: 0, launchWindow: 0.22 },
+      muzzle: { flash: 0.35, smoke: 0, size: 0, life: 0, drift: [0, 0, 0] },
+      impact: [{ p: "dust", n: 2, size: 0.2 }],
+      melee: [{ p: "dust", n: 18, size: 0.5, shape: "trail" }, { p: "ring", r: 1.5, color: "stone" }],
+    },
+    "mon.elephant": {
+      cls: "trample",
+      muzzle: null,
+      impact: [],
+      melee: [{ p: "ring", r: 5, color: "stone", life: 0.6 }, { p: "dust", n: 30, size: 0.9, rise: 2.0, shape: "col" }, { p: "shake", v: [5, 600], hz: 3.2 }],
+    },
+    "mon.elephant5": {
+      cls: "mortar",
+      proj: { shape: "shell", len: 0.35, thick: 0.14, color: "dark", arc: 26, slow: 1.6, y0: 4.0, stay: false, spin: 0, wobble: 0, bounce: 0, trail: "smoke", perShot: 1, gap: 0, spread: 0, launchWindow: 0.22 },
+      muzzle: { flash: 0.7, smoke: 3, size: 0.8, life: 1.5, drift: [0, 0.3, 0] },
+      impact: [{ p: "boom", scale: 0.8 }, { p: "crater", r: 1.0 }, { p: "dust", n: 8, size: 0.6 }],
+      melee: [{ p: "ring", r: 3.5, color: "stone" }, { p: "dust", n: 20, size: 0.8 }, { p: "splinters", n: 6, color: "wood" }],
+    },
+    "mon.camel": {
+      cls: "canister",
+      proj: { shape: "pellet", len: 0.06, thick: 0.06, color: "stone", arc: 1, slow: 0.5, y0: 2.8, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 10, gap: 0, spread: 2.5, launchWindow: 0.22 },
+      muzzle: { flash: 0.6, smoke: 5, size: 0.8, life: 2.0, drift: [0, 0, 0.3] },
+      impact: [{ p: "dust", n: 1, size: 0.2 }],
+      melee: [{ p: "dust", n: 10, size: 0.5 }, { p: "sparks", n: 4, dir: "fwd" }, { p: "smoke", n: 2, size: 0.6, life: 1.2 }],
+    },
+    "mon.tachanka": {
+      cls: "burst",
+      proj: { shape: "tracer", len: 0.45, thick: 0.014, color: "tracer", arc: 0.2, slow: 0.4, y0: 1.6, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 6, gap: 0.045, spread: 2.5, launchWindow: 0.22, rear: true },
+      muzzle: { flash: 0.3, smoke: 0, size: 0, life: 0, drift: [0, 0, 0] },
+      impact: [{ p: "dust", n: 1, size: 0.2 }, { p: "sparks", n: 1, dir: "fan" }],
+      melee: [{ p: "dust", n: 10, size: 0.45, shape: "trail", at: "from" }, { p: "splinters", n: 4, color: "wood" }],
+    },
+    "mon.moto": {
+      cls: "rifle",
+      proj: { shape: "tracer", len: 0.35, thick: 0.012, color: "tracer", arc: 0.3, slow: 0.3, y0: 1.5, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 2, gap: 0.1, spread: 0.8, launchWindow: 0.22 },
+      muzzle: { flash: 0.3, smoke: 0, size: 0, life: 0, drift: [0, 0, 0] },
+      impact: [{ p: "dust", n: 2, size: 0.2 }],
+      melee: [{ p: "dust", n: 6, size: 0.4, shape: "trail", color: "bone", at: "from" }, { p: "sparks", n: 2, dir: "fwd" }],
+    },
+  },
+  variants: {
+    "mon.horsearcher:arbalete": { proj: { color: "bolt", len: 0.55, thick: 0.03, arc: 2.6 } },
+    "mon.knight:leger": { melee: [{ p: "dust", n: 28, size: 0.7, shape: "ring" }, { p: "splinters", n: 6, color: "wood" }, { p: "ring", r: 2.4, color: "choc" }, { p: "shake", v: [5.5, 380] }] },
+    "mon.elephant:belier": { melee: [{ p: "ring", r: 5, color: "stone" }, { p: "dust", n: 30, size: 0.9, rise: 2.0 }, { p: "splinters", n: 12, color: "wood" }, { p: "shake", v: [5, 600], hz: 3.2 }] },
+    "mon.elephant5:mitrailleuse": { proj: { shape: "tracer", len: 0.45, thick: 0.014, color: "tracer", arc: 0.3, slow: 0.4, y0: 4.2, trail: null, perShot: 6, gap: 0.05, spread: 2.0 }, muzzle: { flash: 0.3, smoke: 0, size: 0, life: 0, drift: [0, 0, 0] }, impact: [{ p: "dust", n: 1, size: 0.2 }] },
+    "mon.camel:grenade": { proj: { shape: "sphere", len: 0.15, thick: 0.15, color: "dark", arc: 6, slow: 1.0, trail: "spark", perShot: 1, spread: 0 }, impact: [{ p: "boom", scale: 0.4 }, { p: "dust", n: 6, size: 0.4 }] },
+    "mon.camel:mitrailleuse": { proj: { shape: "tracer", len: 0.45, thick: 0.014, color: "tracer", arc: 0.2, slow: 0.4, y0: 2.6, perShot: 6, gap: 0.05, spread: 2.0 }, muzzle: { flash: 0.3, smoke: 0, size: 0, life: 0, drift: [0, 0, 0] } },
+    "mon.moto:sidecar_ac": { proj: { len: 0.7, thick: 0.04, arc: 0.4, perShot: 1, gap: 0, spread: 0 }, muzzle: { flash: 0.5, smoke: 0, size: 0, life: 0, drift: [0, 0, 0] }, impact: [{ p: "dust", n: 6, size: 0.4 }] },
+    "mon.moto:sidecar_lg": { proj: { shape: "sphere", len: 0.15, thick: 0.15, color: "dark", arc: 5, slow: 1.0, perShot: 1, gap: 0, spread: 0 }, impact: [{ p: "boom", scale: 0.4 }, { p: "dust", n: 4, size: 0.3 }] },
+  },
+});
+
 const MODELS = {
   pikeman(o) { // pique OBLIQUE (≈ 4,6 de long) + morion
     man(o);
@@ -5843,7 +7547,8 @@ for (const [units, side] of [[DUEL.armyA, "A"], [DUEL.armyB, "B"]]) {
        composeur) — u0.formation absent/null = formation par défaut. */
     const fb = formBox(ENGINE.unitIdOf(unit.id), u0.formation ?? null, unit.count);
     const lay = formSlots(fb.F, unit.count);
-    formations.push({ id: unit.id, side, key: side + ":" + unit.id, count: unit.count, kind, role: roleOf(unit.id), ui,
+    const dt = DIO.typeOf(unit.id); // diorama-v4 : type + variante (kind v3 conservé : emprise, sondes)
+    formations.push({ id: unit.id, side, key: side + ":" + unit.id, count: unit.count, kind, type: dt && DIO.TYPES[dt.type] ? dt.type : null, variant: dt ? dt.variant : null, role: roleOf(unit.id), ui,
       form: fb.F, front: fb.front, ranks: fb.ranks, sp: fb.sp, slots: lay.slots, width: fb.W, depth: fb.D });
   });
 }
@@ -5889,7 +7594,7 @@ function buildFormation(f) {
     spots.push({ x, z, ry: (rng() - 0.5) * 0.24 + (f.side === "A" ? 0 : Math.PI), fallAngle: (rng() - 0.5) * 0.9, fallSide: rng() < 0.5 ? 1 : -1, walk: rng() * Math.PI * 2 });
   }
   const api = { ...f, k, group, spots, face, total: f.count };
-  const geos = geoOf(f.kind);
+  const geos = f.type ? DIO.model(f.type, f.variant) : geoOf(f.kind);
   api.slots = Object.entries(geos).map(([slot, geo]) => {
     const mesh = new THREE.InstancedMesh(geo, matOf(slot, f.side), f.count);
     mesh.castShadow = false;
@@ -5912,7 +7617,7 @@ function buildFormation(f) {
      + barre de vie (canvas régénérable). */
   const cv = document.createElement("canvas");
   cv.width = 256; cv.height = 320;
-  const glyph = new Path2D(GLYPH[f.kind]);
+  const glyph = new Path2D((f.type && DIO.TYPES[f.type].glyph) || GLYPH[f.kind]);
   const draw = (alive, total) => {
     const g = cv.getContext("2d");
     g.clearRect(0, 0, 256, 320);
@@ -6219,7 +7924,43 @@ const standingAt = (t) => {
   return { a, b };
 };
 const iconOf = (f) => (f ? f.side + "-" + f.kind : null);
-function makeBurst(t0, at, kind) {
+/* diorama-v4 : un tir du log → muzzle à t0 (source), impact[] à l'arrivée,
+   et perShot − 1 projectiles VISUELS en plus (extra : hors planHit /
+   planMiss ; aléa haché, le RNG seedé n'est pas consommé). */
+function dioShot(sf, F, pj, a, tf) {
+  const T0 = sf.type;
+  FXCORE.log(T0, "launch", a.t0);
+  FXCORE.log(T0, "impact", a.t0 + a.dur);
+  if (F.muzzle) {
+    FXCORE.log(T0, "muzzle", a.t0);
+    const m = F.muzzle, at = a.from;
+    if (m.flash) FXCORE.emit("flash", { scale: m.flash }, a.t0, at, at, T0);
+    if (m.smoke) FXCORE.emit("smoke", { at: "from", n: m.smoke, size: m.size || 0.6, life: m.life || 1.5, drift: m.drift, line: m.line }, a.t0, a.to, at, T0);
+    FXCORE.play(m.prims, a.t0, a.to, a.from, T0); // at:"from" → bouche
+  }
+  FXCORE.play(F.impact, a.t0 + a.dur, a.to, a.from, T0);
+  const n = (pj.perShot || 1) - 1, ai = arrowsPlan.length;
+  for (let k = 1; k <= n; k++) {
+    const t0 = a.t0 + k * (pj.gap || 0.05), sp = pj.spread || 1;
+    const to = a.to.clone(); to.x += (hrand(ai, k * 3) - 0.5) * sp; to.z += (hrand(ai, k * 3 + 1) - 0.5) * sp * 2; to.y = pj.shape === "sphere" || pj.shape === "pellet" ? pj.len : 0.05;
+    arrowsPlan.push({ t0, dur: a.dur, from: a.from.clone(), to, hit: null, miss: true, extra: true, repli: a.repli, arc: a.arc, rz: (hrand(ai, k * 3 + 2) - 0.5) * 0.3, pj });
+    FXCORE.log(T0, "extra", t0);
+    if (F.muzzle && F.muzzle.flash && F.muzzle.each) FXCORE.emit("flash", { scale: F.muzzle.flash }, t0, a.from, a.from, T0);
+    FXCORE.play((F.impact || []).filter((x) => x.p !== "boom" || pj.boom), t0 + a.dur, to, a.from, T0, 0.5);
+  }
+}
+/* diorama-v4 : frappe propre au type source (×1,5 sous un choc) — effet
+   seul, aucun tirage du RNG seedé. */
+function dioMelee(t0, at, srcF, mul = 1) {
+  if (!srcF || !srcF.type) return;
+  const M = DIO.melee(srcF.type, srcF.variant);
+  if (!M) return;
+  FXCORE.log(srcF.type, "melee", t0);
+  const from = at.clone(); from.x -= (srcF.face || (srcF.side === "A" ? 1 : -1)) * 2.5;
+  FXCORE.play(M, t0, at, from, srcF.type, mul);
+}
+function makeBurst(t0, at, kind, srcF) {
+  dioMelee(t0, at, srcF, kind === "choc" ? 1.5 : 1);
   const strong = kind === "choc";
   const n = strong ? 120 : 36;
   const vel = [], jit = [];
@@ -6340,12 +8081,13 @@ for (const p of phases) {
     const order = [];
     for (let i = 0; i < nHit; i++) order.push(true);
     for (let i = 0; i < nMiss; i++) order.splice(Math.floor(rng() * (order.length + 1)), 0, false);
-    const pj = projOf(sf.kind);
+    const pj = (sf.type && DIO.proj(sf.type, sf.variant)) || projOf(sf.kind);
+    const sfx = sf.type ? DIO.fxOf(sf.type, sf.variant) : null; // diorama-v4 : effets du type
     const c = centroid(sf, p.t0, 1.6);
     const tc = centroid(tf, p.t0, 0.05);
     const alive = tf.spots.map((_, i) => i).filter((i) => soldiers[tf.key][i].fallT > p.t0 && !dead.some((x) => x.idx === i));
     let hi = 0;
-    const launch = T(0.04 + (0.22 * ai) / Math.max(1, shots.length - 1));
+    const launch = T(0.04 + ((pj.launchWindow ?? 0.22) * ai) / Math.max(1, shots.length - 1));
     const gap = Math.min(0.08, (0.22 * p.ms) / Math.max(1, order.length));
     const flight = Math.min(1.35, Math.max(0.55, p.ms * 0.42)) * pj.slow;
     order.forEach((isHit, i) => {
@@ -6375,6 +8117,7 @@ for (const p of phases) {
       }
       arrowsPlan.push({ t0, dur, from, to, hit, miss: !isHit, repli: !!a.repli, arc: a.repli ? pj.arc * 0.45 : pj.arc, rz: (rng() - 0.5) * 0.3, pj });
       if (pj.dust || pj.boom) flashes.push({ t0: t0 + dur, at: to, scale: pj.boom ? 1.2 + pj.boom * 1.4 : isHit ? 1.5 : 0.9 });
+      if (sfx) dioShot(sf, sfx, pj, arrowsPlan[arrowsPlan.length - 1], tf);
     });
     shotTotals.hits += nHit;
     shotTotals.misses += nMiss;
@@ -6422,23 +8165,30 @@ for (const p of phases) {
     dead.forEach((x, j) => fall(tf, x.idx, T(0.14) + j * 0.12));
     const src = formOfId(a.src, a.side);
     if (a.cause === "choc") {
-      makeBurst(T(0.08), at, "choc");
+      makeBurst(T(0.08), at, "choc", src);
       logAt(T(0.08), "Charge ! Les " + nom(a.src, a.side) + " percutent les " + nom(a.tgt, tf.side) + (dead.length ? " — " + plural(dead.length, a.tgt) : ""), iconOf(src), true);
     } else {
-      makeBurst(T(0.08), at, "melee");
+      makeBurst(T(0.08), at, "melee", src);
       logAt(T(0.08), "Les " + nom(a.tgt, tf.side) + " tiennent le choc — la charge des " + nom(a.src, a.side) + " se brise sur les piques", iconOf(tf), true);
     }
   }
   let firstMelee = true;
+  const meleeFx = new Set(); // diorama-v4 : 1 frappe de type par formation source et par round
   const meleeActs = acts.filter((x) => grp(x.cause) === "melee");
   meleeActs.forEach((a) => {
     const tf = formOfId(a.tgt, other(a.side));
     if (!tf) return;
     const icon = iconOf(formOfId(a.src, a.side));
+    const sF = formOfId(a.src, a.side);
     if (firstMelee && a.cause !== "melee-tireur") {
       const at = centroid(tf, d, 1.2); at.x = frontEdge(tf, d);
-      makeBurst(T(0.28), at, "melee");
+      makeBurst(T(0.28), at, "melee", sF);
       firstMelee = false;
+      if (sF) meleeFx.add(sF.key);
+    } else if (sF && sF.type && !meleeFx.has(sF.key)) {
+      meleeFx.add(sF.key);
+      const at = centroid(tf, d, 1.2); at.x = frontEdge(tf, d);
+      dioMelee(T(0.3), at, sF);
     }
     if (a.cause === "melee-tireur") {
       if (!shooterInMelee.has(a.side + a.src)) {
@@ -6612,9 +8362,11 @@ const rockGeo = new THREE.DodecahedronGeometry(1, 0);
 const shellGeo = merge([cyl(1, 1, 0.62, 0, -0.12, 0, 0, 0, 0, 8), part(new THREE.ConeGeometry(1, 0.42, 8), 0, 0.4, 0)]); // ogive : axe +y, longueur 1
 const projMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const PMESH = {};
-for (const [shape, geo] of [["shaft", shaftGeo], ["sphere", sphereGeo], ["rock", rockGeo], ["shell", shellGeo]]) {
+/* diorama-v4 : + pellet (sphère 6 segments) et tracer (trait additif). */
+const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+for (const [shape, geo] of [["shaft", shaftGeo], ["sphere", sphereGeo], ["rock", rockGeo], ["shell", shellGeo], ["pellet", new THREE.SphereGeometry(1, 6, 4)], ["tracer", shaftGeo]]) {
   const n = arrowsPlan.filter((a) => a.pj.shape === shape).length;
-  const mesh = new THREE.InstancedMesh(geo, projMat, Math.max(1, n));
+  const mesh = new THREE.InstancedMesh(geo, shape === "tracer" ? tracerMat : projMat, Math.max(1, n));
   mesh.setColorAt(0, new THREE.Color(0xffffff));
   mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false;
   scene.add(mesh);
@@ -6633,7 +8385,7 @@ arrowsPlan.forEach((a, ai) => {
   // boulet qui manque : RICOCHET vers l'avant puis repos au sol
   if (pj.bounce && a.miss) a.bTo = a.to.clone().addScaledVector(a.hdir, (3 + 4 * hrand(ai, 1)) * pj.bounce);
   const rest = a.bTo || a.to;
-  if (pj.shape === "shaft") {
+  if (pj.shape === "shaft" || pj.shape === "tracer" || pj.shape === "none") {
     _qa.setFromEuler(new THREE.Euler(Math.PI / 2 - 0.08, 0, a.rz));
     a.groundM = new THREE.Matrix4().compose(rest, _qa, _sc.set(pj.thick, pj.len, pj.thick));
   } else {
@@ -6653,6 +8405,7 @@ arrowsPlan.forEach((a, ai) => {
   }
   a.visible = false;
 });
+FXCORE.flush(booms, quakes); // diorama-v4 : boom / cratère / tremblement des types
 booms.sort((x, y) => x.t - y.t);
 /* Position sur la trajectoire (q ∈ [0, 1]) : cloche (arc), roquette qui
    ondule légèrement ; et direction (orientation des traits et ogives). */
@@ -6663,14 +8416,15 @@ function trajAt(a, q, out) {
   return out;
 }
 function renderArrows(t) {
-  const n = { shaft: 0, sphere: 0, rock: 0, shell: 0 };
+  const n = { shaft: 0, sphere: 0, rock: 0, shell: 0, pellet: 0, tracer: 0 };
   for (const a of arrowsPlan) {
+    if (a.pj.shape === "none") continue;
     const q = (t - a.t0) / a.dur;
     const pj = a.pj;
     a.visible = false;
     if (q < 0) continue;
     const bouncing = a.bTo && q >= 1 && t < a.t0 + a.dur + BOUNCE_DUR;
-    const keep = pj.shape === "sphere" || pj.shape === "rock"; // boulets et pierres restent au sol
+    const keep = pj.shape === "sphere" || pj.shape === "rock" || pj.shape === "pellet"; // boulets et pierres restent au sol
     if (q >= 1 && !bouncing && (a.hit || !pj.stay || (!keep && t - a.t0 - a.dur > MISS_STAY))) continue;
     a.visible = true;
     const mesh = PMESH[pj.shape];
@@ -6683,7 +8437,7 @@ function renderArrows(t) {
     } else if (q >= 1) mesh.setMatrixAt(k, a.groundM);
     else {
       trajAt(a, q, _p);
-      if (pj.shape === "shaft" || pj.shape === "shell") {
+      if (pj.shape === "shaft" || pj.shape === "shell" || pj.shape === "tracer") {
         _d.copy(a.to).sub(a.from);
         _d.y += Math.cos(Math.PI * q) * a.arc * Math.PI;
         _qb.setFromUnitVectors(Y_UP, _d.normalize());
@@ -6709,7 +8463,7 @@ function renderArrows(t) {
    opacité par point (un seul draw call), état = f(t) (aléa haché, aucun
    RNG) : traînées des obus/roquettes, boule de feu + gerbe de terre +
    fumée montante aux explosions, poussière des boulets/pierres. ── */
-const FX_N = 3000;
+const FX_N = 9000; // diorama-v4 : + primitives des types
 const fxGeo = new THREE.BufferGeometry();
 const fxPos = new Float32Array(FX_N * 3), fxCol = new Float32Array(FX_N * 3), fxA = new Float32Array(FX_N), fxS = new Float32Array(FX_N);
 fxGeo.setAttribute("position", new THREE.BufferAttribute(fxPos, 3));
@@ -6813,6 +8567,7 @@ function renderFx(t) {
       fx(d.at.x + (hrand(d.i, k + 200) - 0.5) * r * 2, 0.15 + s * 0.7 * d.size * hrand(d.i, k + 220), d.at.z + (hrand(d.i, k + 240) - 0.5) * r * 2, FX.dust, 0.55 * (1 - s / 1.3), d.size * (0.6 + s * 1.5));
     }
   }
+  FXCORE.render(t); // diorama-v4 : seul point d'appel par image
   fxGeo.setDrawRange(0, fxN);
   fxPts.visible = fxN > 0;
   for (const k of ["position", "fxColor", "fxAlpha", "fxSize"]) fxGeo.attributes[k].needsUpdate = true;
@@ -8956,7 +10711,7 @@ window.__lab = {
     Object.assign(goal, { theta, phi, radius, target: new THREE.Vector3(x, 2, z) });
     Object.assign(orb, cloneView(goal));
   },
-  arrows: () => ({ planHit: arrowsPlan.filter((a) => !a.miss).length, planMiss: arrowsPlan.filter((a) => a.miss).length, ...shotTotals,
+  arrows: () => ({ planHit: arrowsPlan.filter((a) => !a.miss).length, planMiss: arrowsPlan.filter((a) => a.miss && !a.extra).length, extra: arrowsPlan.filter((a) => a.extra).length, ...shotTotals,
     grounded: arrowsPlan.filter((a) => a.miss && a.visible && simT >= a.t0 + a.dur).length }),
   /* Sonde mineurs-v3 (lecture seule) : projectiles d'un type de PROJ —
      calendrier (t0, durée) et, à l'instant affiché, position monde + NDC
@@ -8998,6 +10753,51 @@ window.__sceneinfo = () => {
     followAction,
   });
 };
+/* diorama-v4 (S0) : sondes de vérification des types et des effets. */
+const VIT = (() => {
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0x1b1f26);
+  sc.add(new THREE.HemisphereLight(0xdfe6f0, 0x3a3f47, 1.4));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(4, 9, 6); sc.add(dl);
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+  const rt = new THREE.WebGLRenderTarget(256, 256);
+  return { sc, cam, rt };
+})();
+const VIEW = { profil: [Math.PI / 2, 1.45], "trois-quarts": [0.9, 0.95] };
+const FAM_R = { infanterie: [4.5, 1.0], montures: [7.5, 1.6], artillerie: [12, 1.4] };
+Object.assign(window.__lab, {
+  types: () => Object.entries(DIO.TYPES).map(([type, d]) => ({ type, family: d.family, exemple: d.exemple, ids: d.ids, tris: DIO.tris(type, null), slots: Object.keys(DIO.model(type, null)) })),
+  typeStats: () => Object.fromEntries(Object.entries(DIO.TYPES).flatMap(([type, d]) => [null, ...new Set(d.ids.map((x) => x.split(":")[1]).filter(Boolean))].map((v) => [type + (v ? ":" + v : ""), DIO.tris(type, v)]))),
+  fxLog: (t = simT) => FXCORE.fxLog(t),
+  fxPrims: () => FXCORE.count(),
+  fxFirst: (type) => FXCORE.first(type),
+  fxDef: (type, v = null) => DIO.fxOf(type, v),
+  formTypes: () => built.map((f) => ({ key: f.key, kind: f.kind, type: f.type, variant: f.variant, laneZ: f.laneZ, total: f.total })),
+  fxSig: () => Object.fromEntries(Object.keys(DIO.FX).map((t) => [t, DIO.FX[t].cls])),
+  /* Un soldat seul (camp A, fond uni, sans brouillard) → RGBA base64. */
+  vitrine: (type, variant = null, view = "profil") => {
+    const d = DIO.TYPES[type];
+    if (!d) return null;
+    const geos = DIO.model(type, variant), g = new THREE.Group();
+    for (const [slot, geo] of Object.entries(geos)) {
+      const m = slot === "camp" ? new THREE.MeshStandardMaterial({ color: CAMP_COL.A, roughness: 0.75 }) : matOf(slot, "A");
+      g.add(new THREE.Mesh(geo, m));
+    }
+    VIT.sc.add(g);
+    const [R, h] = FAM_R[d.family] || FAM_R.infanterie, [th, ph] = VIEW[view] || VIEW.profil;
+    VIT.cam.position.set(R * Math.sin(ph) * Math.cos(th), h + R * Math.cos(ph), R * Math.sin(ph) * Math.sin(th));
+    VIT.cam.lookAt(0, h, 0);
+    renderer.setRenderTarget(VIT.rt);
+    renderer.render(VIT.sc, VIT.cam);
+    const px = new Uint8Array(256 * 256 * 4);
+    renderer.readRenderTargetPixels(VIT.rt, 0, 0, 256, 256, px);
+    renderer.setRenderTarget(null);
+    VIT.sc.remove(g);
+    for (const c of g.children) if (c.material !== matOf("dark", "A") && c.material.dispose && !Object.values(MATS).includes(c.material)) c.material.dispose();
+    let b = ""; for (let i = 0; i < px.length; i += 8192) b += String.fromCharCode.apply(null, px.subarray(i, i + 8192));
+    return btoa(b);
+  },
+});
 requestAnimationFrame(loop);
 
 </script>
