@@ -20,6 +20,7 @@ import { bindings, publicMap, identity, type MapRecord } from "@/lib/atlas-serve
 import { voteSummary } from "@/lib/votes";
 import { canViewCreation, isPublicCreation } from "@/lib/visibility";
 import { VoteButton } from "@/components/vote-button";
+import { TeamFormatBadge } from "@/components/team-format-badge";
 import "../../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -245,6 +246,12 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
                 </dt>
                 <dd>
                   <T text={m.players} /> <T text={"人"} />
+                  {m.team_format && (
+                    <>
+                      {" "}
+                      <TeamFormatBadge format={m.team_format} />
+                    </>
+                  )}
                 </dd>
               </div>
               {m.has_file && (

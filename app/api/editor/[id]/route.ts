@@ -13,6 +13,7 @@ import {
 } from "@/lib/atlas-server";
 import { featuredRow, getFeaturedMap } from "@/lib/featured-server";
 import { inspectCover } from "@/lib/profile";
+import { TEAM_FORMAT_MAX_LENGTH, checkTeamFormat, teamFormatServerMessages } from "@/lib/team-format";
 export const dynamic = "force-dynamic";
 const metadata = z.object({
   title: z.string().trim().min(2).max(60),
@@ -26,6 +27,9 @@ const metadata = z.object({
   // Une ligne par mod, ordre = ordre de chargement (lib/map-mods) : trim + lignes vides retirées.
   mods: z.string().max(4000).default("").transform(normalizeModsText),
   map_code: z.string().trim().max(150),
+  // 0034 — format des équipes (optionnel, cartes D1 uniquement) ; mêmes règles
+  // que la soumission (lib/team-format.ts), validé après parse contre players.
+  team_format: z.string().max(TEAM_FORMAT_MAX_LENGTH).optional(),
   revision: z.coerce.number().int().min(0),
   rules: z
     .array(
@@ -95,6 +99,21 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
           previous = "";
         }
       input.game_version = typeof previous === "string" ? previous : "";
+    }
+    // 0034 — format des équipes : champ absent (client antérieur) ⇒ valeur
+    // existante conservée si elle reste cohérente avec le nouveau max de
+    // joueurs, sinon effacée (jamais de format incohérent écrit).
+    let teamFormat: string | null = null;
+    if (!featured) {
+      if (input.team_format === undefined) {
+        const kept = checkTeamFormat(row?.team_format ?? "", input.players);
+        teamFormat = kept.ok ? kept.value : null;
+      } else {
+        const checked = checkTeamFormat(input.team_format, input.players);
+        if (!checked.ok)
+          throw new HttpError(400, teamFormatServerMessages[checked.problem], `team_format_${checked.problem}`);
+        teamFormat = checked.value;
+      }
     }
     if ((old?.revision || 0) !== input.revision)
       throw new HttpError(409, "这份档案已被更新，请另存当前文字后重新加载。");
@@ -178,7 +197,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
           )
           .run()
       : await DB.prepare(
-          "UPDATE maps SET title=?,author=?,summary=?,description=?,game_version=?,players=?,category=?,mods=?,map_code=?,file_key=?,file_name=?,file_size=?,sha256=?,cover_key=?,cover_type=?,status='pending',feedback='',reviewed_at=NULL,review_token=NULL,author_verified=?,revision=revision+1 WHERE id=? AND revision=? AND (status=\'pending\' OR (SELECT COUNT(*) FROM maps AS queue WHERE queue.owner_id=maps.owner_id AND queue.status=\'pending\')<3)",
+          "UPDATE maps SET title=?,author=?,summary=?,description=?,game_version=?,players=?,category=?,mods=?,map_code=?,file_key=?,file_name=?,file_size=?,sha256=?,cover_key=?,cover_type=?,status='pending',feedback='',reviewed_at=NULL,review_token=NULL,author_verified=?,team_format=?,revision=revision+1 WHERE id=? AND revision=? AND (status=\'pending\' OR (SELECT COUNT(*) FROM maps AS queue WHERE queue.owner_id=maps.owner_id AND queue.status=\'pending\')<3)",
         )
           .bind(
             input.title,
@@ -197,6 +216,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
             coverKey,
             coverType,
             authorVerified,
+            teamFormat,
             id,
             revision,
           )
@@ -206,7 +226,8 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
     committed = true;
     return json({ id, revision: revision + 1, status: featured ? "editorial" : "pending" });
   } catch (e) {
-    if (e instanceof HttpError) return json({ error: e.message }, e.status);
+    if (e instanceof HttpError)
+      return json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, e.status);
     if (e instanceof z.ZodError || e instanceof SyntaxError)
       return json({ error: "请检查必填字段、人数范围和文字长度。" }, 400);
     console.error("Map editor failed", e instanceof Error ? e.message : "unknown");

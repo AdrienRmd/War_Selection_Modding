@@ -41,6 +41,20 @@ export const submitZh: Shape<typeof submitEn> = {
     confirm: "核对与授权",
     confirmIntro: "核对填写内容，确认分享条款后提交审核。",
   },
+  teamFormat: {
+    label: "队伍规模（选填）",
+    placeholder: "例如：6vs6",
+    hint: "{n} 名玩家 → {format}",
+    hintNone: "{n} 名玩家无法平分两队，请留空。",
+    optional: "地图没有固定队伍时请留空。",
+    badgeTitle: "队伍规模",
+    errors: {
+      pattern: "请使用 XvsX 或 XvX 格式（如 6vs6、6v6），数字为 1–99。",
+      unequal: "两队人数必须相同（如 6vs6）。",
+      players: "队伍规模必须与最大玩家数一致：{n} 名玩家 → {format}。",
+      playersNone: "{n} 名玩家无法平分为两支人数相同的队伍：请留空队伍规模。",
+    },
+  },
   recap: {
     title: "最终核对",
     intro: "以下内容将提交给管理员审核。",
@@ -49,6 +63,7 @@ export const submitZh: Shape<typeof submitEn> = {
     nameMod: "Mod 名称",
     author: "作者 / 团队名",
     players: "最大玩家数",
+    teamFormat: "队伍规模",
     category: "地图类型",
     kind: "Mod 类型",
     usage: "使用状态",

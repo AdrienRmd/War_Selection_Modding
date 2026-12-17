@@ -45,6 +45,20 @@ export const submitFr: Shape<typeof submitEn> = {
     confirmIntro:
       "Relisez vos réponses, confirmez les conditions de partage, puis envoyez en revue.",
   },
+  teamFormat: {
+    label: "Format des équipes (facultatif)",
+    placeholder: "ex. 6vs6",
+    hint: "{n} joueurs → {format}",
+    hintNone: "{n} joueurs : pas de répartition égale, laissez vide.",
+    optional: "Laissez vide si la carte n'a pas d'équipes fixes.",
+    badgeTitle: "Format des équipes",
+    errors: {
+      pattern: "Utilisez la forme XvsX ou XvX (ex. 6vs6, 6v6), avec des nombres de 1 à 99.",
+      unequal: "Les deux équipes doivent avoir la même taille (ex. 6vs6).",
+      players: "Le format doit correspondre au nombre maximal de joueurs : {n} joueurs → {format}.",
+      playersNone: "{n} joueurs ne se répartissent pas en deux équipes égales : laissez le format vide.",
+    },
+  },
   recap: {
     title: "Récapitulatif final",
     intro: "Tout ce qui suit sera envoyé à la modération.",
@@ -53,6 +67,7 @@ export const submitFr: Shape<typeof submitEn> = {
     nameMod: "Nom du mod",
     author: "Auteur / équipe",
     players: "Joueurs maximum",
+    teamFormat: "Format des équipes",
     category: "Type de carte",
     kind: "Type de mod",
     usage: "État d'utilisation",

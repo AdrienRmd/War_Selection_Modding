@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { getChatGPTUser, type ChatGPTUser } from "@/app/chatgpt-auth";
 import { PUBLIC_SQL, visibilityOf } from "@/lib/visibility";
+import { displayTeamFormat } from "@/lib/team-format";
 import {
   effectiveRole,
   isAdminRole,
@@ -44,6 +45,9 @@ export type MapRecord = {
   // Toujours présent en base (DEFAULT 'public') ; optionnel côté type pour
   // les fixtures antérieures — absent ⇒ public (visibilityOf).
   visibility?: string;
+  // 0034 — format des équipes canonique « XvsX » ou NULL (lib/team-format.ts).
+  // Optionnel côté type : absent avant apply-0034 et dans les fixtures.
+  team_format?: string | null;
 };
 type Bindings = {
   DB: D1Database;
@@ -152,6 +156,8 @@ export function publicMap(m: MapRecord) {
     // 0024 — visibilité choisie par l'auteur (toujours « public » dans les
     // listes publiques, qui filtrent sur PUBLIC_SQL).
     visibility: visibilityOf(m),
+    // 0034 — null si absent, vide ou incohérent avec players (assaini).
+    team_format: displayTeamFormat(m.team_format, m.players),
   };
 }
 export async function approvedMaps(offset = 0, viewerId: string | null = null) {
