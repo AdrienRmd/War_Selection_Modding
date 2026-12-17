@@ -20,6 +20,8 @@ export type EditableMap = {
   rules?: { label: string; value: string }[];
   /** 0034 — format des équipes « XvsX » ou multi-équipes « XvsXvsX… » (cartes D1 uniquement). */
   team_format?: string | null;
+  /** 0036 — population libre courte (« 185% ») (cartes D1 uniquement). */
+  population?: string | null;
 };
 export const stalingradDefault: EditableMap = {
   id: "stalingrad",

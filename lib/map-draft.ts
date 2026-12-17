@@ -13,6 +13,7 @@
  *  Fonctions pures + accès Storage injecté (testables sans navigateur). */
 
 import { TEAM_FORMAT_MAX_LENGTH } from "@/lib/team-format";
+import { POPULATION_MAX_LENGTH } from "@/lib/map-population";
 
 export const MAP_DRAFT_KEY = "ws-atlas:map-draft:v1";
 export const MAP_DRAFT_DEBOUNCE_MS = 1000;
@@ -32,6 +33,8 @@ export type MapDraftFields = {
   description: string;
   mods: string;
   map_code: string;
+  /** 0036 (m25) — population libre courte, étape 04 à côté du code. */
+  population: string;
 };
 
 /** Valeurs par défaut (formulaire vierge) — un brouillon identique n'est pas
@@ -46,6 +49,7 @@ export const emptyMapDraft: MapDraftFields = {
   description: "",
   mods: "",
   map_code: "",
+  population: "",
 };
 
 const LIMITS: Record<keyof MapDraftFields, number> = {
@@ -58,6 +62,7 @@ const LIMITS: Record<keyof MapDraftFields, number> = {
   description: 6000,
   mods: 4000,
   map_code: 150,
+  population: POPULATION_MAX_LENGTH,
 };
 const fieldKeys = Object.keys(emptyMapDraft) as (keyof MapDraftFields)[];
 const CATEGORIES = ["历史战役", "团队对抗", "生存合作", "自定义玩法"];

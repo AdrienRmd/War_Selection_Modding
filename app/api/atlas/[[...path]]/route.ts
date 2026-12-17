@@ -25,6 +25,7 @@ import {
 } from "@/lib/map-files";
 import { mapCodeLooksPlausible, mapTestStates } from "@/lib/map-code";
 import { TEAM_FORMAT_MAX_LENGTH, checkTeamFormat, teamFormatServerMessages } from "@/lib/team-format";
+import { POPULATION_MAX_LENGTH, checkPopulation, populationServerMessages } from "@/lib/map-population";
 import {
   creationDeleteAttemptKey,
   deletionRateLimited,
@@ -50,6 +51,10 @@ const fields = z.object({
   // 0034 — format des équipes (optionnel) ; validé après parse contre
   // `players` (lib/team-format.ts : motif XvX/XvsX ou multi-équipes 2–8, X égaux, équipes × X = players).
   team_format: z.string().max(TEAM_FORMAT_MAX_LENGTH).default(""),
+  // 0036 — population (optionnelle, texte libre court « 185% ») ; borne brute
+  // large (espaces tolérés), la vraie règle (1–20 car. après normalisation)
+  // est appliquée après parse par lib/map-population.ts (code population_*).
+  population: z.string().max(POPULATION_MAX_LENGTH * 5).default(""),
   rights: z.literal("true"),
 });
 const checks = ["ownership", "files", "gameplay", "description"] as const;
@@ -193,6 +198,9 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       const teamFormat = checkTeamFormat(input.team_format, input.players);
       if (!teamFormat.ok)
         throw new HttpError(400, teamFormatServerMessages[teamFormat.problem], `team_format_${teamFormat.problem}`);
+      const population = checkPopulation(input.population);
+      if (!population.ok)
+        throw new HttpError(400, populationServerMessages[population.problem], `population_${population.problem}`);
       const file = form.get("file");
       const cover = form.get("cover");
       // SB5 : code de partage OU paquet — au moins l'un des deux (comme les
@@ -262,7 +270,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         // existantes (la migration 0008 pose 0 par défaute).
         const authorVerified = input.author.trim() === user.displayName.trim() ? 1 : 0;
         const r = await DB.prepare(
-          "INSERT INTO maps (id, owner_id, author, title, summary, description, game_version, players, category, mods, map_code, status, file_name, file_key, file_size, sha256, cover_key, cover_type, created_at, author_verified, team_format) SELECT ?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM maps WHERE owner_id = ? AND status = 'pending') < 3 AND (SELECT COUNT(*) FROM maps WHERE owner_id = ? AND created_at > ?) < 5",
+          "INSERT INTO maps (id, owner_id, author, title, summary, description, game_version, players, category, mods, map_code, status, file_name, file_key, file_size, sha256, cover_key, cover_type, created_at, author_verified, team_format, population) SELECT ?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM maps WHERE owner_id = ? AND status = 'pending') < 3 AND (SELECT COUNT(*) FROM maps WHERE owner_id = ? AND created_at > ?) < 5",
         )
           .bind(
             id,
@@ -285,6 +293,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
             now,
             authorVerified,
             teamFormat.value,
+            population.value,
             user.userId,
             user.userId,
             since,

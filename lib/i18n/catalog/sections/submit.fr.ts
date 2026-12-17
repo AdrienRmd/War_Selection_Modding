@@ -66,6 +66,16 @@ export const submitFr: Shape<typeof submitEn> = {
       playersNone: "{n} joueurs ne se répartissent pas en 2 à 8 équipes égales : laissez le format vide.",
     },
   },
+  population: {
+    label: "Population (facultatif)",
+    placeholder: "ex. 185%",
+    hint: "Réglage de population de la carte en jeu, tel que vous l'écrivez (« 185% », « 200 % », « default »…). {max} caractères maximum.",
+    detail: "Population",
+    errors: {
+      length: "La population fait {max} caractères maximum (ex. 185%).",
+      chars: "La population tient sur une seule ligne (ex. 185%).",
+    },
+  },
   recap: {
     title: "Récapitulatif final",
     intro: "Tout ce qui suit sera envoyé à la modération.",
@@ -82,6 +92,7 @@ export const submitFr: Shape<typeof submitEn> = {
     description: "Description",
     mods: "Mods requis",
     mapCode: "Code de partage",
+    population: "Population",
     modCode: "Codes de mod",
     file: "Fichier de la carte (ZIP / PNG)",
     modFile: "Fichier du mod",

@@ -33,6 +33,8 @@ import {
   teamFormatProblemFromCode,
 } from "@/components/team-format-field";
 import { checkTeamFormat } from "@/lib/team-format";
+import { PopulationField, populationErrorText } from "@/components/population-field";
+import { checkPopulation, populationProblemFromCode } from "@/lib/map-population";
 export function MapEditor({
   initial,
   modSuggestions = [],
@@ -75,6 +77,12 @@ export function MapEditor({
         setError(teamFormatErrorText(tk, teamCheck.problem, data.players));
         return;
       }
+      // 0036 — population : texte libre court, vide ⇒ effacée.
+      const populationCheck = checkPopulation(String(form.get("population") || ""));
+      if (!populationCheck.ok) {
+        setError(populationErrorText(tk, populationCheck.problem));
+        return;
+      }
     }
     setBusy(true);
     setError("");
@@ -84,6 +92,8 @@ export function MapEditor({
       const body = (await r.json()) as { error?: string; code?: string; revision: number };
       const teamProblem = teamFormatProblemFromCode(body.code);
       if (!r.ok && teamProblem) throw new Error(teamFormatErrorText(tk, teamProblem, data.players));
+      const populationProblem = populationProblemFromCode(body.code);
+      if (!r.ok && populationProblem) throw new Error(populationErrorText(tk, populationProblem));
       if (!r.ok) throw new Error(body.error || "保存失败");
       const uploaded = form.get("file");
       const cover = form.get("cover");
@@ -215,6 +225,12 @@ export function MapEditor({
                 placeholder={t("填写真实可用的分享码")}
               />
             </label>
+            {!featured && (
+              <PopulationField
+                value={data.population ?? ""}
+                onChange={(v) => change("population", v)}
+              />
+            )}
           </div>
           <label>
             <T text={"简短介绍"} />

@@ -62,6 +62,16 @@ export const submitZh: Shape<typeof submitEn> = {
       playersNone: "{n} 名玩家无法平分为 2–8 支人数相同的队伍：请留空队伍规模。",
     },
   },
+  population: {
+    label: "人口设置（选填）",
+    placeholder: "例如：185%",
+    hint: "地图在游戏内的人口设置，按你的写法填写（“185%”“200 %”“default”等），最多 {max} 个字符。",
+    detail: "人口设置",
+    errors: {
+      length: "人口设置最多 {max} 个字符（如 185%）。",
+      chars: "人口设置只能填写一行文字（如 185%）。",
+    },
+  },
   recap: {
     title: "最终核对",
     intro: "以下内容将提交给管理员审核。",
@@ -78,6 +88,7 @@ export const submitZh: Shape<typeof submitEn> = {
     description: "详细说明",
     mods: "所需 Mod",
     mapCode: "游戏内分享码",
+    population: "人口设置",
     modCode: "Mod 分享码",
     file: "地图文件（ZIP / PNG）",
     modFile: "Mod 文件",

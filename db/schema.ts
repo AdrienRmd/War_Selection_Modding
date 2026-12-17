@@ -65,6 +65,9 @@ export const maps = sqliteTable(
     // 0034 (m14-mapformat) : format des équipes « XvsX » ou multi-équipes « XvsXvsX… » (m21, lib/team-format.ts),
     // NULL = non renseigné. Additif, aucune réécriture des lignes existantes.
     teamFormat: text("team_format"),
+    // 0036 (m25-population) : population libre courte (« 185% », « default »,
+    // 1–20 car., lib/map-population.ts), NULL = non renseignée. Additif.
+    population: text("population"),
   },
   (t) => [
     index("idx_maps_status_created").on(t.status, t.createdAt),
