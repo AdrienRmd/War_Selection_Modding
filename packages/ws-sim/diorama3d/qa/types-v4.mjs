@@ -133,11 +133,8 @@ for (const [seed, opp] of [[7, OPP], [8, OPP], [9, OPP], [7, OPP_CAV], [8, OPP_C
     await g.p.evaluate((T) => window.__lab.seek(T), total);
     const log = await g.p.evaluate(() => window.__lab.fxLog());
     const half = total / 2;
-    await g.p.evaluate((T) => window.__lab.seek(T), half);
-    const direct = JSON.stringify(await g.p.evaluate(() => window.__lab.fxLog()));
-    await g.p.evaluate((T) => window.__lab.seek(T), total);
-    await g.p.evaluate((T) => window.__lab.seek(T), half);
-    const back = JSON.stringify(await g.p.evaluate(() => window.__lab.fxLog()));
+    /* F6 : synchrone, t explicite (la lecture auto avance simT entre deux evaluate) */
+    const [direct, back] = await g.p.evaluate((t) => { const L = window.__lab; L.pause(); L.seek(t); const d = JSON.stringify(L.fxLog(t)); L.seek(L.total); L.seek(t); return [d, JSON.stringify(L.fxLog(t))]; }, half);
     for (const t of grp) {
       const L = log[t] || { launch: 0, impact: 0, muzzle: 0, melee: 0, extra: 0, prims: {} };
       const def = await g.p.evaluate((t) => { const d = window.__lab.types().find((x) => x.type === t); return d; }, t);
