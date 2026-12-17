@@ -102,7 +102,7 @@ const FXCORE = (() => {
         col(u < 0.35 ? "fire" : "fire2"), 0.95 * fade, k0 + (k1 - k0) * u);
     }
   } };
-  /* P2 implémentée simplement (nuage bas) ; recoil / lunge : no-op déclarés. */
+  /* P2 implémentée simplement (nuage bas) ; recoil / lunge : animations (anim()). */
   P1.gas = { p2: true, life: (a) => a.life || 6, draw(e, s) {
     const a = e.a, n = a.n || 12, life = a.life || 6, q = s / life, r0 = a.r0 || 0.6, r1 = a.r1 || 2.2, c = col(a.color, "bone");
     for (let k = 0; k < n; k++) {
@@ -111,18 +111,63 @@ const FXCORE = (() => {
     }
   } };
   const IMMEDIATE = { flash: 1, boom: 1, crater: 1, shake: 1 };
+  /* P2 (vague B) : recoil / lunge = ANIMATIONS du corps des soldats de la
+     formation source (aucun point émis). Enregistrées datées pendant le plan,
+     lues par anim(key, t) : fonction pure de t (scrub exact). La géométrie
+     d'un type est fusionnée par slot : on anime le SOLDAT entier (translation
+     le long du front + tangage), jamais une pièce isolée. */
   const NOOP = { recoil: 1, lunge: 1 };
+  const anims = new Map(); // formation key → [{p, t0, t1, a}] triés par t0
+  let animSorted = true, animMs = 0;
+  const kick = (u) => (u < 0.15 ? u / 0.15 : Math.pow(1 - (u - 0.15) / 0.85, 2));
+  const AN = { dx: 0, pitch: 0, lunge: 0, ranks: 0 };
+  /* Engins roulants / montés : poussière et fumée d'échappement PENDANT LA
+     MARCHE (vague B, liste « après » n° 3). Points du nuage fx, f(t). */
+  const rollers = [];
+  let rollN = 0;
   const P3 = (v) => ({ x: v.x, y: v.y, z: v.z });
+  const RP = { x: 0, y: 0, z: 0 };
+  /* Traînée de marche : chaque point a une phase ph = frac(t·rate + h(i,k)) ;
+     il naît à l'arrière de l'engin et s'éloigne/monte/pâlit avec ph. */
+  function drawRoll(r, t) {
+    const { src } = r, N = Math.min(src.n, 24), fw = src.face;
+    for (const it of r.list) {
+      const n = it.n || 3, len = it.len || 2.5, rate = it.rate || 1.4, size = it.size || 0.4, c = col(it.color, it.p === "smoke" ? "ink" : "stone");
+      const back = it.back ?? 0.9, y0 = it.y ?? 0.15, rise = it.rise ?? (it.p === "smoke" ? 1.2 : 0.5), a0 = it.alpha ?? (it.p === "smoke" ? 0.42 : 0.5);
+      for (let i = 0; i < N; i++) {
+        if (!src.pos(i, t, RP)) continue;
+        for (let k = 0; k < n; k++) {
+          const h = hrand(r.seed + i * 31, k), ph = (t * rate + h) % 1;
+          const lat = (hrand(r.seed + i * 31, k + 40) - 0.5) * (it.wide || 0.8);
+          fx(RP.x - fw * (back + ph * len), y0 + ph * rise, RP.z + lat * (1 + ph), c, a0 * (1 - ph), size * (0.6 + ph * 1.2));
+          rollN++;
+        }
+      }
+    }
+  }
   const api = {
     has: (p) => !!(P1[p] || IMMEDIATE[p]),
     /* Enregistre une primitive datée. at = point d'effet, from = source. */
-    emit(p, args, t0, at, from, type) {
+    emit(p, args, t0, at, from, type, form) {
       const a = args || {};
       if (type) api.log(type, "prim", t0, p);
-      if (NOOP[p]) return;
+      if (NOOP[p]) {
+        if (form && form.key) {
+          const ms = Math.max(60, a.ms || 200);
+          (anims.get(form.key) || anims.set(form.key, []).get(form.key)).push({ p, t0, t1: t0 + ms / 1000, a });
+          animSorted = false; animMs = Math.max(animMs, ms / 1000);
+        }
+        return;
+      }
       if (p === "flash") { flashes.push({ t0, at: at.clone ? at.clone() : at, scale: a.scale || 1 }); return; }
       if (p === "boom" || p === "crater") { pend.boom.push({ t: t0, at: { x: at.x, y: 0.05, z: at.z }, boom: p === "boom" ? a.scale || 0.5 : 0, crater: p === "crater" ? a.r || 0.5 : a.crater || 0 }); return; }
-      if (p === "shake") { const v = a.v || [a.amp || 1, a.ms || 150]; pend.shake.push({ t: t0, amp: v[0], ms: v[1] }); return; }
+      if (p === "shake") {
+        const v = a.v || [a.amp || 1, a.ms || 150];
+        /* hz : piétinement rythmé (éléphant) = n pulsations régulières sur la durée. */
+        const n = a.hz ? Math.max(1, Math.min(6, Math.round((v[1] / 1000) * a.hz))) : 1;
+        for (let k = 0; k < n; k++) pend.shake.push({ t: t0 + k / (a.hz || 1), amp: v[0] * (1 - 0.18 * k), ms: n > 1 ? Math.min(v[1], 1000 / a.hz) : v[1] });
+        return;
+      }
       const P = P1[p];
       if (!P) return;
       const e = frame({ p, a, t0, at: P3(at), from: P3(from || at), seed: 7001 + seq++ });
@@ -130,13 +175,42 @@ const FXCORE = (() => {
       events.push(e);
     },
     /* Liste de primitives (impact[] / melee[] / muzzle) ; mul = ×n (acte choc). */
-    play(list, t0, at, from, type, mul = 1) {
+    play(list, t0, at, from, type, mul = 1, form = null) {
       for (const it of list || []) {
         const a = mul !== 1 && it.n ? { ...it, n: Math.round(it.n * mul) } : it;
         const dt = it.dt || 0;
-        api.emit(it.p, a, t0 + dt, it.at === "from" ? from : at, from, type);
+        api.emit(it.p, a, t0 + dt, it.at === "from" ? from : at, from, type, form);
       }
     },
+    hasAnim: (key) => anims.has(key),
+    /* Animation P2 de la formation `key` à l'instant t (f(t) seulement).
+       dx = translation le long du front (+ = vers l'ennemi), pitch = tangage
+       (rad, + = nez levé), lunge/ranks = pas en avant des `ranks` premiers rangs. */
+    anim(key, t) {
+      AN.dx = 0; AN.pitch = 0; AN.lunge = 0; AN.ranks = 0;
+      const L = anims.get(key);
+      if (!L) return AN;
+      if (!animSorted) { for (const l of anims.values()) l.sort((x, y) => x.t0 - y.t0); animSorted = true; }
+      let lo = 0, hi = L.length; // dernier t0 ≤ t
+      while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].t0 <= t) lo = m + 1; else hi = m; }
+      for (let i = lo - 1; i >= 0 && t - L[i].t0 <= animMs; i--) {
+        const e = L[i];
+        if (t > e.t1) continue;
+        const u = (t - e.t0) / (e.t1 - e.t0), a = e.a, d = a.d || 0;
+        if (e.p === "lunge") { const v = d * Math.sin(Math.PI * u); if (Math.abs(v) > Math.abs(AN.lunge)) { AN.lunge = v; AN.ranks = a.ranks || 1; } continue; }
+        /* tirs rapprochés d'un même round : on garde l'amplitude la plus forte (jamais de cumul). */
+        let dx = 0, pt = 0;
+        if (a.target === "arm") pt = -0.06 * d * Math.sin(Math.PI * u) * (1 - 0.4 * u); // l'engin cabre vers l'avant au lâcher du bras
+        else if (a.target === "barrel" && a.mode === "swing") dx = -d * Math.sin(2 * Math.PI * u) * (1 - 0.5 * u); // balancier : recul puis coup
+        else if (a.target === "barrel") { dx = -Math.abs(d) * 0.5 * kick(u); pt = 0.06 * kick(u); } // recul de pièce, bouche qui se relève
+        else dx = d * kick(u); // body : tout l'engin recule (d < 0)
+        if (Math.abs(dx) > Math.abs(AN.dx)) AN.dx = dx;
+        if (Math.abs(pt) > Math.abs(AN.pitch)) AN.pitch = pt;
+      }
+      return AN;
+    },
+    /* src = { n, face, walking(), pos(i, t, out) → vrai si le soldat i est debout et visible } */
+    roller(list, src) { if (list && list.length) rollers.push({ list, src, seed: 9001 + rollers.length * 97 }); },
     log(type, key, t0, p) { logs.push({ type, key, t0, p }); },
     /* Après la construction des booms/quakes v3 : y verse boom/crater/shake. */
     flush(booms, quakes) {
@@ -150,7 +224,12 @@ const FXCORE = (() => {
         if (t < e.t0 || t > e.t1) continue;
         P1[e.p].draw(e, t - e.t0);
       }
+      rollN = 0;
+      for (const r of rollers) if (r.src.walking()) drawRoll(r, t);
     },
+    rollers: () => rollers.length,
+    rollPts: () => rollN,
+    animTimes: (key) => (anims.get(key) || []).map((e) => [e.p, e.t0, e.t1]).sort((x, y) => x[1] - y[1]),
     /* Compteurs par type à l'instant t (scrubbable : f(t) seulement). */
     fxLog(t) {
       const out = {};
