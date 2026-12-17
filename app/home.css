@@ -414,6 +414,16 @@
   pointer-events: none;
   background: radial-gradient(closest-side, var(--ds-amber-soft), transparent);
 }
+/* m16b-visuals (17/12/2026) : bloc REPLAY de repli (sans annonce) — le
+   halo statique de droite cède la place au décor « relevé cartographique »
+   (SurveyField) ; .home-ann garde son halo centré. Contenu au-dessus. */
+.home-replay--survey::after {
+  content: none;
+}
+.home-replay--survey > :not(.ds-survey) {
+  position: relative;
+  z-index: 1;
+}
 .home-pill {
   display: inline-block;
   margin: 0;
@@ -565,22 +575,30 @@
   font-weight: 600;
 }
 
-/* Archive de modding : fond animé discret (AmbientField « quiet »,
-   .ds-ambient dans app/ds/ds.css). Le contenu passe au-dessus ; les tuiles
-   laissent transparaître le champ (surface-1 à 86 %, variation d'opacité). */
-.home .home-mods-section {
+/* m16b-visuals (17/12/2026) — bande « Classement + Mods » : décor « relevé
+   cartographique » (SurveyField, .ds-survey dans app/ds/ds.css ; famille
+   unique des grandes sections, référence /createurs) derrière les deux
+   têtes de section, à la place de l'ancien fond ambient des mods. Masque
+   en bandeau haut (titres) qui s'efface avant les listes ; les cartes
+   restent opaques, les tuiles mods laissent transparaître le champ
+   (surface-2 à 86 %, variation d'opacité). */
+.home .home-split--survey {
   position: relative;
   isolation: isolate;
 }
-.home .home-mods-section > :not(.ds-ambient) {
+.home .home-split--survey > :not(.ds-survey) {
   position: relative;
   z-index: 1;
 }
-.home .home-mods-ambient {
-  inset: -24px 0;
-  border-radius: var(--ds-radius-lg);
-  -webkit-mask-image: radial-gradient(110% 80% at 78% 30%, var(--ds-bg) 0%, transparent 80%);
-  mask-image: radial-gradient(110% 80% at 78% 30%, var(--ds-bg) 0%, transparent 80%);
+.home .home-split-survey {
+  inset: calc(-1 * var(--ds-space-6)) 0 auto;
+  height: 360px;
+  -webkit-mask-image: radial-gradient(70% 100% at 62% 0%, var(--ds-bg) 0%, transparent 78%);
+  mask-image: radial-gradient(70% 100% at 62% 0%, var(--ds-bg) 0%, transparent 78%);
+}
+.home .home-split-survey .ds-survey-contours,
+.home .home-split-survey .ds-survey-glow {
+  top: 30%;
 }
 .home .home-mods-section .home-mod {
   background: color-mix(in srgb, var(--ds-surface-2) 86%, transparent);

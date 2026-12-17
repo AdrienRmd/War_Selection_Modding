@@ -3,12 +3,13 @@
  *  changement de langue sans rechargement (useT). Les données arrivent du
  *  serveur (lib/home-live.ts) en props sérialisables ; null = indisponible.
  *  Mouvement exclusivement via components/motion (Reveal, Tilt, Spotlight,
- *  Counter) : reduced-motion géré à la source. */
+ *  Counter, SurveyField) : reduced-motion géré à la source. */
 import { ArrowRight, ArrowUpRight, BarChart3, Boxes, Clock3, Crown, Layers3, Megaphone, SlidersHorizontal, Users } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
-import { AmbientField, Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
+import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
+import { SurveyField } from "@/components/motion/survey-field";
 import type { HomeLeaders, HomeMatch, HomeStats } from "@/lib/home-live";
 import type { AnnouncementView } from "@/lib/announcements";
 import { parseAnnouncementBody } from "@/lib/announcement-body";
@@ -200,7 +201,10 @@ export function HomeReplayEntry() {
   const t = useT();
   return (
     <section className="home-section" aria-labelledby="home-replay-title">
-      <Spotlight className="home-replay ds-card ds-card--raised">
+      {/* m16b-visuals (17/12/2026) : halo statique de droite remplacé par le
+          décor « relevé cartographique » (famille unique, réf. /createurs). */}
+      <Spotlight className="home-replay home-replay--survey ds-card ds-card--raised">
+        <SurveyField className="home-replay-survey" />
         <div className="home-replay-copy">
           <p className="home-pill">{t("home.replay.eyebrow")}</p>
           <h2 id="home-replay-title" className="home-h2 home-replay-title">
@@ -419,8 +423,6 @@ export function HomeModsSection() {
   ];
   return (
     <section className="home-section home-half home-mods-section" aria-labelledby="home-mods-title">
-      {/* Fond animé discret (ui-v2 16/12) — même famille que le hero /replay. */}
-      <AmbientField className="home-mods-ambient" />
       <SectionHead id="home-mods-title" eyebrow={t("home.mods.eyebrow")} title={t("home.mods.title")} />
       <ul className="home-mods" role="list">
         {items.map(({ href, icon: Icon, title, body }, i) => (

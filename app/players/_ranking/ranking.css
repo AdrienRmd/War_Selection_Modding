@@ -39,6 +39,28 @@
 .pl-method {
   margin-top: var(--ds-space-2);
 }
+/* m16b-visuals (17/12/2026) — en-tête de la famille « relevé cartographique »
+   (SurveyField, .ds-survey dans app/ds/ds.css ; référence /createurs) :
+   calque pleine largeur derrière le texte (masque : zone de lecture à
+   gauche dégagée), titre à l'échelle du PageHero. Le texte garde 72ch. */
+.pl-hero--survey {
+  position: relative;
+  isolation: isolate;
+  max-width: none;
+  padding-block: var(--ds-space-3) var(--ds-space-4);
+}
+.pl-hero--survey > :not(.ds-survey) {
+  position: relative;
+  z-index: 1;
+  max-width: 72ch;
+}
+.pl-hero-survey {
+  inset: calc(-1 * var(--ds-space-6)) 0 0;
+}
+.pl-hero--survey .pl-title {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  line-height: 1.05;
+}
 /* « ? » de l'en-tête « Note moyenne » → /methodologie#grades */
 .pl-th-help {
   display: inline-grid;

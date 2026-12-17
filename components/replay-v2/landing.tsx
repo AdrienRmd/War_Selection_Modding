@@ -1,14 +1,17 @@
 "use client";
 /** Landing /replay (M3) : recherche par code, derniers replays récoltés
- *  (rafraîchis en continu), mode d'emploi de la fiche. L'emplacement du
- *  hero 3D (M4, three.js) est réservé : `.rv-hero-slot[data-slot="hero3d"]`,
- *  dimensions fixes (pas de CLS), repli = fond animé AmbientField « radar ». */
+ *  (rafraîchis en continu), mode d'emploi de la fiche. Hero : décor
+ *  SurveyField « relevé cartographique » + titre à balayage (m16b, 17/12 —
+ *  famille unique des grandes sections ; l'ancien emplacement hero 3D /
+ *  radar AmbientField est retiré). */
 import { useId, useState, type FormEvent } from "react";
 import { ArrowRight, Radio, Search } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
-import { AmbientField, Reveal, Spotlight } from "@/components/motion";
+import { Reveal, Spotlight } from "@/components/motion";
+import { SurveyField } from "@/components/motion/survey-field";
+import { HeroShimmerTk } from "@/components/pages-ds/hero-shimmer-t";
 import { useLiveReplays, type LiveReplay } from "./data";
 import { sheetHref } from "./format";
 import type { CatalogKey } from "@/lib/i18n/catalog";
@@ -164,18 +167,19 @@ export function ReplayLanding({
     : null;
   return (
     <div className="rv-landing">
+      {/* m16b-visuals (17/12/2026) : la carte « radar » de droite
+          (AmbientField) est retirée ; décor « relevé cartographique »
+          derrière tout le hero + titre à balayage — même famille que
+          /createurs (référence). La colonne droite reste libre pour le décor. */}
       <section className="rv-hero" aria-labelledby="rv-hero-title">
+        <SurveyField className="rv-hero-survey" />
         <div className="rv-hero-copy">
           <p className="ds-eyebrow rv-eyebrow">{t("replay.ui.landing.eyebrow")}</p>
           <h1 id="rv-hero-title" className="rv-hero-title">
-            {t("replay.ui.landing.title")}
+            <HeroShimmerTk k="replay.ui.landing.title" />
           </h1>
           <p className="rv-hero-lead">{t("replay.ui.landing.lead")}</p>
           <CodeForm onSubmit={onOpen} busy={busy} error={error} />
-        </div>
-        {/* Emplacement réservé au hero 3D (M4) — décoratif, taille fixe. */}
-        <div className="rv-hero-slot" data-slot="hero3d" aria-hidden="true">
-          <AmbientField variant="radar" className="rv-hero-fallback" />
         </div>
       </section>
 

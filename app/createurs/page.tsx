@@ -2,7 +2,7 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Tk } from "@/components/i18n-catalog";
 import { Reveal, Tilt } from "@/components/motion";
 import { PageHero } from "@/components/pages-ds/page-hero";
-import { HeroShimmerTitle } from "@/components/pages-ds/hero-title";
+import { HeroShimmerTk } from "@/components/pages-ds/hero-shimmer-t";
 import { LocalizedImage } from "@/components/localized-media";
 import Link from "@/components/site-link";
 import type { Metadata } from "next";
@@ -235,7 +235,7 @@ export default async function CreatorsPage({
           animated
           variant="creators"
           eyebrow={<Tk k="pages.creators.eyebrow" />}
-          title={<HeroShimmerTitle text={t("pages.creators.title")} />}
+          title={<HeroShimmerTk k="pages.creators.title" />}
           lead={<Tk k="pages.creators.lead" />}
           aside={
             <p className="pg-hero-counts">

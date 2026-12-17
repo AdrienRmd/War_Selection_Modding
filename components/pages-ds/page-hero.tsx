@@ -2,12 +2,14 @@
  *  design system M0 : eyebrow mono ambre, titre Geist 600, chapô en encre
  *  muted, actions optionnelles. Révélation décalée (Reveal → reduced-motion
  *  géré par components/motion). Styles : app/pages-ds.css (.pg-hero).
- *  `animated` (opt-in) : décor cartographique CSS derrière le texte
- *  (.pg-hero--animated, statique sous prefers-reduced-motion).
+ *  `animated` (opt-in) : décor « relevé cartographique » SurveyField
+ *  (app/ds/ds.css .ds-survey) derrière le texte — famille visuelle unique
+ *  des grandes sections depuis m16b (17/12), statique sous reduced-motion.
  *  `ambient` (opt-in, ui-v2 16/12) : même calque, rempli par AmbientField
  *  (halos en dérive + anneaux, famille du hero /replay) — utilisé par /stats. */
 import type { ReactNode } from "react";
 import { AmbientField, Reveal } from "@/components/motion";
+import { SurveyField } from "@/components/motion/survey-field";
 
 export function PageHero({
   eyebrow,
@@ -49,11 +51,7 @@ export function PageHero({
       {ambient ? (
         <AmbientField className="pg-hero-bg" />
       ) : animated ? (
-        <div className="pg-hero-bg" aria-hidden="true">
-          <span className="pg-hero-bg-grid" />
-          <span className="pg-hero-bg-contours" />
-          <span className="pg-hero-bg-glow" />
-        </div>
+        <SurveyField className="pg-hero-bg" />
       ) : null}
       <div className="pg-hero-main">
         <Reveal priority index={0}>

@@ -4,14 +4,19 @@
  *  comme <T>) : la traduction suit la langue active côté client, sans
  *  rechargement. Utilisé par /submit et /submit/mod (12/12/2026).
  *  16/12/2026 : second passage du filet quand le titre, sorti de la vue au
- *  défilement, y revient (une fois ; rien sous prefers-reduced-motion). */
+ *  défilement, y revient (une fois ; rien sous prefers-reduced-motion).
+ *  m16b-visuals (17/12/2026) : variante HeroShimmerTk (clé du catalogue
+ *  typé, comme <Tk>) — même comportement, pour les heros de la famille
+ *  unique (/createurs, /maps, /mods, /players, /stats, /replay). */
 import { useEffect, useId } from "react";
 import { useI18n } from "@/components/i18n";
+import { useT } from "@/components/i18n-catalog";
 import { HeroShimmerTitle } from "@/components/pages-ds/hero-title";
+import type { CatalogKey } from "@/lib/i18n/catalog";
 
-export function HeroShimmerT({ text }: { text: string }) {
-  const { t } = useI18n();
-  const id = useId();
+/** Borne la course du filet à la fin réelle du texte et rejoue le balayage
+ *  une fois quand le titre revient dans la vue. */
+function useShimmerScan(id: string) {
   useEffect(() => {
     const text = document.getElementById(id);
     const el = text?.parentElement;
@@ -46,5 +51,19 @@ export function HeroShimmerT({ text }: { text: string }) {
       window.removeEventListener("resize", fit);
     };
   }, [id]);
+}
+
+export function HeroShimmerT({ text }: { text: string }) {
+  const { t } = useI18n();
+  const id = useId();
+  useShimmerScan(id);
   return <HeroShimmerTitle text={t(text)} id={id} />;
+}
+
+/** Même titre, libellé tiré du catalogue typé (clé CatalogKey). */
+export function HeroShimmerTk({ k }: { k: CatalogKey }) {
+  const t = useT();
+  const id = useId();
+  useShimmerScan(id);
+  return <HeroShimmerTitle text={t(k)} id={id} />;
 }
