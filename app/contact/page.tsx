@@ -4,7 +4,7 @@ import { Reveal, Tilt } from "@/components/motion";
 import { PageHero } from "@/components/pages-ds/page-hero";
 import SiteLink from "@/components/site-link";
 import type { Metadata } from "next";
-import { MessageSquare, Scale } from "lucide-react";
+import { Heart, MessageSquare, Scale } from "lucide-react";
 import { pageMetadata } from "@/lib/page-metadata";
 import type { CatalogKey } from "@/lib/i18n/catalog";
 import "../pages-ds.css";
@@ -29,7 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
  *  supprimée des 3 locales) ; MaxFr présenté avec sa PP Discord, même patron :
  *  asset figé public/team/maxyfr.webp (128 px, -strip, qualité 85) exporté du
  *  PNG 256 px de l'avatar Discord — aucune URL CDN, aucune requête au rendu.
- *  Si sa PP change, réexporter le fichier (même commande convert). */
+ *  Si sa PP change, réexporter le fichier (même commande convert).
+ *  17/12/2026 (m18-merci) : « grand merci » d'Adrien (sa voix, texte exact
+ *  validé) en bloc dédié sous la liste des contributeurs, signé de son pseudo
+ *  éditeur (clé pages.contact.thanksNote, 3 locales). */
 /** Pseudo de l'éditeur (nom propre, identique dans toutes les locales). */
 const EDITOR_NAME = "JSuisMort";
 
@@ -136,8 +139,19 @@ export default function ContactPage() {
               </Reveal>
             ))}
           </ul>
+          <Reveal index={CONTRIBUTORS.length + 1}>
+            <figure className="pg-card pg-contact-thanks">
+              <Heart size={18} aria-hidden="true" />
+              <blockquote className="pg-dev-note">
+                <p>
+                  <Tk k="pages.contact.thanksNote" />
+                </p>
+              </blockquote>
+              <figcaption className="pg-meta">— {EDITOR_NAME}</figcaption>
+            </figure>
+          </Reveal>
         </section>
-        <Reveal index={CONTRIBUTORS.length + 1}>
+        <Reveal index={CONTRIBUTORS.length + 2}>
           <p className="pg-notice">
             <Scale size={18} aria-hidden="true" />
             <span>

@@ -926,6 +926,7 @@ export const zh: CatalogShape = {
       austinRole: "合作者",
       maxfrRole: "首位内测玩家",
       maxfrNote: "其反馈让网站得以持续改进。",
+      thanksNote: "衷心感谢这个项目，它让我得以发展自己的想法，并让这个网站变为现实。",
       feedbackLink: "联系表单",
       legal: "本站为非商业社区项目，详见法律信息页。",
       legalLink: "法律信息",

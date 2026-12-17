@@ -936,6 +936,7 @@ export const en = {
       austinRole: "Collaborator",
       maxfrRole: "First beta tester",
       maxfrNote: "Their feedback has helped improve the site continuously.",
+      thanksNote: "A big thank-you to this project, which helped me develop my ideas and bring this site to life.",
       feedbackLink: "Contact form",
       legal: "This is a non-commercial community project; see the legal notice for details.",
       legalLink: "Legal notice",

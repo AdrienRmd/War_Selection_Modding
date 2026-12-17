@@ -933,6 +933,7 @@ export const fr: CatalogShape = {
       austinRole: "Collaborateur",
       maxfrRole: "Premier bêta-testeur",
       maxfrNote: "Ses retours ont permis d'améliorer le site en continu.",
+      thanksNote: "Un grand merci à ce projet, qui m'a permis de développer mes idées et de donner vie à ce site.",
       feedbackLink: "Formulaire de contact",
       legal: "Ce site est un projet communautaire non commercial ; détails dans les mentions légales.",
       legalLink: "Mentions légales",
