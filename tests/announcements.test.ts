@@ -231,4 +231,30 @@ describe("rendu accueil", () => {
     expect(html).not.toContain("<img");
     expect(html).not.toContain("<b>");
   });
+
+  it("corps structuré (m16a) : paragraphes, liste à puces, PS détaché — toujours échappé", () => {
+    const html = render(
+      h(LocaleProvider, {
+        initial: "fr",
+        children: h(HomeAnnouncements, {
+          items: [
+            {
+              id: "0123456789ac",
+              title: "Bêta ouverte",
+              body: "Au menu :\n\n   - Archives de mods\n   - <i>Cartes</i>\n\nMerci !\n\nPS : publiez vos mods",
+              level: "info",
+              published: true,
+              createdAt: "2026-12-11T10:00:00.000Z",
+              updatedAt: "2026-12-11T10:00:00.000Z",
+            },
+          ],
+        }),
+      }),
+    );
+    expect(html).toContain('<ul class="home-ann-points"><li>Archives de mods</li><li>&lt;i&gt;Cartes&lt;/i&gt;</li></ul>');
+    expect(html).toContain("<p>Au menu :</p>");
+    expect(html).toContain("<p>Merci !</p>");
+    expect(html).toContain('<p class="home-ann-ps"><span class="home-ann-ps-tag">PS</span> publiez vos mods</p>');
+    expect(html).not.toContain("<i>");
+  });
 });

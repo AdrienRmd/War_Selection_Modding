@@ -647,10 +647,26 @@
 
 /* ═══ Responsive ═══ */
 /* Annonces (0029) — même carte que .home-replay (bordure ambre, halo),
-   colonne unique : plus de CTA replay accolé (16/12/2026). */
+   colonne unique (16/12/2026). Refonte m16a (17/12/2026) : contenu centré,
+   hiérarchie pastille → badge·date → titre → corps (paragraphes, liste
+   centrée en bloc, PS détaché par un filet court). Jetons DS uniquement. */
 .home-ann {
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+  justify-items: center;
+  padding: clamp(32px, 5vw, 64px) clamp(20px, 5vw, 64px);
+  text-align: center;
+}
+/* Halo centré sous le titre (remplace l'ancrage à droite de .home-replay). */
+.home-ann::after {
+  inset: -30% 10% auto;
+  height: 90%;
+}
+.home-ann-copy {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 880px;
+  min-width: 0;
 }
 .home-ann .home-pill {
   display: inline-flex;
@@ -659,34 +675,148 @@
 }
 .home-ann-list {
   list-style: none;
-  margin: var(--ds-space-4) 0 0;
+  width: 100%;
+  margin: var(--ds-space-6) 0 0;
   padding: 0;
   display: grid;
-  gap: var(--ds-space-5);
+  gap: var(--ds-space-7);
 }
 .home-ann-item + .home-ann-item {
-  padding-top: var(--ds-space-5);
+  padding-top: var(--ds-space-7);
   border-top: 1px solid var(--ds-line);
+}
+.home-ann-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-4);
 }
 .home-ann-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ds-space-3);
+  justify-content: center;
+  gap: var(--ds-space-2) var(--ds-space-3);
   color: var(--ds-ink-muted);
   font-size: var(--ds-text-sm);
 }
+.home-ann-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ds-ink-faint);
+}
+.home-ann-date {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
 .home-ann-title {
-  margin-top: var(--ds-space-3);
-  font-size: var(--ds-text-2xl);
+  margin: 0;
+  max-width: 100%;
+  font-size: var(--ds-text-3xl);
+  line-height: 1.12;
+  letter-spacing: var(--ds-tracking-tight);
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
+/* Corps : rythme vertical régulier, lecture confortable. */
 .home-ann-body {
-  margin: var(--ds-space-3) 0 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-4);
+  margin: var(--ds-space-5) auto 0;
+  max-width: 60ch;
   color: var(--ds-ink);
-  max-width: 62ch;
-  white-space: pre-line;
+  font-size: var(--ds-text-lg);
+  line-height: 1.65;
   overflow-wrap: anywhere;
+}
+.home-ann-body > p {
+  margin: 0;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+/* Liste centrée en BLOC, items alignés à gauche : colonne équilibrée
+   lisible même pour des puces de longueurs inégales. */
+.home-ann-points {
+  display: grid;
+  gap: var(--ds-space-2);
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--ds-space-1) auto;
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: color-mix(in srgb, var(--ds-surface-2) 70%, transparent);
+  list-style: none;
+  text-align: left;
+  font-size: var(--ds-text-md);
+  line-height: 1.5;
+}
+.home-ann-points li {
+  position: relative;
+  padding-left: 22px;
+  color: var(--ds-ink-strong);
+}
+.home-ann-points li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--ds-amber-400);
+  transform: rotate(45deg);
+}
+/* Post-scriptum : filet court, encre secondaire, étiquette mono. */
+.home-ann-body > .home-ann-ps {
+  position: relative;
+  margin-top: var(--ds-space-3);
+  padding-top: var(--ds-space-5);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-md);
+}
+.home-ann-ps::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 56px;
+  height: 1px;
+  background: var(--ds-line-strong);
+  transform: translateX(-50%);
+}
+.home-ann-ps-tag {
+  margin-right: 4px;
+  color: var(--ds-amber-300);
+  font: 600 var(--ds-text-xs) / 1 var(--ds-font-mono);
+  letter-spacing: 0.12em;
+}
+@media (max-width: 700px) {
+  .home-ann-title {
+    font-size: var(--ds-text-2xl);
+  }
+  .home-ann-body {
+    font-size: var(--ds-text-md);
+  }
+  .home-ann-points {
+    width: 100%;
+    padding: var(--ds-space-3) var(--ds-space-4);
+  }
+}
+@media (max-width: 480px) {
+  /* Badge puis date empilés : pas de séparateur orphelin en fin de ligne. */
+  .home-ann-meta {
+    flex-direction: column;
+    gap: var(--ds-space-2);
+  }
+  .home-ann-dot {
+    display: none;
+  }
+  .home-ann-title {
+    font-size: var(--ds-text-xl);
+    line-height: 1.2;
+  }
 }
 
 /* ═══ Labo de bataille (BÊTA) + À propos des données (16/12/2026) ═══
@@ -921,6 +1051,133 @@
   color: var(--ds-ink-muted);
 }
 
+/* Pied de FAQ : « Dernière mise à jour du site » + chronomètre (m16a,
+   17/12/2026). Carte DS : identité (icône, titre, date de mise en ligne) |
+   chiffres (chronomètre mono tabulaire, version). Pastille --ds-good =
+   « en ligne » (toujours accompagnée du libellé). */
+.home-uptime {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ds-space-5) var(--ds-space-7);
+  padding: var(--ds-space-5) var(--ds-space-6);
+  background: var(--ds-surface-1);
+}
+.home-uptime-id {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  min-width: 0;
+}
+.home-uptime-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-400);
+}
+.home-uptime-heading {
+  min-width: 0;
+}
+.home-uptime-title {
+  margin: 0;
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.home-uptime-sub {
+  margin: 4px 0 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.home-uptime-figs {
+  display: flex;
+  align-items: stretch;
+  margin: 0;
+}
+.home-uptime-fig {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 var(--ds-space-5);
+  border-left: 1px solid var(--ds-line);
+}
+.home-uptime-fig:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.home-uptime-fig:last-child {
+  padding-right: 0;
+}
+.home-uptime-fig dt {
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.home-uptime-fig dd {
+  margin: 0;
+}
+.home-uptime-clock,
+.home-uptime-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ds-ink-strong);
+  font: 600 var(--ds-text-xl) / 1.2 var(--ds-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.home-uptime-version {
+  color: var(--ds-amber-300);
+}
+.home-uptime-clock--empty {
+  color: var(--ds-ink-faint);
+}
+.home-uptime-live {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-good);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ds-good) 60%, transparent);
+  animation: home-pulse 2.2s var(--ds-ease) infinite;
+}
+@media (max-width: 860px) {
+  .home-uptime {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-uptime-figs {
+    padding-top: var(--ds-space-4);
+    border-top: 1px solid var(--ds-line);
+  }
+}
+@media (max-width: 480px) {
+  .home-uptime {
+    padding: var(--ds-space-4);
+  }
+  .home-uptime-figs {
+    flex-direction: column;
+    gap: var(--ds-space-4);
+  }
+  .home-uptime-fig {
+    padding: 0;
+    border-left: 0;
+  }
+  .home-uptime-clock,
+  .home-uptime-version {
+    font-size: var(--ds-text-lg);
+    white-space: normal;
+  }
+}
+
 @media (max-width: 1100px) {
   .home-about-cols {
     grid-template-columns: minmax(0, 1fr);
@@ -1049,7 +1306,8 @@
   .home-faq-chev {
     transition: none;
   }
-  .home-live-dot {
+  .home-live-dot,
+  .home-uptime-live {
     animation: none;
   }
   .home-btn:active,

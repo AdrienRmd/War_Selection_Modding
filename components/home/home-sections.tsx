@@ -11,6 +11,7 @@ import { MethodLink } from "@/components/method-link";
 import { AmbientField, Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import type { HomeLeaders, HomeMatch, HomeStats } from "@/lib/home-live";
 import type { AnnouncementView } from "@/lib/announcements";
+import { parseAnnouncementBody } from "@/lib/announcement-body";
 import { formatDuration, LOCALE_TAG, regionKey, relativeTime } from "./format";
 import { replayHref } from "@/lib/replay-url";
 
@@ -280,18 +281,21 @@ export function HomeAnnouncements({ items }: { items: AnnouncementView[] }) {
             {items.map((a) => (
               <li key={a.id} className="home-ann-item" data-level={a.level}>
                 <article aria-labelledby={`home-ann-${a.id}`}>
-                  <div className="home-ann-meta">
-                    <span className="ann-level" data-level={a.level}>
-                      {t(`announcements.levels.${a.level}`)}
-                    </span>
-                    <time dateTime={a.createdAt}>
-                      {t("announcements.home.postedOn", { date: dateFmt.format(new Date(a.createdAt)) })}
-                    </time>
-                  </div>
-                  <h3 id={`home-ann-${a.id}`} className="home-h2 home-ann-title">
-                    {a.title}
-                  </h3>
-                  <p className="home-ann-body">{a.body}</p>
+                  <header className="home-ann-head">
+                    <div className="home-ann-meta">
+                      <span className="ann-level" data-level={a.level}>
+                        {t(`announcements.levels.${a.level}`)}
+                      </span>
+                      <span className="home-ann-dot" aria-hidden="true" />
+                      <time className="home-ann-date" dateTime={a.createdAt}>
+                        {t("announcements.home.postedOn", { date: dateFmt.format(new Date(a.createdAt)) })}
+                      </time>
+                    </div>
+                    <h3 id={`home-ann-${a.id}`} className="home-h2 home-ann-title">
+                      {a.title}
+                    </h3>
+                  </header>
+                  <AnnouncementBody body={a.body} />
                 </article>
               </li>
             ))}
@@ -299,6 +303,32 @@ export function HomeAnnouncements({ items }: { items: AnnouncementView[] }) {
         </div>
       </Spotlight>
     </section>
+  );
+}
+
+/** Corps d'annonce découpé en blocs (lib/announcement-body) : paragraphes
+ *  centrés, liste à puces centrée en bloc (items alignés à gauche, lecture
+ *  équilibrée), post-scriptum détaché. Texte brut, échappé par React. */
+function AnnouncementBody({ body }: { body: string }) {
+  const blocks = parseAnnouncementBody(body);
+  return (
+    <div className="home-ann-body">
+      {blocks.map((b, i) =>
+        b.kind === "list" ? (
+          <ul key={i} className="home-ann-points">
+            {b.items.map((item, j) => (
+              <li key={j}>{item}</li>
+            ))}
+          </ul>
+        ) : b.kind === "ps" ? (
+          <p key={i} className="home-ann-ps">
+            <span className="home-ann-ps-tag">PS</span> {b.text}
+          </p>
+        ) : (
+          <p key={i}>{b.text}</p>
+        ),
+      )}
+    </div>
   );
 }
 

@@ -9,7 +9,9 @@
  *  Hiérarchie : en-tête (eyebrow, titre, intro) → bandeau de chiffres clés
  *  (<dl>) → deux colonnes séparées : pages clés (grille) | FAQ (accordéon
  *  <details> natif, réponses dans le DOM, donc crawlables).
- *  facts = null (D1 en panne) → avis explicatif à la place du bandeau. */
+ *  facts = null (D1 en panne) → avis explicatif à la place du bandeau.
+ *  Pied de section (m16a 17/12/2026) : carte « Dernière mise à jour du
+ *  site » + chronomètre en direct (./site-update-clock.tsx). */
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
@@ -20,6 +22,7 @@ import {
   type HomeSeoFacts,
   type SeoLocale,
 } from "@/lib/home-seo";
+import { SiteUpdateClock } from "./site-update-clock";
 
 /** Ancre de la FAQ (cible du 7ᵉ lien de la grille). */
 const FAQ_ID = "home-faq";
@@ -122,6 +125,8 @@ export function HomeAbout({ facts }: { facts: HomeSeoFacts | null }) {
           </div>
         </div>
       </div>
+
+      <SiteUpdateClock />
     </section>
   );
 }
