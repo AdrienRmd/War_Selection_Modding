@@ -12,7 +12,7 @@
  * `<ModPreviewCard/>` (mod). Sobre, DS : aucune nouvelle couleur. */
 import { TeamFormatBadge } from "@/components/team-format-badge";
 import { useId, useState, type ReactNode } from "react";
-import { ChevronDown, Eye, Layers3 } from "lucide-react";
+import { BadgeCheck, ChevronDown, Eye, Layers3 } from "lucide-react";
 import { ContentText, T, useBilingual, useI18n } from "@/components/i18n";
 import { MapModsList } from "@/components/map-mods-list";
 import { ShareCode } from "@/components/share-code";
@@ -33,6 +33,20 @@ export interface MapDraft {
   mapCode: string;
   /** 0034 — format des équipes déjà validé (« 6vs6 ») ; absent/null ⇒ rien. */
   teamFormat?: string | null;
+  /** m24 — auteur saisi = pseudo du compte (même règle que le serveur) :
+   *  badge « 创作者已验证 » dans l'aperçu. Absent ⇒ pas de badge. */
+  authorVerified?: boolean;
+}
+
+/** m24 — fondu discret quand une valeur change : la clé = la valeur, le
+ *  nœud est remonté et rejoue `.lp-swap` (CSS, coupé sous reduced-motion /
+ *  data-motion="off"). Texte identique dans le DOM (pas d'enveloppe visible). */
+function Swap({ value, children }: { value: string; children: ReactNode }) {
+  return (
+    <span key={value} className="lp-swap">
+      {children}
+    </span>
+  );
 }
 
 export function LivePreview({
@@ -54,6 +68,7 @@ export function LivePreview({
         onClick={() => setOpen((v) => !v)}
       >
         <Eye size={16} aria-hidden="true" />
+        <span className="live-preview-dot" aria-hidden="true" />
         <T text={"实时预览"} />
         <span className="live-preview-note">
           <T text={"提交前的最终效果。"} />
@@ -79,11 +94,21 @@ export function MapPreviewCard({ draft }: { draft: MapDraft }) {
   return (
     <div className="live-map-card">
       <div className="live-preview-hero">
-        <p className="live-preview-eyebrow">{t(draft.category)}</p>
-        <h3 className="live-preview-title">{title}</h3>
-        {draft.summary.trim() && <p className="live-preview-lead">{draft.summary}</p>}
+        <p className="live-preview-eyebrow">
+          <Swap value={draft.category}>{t(draft.category)}</Swap>
+        </p>
+        <h3 className="live-preview-title">
+          <Swap value={title}>{title}</Swap>
+        </h3>
+        {draft.summary.trim() && (
+          <p className="live-preview-lead">
+            <Swap value={draft.summary}>{draft.summary}</Swap>
+          </p>
+        )}
       </div>
-      {draft.coverUrl && <img className="public-map-cover" src={draft.coverUrl} alt={title} />}
+      {draft.coverUrl && (
+        <img key={draft.coverUrl} className="public-map-cover" src={draft.coverUrl} alt={title} />
+      )}
       <div className="overview-grid">
         <article className="panel live-preview-panel">
           <h2>
@@ -103,7 +128,17 @@ export function MapPreviewCard({ draft }: { draft: MapDraft }) {
               <dt>
                 <T text={"作者"} />
               </dt>
-              <dd className="map-author-line">{draft.author.trim() || t("（未署名）")}</dd>
+              <dd className="map-author-line">
+                <Swap value={draft.author}>{draft.author.trim() || t("（未署名）")}</Swap>
+                {draft.authorVerified && (
+                  <em
+                    className="verified-chip live-verified"
+                    title={t("创作者已验证：署名与账号一致。")}
+                  >
+                    <BadgeCheck size={13} aria-hidden="true" /> <T text={"创作者已验证"} />
+                  </em>
+                )}
+              </dd>
             </div>
             {draft.gameVersion.trim() && (
               <div>
@@ -188,7 +223,9 @@ export function ModPreviewCard({
             {kind} / {origin.toUpperCase()}
           </p>
           <h3 className="live-preview-title">
-            {title ? <ContentText zh={title} en={data.title_en.trim()} /> : t("（未命名 Mod）")}
+            <Swap value={title + "\u0000" + data.title_en}>
+              {title ? <ContentText zh={title} en={data.title_en.trim()} /> : t("（未命名 Mod）")}
+            </Swap>
           </h3>
           <UsageBadge value={data.usage_status} />
           <p className="mod-source">

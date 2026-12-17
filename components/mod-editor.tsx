@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, FileArchive, ImageIcon, RotateCcw, Save, ShieldCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  FileArchive,
+  History,
+  ImageIcon,
+  RotateCcw,
+  Save,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "@/components/site-link";
 import { useBilingual } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
@@ -490,7 +498,7 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
   );
   const coverBox = (
     <>
-      <label className="upload-box">
+      <label className="upload-box" data-filled={coverName ? "" : undefined}>
         {coverPreview ? (
           <img className="mod-cover-preview" src={coverPreview} alt="" />
         ) : (
@@ -532,7 +540,7 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
   );
   const fileBox = (
     <>
-      <label className="upload-box">
+      <label className="upload-box" data-filled={fileName ? "" : undefined}>
         <FileArchive size={28} />
         <strong>
           {fileName ||
@@ -668,7 +676,8 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
           </div>
         </div>
         {draftOffer && (
-          <div className="notice mod-draft-offer" role="status">
+          <div className="notice mod-draft-offer draft-offer" role="status">
+            <History size={18} aria-hidden="true" className="draft-offer-icon" />
             <p>
               {tk("submit.modDraft.found", { date: new Date(draftOffer.savedAt).toLocaleString() })}
             </p>
