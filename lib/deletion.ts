@@ -18,8 +18,8 @@ export function mapObjectKeys(m: { file_key: string; cover_key: string | null })
 }
 
 /** Clé R2 d'une ligne de mod communautaire : fichier téléchargeable, si présent. */
-export function modObjectKeys(m: { file_key: string | null }): string[] {
-  return m.file_key ? [m.file_key] : [];
+export function modObjectKeys(m: { file_key: string | null; cover_key?: string | null }): string[] {
+  return [m.file_key, m.cover_key].filter((key): key is string => !!key);
 }
 
 // D1 limite chaque requête à 100 paramètres liés ; les requêtes de contrôle
@@ -38,9 +38,9 @@ async function referencedKeys(chunk: string[]): Promise<Set<string>> {
     .bind(...chunk, ...chunk)
     .all<{ k: string | null }>();
   const modsRefs = await DB.prepare(
-    `SELECT file_key AS k FROM community_mods WHERE file_key IN (${marks})`,
+    `SELECT file_key AS k FROM community_mods WHERE file_key IN (${marks}) UNION SELECT cover_key AS k FROM community_mods WHERE cover_key IN (${marks})`,
   )
-    .bind(...chunk)
+    .bind(...chunk, ...chunk)
     .all<{ k: string | null }>();
   return new Set(
     [...mapsRefs.results, ...modsRefs.results]

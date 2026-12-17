@@ -71,13 +71,13 @@ export async function DELETE(req: Request) {
       .bind(user.userId)
       .all<{ id: string; file_key: string; cover_key: string | null }>();
     const pendingMods = await DB.prepare(
-      "SELECT id, file_key FROM community_mods WHERE owner_id = ? AND origin = 'community' AND status != 'approved'",
+      "SELECT id, file_key, cover_key FROM community_mods WHERE owner_id = ? AND origin = 'community' AND status != 'approved'",
     )
       .bind(user.userId)
-      .all<{ id: string; file_key: string | null }>();
+      .all<{ id: string; file_key: string | null; cover_key: string | null }>();
     const keys = [
       ...pendingMaps.results.flatMap((m) => [m.file_key, m.cover_key]),
-      ...pendingMods.results.flatMap((m) => (m.file_key ? [m.file_key] : [])),
+      ...pendingMods.results.flatMap((m) => [m.file_key, m.cover_key]),
       avatarKeyFor(user.userId),
     ].filter((key): key is string => !!key);
 

@@ -37,7 +37,7 @@ export default function Guidelines() {
           <p>
             <T
               text={
-                "独立 Mod 可上传 .lua 或 .zip 文件，最大 10 MB，也可提供来源链接或游戏内 Mod 分享码。新投稿必须至少提供文件、来源链接、分享码中的一项；请写明 Gameplay / Visual 类型、安装步骤、加载顺序、兼容性和已知问题。"
+                "独立 Mod 可上传 .lua、.zip 或 .png 文件，最大 10 MB，也可提供来源链接或游戏内 Mod 分享码。新投稿必须附一张封面图片（PNG 或 JPEG，最大 2 MB），并至少提供文件、来源链接、分享码中的一项；请写明 Gameplay / Visual 类型、安装步骤、加载顺序、兼容性和已知问题。"
               }
             />
           </p>

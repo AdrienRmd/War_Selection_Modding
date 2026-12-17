@@ -1711,8 +1711,8 @@ export const english: Record<string, string> = {
     "Manage maps and mods, edit details and codes, and read review feedback.",
   "玩家地图与 Mod 的提交、检查、发布与隐私说明。":
     "How player maps and mods are submitted, checked, and published, and how your information is handled.",
-  "独立 Mod 可上传 .lua 或 .zip 文件，最大 10 MB，也可提供来源链接或游戏内 Mod 分享码。新投稿必须至少提供文件、来源链接、分享码中的一项；请写明 Gameplay / Visual 类型、安装步骤、加载顺序、兼容性和已知问题。":
-    "Standalone mods may include a .lua or .zip file up to 10 MB, a source URL, or an in-game mod code. New submissions must provide at least one file, source URL, or code. State the Gameplay / Visual type, installation steps, load order, compatibility, and known issues.",
+  "独立 Mod 可上传 .lua、.zip 或 .png 文件，最大 10 MB，也可提供来源链接或游戏内 Mod 分享码。新投稿必须附一张封面图片（PNG 或 JPEG，最大 2 MB），并至少提供文件、来源链接、分享码中的一项；请写明 Gameplay / Visual 类型、安装步骤、加载顺序、兼容性和已知问题。":
+    "Standalone mods may include a .lua, .zip or .png file up to 10 MB, a source URL, or an in-game mod code. New submissions require a cover image (PNG or JPEG, up to 2 MB) and at least one file, source URL, or code. State the Gameplay / Visual type, installation steps, load order, compatibility, and known issues.",
   "社区地图与 Mod 发布后再次编辑，都会回到待审核状态；重新通过审核前，更新内容不公开。管理员维护的精选资料有单独的编辑入口，保存后直接更新，不能视为社区投稿已实机通过审核。":
     "Editing a published community map or mod returns it to pending review. Updates are not public until approved again. Administrator-maintained curated entries have a separate editor and update immediately when saved; this does not mean they have passed community in-game review.",
   "Lua 文件只作为上传资料存储，不在网站运行；格式检查不是代码安全审计。来源链接和分享码也不代表官方认可或已实机验证，请按说明先在私人测试局检查。":
@@ -3033,6 +3033,14 @@ export const english: Record<string, string> = {
   "Mod 授权 / 许可证（选填）": "Mod permission / license (optional)",
   "写明导入方法、必须或可选的依赖，以及玩法 / 视觉 Mod 的加载位置与顺序。": "Explain importing, required or optional dependencies, and where and in which order to load gameplay / visual mods.",
   ".lua / .zip · 最大 10 MB": ".lua / .zip · Up to 10 MB",
+  // m15 (17/12/2026) — formulaire mod : PNG accepté, couverture obligatoire.
+  ".lua / .zip / .png · 最大 10 MB": ".lua / .zip / .png · Up to 10 MB",
+  "请选择 10 MB 以内的 .lua、.zip 或 .png 文件。": "Choose a .lua, .zip or .png file no larger than 10 MB.",
+  "请上传封面图片（PNG 或 JPEG，最大 2 MB）。": "Add a cover image (PNG or JPEG, up to 2 MB).",
+  "上传封面图片（必填）": "Upload a cover image (required)",
+  "添加封面图片": "Add a cover image",
+  "替换封面图片": "Replace cover image",
+  "已有封面；不选择新图片将保留原封面。": "A cover is already attached; leave the field empty to keep it.",
   "大型 / 组合 Mod": "Mod collection",
   "教程 / 示例": "Tutorial / example",
   "教程 / 示例（选填）": "Tutorial / example (optional)",

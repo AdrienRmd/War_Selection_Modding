@@ -120,6 +120,9 @@ export const communityMods = sqliteTable(
     visibility: text("visibility").notNull().default("public"),
     // 0028 : type libre saisi par l'auteur quand body.kind = "other".
     kindCustom: text("kind_custom").notNull().default(""),
+    // 0035 : couverture du mod (PNG/JPEG purgé des métadonnées, R2).
+    coverKey: text("cover_key"),
+    coverType: text("cover_type"),
   },
   (t) => [
     index("idx_mods_owner_status").on(t.ownerId, t.status),

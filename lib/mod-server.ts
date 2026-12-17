@@ -74,6 +74,8 @@ export function publicMod(record: ModRecord, editable = false): ModEntry {
     file_size: record.file_size,
     sha256: record.sha256,
     has_file: !!record.file_key,
+    // 0035 — couverture (obligatoire pour les nouvelles soumissions).
+    has_cover: !!record.cover_key,
     // 0024 — visibilité choisie par l'auteur (public dans les listes publiques).
     visibility: visibilityOf(record),
     // 0028 — type libre (texte d'auteur, non traduit) ; "" avant migration.

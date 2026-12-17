@@ -36,8 +36,8 @@ export const submitZh: Shape<typeof submitEn> = {
     setupIntro: "你的 Mod 如何归类，以及当前可用程度。",
     brief: "简短介绍与详细说明",
     briefIntro: "用自己的话说明这个 Mod 做什么。",
-    share: "分享码、来源与文件",
-    shareIntro: "至少需要一个有效的 mod-… 分享码；文件与来源链接选填。",
+    share: "分享码、封面、来源与文件",
+    shareIntro: "至少需要一个有效的 mod-… 分享码和一张封面图片；文件与来源链接选填。",
     confirm: "核对与授权",
     confirmIntro: "核对填写内容，确认分享条款后提交审核。",
   },
@@ -80,5 +80,12 @@ export const submitZh: Shape<typeof submitEn> = {
     empty: "（未填写）",
     chars: "{n} 字",
     codes: "{n} 个分享码",
+  },
+  modDraft: {
+    found: "此设备上有一份未完成的 Mod 草稿（保存于 {date}）。图片和文件需重新选择。",
+    resume: "继续编辑草稿",
+    restart: "从头开始",
+    note: "草稿会自动保存在此设备上（不含图片和文件），不会上传到服务器；提交成功后自动清除。",
+    saved: "最近保存：{time}",
   },
 };

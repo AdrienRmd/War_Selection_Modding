@@ -1738,8 +1738,8 @@ export const french: Record<string, string> = {
     "Gérez cartes et mods, modifiez informations et codes de publication, consultez les retours de modération.",
   "玩家地图与 Mod 的提交、检查、发布与隐私说明。":
     "Comment les cartes et mods des joueurs sont soumis, vérifiés et publiés, et comment vos informations sont traitées.",
-  "独立 Mod 可上传 .lua 或 .zip 文件，最大 10 MB，也可提供来源链接或游戏内 Mod 分享码。新投稿必须至少提供文件、来源链接、分享码中的一项；请写明 Gameplay / Visual 类型、安装步骤、加载顺序、兼容性和已知问题。":
-    "Les mods autonomes peuvent inclure un fichier .lua ou .zip de 10 Mo maximum, une URL source ou un code de mod en jeu. Toute nouvelle soumission doit fournir au moins un fichier, une URL source ou un code. Précisez le type Gameplay / Visual, les étapes d'installation, l'ordre de chargement, la compatibilité et les problèmes connus.",
+  "独立 Mod 可上传 .lua、.zip 或 .png 文件，最大 10 MB，也可提供来源链接或游戏内 Mod 分享码。新投稿必须附一张封面图片（PNG 或 JPEG，最大 2 MB），并至少提供文件、来源链接、分享码中的一项；请写明 Gameplay / Visual 类型、安装步骤、加载顺序、兼容性和已知问题。":
+    "Les mods autonomes peuvent inclure un fichier .lua, .zip ou .png de 10 Mo maximum, une URL source ou un code de mod en jeu. Toute nouvelle soumission exige une image de couverture (PNG ou JPEG, 2 Mo maximum) et au moins un fichier, une URL source ou un code. Précisez le type Gameplay / Visual, les étapes d'installation, l'ordre de chargement, la compatibilité et les problèmes connus.",
   "社区地图与 Mod 发布后再次编辑，都会回到待审核状态；重新通过审核前，更新内容不公开。管理员维护的精选资料有单独的编辑入口，保存后直接更新，不能视为社区投稿已实机通过审核。":
     "Modifier une carte ou un mod communautaire publié le renvoie en attente de modération. Les mises à jour ne sont pas publiques avant une nouvelle approbation. Les entrées mises en avant gérées par l'administrateur ont un éditeur distinct et se mettent à jour dès l'enregistrement ; cela ne signifie pas qu'elles ont passé la validation en jeu de la communauté.",
   "Lua 文件只作为上传资料存储，不在网站运行；格式检查不是代码安全审计。来源链接和分享码也不代表官方认可或已实机验证，请按说明先在私人测试局检查。":
@@ -3079,6 +3079,14 @@ export const french: Record<string, string> = {
   "Mod 授权 / 许可证（选填）": "Autorisation / licence du mod (facultatif)",
   "写明导入方法、必须或可选的依赖，以及玩法 / 视觉 Mod 的加载位置与顺序。": "Indiquez la méthode d'import, les dépendances obligatoires ou facultatives, ainsi que la position et l'ordre de chargement des mods de gameplay / visuels.",
   ".lua / .zip · 最大 10 MB": ".lua / .zip · 10 Mo max.",
+  // m15 (17/12/2026) — formulaire mod : PNG accepté, couverture obligatoire.
+  ".lua / .zip / .png · 最大 10 MB": ".lua / .zip / .png · 10 Mo max.",
+  "请选择 10 MB 以内的 .lua、.zip 或 .png 文件。": "Choisissez un fichier .lua, .zip ou .png de 10 Mo maximum.",
+  "请上传封面图片（PNG 或 JPEG，最大 2 MB）。": "Ajoutez une image de couverture (PNG ou JPEG, 2 Mo maximum).",
+  "上传封面图片（必填）": "Téléverser une image de couverture (obligatoire)",
+  "添加封面图片": "Ajouter une image de couverture",
+  "替换封面图片": "Remplacer l'image de couverture",
+  "已有封面；不选择新图片将保留原封面。": "Une couverture est déjà jointe ; laissez le champ vide pour la conserver.",
   "大型 / 组合 Mod": "Collection de mods",
   "教程 / 示例": "Tutoriel / exemple",
   "教程 / 示例（选填）": "Tutoriel / exemple (facultatif)",

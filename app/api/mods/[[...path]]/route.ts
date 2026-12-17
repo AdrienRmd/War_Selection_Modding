@@ -18,6 +18,15 @@ import {
   modObjectKeys,
   purgeObjects,
 } from "@/lib/deletion";
+import { inspectImage } from "@/lib/profile";
+import {
+  MOD_COVER_MAX_BYTES,
+  MOD_FILE_MAX_BYTES,
+  modFileContentProblem,
+  modFileContentType,
+  modFileKind,
+  storedModFileKind,
+} from "@/lib/mod-files";
 export const dynamic = "force-dynamic";
 const fields = z.object({
   title: z.string().trim().min(3).max(100),
@@ -44,8 +53,16 @@ const fields = z.object({
   usage_status: z.enum(usageStates),
 });
 const checks = ["ownership", "files", "gameplay", "description"] as const;
+/** 0035 — messages bilingues (EN / ZH) des refus de couverture. */
+const COVER_ERRORS = {
+  missing: "A cover image is required (PNG or JPEG, up to 2 MB). / 必须上传封面图片（PNG 或 JPEG，最大 2 MB）。",
+  empty: "Invalid cover image; choose another file. / 封面文件无效，请重新选择。",
+  invalid: "Invalid cover image; choose another file. / 封面文件无效，请重新选择。",
+  too_large: "The cover must be 2 MB or smaller. / 封面不能超过 2 MB。",
+  unsupported: "The cover must be a PNG or JPEG image. / 封面仅支持 PNG 或 JPEG 图片。",
+} as const;
 async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
-  let uploaded: string | undefined;
+  const uploaded: string[] = [];
   try {
     const path = (await ctx.params).path || [],
       action = path[0];
@@ -75,13 +92,31 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         throw new HttpError(404, "Mod unavailable. / Mod 尚未公开。");
       if (action !== "files")
         return json({ item: publicMod(m, !!user && (admin || m.owner_id === user.userId)) });
+      // 0035 — couverture : servie en ligne (type enregistré PNG/JPEG),
+      // mêmes en-têtes durcis que les couvertures de cartes.
+      if (new URL(req.url).searchParams.get("type") === "cover") {
+        if (!m.cover_key || !m.cover_type) throw new HttpError(404, "No cover image. / 没有封面。");
+        const cover = await BUCKET.get(m.cover_key);
+        if (!cover) throw new HttpError(404, "File not found. / 未找到文件。");
+        return new Response(cover.body, {
+          headers: {
+            "Content-Type": m.cover_type === "image/jpeg" ? "image/jpeg" : "image/png",
+            "Content-Disposition": "inline",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+          },
+        });
+      }
       if (!m.file_key) throw new HttpError(404, "No downloadable file. / 尚无下载文件。");
       const obj = await BUCKET.get(m.file_key);
       if (!obj) throw new HttpError(404, "File not found. / 未找到文件。");
+      // m15 — type et nom de repli selon le type réel (.lua / .zip / .png).
+      const kind = storedModFileKind(m.file_name, m.file_key);
       return new Response(obj.body, {
         headers: {
-          "Content-Type": "application/octet-stream",
-          "Content-Disposition": `attachment; filename="mod${m.file_name.endsWith(".lua") ? ".lua" : ".zip"}"; filename*=UTF-8''${encodeURIComponent(m.file_name)}`,
+          "Content-Type": modFileContentType(kind),
+          "Content-Disposition": `attachment; filename="mod.${kind}"; filename*=UTF-8''${encodeURIComponent(m.file_name)}`,
           "Cache-Control": "private, no-store",
           "X-Content-Type-Options": "nosniff",
           "Content-Security-Policy": "default-src 'none'; sandbox",
@@ -272,7 +307,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       throw new HttpError(404, "You cannot edit this entry. / 无权编辑此资料。");
     if (!req.headers.get("content-type")?.startsWith("multipart/form-data"))
       throw new HttpError(400, "Use the submission form. / 请使用投稿表单。");
-    const bytes = await limitedBody(req, 11 * 1024 * 1024),
+    const bytes = await limitedBody(req, 13 * 1024 * 1024),
       form = await new Request(req.url, {
         method: "POST",
         headers: { "content-type": req.headers.get("content-type")! },
@@ -330,45 +365,49 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       file_name = current?.file_name || "",
       file_size = current?.file_size || 0,
       sha256 = current?.sha256 || "";
+    // m15 — couverture OBLIGATOIRE : toute nouvelle soumission, et toute
+    // édition communautaire par son auteur d'un mod qui n'en a pas encore
+    // (la re-soumission repasse en revue). Exemptées : fiches éditoriales
+    // et retouches de modération par un admin. Contrôlé AVANT tout put R2.
+    const cover = form.get("cover");
+    const coverRequired = creating || (current!.origin === "community" && !admin);
+    if (coverRequired && !current?.cover_key && !(cover instanceof File && cover.size))
+      throw new HttpError(400, COVER_ERRORS.missing, "cover_required");
     const file = form.get("file");
     if (file instanceof File && file.size) {
-      const ext = file.name.toLowerCase().endsWith(".lua")
-        ? "lua"
-        : file.name.toLowerCase().endsWith(".zip")
-          ? "zip"
-          : "";
-      if (!ext || file.size > 10 * 1024 * 1024)
+      // m15 (17/12/2026) — .png accepté en plus de .lua / .zip : extension
+      // ET signature magique (\x89PNG…) vérifiées, stocké en image/png.
+      const ext = modFileKind(file.name);
+      if (!ext || file.size > MOD_FILE_MAX_BYTES)
         throw new HttpError(
           400,
-          "Upload a Lua or ZIP file up to 10 MB. / 仅支持 10 MB 以内的 Lua 或 ZIP。",
+          "Upload a Lua, ZIP or PNG file up to 10 MB. / 仅支持 10 MB 以内的 Lua、ZIP 或 PNG 文件。",
         );
       const data = new Uint8Array(await file.arrayBuffer());
-      if (ext === "zip") {
-        if (
-          data.length < 4 ||
-          data[0] !== 80 ||
-          data[1] !== 75 ||
-          !((data[2] === 3 && data[3] === 4) || (data[2] === 5 && data[3] === 6))
-        )
-          throw new HttpError(400, "Invalid ZIP signature. / ZIP 格式无效。");
-      } else {
-        try {
-          new TextDecoder("utf-8", { fatal: true }).decode(data);
-          if (data.includes(0)) throw Error("binary");
-        } catch {
-          throw new HttpError(400, "Lua must be UTF-8 text. / Lua 必须为 UTF-8 文本。");
-        }
-      }
+      const problem = modFileContentProblem(ext, data);
+      if (problem) throw new HttpError(400, problem);
       sha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)))
         .map((n) => n.toString(16).padStart(2, "0"))
         .join("");
       file_key = `mods/${id}/${crypto.randomUUID()}/mod.${ext}`;
-      uploaded = file_key;
+      uploaded.push(file_key);
       file_name = file.name.replace(/[\x00-\x1f\x7f/\\]/g, "_").slice(0, 120);
       file_size = file.size;
       await BUCKET.put(file_key, data, {
-        httpMetadata: { contentType: "application/octet-stream" },
+        httpMetadata: { contentType: modFileContentType(ext) },
       });
+    }
+    // Couverture : même norme que les cartes — magic bytes PNG/JPEG + purge
+    // des métadonnées (EXIF/GPS…) AVANT le put R2.
+    let cover_key = current?.cover_key || null,
+      cover_type = current?.cover_type || null;
+    if (cover instanceof File && cover.size) {
+      const inspection = inspectImage(new Uint8Array(await cover.arrayBuffer()), MOD_COVER_MAX_BYTES);
+      if ("error" in inspection) throw new HttpError(400, COVER_ERRORS[inspection.error]);
+      cover_key = `mods/${id}/${crypto.randomUUID()}/cover`;
+      cover_type = inspection.type;
+      uploaded.push(cover_key);
+      await BUCKET.put(cover_key, inspection.bytes, { httpMetadata: { contentType: cover_type } });
     }
     if (creating && !body.mod_code && !body.source_url && !file_key)
       throw new HttpError(
@@ -381,7 +420,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       status = curated ? "approved" : "pending";
     if (creating) {
       const r = await DB.prepare(
-        "INSERT INTO community_mods (id,owner_id,origin,body,status,revision,created_at,updated_at,feedback,file_key,file_name,file_size,sha256,kind_custom) SELECT ?,?,'community',?,'pending',0,?,?,'',?,?,?,?,? WHERE (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND status='pending')<3 AND (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND created_at>?)<5",
+        "INSERT INTO community_mods (id,owner_id,origin,body,status,revision,created_at,updated_at,feedback,file_key,file_name,file_size,sha256,kind_custom,cover_key,cover_type) SELECT ?,?,'community',?,'pending',0,?,?,'',?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND status='pending')<3 AND (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND created_at>?)<5",
       )
         .bind(
           id,
@@ -394,6 +433,8 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
           file_size,
           sha256,
           kind_custom,
+          cover_key,
+          cover_type,
           user.userId,
           user.userId,
           since,
@@ -428,7 +469,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
           .run();
       }
       const r = await DB.prepare(
-        "UPDATE community_mods SET body=?,status=?,feedback='',revision=revision+1,updated_at=?,review_token=NULL,file_key=?,file_name=?,file_size=?,sha256=?,kind_custom=? WHERE id=? AND revision=? AND (?=1 OR owner_id=?) AND (?=1 OR status='pending' OR (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND status='pending')<3)",
+        "UPDATE community_mods SET body=?,status=?,feedback='',revision=revision+1,updated_at=?,review_token=NULL,file_key=?,file_name=?,file_size=?,sha256=?,kind_custom=?,cover_key=?,cover_type=? WHERE id=? AND revision=? AND (?=1 OR owner_id=?) AND (?=1 OR status='pending' OR (SELECT COUNT(*) FROM community_mods WHERE owner_id=? AND status='pending')<3)",
       )
         .bind(
           JSON.stringify(body),
@@ -439,6 +480,8 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
           file_size,
           sha256,
           kind_custom,
+          cover_key,
+          cover_type,
           id,
           revision,
           admin ? 1 : 0,
@@ -456,25 +499,31 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
     const saved = await rawMod(id);
     // Replacement is complete. Remove only the previous, now-unreferenced object;
     // preserve it if the reference check is uncertain. Current files are never GC'd.
-    if (uploaded && current?.file_key && current.file_key !== saved?.file_key) {
+    const replaced = [
+      current?.file_key && current.file_key !== saved?.file_key ? current.file_key : null,
+      current?.cover_key && current.cover_key !== saved?.cover_key ? current.cover_key : null,
+    ].filter((key): key is string => !!key);
+    for (const key of uploaded.length ? replaced : []) {
       try {
-        const used = await DB.prepare("SELECT id FROM community_mods WHERE file_key=?")
-          .bind(current.file_key)
+        const used = await DB.prepare(
+          "SELECT id FROM community_mods WHERE file_key=? OR cover_key=?",
+        )
+          .bind(key, key)
           .first();
-        if (!used) await BUCKET.delete(current.file_key);
+        if (!used) await BUCKET.delete(key);
       } catch {
         /* Best effort only; do not turn a committed save into an error. */
       }
     }
     return json({ item: publicMod(saved!, true) }, creating ? 201 : 200);
   } catch (e) {
-    if (uploaded) {
+    for (const key of uploaded) {
       try {
         const used = await bindings()
-          .DB.prepare("SELECT id FROM community_mods WHERE file_key=?")
-          .bind(uploaded)
+          .DB.prepare("SELECT id FROM community_mods WHERE file_key=? OR cover_key=?")
+          .bind(key, key)
           .first();
-        if (!used) await bindings().BUCKET.delete(uploaded);
+        if (!used) await bindings().BUCKET.delete(key);
       } catch {
         /* Preserve on uncertain commit; never remove a possibly referenced object. */
       }
@@ -498,7 +547,7 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
       503,
     );
   } finally {
-    await discardUnusedBody(req, 11 * 1024 * 1024);
+    await discardUnusedBody(req, 13 * 1024 * 1024);
   }
 }
 export { route as GET, route as POST, route as PATCH, route as DELETE };

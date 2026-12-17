@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, FileArchive, Save, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowUpRight, FileArchive, ImageIcon, RotateCcw, Save, ShieldCheck } from "lucide-react";
 import Link from "@/components/site-link";
 import { useBilingual } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,15 @@ import { DeleteCreation } from "@/components/delete-creation";
 import { LivePreview, ModPreviewCard } from "@/components/live-preview";
 import { SubmitWizard, type SubmitWizardHandle } from "@/components/submit-wizard";
 import { useT } from "@/components/i18n-catalog";
+import { MOD_COVER_ACCEPT, MOD_FILE_ACCEPT, MOD_FILE_MAX_BYTES, coverFileProblem, modFileKind } from "@/lib/mod-files";
+import {
+  MOD_DRAFT_DEBOUNCE_MS,
+  browserDraftStorage,
+  clearModDraft,
+  loadModDraft,
+  saveModDraft,
+  type ModDraft,
+} from "@/lib/mod-draft";
 
 /** Champs traduits automatiquement en anglais (même liste que
  *  scripts/translate-en.mjs, KINDS.mod.fields). */
@@ -51,11 +60,83 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
   const submitting = useRef(false);
   const wizard = useRef<SubmitWizardHandle>(null);
   const curated = !!initial && initial.origin !== "community" && admin;
+  // m15 (17/12/2026) — couverture OBLIGATOIRE (même règle que le serveur) :
+  // nouvelle soumission, ou re-soumission par son auteur d'un mod
+  // communautaire qui n'en a pas encore. Fiches éditoriales et retouches
+  // admin exemptées ; une couverture existante est conservée si le champ
+  // reste vide.
+  const coverRequired =
+    !initial?.has_cover && (!initial || (initial.origin === "community" && !admin));
+  const [coverName, setCoverName] = useState("");
+  const [coverPreview, setCoverPreview] = useState("");
+  useEffect(
+    () => () => {
+      if (coverPreview) URL.revokeObjectURL(coverPreview);
+    },
+    [coverPreview],
+  );
   // 15/12/2026 — assistant multi-étapes pour les NOUVELLES soumissions
   // (demande joueur : « une question à la fois »). L'édition d'un dossier
   // existant (initial) garde le formulaire d'un bloc : contexte de retouche,
   // bannière d'enregistrement et zone de suppression visibles en entier.
   const wizardMode = !initial;
+  // m15 — brouillon auto-sauvegardé (assistant uniquement) : localStorage de
+  // l'appareil (lib/mod-draft.ts), jamais le serveur. `draftOffer` = brouillon
+  // trouvé à l'ouverture, en attente du choix Reprendre / Recommencer ; tant
+  // que le choix n'est pas fait, aucune écriture (le brouillon reste intact).
+  const [draftOffer, setDraftOffer] = useState<ModDraft | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+  const stepRef = useRef(0);
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftClosed = useRef(false);
+  useEffect(() => {
+    if (!wizardMode) return;
+    // Lecture différée en macrotâche (règle react-hooks/set-state-in-effect,
+    // cf. update-banner) : localStorage n'existe qu'au client, après hydratation.
+    const timer = setTimeout(() => {
+      const found = loadModDraft(browserDraftStorage());
+      if (found) setDraftOffer(found);
+      else setDraftReady(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [wizardMode]);
+  const writeDraft = (nextData = data, nextKind = kindCustom) => {
+    if (!wizardMode || !draftReady || draftClosed.current) return;
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = null;
+    const now = Date.now();
+    if (saveModDraft(browserDraftStorage(), nextData, nextKind, stepRef.current, now))
+      setDraftSavedAt(now);
+  };
+  // Débounce ~1 s pendant la saisie.
+  useEffect(() => {
+    if (!wizardMode || !draftReady || !dirty || draftClosed.current) return;
+    draftTimer.current = setTimeout(() => writeDraft(), MOD_DRAFT_DEBOUNCE_MS);
+    return () => {
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- writeDraft lit l'état courant
+  }, [data, kindCustom, dirty, draftReady, wizardMode]);
+  const resumeDraft = () => {
+    if (!draftOffer) return;
+    setData({ ...emptyMod, ...draftOffer.data });
+    setKindCustom(draftOffer.kindCustom);
+    stepRef.current = draftOffer.step;
+    setDirty(true);
+    setDraftReady(true);
+    setDraftSavedAt(draftOffer.savedAt);
+    const step = draftOffer.step;
+    setDraftOffer(null);
+    // Après le rendu des valeurs restaurées : revenir à l'étape enregistrée.
+    setTimeout(() => wizard.current?.goTo(step), 0);
+  };
+  const discardDraft = () => {
+    clearModDraft(browserDraftStorage());
+    setDraftOffer(null);
+    setDraftReady(true);
+    setDraftSavedAt(null);
+  };
   // 11/12/2026 — code mod-… obligatoire dans le formulaire (sauf fiches
   // éditoriales maintenues par l'admin : certaines, ex. outils, n'en ont pas).
   // Le serveur garde la règle « code OU URL OU fichier » (rétrocompatibilité).
@@ -106,14 +187,40 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
     form.set("rights", String(rights));
     const file = form.get("file");
     const hasFile = file instanceof File && file.size > 0;
-    if (hasFile && (!/\.(lua|zip)$/i.test(file.name) || file.size > 10 * 1024 * 1024)) {
+    if (hasFile && (!modFileKind(file.name) || file.size > MOD_FILE_MAX_BYTES)) {
       setError(
         l(
-          "请选择 10 MB 以内的 .lua 或 .zip 文件。",
-          "Choose a .lua or .zip file no larger than 10 MB.",
+          "请选择 10 MB 以内的 .lua、.zip 或 .png 文件。",
+          "Choose a .lua, .zip or .png file no larger than 10 MB.",
         ),
       );
       wizard.current?.revealField("file");
+      return;
+    }
+    // m15 — couverture : obligatoire (nouvelle soumission), PNG/JPEG ≤ 2 Mo.
+    const cover = form.get("cover");
+    const coverIssue =
+      cover instanceof File && cover.size > 0
+        ? coverFileProblem(cover)
+        : coverRequired
+          ? "missing"
+          : null;
+    if (coverIssue) {
+      setError(
+        coverIssue === "missing"
+          ? l(
+              "请上传封面图片（PNG 或 JPEG，最大 2 MB）。",
+              "Add a cover image (PNG or JPEG, up to 2 MB).",
+            )
+          : coverIssue === "size"
+            ? l("封面不能超过 2 MB。", "The cover must be 2 MB or smaller.")
+            : l("封面仅支持 PNG 或 JPEG 图片。", "The cover must be a PNG or JPEG image."),
+      );
+      if (wizard.current) wizard.current.revealField("cover");
+      else {
+        const field = event.currentTarget.elements.namedItem("cover");
+        if (field instanceof HTMLElement) field.focus();
+      }
       return;
     }
     const codeCheck = modCodeProblem(data.mod_code, codeRequired);
@@ -183,6 +290,12 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
             "No entry ID was returned. Check My submissions before retrying.",
           ),
         );
+      // m15 — envoi réussi : brouillon local purgé, plus aucune écriture.
+      if (wizardMode) {
+        draftClosed.current = true;
+        if (draftTimer.current) clearTimeout(draftTimer.current);
+        clearModDraft(browserDraftStorage());
+      }
       const published = curated && (result.item.status ?? initial?.status) === "approved";
       window.location.assign(
         published ? `/mods/${encodeURIComponent(result.item.id)}` : "/submissions",
@@ -375,6 +488,48 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
       />
     </label>
   );
+  const coverBox = (
+    <>
+      <label className="upload-box">
+        {coverPreview ? (
+          <img className="mod-cover-preview" src={coverPreview} alt="" />
+        ) : (
+          <ImageIcon size={28} />
+        )}
+        <strong>
+          {coverName ||
+            (coverRequired
+              ? l("上传封面图片（必填）", "Upload a cover image (required)")
+              : initial?.has_cover
+                ? l("替换封面图片", "Replace cover image")
+                : l("添加封面图片", "Add a cover image"))}
+        </strong>
+        <span>{l("PNG / JPEG · 最大 2 MB", "PNG / JPEG · Up to 2 MB")}</span>
+        <Input
+          name="cover"
+          type="file"
+          accept={MOD_COVER_ACCEPT}
+          required={coverRequired}
+          onChange={(e) => {
+            const picked = e.target.files?.[0];
+            setCoverName(picked?.name || "");
+            setCoverPreview(
+              picked && /^image\/(png|jpeg)$/.test(picked.type) ? URL.createObjectURL(picked) : "",
+            );
+            setDirty(true);
+          }}
+        />
+      </label>
+      {initial?.has_cover && (
+        <p className="caption">
+          {l(
+            "已有封面；不选择新图片将保留原封面。",
+            "A cover is already attached; leave the field empty to keep it.",
+          )}
+        </p>
+      )}
+    </>
+  );
   const fileBox = (
     <>
       <label className="upload-box">
@@ -386,11 +541,11 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
               initial ? "Replace mod file (optional)" : "Upload mod file (optional)",
             )}
         </strong>
-        <span>{l(".lua / .zip · 最大 10 MB", ".lua / .zip · Up to 10 MB")}</span>
+        <span>{l(".lua / .zip / .png · 最大 10 MB", ".lua / .zip / .png · Up to 10 MB")}</span>
         <Input
           name="file"
           type="file"
-          accept=".lua,.zip,application/zip"
+          accept={MOD_FILE_ACCEPT}
           onChange={(e) => {
             setFileName(e.target.files?.[0]?.name || "");
             setDirty(true);
@@ -488,6 +643,7 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
         )}
         {recapRow(tk("submit.recap.source"), value(data.source_url))}
         {recapRow(tk("submit.recap.license"), value(data.license))}
+        {recapRow(tk("submit.recap.cover"), value(coverName))}
         {recapRow(tk("submit.recap.modFile"), value(fileName))}
       </dl>
     </div>
@@ -511,6 +667,22 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
             </Link>
           </div>
         </div>
+        {draftOffer && (
+          <div className="notice mod-draft-offer" role="status">
+            <p>
+              {tk("submit.modDraft.found", { date: new Date(draftOffer.savedAt).toLocaleString() })}
+            </p>
+            <div className="review-buttons">
+              <Button type="button" className="button primary" onClick={resumeDraft}>
+                {tk("submit.modDraft.resume")}
+              </Button>
+              <Button type="button" className="button" onClick={discardDraft}>
+                <RotateCcw size={16} aria-hidden="true" />
+                {tk("submit.modDraft.restart")}
+              </Button>
+            </div>
+          </div>
+        )}
         {error && (
           <p className="notice error" role="alert">
             {error}
@@ -520,6 +692,11 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
           <SubmitWizard
             ref={wizard}
             className="atlas-form panel"
+            onStep={(step) => {
+              // Sauvegarde immédiate à chaque changement d'étape.
+              stepRef.current = step;
+              if (dirty) writeDraft();
+            }}
             steps={[
               {
                 id: "identity",
@@ -564,6 +741,7 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
                 content: (
                   <>
                     {codeField}
+                    {coverBox}
                     {sourceField}
                     {licenseField}
                     {fileBox}
@@ -604,10 +782,9 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
                 )}
               </p>
               <p className="caption">
-                {l(
-                  "版本冲突时不会覆盖他人的修改。离开此页前请保存，未保存内容不会自动同步。",
-                  "Revision conflicts will not overwrite someone else's changes. Save before leaving; unsaved content is not synced.",
-                )}
+                {tk("submit.modDraft.note")}
+                {draftSavedAt !== null &&
+                  ` ${tk("submit.modDraft.saved", { time: new Date(draftSavedAt).toLocaleTimeString() })}`}
               </p>
             </section>
           </aside>
@@ -691,6 +868,7 @@ export function ModEditor({ initial, admin = false }: { initial?: ModEntry; admi
                 </p>
               </div>
             </div>
+            {coverBox}
             {sourceField}
             {licenseField}
             {fileBox}

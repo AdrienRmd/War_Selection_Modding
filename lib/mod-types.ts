@@ -96,6 +96,9 @@ export type ModRecord = {
   visibility?: string;
   // 0028 — type libre (kind = "other") ; absent avant la migration.
   kind_custom?: string | null;
+  // 0035 — couverture (image PNG/JPEG, R2) ; absente avant la migration.
+  cover_key?: string | null;
+  cover_type?: string | null;
 };
 export type ModEntry = ModBody & {
   id: string;
@@ -109,6 +112,8 @@ export type ModEntry = ModBody & {
   file_size: number;
   sha256: string;
   has_file: boolean;
+  /** 0035 — couverture présente (servie par /api/mods/files/<id>?type=cover). */
+  has_cover?: boolean;
   /** 0024 — « public » | « private » (choix de l'auteur). */
   visibility?: string;
   /** 0028 — type libre saisi par l'auteur quand kind = "other". */
