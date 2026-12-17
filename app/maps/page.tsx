@@ -38,7 +38,7 @@ export default async function Maps({
   const sp = (await searchParams) ?? {};
   const initialSort = parseCollectionSort(Array.isArray(sp.sort) ? sp.sort[0] : sp.sort);
   const viewer = await identity();
-  // Soumissions des joueurs EN TÊTE de page (demande utilisateur 12/12/2026) :
+  // Soumissions des joueurs juste après la vitrine « À la une » (m26, 17/12) :
   // première page lue ici et servie dans le HTML (crawlable, aucun saut au
   // chargement) ; filtres de l'URL (?q/cat/test/players/order) appliqués dès
   // le premier rendu. Panne → null : le composant retombe sur le fetch client.
@@ -127,14 +127,9 @@ export default async function Maps({
           title={<HeroShimmerTk k="pages.archives.title" />}
           lead={<Tk k="pages.archives.lead" />}
         />
-        {/* Ordre (12/12/2026) : soumissions des joueurs d'abord, puis le
-            guide d'installation, la sélection de l'équipe et l'archive. */}
-        <CommunityMaps
-          signedIn={!!viewer.user}
-          initial={community}
-          initialFilters={communityFilters}
-        />
-        <InstallGuide page="maps" />
+        {/* Ordre (m26-mapsordre, 17/12/2026 — demande Adrien) : vitrine
+            « À la une » (sélection de l'équipe) d'abord, puis les
+            soumissions des joueurs, le guide d'installation et l'archive. */}
         {showcase.length ? (
           <Reveal index={1}>
             <section className="pg-showcase" aria-labelledby="pg-showcase-title">
@@ -247,6 +242,12 @@ export default async function Maps({
             </section>
           </Reveal>
         ) : null}
+        <CommunityMaps
+          signedIn={!!viewer.user}
+          initial={community}
+          initialFilters={communityFilters}
+        />
+        <InstallGuide page="maps" />
         {content}
       </main>
       <AtlasFooter />

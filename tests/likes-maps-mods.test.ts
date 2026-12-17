@@ -534,6 +534,18 @@ describe("F — /maps vitrine « À la une » : like sur chaque carte (SSR)", ()
     expect(showcase).toContain("Carte Alice");
   });
 
+  it("ordre m26 : vitrine rendue après le hero et AVANT la liste communautaire", async () => {
+    feature("map", "map-alice", 1);
+    const html = await renderMaps();
+    const hero = html.indexOf('class="pg-hero-title"');
+    const showcase = html.indexOf('class="pg-showcase"');
+    const community = html.indexOf('class="pg-community-');
+    expect(hero).toBeGreaterThan(-1);
+    expect(community).toBeGreaterThan(-1);
+    expect(showcase).toBeGreaterThan(hero);
+    expect(showcase).toBeLessThan(community);
+  });
+
   it("panne des votes : vitrine toujours rendue, compteurs à 0", async () => {
     feature("map", "map-alice", 1);
     sqlite.exec("DROP TABLE votes");

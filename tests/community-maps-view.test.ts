@@ -117,12 +117,15 @@ describe("vue des soumissions", () => {
 });
 
 describe("ordre de la page /maps", () => {
-  it("les soumissions des joueurs précèdent la vitrine et l'archive", () => {
+  it("la vitrine « À la une » précède les soumissions des joueurs, puis l'archive", () => {
     const page = readFileSync("app/maps/page.tsx", "utf8");
     const jsx = page.slice(page.indexOf("<main"));
     const community = jsx.indexOf("<CommunityMaps");
+    const showcase = jsx.indexOf('className="pg-showcase"');
     expect(community).toBeGreaterThan(0);
-    expect(community).toBeLessThan(jsx.indexOf("pg-showcase"));
+    // m26-mapsordre (17/12/2026) : vitrine juste après le hero.
+    expect(showcase).toBeGreaterThan(jsx.indexOf("<PageHero"));
+    expect(showcase).toBeLessThan(community);
     expect(community).toBeLessThan(jsx.indexOf("{content}"));
     expect(jsx.indexOf("<CommunityMaps")).toBe(jsx.lastIndexOf("<CommunityMaps"));
   });
