@@ -326,7 +326,7 @@ export const zh: CatalogShape = {
       },
       siteUpdate: {
         title: "网站最近更新",
-        elapsed: "已上线",
+        elapsed: "距上次修改",
         version: "版本",
         deployedOn: "上线于 {date}",
         loading: "正在读取线上版本…",

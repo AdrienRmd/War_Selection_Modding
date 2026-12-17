@@ -331,7 +331,7 @@ export const en = {
       },
       siteUpdate: {
         title: "Last site update",
-        elapsed: "Live for",
+        elapsed: "Since last update",
         version: "Version",
         deployedOn: "Deployed on {date}",
         loading: "Reading the live version…",

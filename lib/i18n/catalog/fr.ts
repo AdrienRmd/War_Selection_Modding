@@ -328,7 +328,7 @@ export const fr: CatalogShape = {
       },
       siteUpdate: {
         title: "Dernière mise à jour du site",
-        elapsed: "En ligne depuis",
+        elapsed: "Dernière modification depuis",
         version: "Version",
         deployedOn: "Mise en ligne le {date}",
         loading: "Lecture de la version en ligne…",
