@@ -35,8 +35,9 @@ export const submitEn = {
     setupIntro: "How your mod is classified and how usable it currently is.",
     brief: "Summary & detailed description",
     briefIntro: "What your mod does, in your own words.",
-    share: "Share codes, source & file",
-    shareIntro: "At least one valid mod-… code is required; file and source link are optional.",
+    share: "Share codes, cover, source & file",
+    shareIntro:
+      "At least one valid mod-… code and a cover image are required; file and source link are optional.",
     confirm: "Review & confirmation",
     confirmIntro: "Check your answers, confirm the sharing terms, then submit for review.",
   },
@@ -64,5 +65,13 @@ export const submitEn = {
     empty: "(not filled in)",
     chars: "{n} characters",
     codes: "{n} code(s)",
+  },
+  /** m15 (17/12/2026) — brouillon local du formulaire mod (lib/mod-draft.ts). */
+  modDraft: {
+    found: "An unfinished mod draft was found on this device (saved {date}). Images and files must be selected again.",
+    resume: "Resume draft",
+    restart: "Start over",
+    note: "Your draft is saved automatically on this device (images and files excluded), never on the server, and cleared after a successful submission.",
+    saved: "Last saved: {time}",
   },
 };

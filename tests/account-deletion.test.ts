@@ -137,7 +137,7 @@ function makeDb(state: State, log: { sql: string[] }) {
           const k = [
             ...new Set(
               state.community_mods
-                .map((m) => m.file_key)
+                .flatMap((m) => [m.file_key, m.cover_key])
                 .filter((key): key is string => !!key && keys.has(key)),
             ),
           ];
@@ -149,7 +149,7 @@ function makeDb(state: State, log: { sql: string[] }) {
               .filter((m) => m.owner_id === args[0] && m.status !== "approved")
               .map((m) => ({ id: m.id, file_key: m.file_key, cover_key: m.cover_key })),
           };
-        if (sql.includes("SELECT id, file_key FROM community_mods WHERE owner_id = ?"))
+        if (sql.includes("SELECT id, file_key, cover_key FROM community_mods WHERE owner_id = ?"))
           return {
             results: state.community_mods
               .filter(
@@ -158,7 +158,7 @@ function makeDb(state: State, log: { sql: string[] }) {
                   m.origin === "community" &&
                   m.status !== "approved",
               )
-              .map((m) => ({ id: m.id, file_key: m.file_key })),
+              .map((m) => ({ id: m.id, file_key: m.file_key, cover_key: m.cover_key ?? null })),
           };
         return { results: [] };
       },

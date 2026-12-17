@@ -153,6 +153,32 @@
 textarea[name="mod_code"][aria-invalid="true"] {
   border-color: var(--ds-bad, #c0392b);
 }
+/* m15 (17/12/2026) — couverture de mod : aperçu dans la zone de dépôt ;
+   offre de reprise du brouillon local. Jetons --ds-* uniquement. */
+.upload-box .mod-cover-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 160px;
+  margin: 0 auto 12px;
+  object-fit: contain;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--radius-sm);
+}
+.mod-draft-offer {
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--ds-amber-line);
+  background: var(--ds-surface-2);
+  color: var(--ds-ink);
+}
+.mod-draft-offer p {
+  margin: 0;
+}
+.mod-draft-offer .review-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 .translated-value {
   white-space: pre-wrap;
 }

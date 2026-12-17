@@ -39,6 +39,9 @@ export interface SubmitWizardHandle {
    *  focus — utilisé par le parent pour orienter l'auteur vers le champ en
    *  erreur. true si le champ a été trouvé. */
   revealField: (name: string) => boolean;
+  /** Bascule directe sur l'étape `step` (bornée), sans validation — reprise
+   *  d'un brouillon (m15, formulaire mod). */
+  goTo: (step: number) => void;
 }
 
 export interface WizardStep {
@@ -162,6 +165,7 @@ export function SubmitWizard({
         }
         return false;
       },
+      goTo: (step: number) => goToRef.current(step),
     }),
     [last],
   );

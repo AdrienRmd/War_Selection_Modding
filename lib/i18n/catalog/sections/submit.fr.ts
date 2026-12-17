@@ -38,9 +38,9 @@ export const submitFr: Shape<typeof submitEn> = {
     setupIntro: "Comment votre mod est classé et son niveau d'utilisation actuel.",
     brief: "Résumé et description détaillée",
     briefIntro: "Ce que fait votre mod, avec vos mots.",
-    share: "Codes de partage, source et fichier",
+    share: "Codes de partage, couverture, source et fichier",
     shareIntro:
-      "Au moins un code mod-… valide est requis ; le fichier et le lien source sont facultatifs.",
+      "Au moins un code mod-… valide et une image de couverture sont requis ; le fichier et le lien source sont facultatifs.",
     confirm: "Vérification et confirmation",
     confirmIntro:
       "Relisez vos réponses, confirmez les conditions de partage, puis envoyez en revue.",
@@ -69,5 +69,12 @@ export const submitFr: Shape<typeof submitEn> = {
     empty: "(non renseigné)",
     chars: "{n} caractères",
     codes: "{n} code(s)",
+  },
+  modDraft: {
+    found: "Un brouillon de mod inachevé a été trouvé sur cet appareil (enregistré le {date}). Les images et fichiers sont à sélectionner de nouveau.",
+    resume: "Reprendre",
+    restart: "Recommencer à zéro",
+    note: "Votre brouillon est enregistré automatiquement sur cet appareil (sans les images ni les fichiers), jamais sur le serveur, et effacé après un envoi réussi.",
+    saved: "Dernier enregistrement : {time}",
   },
 };

@@ -129,7 +129,7 @@ function makeDb(state: State, log: Log) {
           const k = [
             ...new Set(
               state.community_mods
-                .map((m) => m.file_key)
+                .flatMap((m) => [m.file_key, m.cover_key])
                 .filter((key): key is string => !!key && keys.has(key)),
             ),
           ];
@@ -398,6 +398,13 @@ describe("SB4a — DELETE /api/mods/submissions/{id}", () => {
     expect(state.community_mods).toHaveLength(0);
     expect(state.mod_reviews).toHaveLength(0);
     expect(flatDeletes()).toEqual(["mods/55555555/a/mod.zip"]);
+  });
+
+  it("m15 — mod avec couverture : fichier ET couverture purgés de R2", async () => {
+    state.community_mods = [modRecord({ cover_key: "mods/55555555/b/cover", cover_type: "image/png" })];
+    const r = await deleteMod(modRecord().id, 2);
+    expect(r.status).toBe(200);
+    expect(flatDeletes().sort()).toEqual(["mods/55555555/a/mod.zip", "mods/55555555/b/cover"]);
   });
 
   it("mod sans fichier : purgé sans aucun objet R2", async () => {

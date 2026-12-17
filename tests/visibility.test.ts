@@ -124,9 +124,9 @@ function insertMap(id: string, owner: string, status: string, extra = "") {
 function insertMod(id: string, owner: string, status: string) {
   sqlite
     .prepare(
-      "INSERT INTO community_mods (id, owner_id, origin, body, status, revision, created_at, updated_at, file_key, file_name, file_size) VALUES (?, ?, 'community', ?, ?, 1, '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z', ?, 'mod.zip', 4)",
+      "INSERT INTO community_mods (id, owner_id, origin, body, status, revision, created_at, updated_at, file_key, file_name, file_size, cover_key, cover_type) VALUES (?, ?, 'community', ?, ?, 1, '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z', ?, 'mod.zip', 4, ?, 'image/png')",
     )
-    .run(id, owner, JSON.stringify({ title: `Mod ${id.slice(0, 4)}`, summary: "résumé de test", kind: "gameplay" }), status, `mods/${id}/a/mod.zip`);
+    .run(id, owner, JSON.stringify({ title: `Mod ${id.slice(0, 4)}`, summary: "résumé de test", kind: "gameplay" }), status, `mods/${id}/a/mod.zip`, `mods/${id}/a/cover`);
 }
 const row = (table: "maps" | "community_mods", id: string) =>
   sqlite.prepare(`SELECT status, visibility, revision FROM ${table} WHERE id = ?`).get(id) as {
