@@ -90,7 +90,12 @@ DIO.units((() => {
     "art.handcannon": {
       label: ["canon à main", "canons à main"], ids: ["3/ae/cannon/elevation"],
       glyph: "M2 9 L12 6 M9 7 V12.5 M7.5 12.5 H10.5",
-      model(o, K) { K.legacy("handcannon")(o); },
+      model(o, K) { // ajout v4 : équipe de pièce (chargeur à la poudre + porte-mèche), caisson
+        K.legacy("handcannon")(o);
+        crew(o, K, -0.9, 1.0, 0.3, "dark", (t) => t.wood.push(K.cyl(0.03, 0.03, 1.6, 0.35, 0.95, 0.36, 0, 0, -0.25, 4)));
+        crew(o, K, -1.0, -1.3, -0.2, "hide", (t) => t.wood.push(K.box(0.35, 0.3, 0.3, 0.25, 1.1, 0.36)));
+        o.wood.push(K.box(0.8, 0.5, 0.55, -1.9, 0.25, 0));
+      },
     },
     "art.rocketcart": {
       label: ["canon à fusées", "canons à fusées"], ids: ["3/ae/rocket_dragon"],
@@ -102,6 +107,10 @@ DIO.units((() => {
       glyph: "M5 11.5 L9 3 M3 12 H10 M9 12 L11 8",
       model(o, K, v) {
         K.legacy("lightmortar")(o);
+        /* ajout v4 : pourvoyeur debout avec obus, chef de pièce, caisses de munitions */
+        crew(o, K, -0.7, 1.05, 0, "steel", (t) => t.dark.push(K.cyl(0.07, 0.06, 0.4, 0.3, 1.25, 0.36, 0, 0, 0.3, 6)));
+        crew(o, K, -1.3, -0.8, 0.3, "steel");
+        o.wood.push(K.box(0.7, 0.35, 0.45, -1.6, 0.18, 0.4), K.box(0.7, 0.35, 0.45, -1.6, 0.53, 0.4));
         if (v === "gaz") { // masque à gaz (groin + cartouche) + caisse à bande de camp
           o.dark.push(K.box(0.14, 0.18, 0.22, 0.17, 1.12, 0), K.cyl(0.07, 0.07, 0.16, 0.3, 1.0, 0, 0, 0, -0.9, 6));
           o.wood.push(K.box(0.6, 0.45, 0.45, -0.45, 0.22, 0.6));
@@ -112,7 +121,7 @@ DIO.units((() => {
     "art.mortar": {
       label: ["mortier", "mortiers"], ids: ["4/tutu/mortus/elevation"],
       glyph: "M4 11 L9 3 M2.5 12 H11.5 M8 2.5 L10.5 3.8",
-      model(o, K) { K.legacy("mortar")(o); },
+      model(o, K) { K.legacy("mortar")(o); crew(o, K, -1.3, 0.9, 0, "steel", (t) => t.wood.push(K.cyl(0.03, 0.03, 1.8, 0.4, 1.1, 0.36, 0, 0, -0.5, 4))); },
     },
     "art.howitzer": {
       label: ["obusier", "obusiers"], ids: ["4/it/howitzer", "5/cannon", "5/chn/cannon"],
@@ -131,12 +140,17 @@ DIO.units((() => {
     "art.fieldgun": {
       label: ["canon de campagne", "canons de campagne"], ids: ["5/squadron_cannon", "5/chn/squadron_cannon", "4/tutu/cannon/elevation:leger"],
       glyph: "M1.5 8 L13 5.5 M4 11 m-1.5 0 a1.5 1.5 0 1 0 3 0 M6 5 V10",
-      model(o, K, v) { K.legacy(v === "leger" ? "lightgun" : "fieldgun")(o); },
+      model(o, K, v) { // ajout v4 : 2 servants (pointeur, chargeur avec obus) + caisson de munitions
+        K.legacy(v === "leger" ? "lightgun" : "fieldgun")(o);
+        crew(o, K, -0.6, 1.0, 0);
+        crew(o, K, -1.9, -1.0, 0.4, "steel", (t) => t.steel.push(K.cyl(0.08, 0.08, 0.5, 0.28, 1.15, 0.36, 0, 0, 0.2, 6)));
+        o.wood.push(K.box(0.9, 0.6, 0.6, -2.6, 0.3, 0.9));
+      },
     },
     "art.volleygun": {
       label: ["canon à tubes", "canons à tubes"], ids: ["5/plu/cannon/elevation"],
       glyph: "M2 5 H12 M2 7.5 H12 M2 10 H12 M4 12.5 V3",
-      model(o, K) { K.legacy("volleygun")(o); },
+      model(o, K) { K.legacy("volleygun")(o); crew(o, K, -0.9, 1.05, 0, "dark"); crew(o, K, -1.6, -0.9, 0.3, "dark", (t) => t.wood.push(K.box(0.4, 0.3, 0.3, 0.25, 1.1, 0.36))); },
     },
     "art.katyusha": {
       label: ["lance-roquettes", "lance-roquettes"], ids: ["5/plu/rocketlauncher/wheels"],
