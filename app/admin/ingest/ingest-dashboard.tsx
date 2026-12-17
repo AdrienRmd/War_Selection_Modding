@@ -10,7 +10,7 @@ import { useT } from "@/components/i18n-catalog";
 import type { IngestOverview } from "./ingest-lib";
 import { Sparkline } from "./sparkline";
 
-const INTL: Record<string, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN" };
+const INTL: Record<string, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN", ru: "ru-RU" };
 
 function utc(iso: string | null): string {
   if (!iso) return "";

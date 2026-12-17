@@ -843,13 +843,14 @@ describe("R1 — auto-validation : un modérateur ne revoit jamais SA soumission
     ).toBe(200);
   });
 
-  it("message localisé en/fr/zh (catalogue moderation.ownSubmission), intact à travers <T>", () => {
-    const msgs = (["en", "fr", "zh"] as const).map((l) => makeT(l)("moderation.ownSubmission"));
-    expect(new Set(msgs).size).toBe(3);
+  it("message localisé en/fr/zh/ru (catalogue moderation.ownSubmission), intact à travers <T>", () => {
+    const msgs = (["en", "fr", "zh", "ru"] as const).map((l) => makeT(l)("moderation.ownSubmission"));
+    expect(new Set(msgs).size).toBe(4);
     for (const m of msgs) expect(m).not.toBe("moderation.ownSubmission");
     expect(msgs[1]).toMatch(/modérateur/);
     expect(translate(msgs[1], "fr")).toBe(msgs[1]);
     expect(translate(msgs[0], "en")).toBe(msgs[0]);
+    expect(translate(msgs[3], "ru")).toBe(msgs[3]);
   });
 });
 

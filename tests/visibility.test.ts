@@ -483,7 +483,7 @@ describe("i18n `creations.*` (audit des clés ajoutées)", async () => {
     expect(keys.length).toBeGreaterThanOrEqual(3);
     keys.push("永久删除「Carte QA」？", "地图", "Mod 作品", "回放投稿", "历史战役", "团队对抗", "生存合作", "自定义玩法");
     for (const key of keys)
-      for (const locale of ["en", "fr"] as const)
+      for (const locale of ["en", "fr", "ru"] as const)
         expect(/[㐀-鿿]/.test(translate(key, locale)), `${locale}: ${key}`).toBe(false);
   });
 });

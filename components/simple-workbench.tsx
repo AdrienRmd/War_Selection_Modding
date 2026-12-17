@@ -3,10 +3,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/site-link";
 import { Search, Download, Upload, Copy, Check, RotateCcw, Plus, ArrowRight, ArrowLeft, AlertTriangle, FileCode2, Save, Info } from "lucide-react";
 import { useI18n, useBilingual } from "@/components/i18n";
+import type { Locale } from "@/lib/i18n";
 import { DatasetBadge } from "@/components/dataset-badge";
 import { Button } from "@/components/ui/button";
 import {
   isSimpleCatalog,
+  localizedFieldText,
   readSimpleProject,
   simpleLua,
   simpleProjectJSON,
@@ -317,7 +319,7 @@ export function SimpleWorkbench({ index }: { index: UnitsIndex }) {
           unitName={(id) => {
             const entry = byId.get(id);
             return entry
-              ? localizedUnitName(entry, locale === "zh" ? "zh" : locale === "en" ? "en" : "fr")
+              ? localizedUnitName(entry, locale)
               : id;
           }}
           onApply={applyImported}
@@ -385,7 +387,7 @@ function StepChoose({
   /** Faux tant que le catalogue généré n'est pas chargé (SSR : cartes actives). */
   resolved: boolean;
   unitName: (u: UnitIndexEntry) => string;
-  locale: "zh" | "en" | "fr";
+  locale: Locale;
   onPick: (id: string) => void;
 }) {
   const { t } = useI18n();
@@ -458,7 +460,7 @@ function StepChoose({
                 )}
                 <span className="simple-card-name">{unitName(u)}</span>
                 <span className="simple-card-nation">
-                  {localizedNationLabel(index, u.nationId ?? 0, locale === "zh" ? "zh" : locale === "en" ? "en" : "fr") ?? ""}
+                  {localizedNationLabel(index, u.nationId ?? 0, locale) ?? ""}
                 </span>
                 {!canEdit && <span className="simple-card-lock">{b("暂不可改", "Not editable")}</span>}
               </button>
@@ -499,7 +501,7 @@ function StepEdit({
   setGroup: (g: SimpleGroup) => void;
   advanced: boolean;
   setAdvanced: (v: boolean) => void;
-  locale: string;
+  locale: Locale;
   onField: (unitId: string, field: SimpleField, text: string) => void;
   onReset: (unitId: string, fieldKey: string) => void;
   onAddUnit: () => void;
@@ -519,9 +521,9 @@ function StepEdit({
       </section>
     );
   const label = (f: SimpleField) =>
-    locale === "zh" ? f.label : locale === "en" ? f.labelEn : f.labelFr;
+    localizedFieldText(locale, f.label, f.labelEn, f.labelFr);
   const help = (f: SimpleField) =>
-    locale === "zh" ? f.help : locale === "en" ? f.helpEn : f.helpFr;
+    localizedFieldText(locale, f.help, f.helpEn, f.helpFr);
   const unitDraft = draft[catalogUnit.id] ?? {};
   const shown = catalogUnit.fields.filter(
     (f) => f.group === group && (advanced || !f.advanced),
@@ -534,9 +536,9 @@ function StepEdit({
           <img src={unitImageUrl(indexUnit.image)} alt="" />
         ) : null}
         <div>
-          <h2>{localizedUnitName(indexUnit, locale === "zh" ? "zh" : locale === "en" ? "en" : "fr")}</h2>
+          <h2>{localizedUnitName(indexUnit, locale)}</h2>
           <p className="caption">
-            {localizedNationLabel(index, indexUnit.nationId ?? 0, locale === "zh" ? "zh" : locale === "en" ? "en" : "fr") ?? ""} · slot #{catalogUnit.slot}
+            {localizedNationLabel(index, indexUnit.nationId ?? 0, locale) ?? ""} · slot #{catalogUnit.slot}
           </p>
         </div>
         <div className="simple-unit-actions">
@@ -677,7 +679,7 @@ function StepExport({
   error: string;
   luaCode: string;
   editedUnitIds: string[];
-  locale: string;
+  locale: Locale;
   copied: boolean;
   setCopied: (v: boolean) => void;
   onBack: () => void;
@@ -701,7 +703,7 @@ function StepExport({
         if (!field) continue;
         out.push({
           unitId,
-          unitName: localizedUnitName(entry, locale === "zh" ? "zh" : locale === "en" ? "en" : "fr"),
+          unitName: localizedUnitName(entry, locale),
           field,
           before: field.value,
           after: Number(text),
@@ -710,7 +712,7 @@ function StepExport({
     }
     return out;
   }, [catalog, byId, draft, editedUnitIds, locale]);
-  const label = (f: SimpleField) => (locale === "zh" ? f.label : locale === "en" ? f.labelEn : f.labelFr);
+  const label = (f: SimpleField) => (localizedFieldText(locale, f.label, f.labelEn, f.labelFr));
 
   return (
     <section aria-label={t("第三步：导出")} data-testid="sw-step-export">
@@ -838,7 +840,7 @@ function ImportPanel({
   onClose,
 }: {
   imported: ImportedProject;
-  locale: string;
+  locale: Locale;
   unitName: (id: string) => string;
   onApply: () => void;
   onClose: () => void;
@@ -846,7 +848,7 @@ function ImportPanel({
   const { t } = useI18n();
   const b = useBilingual();
   const label = (s: { label: string; labelEn: string; labelFr: string }) =>
-    locale === "zh" ? s.label : locale === "en" ? s.labelEn : s.labelFr;
+    localizedFieldText(locale, s.label, s.labelEn, s.labelFr);
   return (
     <div className="simple-import-panel" role="alertdialog" aria-label={t("工程导入结果")} data-testid="sw-import-panel">
       <div className="simple-import-head">

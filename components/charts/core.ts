@@ -98,7 +98,7 @@ export function formatClock(seconds: number): string {
 }
 
 export function intlLocale(locale: string): string {
-  return locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : locale === "en" ? "en-US" : locale;
+  return locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : locale === "en" ? "en-US" : locale === "ru" ? "ru-RU" : locale;
 }
 
 /** Formateur par défaut (tooltips, tableau) : 1 décimale au plus. */

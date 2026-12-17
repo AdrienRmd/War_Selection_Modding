@@ -30,7 +30,7 @@ describe("bibliothèque /mods joignable depuis le site", () => {
   });
 
   it("libellés réutilisés, traduits fr/en/zh", () => {
-    for (const l of ["fr", "en", "zh"]) {
+    for (const l of ["fr", "en", "zh", "ru"]) {
       const cat = src(`lib/i18n/catalog/${l}.ts`);
       for (const k of ["modLibrary:", "libraryTitle:", "libraryBody:", "modsBrowse:"])
         expect(cat, `${l} ${k}`).toContain(k);

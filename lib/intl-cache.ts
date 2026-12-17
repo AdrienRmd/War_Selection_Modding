@@ -4,7 +4,7 @@
  *  (useFormatters) plus 2 par frame d'animation (Counter). Les instances
  *  sont immuables et sans état : partage sûr entre rendus et composants. */
 
-export const LOCALE_TAG = { en: "en-US", fr: "fr-FR", zh: "zh-CN" } as const;
+export const LOCALE_TAG = { en: "en-US", fr: "fr-FR", zh: "zh-CN", ru: "ru-RU" } as const;
 export type LocaleKey = keyof typeof LOCALE_TAG;
 
 const numberCache = new Map<string, Intl.NumberFormat>();

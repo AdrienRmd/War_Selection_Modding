@@ -40,7 +40,7 @@ vi.mock("next/navigation", async (orig) => ({
   usePathname: () => "/account",
 }));
 
-type Locale = "zh" | "en" | "fr";
+type Locale = "zh" | "en" | "fr" | "ru";
 const renderIn = (el: ReactElement, locale: Locale = "zh") =>
   render(h(LocaleProvider, { initial: locale, children: el }));
 
@@ -324,9 +324,12 @@ describe("ProfileForm — bloc identité, avatar, segmented control", () => {
     });
   });
 
-  it("langue : 3 radios natifs (segmented), choix courant coché, aide reliée", () => {
+  it("langue : 4 radios natifs (segmented), choix courant coché, aide reliée", () => {
     const html = renderIn(h(ProfileForm, { initial: base }), "fr");
-    expect(html.match(/type="radio"/g)).toHaveLength(3);
+    expect(html.match(/type="radio"/g)).toHaveLength(4);
+    // m20 : 4e langue, libellé natif « Русский » (lang="ru").
+    expect(html).toMatch(/value="ru"/);
+    expect(html).toContain("Русский");
     expect(html).toMatch(/value="fr" checked=""|checked="" value="fr"/);
     expect(html).toContain('class="segmented"');
     const nameInput = html.match(/<input[^>]*name="displayName"[^>]*>/)?.[0];
@@ -342,8 +345,8 @@ describe("/signin — encart confidentialité", () => {
     expect(src).toMatch(/<DiscordAuthBlock[\s\S]*<AuthPrivacyNote \/>/);
   });
 
-  it("3 locales : traduit, lien /privacy, contact du responsable de traitement", () => {
-    for (const locale of ["zh", "en", "fr"] as const) {
+  it("4 locales : traduit, lien /privacy, contact du responsable de traitement", () => {
+    for (const locale of ["zh", "en", "fr", "ru"] as const) {
       const html = renderIn(h(AuthPrivacyNote, {}), locale);
       expect(html).toContain('href="/privacy"');
       // Demande RGPD 16/12/2026 : contact = formulaire du site, aucun e-mail.

@@ -17,6 +17,8 @@ describe("tagToLocale", () => {
     expect(tagToLocale("zh-CN")).toBe("zh");
     expect(tagToLocale("zh-Hant-TW")).toBe("zh");
     expect(tagToLocale("CN")).toBe("zh");
+    expect(tagToLocale("ru")).toBe("ru");
+    expect(tagToLocale("ru-RU")).toBe("ru");
   });
 
   it("ignore les langues non soutenues", () => {
@@ -104,6 +106,9 @@ describe("requestLocale — priorité cookie > Accept-Language > fr", () => {
     mocks.cookieValue = "zh";
     mocks.headerValue = "fr-FR,fr;q=0.9";
     expect(await requestLocale()).toBe("zh");
+    mocks.cookieValue = "ru";
+    mocks.headerValue = "en-US,en;q=0.9";
+    expect(await requestLocale()).toBe("ru");
   });
 
   it("sans cookie : Accept-Language décide", async () => {
@@ -114,6 +119,8 @@ describe("requestLocale — priorité cookie > Accept-Language > fr", () => {
     expect(await requestLocale()).toBe("en");
     mocks.headerValue = "fr-FR,fr;q=0.9";
     expect(await requestLocale()).toBe("fr");
+    mocks.headerValue = "ru-RU,ru;q=0.9,en;q=0.8";
+    expect(await requestLocale()).toBe("ru");
   });
 
   it("sans cookie ni en-tête clair : en (refonte M4), SSR inclus", async () => {

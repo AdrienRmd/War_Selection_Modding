@@ -357,7 +357,7 @@ describe("UI — champ à l'étape 02 et badge", () => {
     expect(render(h(TeamFormatBadge, { format: null }))).toBe("");
   });
   it("clés submit.teamFormat.* et recap.teamFormat présentes et non vides ×3", () => {
-    for (const loc of ["en", "fr", "zh"] as const) {
+    for (const loc of ["en", "fr", "zh", "ru"] as const) {
       const tf = catalogs[loc].submit.teamFormat;
       for (const v of [tf.label, tf.placeholder, tf.hint, tf.hintNone, tf.badgeTitle, ...Object.values(tf.errors)])
         expect(v.trim(), loc).not.toBe("");

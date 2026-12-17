@@ -156,8 +156,8 @@ export function faqJsonLd(
 /* JSON-LD FAQPage : les deux ne peuvent pas diverger.                  */
 /* ------------------------------------------------------------------ */
 
-export type SeoLocale = "en" | "fr" | "zh";
-const SEO_LOCALE_TAG: Record<SeoLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN" };
+export type SeoLocale = "en" | "fr" | "zh" | "ru";
+const SEO_LOCALE_TAG: Record<SeoLocale, string> = { en: "en-US", fr: "fr-FR", zh: "zh-CN", ru: "ru-RU" };
 
 type Translate = (key: CatalogKey, vars?: CatalogVars) => string;
 
@@ -213,7 +213,9 @@ export function homeFaqEntries(
   }
   const units = facts?.topUnits ?? [];
   if (units.length > 0) {
-    const name = (i: number) => units[i]!.names[locale] || units[i]!.names.en;
+    // Les données du jeu n'ont pas de noms russes : ru → nom officiel anglais.
+    const name = (i: number) =>
+      (locale === "ru" ? undefined : units[i]!.names[locale]) || units[i]!.names.en;
     const count = (i: number) => seoNumber(units[i]!.count, locale);
     out.push({
       q: t("home.about.faq.unitQ"),

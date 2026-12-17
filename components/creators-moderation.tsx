@@ -61,7 +61,7 @@ const HISTORY_STATUSES: HistoryStatus[] = ["published", "rejected", "withdrawn"]
 function formatDate(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : "en-GB", {
+  return d.toLocaleDateString(locale === "zh" ? "zh-CN" : locale === "fr" ? "fr-FR" : locale === "ru" ? "ru-RU" : "en-GB", {
     timeZone: "UTC",
     day: "numeric",
     month: "short",

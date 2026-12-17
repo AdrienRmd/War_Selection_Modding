@@ -38,7 +38,7 @@ describe("mapCategoryLabel — plus de chinois brut (« 自定义玩法 »)", ()
     expect(mapCategoryKey("Custom")).toBe("home.modes.custom");
   });
   it("fr/en : aucun caractère chinois pour les catégories connues", () => {
-    for (const locale of ["fr", "en"] as const) {
+    for (const locale of ["fr", "en", "ru"] as const) {
       const t = makeT(locale);
       for (const c of ["历史战役", "团队对抗", "生存合作", "自定义玩法"])
         expect(/[㐀-鿿]/.test(mapCategoryLabel(c, t))).toBe(false);

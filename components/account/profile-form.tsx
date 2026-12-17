@@ -12,7 +12,7 @@ import {
   avatarImportMessage,
   DISCORD_AVATAR_IMPORT_PATH,
 } from "@/lib/discord-auth";
-import { displayNameIssue, initialsOf, type AccountLocale } from "@/lib/profile";
+import { displayNameIssue, initialsOf, normalizeAccountLocale, type AccountLocale } from "@/lib/profile";
 
 // Profil du compte (refonte 09/12/2026) :
 //  - bloc identité : avatar rond (aperçu immédiat du fichier choisi), pseudo,
@@ -30,6 +30,7 @@ const LOCALE_OPTIONS: ReadonlyArray<{ value: AccountLocale; label: string; lang:
   { value: "zh", label: "中文", lang: "zh-CN" },
   { value: "en", label: "English", lang: "en" },
   { value: "fr", label: "Français", lang: "fr" },
+  { value: "ru", label: "Русский", lang: "ru" },
 ];
 const NAME_MAX = 40;
 const AVATAR_ENDPOINT = "/api/account/avatar";
@@ -103,9 +104,7 @@ export function ProfileForm({
   const [avatarVersion, setAvatarVersion] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<ReturnType<typeof avatarImportMessage>>(null);
   const [accountLocale, setAccountLocale] = useState<AccountLocale | null>(
-    initial.locale === "zh" || initial.locale === "en" || initial.locale === "fr"
-      ? initial.locale
-      : null,
+    normalizeAccountLocale(initial.locale),
   );
 
   // Retour du flux « importer depuis Discord » (/account?avatar=…) : message

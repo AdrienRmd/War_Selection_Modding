@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
-import { resolveDisplayLocale } from "./locale-negotiate";
+import { isLocale, resolveDisplayLocale } from "./locale-negotiate";
 import { localizePageMeta, pageRoutes } from "./page-titles";
 
 export const SITE_ORIGIN = "https://stats.warselection.fr";
@@ -8,7 +8,7 @@ import type { Locale } from "./i18n";
 
 /** og:locale d'une locale d'affichage (Open Graph : langue_PAYS). */
 export function ogLocaleOf(locale: Locale): string {
-  return locale === "zh" ? "zh_CN" : locale === "fr" ? "fr_FR" : "en_US";
+  return locale === "zh" ? "zh_CN" : locale === "fr" ? "fr_FR" : locale === "ru" ? "ru_RU" : "en_US";
 }
 
 /**
@@ -23,7 +23,7 @@ export function ogLocaleOf(locale: Locale): string {
 export async function requestLocale(): Promise<Locale> {
   const jar = await cookies();
   const stored = jar.get("atlas_locale")?.value;
-  if (stored === "en" || stored === "fr" || stored === "zh") return stored;
+  if (isLocale(stored)) return stored;
   if (jar.get("atlas_session")?.value) {
     const { getSessionUser } = await import("./auth-server");
     const user = await getSessionUser();

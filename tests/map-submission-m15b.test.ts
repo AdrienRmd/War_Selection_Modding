@@ -359,7 +359,7 @@ describe("m15b — formulaire carte (rendu SSR ×3 locales)", () => {
       "请上传地图封面图片（PNG 或 JPEG，最大 2 MB）。",
       "下载地图 PNG 文件",
     ])
-      for (const locale of ["fr", "en"] as const)
+      for (const locale of ["fr", "en", "ru"] as const)
         expect(translate(zh, locale), `${locale}: ${zh}`).not.toBe(zh);
   });
   it("brouillon : note d'enregistrement local rendue ; catalogue submit.mapDraft complet ×3", () => {

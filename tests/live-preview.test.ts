@@ -154,7 +154,7 @@ describe("F — aperçu live d'un mod", () => {
 describe("Aperçu mod — zéro chinois résiduel, type libre (10/12)", () => {
   // Régression : les libellés d'attente passaient par ContentText avec le
   // littéral chinois en `en` → rendus bruts hors locale zh.
-  for (const locale of ["fr", "en"] as const) {
+  for (const locale of ["fr", "en", "ru"] as const) {
     it(`mod vide en ${locale} : libellés d'attente traduits, aucun caractère Han`, () => {
       const html = renderIn(h(ModPreviewCard, { data: { ...emptyMod } }), locale);
       expect(hasHan(text(html))).toBe(false);

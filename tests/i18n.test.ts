@@ -23,6 +23,7 @@ describe("dictionnaire anglais", () => {
   it("traduit le libellé du sélecteur de langue en EN et FR", () => {
     expect(translate("Language / 语言", "en")).toBe("Language");
     expect(translate("Language / 语言", "fr")).toBe("Langue");
+    expect(translate("Language / 语言", "ru")).toBe("Язык");
   });
 });
 

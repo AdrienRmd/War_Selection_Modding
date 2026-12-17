@@ -330,7 +330,7 @@ describe("page « Comment fonctionne l'XP »", () => {
 
 describe("catalogues i18n (en/fr/zh)", () => {
   it("22 grades + 5 groupes traduits dans les 3 langues, sans doublon", () => {
-    for (const locale of ["en", "fr", "zh"] as const) {
+    for (const locale of ["en", "fr", "zh", "ru"] as const) {
       const names = RANK_TIERS.map((tier) => translateKey(locale, `rank.tiers.${tier}` as CatalogKey));
       expect(new Set(names).size, locale).toBe(22);
       for (const n of names) expect(n).not.toMatch(/^rank\./);

@@ -22,7 +22,13 @@ const entry = (id: string) => entries[id];
 
 /** Défaut propre pour une fiche sans nom : « Carte map-xxx » localisé. */
 export function defaultMapName(locale: Locale, map_code: string): string {
-  return locale === "zh" ? `地图 ${map_code}` : locale === "fr" ? `Carte ${map_code}` : `Map ${map_code}`;
+  return locale === "zh"
+    ? `地图 ${map_code}`
+    : locale === "fr"
+      ? `Carte ${map_code}`
+      : locale === "ru"
+        ? `Карта ${map_code}`
+        : `Map ${map_code}`;
 }
 
 /** Nom public de la fiche dans la locale : dictionnaire → données → défaut. */

@@ -13,7 +13,7 @@ import { MEDAL_META, type MedalKey } from "@/lib/replay/medals";
 // natif accessible. Échap/focus : comportement Radix, vérifié en navigateur
 // (rapport 20261209-2340).
 
-const LOCALES = ["fr", "en", "zh"] as const;
+const LOCALES = ["fr", "en", "zh", "ru"] as const;
 const tFor = (locale: (typeof LOCALES)[number]) => (k: CatalogKey, v?: CatalogVars) =>
   translateKey(locale, k, v);
 

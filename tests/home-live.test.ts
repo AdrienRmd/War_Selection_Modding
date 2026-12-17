@@ -284,7 +284,7 @@ describe("home format", () => {
   it("regionKey couvre les régions récoltées, libellés présents dans les 3 langues", () => {
     for (const r of ["europe", "europe-2", "asia", null, "mars"]) {
       const key = regionKey(r);
-      for (const l of ["en", "fr", "zh"] as const) expect(translateKey(l, key)).not.toBe(key);
+      for (const l of ["en", "fr", "zh", "ru"] as const) expect(translateKey(l, key)).not.toBe(key);
     }
     expect(regionKey("europe-2")).toBe("home.regions.europe2");
   });
@@ -303,7 +303,7 @@ describe("home format", () => {
       "home.stats.hintLeftGames",
       "home.stats.playersLast24h",
     ] as const;
-    for (const l of ["en", "fr", "zh"] as const) for (const k of keys) expect(translateKey(l, k)).not.toBe(k);
+    for (const l of ["en", "fr", "zh", "ru"] as const) for (const k of keys) expect(translateKey(l, k)).not.toBe(k);
     expect(translateKey("fr", "home.stats.hintPlayers")).toBe("joueurs distincts vus depuis le 1er janvier");
     expect(translateKey("en", "home.stats.playersLast24h", { n: "12" })).toBe("12 active in the last 24 h");
     expect(translateKey("fr", "home.stats.playersLast24h", { n: "12" })).toBe("12 actifs ces dernières 24 h");

@@ -30,6 +30,7 @@ import { homeSeoFacts } from "@/lib/home-seo-server";
 import { homeAnnouncements } from "@/lib/announcements-server";
 import { makeT, type CatalogLocale } from "@/lib/i18n/catalog";
 import { ogLocaleOf, pageMetadata, requestLocale, SITE_ORIGIN } from "@/lib/page-metadata";
+import { SUPPORTED_LOCALES } from "@/lib/locale-negotiate";
 import "./home.css";
 
 export const dynamic = "force-dynamic";
@@ -130,11 +131,10 @@ export default async function Home() {
         </div>
       </main>
       <AtlasFooter />
-      {/* og:locale:alternate — une seule URL sert les trois langues (cookie /
+      {/* og:locale:alternate — une seule URL sert les quatre langues (cookie /
           Accept-Language). vinext n'émet pas openGraph.alternateLocale : balises
           posées ici, hissées dans <head> par React 19. */}
-      {(["en", "fr", "zh"] as const)
-        .filter((l) => l !== locale)
+      {SUPPORTED_LOCALES.filter((l) => l !== locale)
         .map((l) => (
           <meta key={l} property="og:locale:alternate" content={ogLocaleOf(l)} />
         ))}

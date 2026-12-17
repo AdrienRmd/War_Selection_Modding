@@ -91,7 +91,7 @@ describe("textes de l'accueil (FAQ + couverture)", () => {
   });
 
   it("aucun chiffre inventé sans D1 : questions de données retirées", () => {
-    for (const loc of ["en", "fr", "zh"] as const) {
+    for (const loc of ["en", "fr", "zh", "ru"] as const) {
       const faq = homeFaqEntries(makeT(loc), null, loc);
       expect(faq).toHaveLength(3);
       expect(faq.some((e) => /\{|\d{3}/.test(e.q + e.a.replace(/0–10|100|S\+/g, "")))).toBe(false);

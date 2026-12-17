@@ -3,10 +3,10 @@
 // avatars (magic bytes + purge EXIF côté serveur — le client n'est jamais
 // cru), et budget de throttling du PATCH profil.
 
-export const ACCOUNT_LOCALES = ["zh", "en", "fr"] as const;
+export const ACCOUNT_LOCALES = ["zh", "en", "fr", "ru"] as const;
 export type AccountLocale = (typeof ACCOUNT_LOCALES)[number];
 
-/** Locale de compte valide, ou null si la valeur ne fait pas partie du trio. */
+/** Locale de compte valide, ou null si la valeur ne fait pas partie des langues soutenues (zh/en/fr/ru). */
 export function normalizeAccountLocale(value: unknown): AccountLocale | null {
   return typeof value === "string" && (ACCOUNT_LOCALES as readonly string[]).includes(value)
     ? (value as AccountLocale)
