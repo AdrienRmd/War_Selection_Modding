@@ -32,7 +32,8 @@
  *    autre seed) — état statique initial (animations = réveil 7B).
  *  Usage : node build.mjs  →  battle-field.html. */
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
+import vm from "node:vm";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -65,6 +66,7 @@ const ENGINE_SRC = esbuild(join(HERE, "..", "lab", "entry.ts"));
    séparés (le JS n'est PAS dans le String.raw de la scène : gabarits de
    chaîne autorisés), injectés tels quels dans la page. */
 const COMPOSE_JS = readFileSync(join(HERE, "compose", "compose.js"), "utf8");
+
 const COMPOSE_CSS = readFileSync(join(HERE, "compose", "compose.css"), "utf8");
 const COMPOSE_HTML = readFileSync(join(HERE, "compose", "compose.html"), "utf8");
 
@@ -90,6 +92,59 @@ for (const t of new Set(ALL_UNITS.flatMap((u) => u.tags))) {
 }
 const COUNT_A = DUEL.armyA.reduce((s, u) => s + u.count, 0);
 const COUNT_B = DUEL.armyB.reduce((s, u) => s + u.count, 0);
+
+/* ═══ diorama-v4 (S0) : registre DIO + primitives FX + modules par famille
+   (compose/units/*.js, compose/fx/*.js : fragments de script, ordre
+   alphabétique, absents tolérés), validés ici dans un vm puis injectés
+   dans SCENE avant MODELS (__DIO_JS__). ═══ */
+const DIO_DIR = join(HERE, "compose");
+const dioList = (sub) => { if (process.env.DIO_OFF === "1") return []; /* banc : repli v3 intégral */ try { return readdirSync(join(DIO_DIR, sub)).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort().map((f) => join(DIO_DIR, sub, f)); } catch { return []; } };
+const DIO_FILES = [join(DIO_DIR, "registry.js"), join(DIO_DIR, "fx", "_core.js"), ...dioList("units"), ...dioList("fx")].filter((f) => existsSync(f));
+const DIO_JS = DIO_FILES.map((f) => "/* ── " + f.slice(HERE.length + 1) + " ── */\n" + readFileSync(f, "utf8")).join("\n");
+{
+  const ctx = { console };
+  vm.runInNewContext(DIO_JS + "\n;globalThis.__DIO = DIO; globalThis.__FXCORE = FXCORE;", ctx, { filename: "dio-modules.js" });
+  const D = ctx.__DIO, errs = [...D.errors];
+  const roster = new Set(ALL_UNITS.map((u) => u.id.replace(/^WarSelection\//, "")));
+  const ids = Object.keys(D.BYID);
+  for (const id of ids) if (!roster.has(id)) errs.push("id hors roster : " + id);
+  const orphans = [...roster].filter((id) => !D.BYID[id]);
+  /* mapping = compose/types-map.json (copie du contrat) pour les types déclarés */
+  let mapDiff = [];
+  try {
+    const MAP = JSON.parse(readFileSync(join(DIO_DIR, "types-map.json"), "utf8"));
+    for (const [t, d] of Object.entries(D.TYPES)) {
+      const want = MAP[t] ? MAP[t].slice(2).slice().sort().join(",") : null;
+      const got = d.ids.slice().sort().join(",");
+      if (want !== got) mapDiff.push(t + " : " + got + " ≠ contrat " + want);
+    }
+  } catch (e) { mapDiff.push("types-map.json illisible : " + e.message); }
+  errs.push(...mapDiff);
+  /* effets : classes, primitives, jetons, signatures P1 uniques (§2.0) */
+  const P1 = new Set(D.PRIMS_P1), PALL = new Set([...D.PRIMS_P1, ...D.PRIMS_P2]);
+  const tok = (c, where) => { if (c != null && !D.TOKENS[c]) errs.push(where + " : jeton inconnu " + c); };
+  const sigOf = (f) => {
+    const pj = f.proj || {};
+    const prims = (l) => (l || []).filter((x) => P1.has(x.p)).map((x) => x.p + (x.n ? "×" + x.n : "") + (x.dir ? ":" + x.dir : "") + (x.axis ? ":" + x.axis : "") + (x.d ? "⌀" + x.d : "") + (x.r ? "r" + x.r : "") + (x.color ? "/" + x.color : "")).sort().join("+");
+    return [f.cls, pj.shape || "-", pj.trail || "-", f.muzzle ? "m" + (f.muzzle.smoke || 0) + "/" + (f.muzzle.flash || 0) : "-", pj.perShot || 1, Math.round(pj.arc ?? 0), Math.round((pj.slow ?? 1) * 10), prims(f.impact), prims(f.melee)].join("|");
+  };
+  const sigs = {};
+  for (const [t, f] of Object.entries(D.FX)) {
+    if (!D.TYPES[t]) errs.push("fx sans type : " + t);
+    if (!D.CLASSES.includes(f.cls)) errs.push(t + " : classe inconnue " + f.cls);
+    if (!f.melee) errs.push(t + " : melee absent");
+    if (f.proj) { if (!D.SHAPES.includes(f.proj.shape)) errs.push(t + " : forme " + f.proj.shape); tok(f.proj.color, t + ".proj"); }
+    for (const it of [...(f.impact || []), ...(f.melee || []), ...((f.muzzle && f.muzzle.prims) || [])]) { if (!PALL.has(it.p)) errs.push(t + " : primitive inconnue " + it.p); tok(it.color, t + "." + it.p); }
+    (sigs[sigOf(f)] ||= []).push(t);
+  }
+  for (const [t, d] of Object.entries(D.TYPES)) if (!D.FX[t]) errs.push(t + " : aucun effet");
+  const dupSig = Object.values(sigs).filter((l) => l.length > 1);
+  for (const l of dupSig) errs.push("signature d'effet partagée : " + l.join(", "));
+  const report = { files: DIO_FILES.map((f) => f.slice(HERE.length + 1)), types: Object.keys(D.TYPES).length, covered: ids.filter((id) => roster.has(id)).length, roster: roster.size, orphans: orphans.length, fx: Object.keys(D.FX).length, signatures: Object.keys(sigs).length, errors: errs };
+  if (process.env.DIO_REPORT === "1") process.stderr.write(JSON.stringify({ ...report, orphanIds: orphans }, null, 1) + "\n");
+  if (errs.length) process.stderr.write("[DIO] " + errs.length + " erreur(s) :\n  " + errs.join("\n  ") + "\n");
+  if (process.env.DIO_STRICT === "1" && (errs.length || orphans.length)) { process.stderr.write("[DIO] STRICT : échec (" + orphans.length + " orphelin(s))\n"); process.exit(1); }
+}
 
 /* ═══ La scène (module : blob-import de three, puis tout en code) ═══ */
 const SCENE = String.raw`
@@ -540,6 +595,7 @@ function horse(o, s = 1, caparison = false) {
 function wheels(o, xs, zs, r = 0.48) {
   for (const x of xs) for (const z of zs) o.dark.push(cyl(r, r, 0.14, x, r, z, Math.PI / 2, 0, 0, 10));
 }
+__DIO_JS__
 const MODELS = {
   pikeman(o) { // pique OBLIQUE (≈ 4,6 de long) + morion
     man(o);
@@ -1015,7 +1071,8 @@ for (const [units, side] of [[DUEL.armyA, "A"], [DUEL.armyB, "B"]]) {
        composeur) — u0.formation absent/null = formation par défaut. */
     const fb = formBox(ENGINE.unitIdOf(unit.id), u0.formation ?? null, unit.count);
     const lay = formSlots(fb.F, unit.count);
-    formations.push({ id: unit.id, side, key: side + ":" + unit.id, count: unit.count, kind, role: roleOf(unit.id), ui,
+    const dt = DIO.typeOf(unit.id); // diorama-v4 : type + variante (kind v3 conservé : emprise, sondes)
+    formations.push({ id: unit.id, side, key: side + ":" + unit.id, count: unit.count, kind, type: dt && DIO.TYPES[dt.type] ? dt.type : null, variant: dt ? dt.variant : null, role: roleOf(unit.id), ui,
       form: fb.F, front: fb.front, ranks: fb.ranks, sp: fb.sp, slots: lay.slots, width: fb.W, depth: fb.D });
   });
 }
@@ -1061,7 +1118,7 @@ function buildFormation(f) {
     spots.push({ x, z, ry: (rng() - 0.5) * 0.24 + (f.side === "A" ? 0 : Math.PI), fallAngle: (rng() - 0.5) * 0.9, fallSide: rng() < 0.5 ? 1 : -1, walk: rng() * Math.PI * 2 });
   }
   const api = { ...f, k, group, spots, face, total: f.count };
-  const geos = geoOf(f.kind);
+  const geos = f.type ? DIO.model(f.type, f.variant) : geoOf(f.kind);
   api.slots = Object.entries(geos).map(([slot, geo]) => {
     const mesh = new THREE.InstancedMesh(geo, matOf(slot, f.side), f.count);
     mesh.castShadow = false;
@@ -1084,7 +1141,7 @@ function buildFormation(f) {
      + barre de vie (canvas régénérable). */
   const cv = document.createElement("canvas");
   cv.width = 256; cv.height = 320;
-  const glyph = new Path2D(GLYPH[f.kind]);
+  const glyph = new Path2D((f.type && DIO.TYPES[f.type].glyph) || GLYPH[f.kind]);
   const draw = (alive, total) => {
     const g = cv.getContext("2d");
     g.clearRect(0, 0, 256, 320);
@@ -1391,7 +1448,43 @@ const standingAt = (t) => {
   return { a, b };
 };
 const iconOf = (f) => (f ? f.side + "-" + f.kind : null);
-function makeBurst(t0, at, kind) {
+/* diorama-v4 : un tir du log → muzzle à t0 (source), impact[] à l'arrivée,
+   et perShot − 1 projectiles VISUELS en plus (extra : hors planHit /
+   planMiss ; aléa haché, le RNG seedé n'est pas consommé). */
+function dioShot(sf, F, pj, a, tf) {
+  const T0 = sf.type;
+  FXCORE.log(T0, "launch", a.t0);
+  FXCORE.log(T0, "impact", a.t0 + a.dur);
+  if (F.muzzle) {
+    FXCORE.log(T0, "muzzle", a.t0);
+    const m = F.muzzle, at = a.from;
+    if (m.flash) FXCORE.emit("flash", { scale: m.flash }, a.t0, at, at, T0);
+    if (m.smoke) FXCORE.emit("smoke", { at: "from", n: m.smoke, size: m.size || 0.6, life: m.life || 1.5, drift: m.drift, line: m.line }, a.t0, a.to, at, T0);
+    FXCORE.play(m.prims, a.t0, a.to, a.from, T0); // at:"from" → bouche
+  }
+  FXCORE.play(F.impact, a.t0 + a.dur, a.to, a.from, T0);
+  const n = (pj.perShot || 1) - 1, ai = arrowsPlan.length;
+  for (let k = 1; k <= n; k++) {
+    const t0 = a.t0 + k * (pj.gap || 0.05), sp = pj.spread || 1;
+    const to = a.to.clone(); to.x += (hrand(ai, k * 3) - 0.5) * sp; to.z += (hrand(ai, k * 3 + 1) - 0.5) * sp * 2; to.y = pj.shape === "sphere" || pj.shape === "pellet" ? pj.len : 0.05;
+    arrowsPlan.push({ t0, dur: a.dur, from: a.from.clone(), to, hit: null, miss: true, extra: true, repli: a.repli, arc: a.arc, rz: (hrand(ai, k * 3 + 2) - 0.5) * 0.3, pj });
+    FXCORE.log(T0, "extra", t0);
+    if (F.muzzle && F.muzzle.flash && F.muzzle.each) FXCORE.emit("flash", { scale: F.muzzle.flash }, t0, a.from, a.from, T0);
+    FXCORE.play((F.impact || []).filter((x) => x.p !== "boom" || pj.boom), t0 + a.dur, to, a.from, T0, 0.5);
+  }
+}
+/* diorama-v4 : frappe propre au type source (×1,5 sous un choc) — effet
+   seul, aucun tirage du RNG seedé. */
+function dioMelee(t0, at, srcF, mul = 1) {
+  if (!srcF || !srcF.type) return;
+  const M = DIO.melee(srcF.type, srcF.variant);
+  if (!M) return;
+  FXCORE.log(srcF.type, "melee", t0);
+  const from = at.clone(); from.x -= (srcF.face || (srcF.side === "A" ? 1 : -1)) * 2.5;
+  FXCORE.play(M, t0, at, from, srcF.type, mul);
+}
+function makeBurst(t0, at, kind, srcF) {
+  dioMelee(t0, at, srcF, kind === "choc" ? 1.5 : 1);
   const strong = kind === "choc";
   const n = strong ? 120 : 36;
   const vel = [], jit = [];
@@ -1512,12 +1605,13 @@ for (const p of phases) {
     const order = [];
     for (let i = 0; i < nHit; i++) order.push(true);
     for (let i = 0; i < nMiss; i++) order.splice(Math.floor(rng() * (order.length + 1)), 0, false);
-    const pj = projOf(sf.kind);
+    const pj = (sf.type && DIO.proj(sf.type, sf.variant)) || projOf(sf.kind);
+    const sfx = sf.type ? DIO.fxOf(sf.type, sf.variant) : null; // diorama-v4 : effets du type
     const c = centroid(sf, p.t0, 1.6);
     const tc = centroid(tf, p.t0, 0.05);
     const alive = tf.spots.map((_, i) => i).filter((i) => soldiers[tf.key][i].fallT > p.t0 && !dead.some((x) => x.idx === i));
     let hi = 0;
-    const launch = T(0.04 + (0.22 * ai) / Math.max(1, shots.length - 1));
+    const launch = T(0.04 + ((pj.launchWindow ?? 0.22) * ai) / Math.max(1, shots.length - 1));
     const gap = Math.min(0.08, (0.22 * p.ms) / Math.max(1, order.length));
     const flight = Math.min(1.35, Math.max(0.55, p.ms * 0.42)) * pj.slow;
     order.forEach((isHit, i) => {
@@ -1547,6 +1641,7 @@ for (const p of phases) {
       }
       arrowsPlan.push({ t0, dur, from, to, hit, miss: !isHit, repli: !!a.repli, arc: a.repli ? pj.arc * 0.45 : pj.arc, rz: (rng() - 0.5) * 0.3, pj });
       if (pj.dust || pj.boom) flashes.push({ t0: t0 + dur, at: to, scale: pj.boom ? 1.2 + pj.boom * 1.4 : isHit ? 1.5 : 0.9 });
+      if (sfx) dioShot(sf, sfx, pj, arrowsPlan[arrowsPlan.length - 1], tf);
     });
     shotTotals.hits += nHit;
     shotTotals.misses += nMiss;
@@ -1594,23 +1689,30 @@ for (const p of phases) {
     dead.forEach((x, j) => fall(tf, x.idx, T(0.14) + j * 0.12));
     const src = formOfId(a.src, a.side);
     if (a.cause === "choc") {
-      makeBurst(T(0.08), at, "choc");
+      makeBurst(T(0.08), at, "choc", src);
       logAt(T(0.08), "Charge ! Les " + nom(a.src, a.side) + " percutent les " + nom(a.tgt, tf.side) + (dead.length ? " — " + plural(dead.length, a.tgt) : ""), iconOf(src), true);
     } else {
-      makeBurst(T(0.08), at, "melee");
+      makeBurst(T(0.08), at, "melee", src);
       logAt(T(0.08), "Les " + nom(a.tgt, tf.side) + " tiennent le choc — la charge des " + nom(a.src, a.side) + " se brise sur les piques", iconOf(tf), true);
     }
   }
   let firstMelee = true;
+  const meleeFx = new Set(); // diorama-v4 : 1 frappe de type par formation source et par round
   const meleeActs = acts.filter((x) => grp(x.cause) === "melee");
   meleeActs.forEach((a) => {
     const tf = formOfId(a.tgt, other(a.side));
     if (!tf) return;
     const icon = iconOf(formOfId(a.src, a.side));
+    const sF = formOfId(a.src, a.side);
     if (firstMelee && a.cause !== "melee-tireur") {
       const at = centroid(tf, d, 1.2); at.x = frontEdge(tf, d);
-      makeBurst(T(0.28), at, "melee");
+      makeBurst(T(0.28), at, "melee", sF);
       firstMelee = false;
+      if (sF) meleeFx.add(sF.key);
+    } else if (sF && sF.type && !meleeFx.has(sF.key)) {
+      meleeFx.add(sF.key);
+      const at = centroid(tf, d, 1.2); at.x = frontEdge(tf, d);
+      dioMelee(T(0.3), at, sF);
     }
     if (a.cause === "melee-tireur") {
       if (!shooterInMelee.has(a.side + a.src)) {
@@ -1784,9 +1886,11 @@ const rockGeo = new THREE.DodecahedronGeometry(1, 0);
 const shellGeo = merge([cyl(1, 1, 0.62, 0, -0.12, 0, 0, 0, 0, 8), part(new THREE.ConeGeometry(1, 0.42, 8), 0, 0.4, 0)]); // ogive : axe +y, longueur 1
 const projMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const PMESH = {};
-for (const [shape, geo] of [["shaft", shaftGeo], ["sphere", sphereGeo], ["rock", rockGeo], ["shell", shellGeo]]) {
+/* diorama-v4 : + pellet (sphère 6 segments) et tracer (trait additif). */
+const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+for (const [shape, geo] of [["shaft", shaftGeo], ["sphere", sphereGeo], ["rock", rockGeo], ["shell", shellGeo], ["pellet", new THREE.SphereGeometry(1, 6, 4)], ["tracer", shaftGeo]]) {
   const n = arrowsPlan.filter((a) => a.pj.shape === shape).length;
-  const mesh = new THREE.InstancedMesh(geo, projMat, Math.max(1, n));
+  const mesh = new THREE.InstancedMesh(geo, shape === "tracer" ? tracerMat : projMat, Math.max(1, n));
   mesh.setColorAt(0, new THREE.Color(0xffffff));
   mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false;
   scene.add(mesh);
@@ -1805,7 +1909,7 @@ arrowsPlan.forEach((a, ai) => {
   // boulet qui manque : RICOCHET vers l'avant puis repos au sol
   if (pj.bounce && a.miss) a.bTo = a.to.clone().addScaledVector(a.hdir, (3 + 4 * hrand(ai, 1)) * pj.bounce);
   const rest = a.bTo || a.to;
-  if (pj.shape === "shaft") {
+  if (pj.shape === "shaft" || pj.shape === "tracer" || pj.shape === "none") {
     _qa.setFromEuler(new THREE.Euler(Math.PI / 2 - 0.08, 0, a.rz));
     a.groundM = new THREE.Matrix4().compose(rest, _qa, _sc.set(pj.thick, pj.len, pj.thick));
   } else {
@@ -1825,6 +1929,7 @@ arrowsPlan.forEach((a, ai) => {
   }
   a.visible = false;
 });
+FXCORE.flush(booms, quakes); // diorama-v4 : boom / cratère / tremblement des types
 booms.sort((x, y) => x.t - y.t);
 /* Position sur la trajectoire (q ∈ [0, 1]) : cloche (arc), roquette qui
    ondule légèrement ; et direction (orientation des traits et ogives). */
@@ -1835,14 +1940,15 @@ function trajAt(a, q, out) {
   return out;
 }
 function renderArrows(t) {
-  const n = { shaft: 0, sphere: 0, rock: 0, shell: 0 };
+  const n = { shaft: 0, sphere: 0, rock: 0, shell: 0, pellet: 0, tracer: 0 };
   for (const a of arrowsPlan) {
+    if (a.pj.shape === "none") continue;
     const q = (t - a.t0) / a.dur;
     const pj = a.pj;
     a.visible = false;
     if (q < 0) continue;
     const bouncing = a.bTo && q >= 1 && t < a.t0 + a.dur + BOUNCE_DUR;
-    const keep = pj.shape === "sphere" || pj.shape === "rock"; // boulets et pierres restent au sol
+    const keep = pj.shape === "sphere" || pj.shape === "rock" || pj.shape === "pellet"; // boulets et pierres restent au sol
     if (q >= 1 && !bouncing && (a.hit || !pj.stay || (!keep && t - a.t0 - a.dur > MISS_STAY))) continue;
     a.visible = true;
     const mesh = PMESH[pj.shape];
@@ -1855,7 +1961,7 @@ function renderArrows(t) {
     } else if (q >= 1) mesh.setMatrixAt(k, a.groundM);
     else {
       trajAt(a, q, _p);
-      if (pj.shape === "shaft" || pj.shape === "shell") {
+      if (pj.shape === "shaft" || pj.shape === "shell" || pj.shape === "tracer") {
         _d.copy(a.to).sub(a.from);
         _d.y += Math.cos(Math.PI * q) * a.arc * Math.PI;
         _qb.setFromUnitVectors(Y_UP, _d.normalize());
@@ -1881,7 +1987,7 @@ function renderArrows(t) {
    opacité par point (un seul draw call), état = f(t) (aléa haché, aucun
    RNG) : traînées des obus/roquettes, boule de feu + gerbe de terre +
    fumée montante aux explosions, poussière des boulets/pierres. ── */
-const FX_N = 3000;
+const FX_N = 9000; // diorama-v4 : + primitives des types
 const fxGeo = new THREE.BufferGeometry();
 const fxPos = new Float32Array(FX_N * 3), fxCol = new Float32Array(FX_N * 3), fxA = new Float32Array(FX_N), fxS = new Float32Array(FX_N);
 fxGeo.setAttribute("position", new THREE.BufferAttribute(fxPos, 3));
@@ -1985,6 +2091,7 @@ function renderFx(t) {
       fx(d.at.x + (hrand(d.i, k + 200) - 0.5) * r * 2, 0.15 + s * 0.7 * d.size * hrand(d.i, k + 220), d.at.z + (hrand(d.i, k + 240) - 0.5) * r * 2, FX.dust, 0.55 * (1 - s / 1.3), d.size * (0.6 + s * 1.5));
     }
   }
+  FXCORE.render(t); // diorama-v4 : seul point d'appel par image
   fxGeo.setDrawRange(0, fxN);
   fxPts.visible = fxN > 0;
   for (const k of ["position", "fxColor", "fxAlpha", "fxSize"]) fxGeo.attributes[k].needsUpdate = true;
@@ -3054,7 +3161,7 @@ window.__lab = {
     Object.assign(goal, { theta, phi, radius, target: new THREE.Vector3(x, 2, z) });
     Object.assign(orb, cloneView(goal));
   },
-  arrows: () => ({ planHit: arrowsPlan.filter((a) => !a.miss).length, planMiss: arrowsPlan.filter((a) => a.miss).length, ...shotTotals,
+  arrows: () => ({ planHit: arrowsPlan.filter((a) => !a.miss).length, planMiss: arrowsPlan.filter((a) => a.miss && !a.extra).length, extra: arrowsPlan.filter((a) => a.extra).length, ...shotTotals,
     grounded: arrowsPlan.filter((a) => a.miss && a.visible && simT >= a.t0 + a.dur).length }),
   /* Sonde mineurs-v3 (lecture seule) : projectiles d'un type de PROJ —
      calendrier (t0, durée) et, à l'instant affiché, position monde + NDC
@@ -3096,6 +3203,51 @@ window.__sceneinfo = () => {
     followAction,
   });
 };
+/* diorama-v4 (S0) : sondes de vérification des types et des effets. */
+const VIT = (() => {
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0x1b1f26);
+  sc.add(new THREE.HemisphereLight(0xdfe6f0, 0x3a3f47, 1.4));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(4, 9, 6); sc.add(dl);
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+  const rt = new THREE.WebGLRenderTarget(256, 256);
+  return { sc, cam, rt };
+})();
+const VIEW = { profil: [Math.PI / 2, 1.45], "trois-quarts": [0.9, 0.95] };
+const FAM_R = { infanterie: [4.5, 1.0], montures: [7.5, 1.6], artillerie: [12, 1.4] };
+Object.assign(window.__lab, {
+  types: () => Object.entries(DIO.TYPES).map(([type, d]) => ({ type, family: d.family, exemple: d.exemple, ids: d.ids, tris: DIO.tris(type, null), slots: Object.keys(DIO.model(type, null)) })),
+  typeStats: () => Object.fromEntries(Object.entries(DIO.TYPES).flatMap(([type, d]) => [null, ...new Set(d.ids.map((x) => x.split(":")[1]).filter(Boolean))].map((v) => [type + (v ? ":" + v : ""), DIO.tris(type, v)]))),
+  fxLog: (t = simT) => FXCORE.fxLog(t),
+  fxPrims: () => FXCORE.count(),
+  fxFirst: (type) => FXCORE.first(type),
+  fxDef: (type, v = null) => DIO.fxOf(type, v),
+  formTypes: () => built.map((f) => ({ key: f.key, kind: f.kind, type: f.type, variant: f.variant, laneZ: f.laneZ, total: f.total })),
+  fxSig: () => Object.fromEntries(Object.keys(DIO.FX).map((t) => [t, DIO.FX[t].cls])),
+  /* Un soldat seul (camp A, fond uni, sans brouillard) → RGBA base64. */
+  vitrine: (type, variant = null, view = "profil") => {
+    const d = DIO.TYPES[type];
+    if (!d) return null;
+    const geos = DIO.model(type, variant), g = new THREE.Group();
+    for (const [slot, geo] of Object.entries(geos)) {
+      const m = slot === "camp" ? new THREE.MeshStandardMaterial({ color: CAMP_COL.A, roughness: 0.75 }) : matOf(slot, "A");
+      g.add(new THREE.Mesh(geo, m));
+    }
+    VIT.sc.add(g);
+    const [R, h] = FAM_R[d.family] || FAM_R.infanterie, [th, ph] = VIEW[view] || VIEW.profil;
+    VIT.cam.position.set(R * Math.sin(ph) * Math.cos(th), h + R * Math.cos(ph), R * Math.sin(ph) * Math.sin(th));
+    VIT.cam.lookAt(0, h, 0);
+    renderer.setRenderTarget(VIT.rt);
+    renderer.render(VIT.sc, VIT.cam);
+    const px = new Uint8Array(256 * 256 * 4);
+    renderer.readRenderTargetPixels(VIT.rt, 0, 0, 256, 256, px);
+    renderer.setRenderTarget(null);
+    VIT.sc.remove(g);
+    for (const c of g.children) if (c.material !== matOf("dark", "A") && c.material.dispose && !Object.values(MATS).includes(c.material)) c.material.dispose();
+    let b = ""; for (let i = 0; i < px.length; i += 8192) b += String.fromCharCode.apply(null, px.subarray(i, i + 8192));
+    return btoa(b);
+  },
+});
 requestAnimationFrame(loop);
 `;
 
@@ -3388,7 +3540,7 @@ ${COMPOSE_HTML}
 <script id="three-src" type="text/plain">${THREE_SRC}</script>
 <script id="engine-src" type="text/plain">${ENGINE_SRC}</script>
 <script type="module">
-${SCENE.replace("__COMPOSE_JS__", () => COMPOSE_JS).replace("__CATALOG__", () => JSON.stringify(CATALOG)).replace("__TAGS__", () => JSON.stringify(TAGS_FR)).replace("__DUEL__", () => JSON.stringify(DUEL)).replace("__CA__", () => JSON.stringify(CAMP_A)).replace("__CB__", () => JSON.stringify(CAMP_B))}
+${SCENE.replace("__DIO_JS__", () => DIO_JS).replace("__COMPOSE_JS__", () => COMPOSE_JS).replace("__CATALOG__", () => JSON.stringify(CATALOG)).replace("__TAGS__", () => JSON.stringify(TAGS_FR)).replace("__DUEL__", () => JSON.stringify(DUEL)).replace("__CA__", () => JSON.stringify(CAMP_A)).replace("__CB__", () => JSON.stringify(CAMP_B))}
 </script>
 </body>
 </html>
