@@ -118,6 +118,14 @@ export function cleanCreatorLinkUrl(
   return url.toString();
 }
 
+/** Présentation nettoyée : caractères de contrôle retirés, trim, ≤ 500.
+ *  Partagée par la candidature et l'édition self-service (PATCH
+ *  /api/creators/me). Retourne null si la valeur n'est pas une chaîne. */
+export function cleanCreatorBio(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, CREATOR_BIO_MAX);
+}
+
 /** Corps de candidature nettoyé : nom (1-60), présentation (0-500),
  *  réseaux [{platform, url}] ≤ 6 validés, revendications {maps:[], mods:[]}
  *  ≤ 12 au total (ids existants + publiés, revérifiés en base à l'écriture).
@@ -136,10 +144,7 @@ export function cleanCreatorApplication(value: unknown): {
       ? source.name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, CREATOR_NAME_MAX)
       : "";
   if (!name) return null;
-  const bio =
-    typeof source.bio === "string"
-      ? source.bio.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, CREATOR_BIO_MAX)
-      : "";
+  const bio = cleanCreatorBio(source.bio) ?? "";
   const rawLinks = Array.isArray(source.links) ? source.links : [];
   if (rawLinks.length > CREATOR_LINKS_MAX) return null;
   const links: Array<{ platform: CreatorPlatform; url: string }> = [];
@@ -735,6 +740,41 @@ export async function withdrawCreator(id: string, ownerId: string): Promise<{ st
   await unlistCreator(id);
   return { status: "withdrawn" };
 }
+
+/* ------------------------------------------------------------------ */
+/* 17/12 — self-service de la bio (GET/PATCH /api/creators/me).          */
+
+const NO_PUBLISHED_PROFILE =
+  "没有已发布的创作者档案。 / Aucun profil créateur publié. / No published creator profile.";
+
+/** Profil créateur PUBLIÉ du compte (le plus récent s'il y en a plusieurs)
+ *  ou null. L'identité vient TOUJOURS de la session, jamais du corps. */
+export async function myPublishedCreator(
+  ownerId: string,
+): Promise<{ id: string; name: string; bio: string } | null> {
+  const row = await bindings()
+    .DB.prepare(
+      "SELECT id, name, bio FROM creators WHERE user_id = ? AND status = 'published' ORDER BY created_at DESC, id LIMIT 1",
+    )
+    .bind(ownerId)
+    .first<{ id: string; name: string; bio: string | null }>();
+  return row ? { id: row.id, name: row.name, bio: row.bio ?? "" } : null;
+}
+
+/** Met à jour la bio du profil publié du compte ; 404 s'il n'existe pas.
+ *  Le WHERE répète user_id + status : aucun id fourni par le client. */
+export async function updateMyCreatorBio(ownerId: string, bio: string): Promise<{ ok: true; bio: string }> {
+  const mine = await myPublishedCreator(ownerId);
+  if (!mine) throw new HttpError(404, NO_PUBLISHED_PROFILE);
+  const changed = await bindings()
+    .DB.prepare("UPDATE creators SET bio = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status = 'published'")
+    .bind(bio, new Date().toISOString(), mine.id, ownerId)
+    .run();
+  if (changed.meta.changes !== 1) throw new HttpError(404, NO_PUBLISHED_PROFILE);
+  return { ok: true, bio };
+}
+
+export { NO_PUBLISHED_PROFILE };
 
 /* ------------------------------------------------------------------ */
 /* 0022 — « À la une » + purge des votes d'un créateur retiré.          */
