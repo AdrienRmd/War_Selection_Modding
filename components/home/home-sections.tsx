@@ -4,7 +4,7 @@
  *  serveur (lib/home-live.ts) en props sérialisables ; null = indisponible.
  *  Mouvement exclusivement via components/motion (Reveal, Tilt, Spotlight,
  *  Counter, SurveyField) : reduced-motion géré à la source. */
-import { ArrowRight, ArrowUpRight, BarChart3, Boxes, Clock3, Crown, Layers3, Megaphone, SlidersHorizontal, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BarChart3, Boxes, Clock3, Crown, FlaskConical, Layers3, Megaphone, SlidersHorizontal, Users } from "lucide-react";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
@@ -13,6 +13,7 @@ import { SurveyField } from "@/components/motion/survey-field";
 import type { HomeLeaders, HomeMatch, HomeStats } from "@/lib/home-live";
 import type { AnnouncementView } from "@/lib/announcements";
 import { parseAnnouncementBody } from "@/lib/announcement-body";
+import { layoutAnnouncement } from "@/lib/announcement-layout";
 import { formatDuration, LOCALE_TAG, regionKey, relativeTime } from "./format";
 import { replayHref } from "@/lib/replay-url";
 
@@ -310,28 +311,52 @@ export function HomeAnnouncements({ items }: { items: AnnouncementView[] }) {
   );
 }
 
-/** Corps d'annonce découpé en blocs (lib/announcement-body) : paragraphes
- *  centrés, liste à puces centrée en bloc (items alignés à gauche, lecture
- *  équilibrée), post-scriptum détaché. Texte brut, échappé par React. */
+/** Corps d'annonce (m23-annonce, 17/12/2026) : blocs du parseur
+ *  (lib/announcement-body) + rôle visuel par paragraphe
+ *  (lib/announcement-layout). Accroche centrée → fonctionnalités en
+ *  tuiles numérotées (entrée décalée, Reveal) → objectif en encadré à
+ *  liseré → note bêta discrète → ligne signature → phrase de clôture mise
+ *  en valeur → PS en pied. Texte brut inchangé, échappé par React. */
 function AnnouncementBody({ body }: { body: string }) {
-  const blocks = parseAnnouncementBody(body);
+  const blocks = layoutAnnouncement(parseAnnouncementBody(body));
   return (
     <div className="home-ann-body">
-      {blocks.map((b, i) =>
-        b.kind === "list" ? (
-          <ul key={i} className="home-ann-points">
-            {b.items.map((item, j) => (
-              <li key={j}>{item}</li>
-            ))}
-          </ul>
-        ) : b.kind === "ps" ? (
-          <p key={i} className="home-ann-ps">
-            <span className="home-ann-ps-tag">PS</span> {b.text}
-          </p>
-        ) : (
-          <p key={i}>{b.text}</p>
-        ),
-      )}
+      {blocks.map((b, i) => {
+        if (b.kind === "list") {
+          return (
+            <ul key={i} className="home-ann-features" role="list">
+              {b.items.map((item, j) => (
+                <Reveal as="li" key={j} index={j + 1} className="home-ann-feature">
+                  <span className="home-ann-feature-mark" aria-hidden="true">
+                    {String(j + 1).padStart(2, "0")}
+                  </span>
+                  <span className="home-ann-feature-text">{item}</span>
+                </Reveal>
+              ))}
+            </ul>
+          );
+        }
+        if (b.kind === "ps") {
+          return (
+            <Reveal as="p" key={i} className="home-ann-ps">
+              <span className="home-ann-ps-tag">PS</span> {b.text}
+            </Reveal>
+          );
+        }
+        if (b.role === "note") {
+          return (
+            <Reveal as="p" key={i} className="home-ann-p home-ann-note">
+              <FlaskConical size={16} aria-hidden="true" className="home-ann-note-icon" />
+              <span>{b.text}</span>
+            </Reveal>
+          );
+        }
+        return (
+          <Reveal as="p" key={i} className={`home-ann-p home-ann-${b.role}`}>
+            {b.role === "closer" ? <span className="home-ann-closer-text">{b.text}</span> : b.text}
+          </Reveal>
+        );
+      })}
     </div>
   );
 }
