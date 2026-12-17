@@ -730,6 +730,8 @@ export const en = {
       featuredCta: "Explore Stalingrad",
       unavailable: "Saved maps are temporarily unavailable. Please try again.",
       mapEyebrow: "{category} · Community map",
+      mapImageAlt: "Map image of {title}",
+      mapImageOpen: "Open the map image at full size",
       editEyebrow: "Creator · Map editor",
       editTitle: "Edit map record",
       editLead: "Keep the record and files up to date so players see the current version.",

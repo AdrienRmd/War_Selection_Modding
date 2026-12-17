@@ -15,6 +15,14 @@ import {
 import { ownMaps } from "@/lib/account-server";
 import { canViewCreation, decideVisibilityChange, visibilityValues } from "@/lib/visibility";
 import { inspectCover } from "@/lib/profile";
+import {
+  MAP_PACKAGE_MAX_BYTES,
+  mapPackageContentOk,
+  mapPackageContentType,
+  mapPackageFallbackName,
+  mapPackageKind,
+  storedMapPackageKind,
+} from "@/lib/map-files";
 import { mapCodeLooksPlausible, mapTestStates } from "@/lib/map-code";
 import { TEAM_FORMAT_MAX_LENGTH, checkTeamFormat, teamFormatServerMessages } from "@/lib/team-format";
 import {
@@ -99,12 +107,15 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         throw new HttpError(404, cover ? "没有封面。" : "该地图未提供 ZIP 包，请使用游戏内分享码。");
       const obj = await BUCKET.get(key);
       if (!obj) throw new HttpError(404, "文件未找到。");
+      // m15b — paquet ZIP OU PNG : type et nom de repli déduits de la clé R2
+      // (…/map.png | …/map.zip), puis du nom d'origine ; ancien = ZIP.
+      const kind = storedMapPackageKind(m!.file_key, m!.file_name);
       return new Response(obj.body, {
         headers: {
-          "Content-Type": cover ? m!.cover_type! : "application/zip",
+          "Content-Type": cover ? m!.cover_type! : mapPackageContentType(kind),
           "Content-Disposition": cover
             ? "inline"
-            : `attachment; filename="map.zip"; filename*=UTF-8''${encodeURIComponent(m!.file_name)}`,
+            : `attachment; filename="${mapPackageFallbackName(kind)}"; filename*=UTF-8''${encodeURIComponent(m!.file_name || mapPackageFallbackName(kind))}`,
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "private, no-store",
           "Content-Security-Policy": "default-src 'none'; sandbox",
@@ -184,52 +195,60 @@ async function route(req: Request, ctx: { params: Promise<{ path?: string[] }> }
         throw new HttpError(400, teamFormatServerMessages[teamFormat.problem], `team_format_${teamFormat.problem}`);
       const file = form.get("file");
       const cover = form.get("cover");
-      // SB5 : code de partage OU ZIP — au moins l'un des deux (comme les
-      // mods : code OU fichier). Le refus est serveur, donc toute requête
-      // directe contournant le formulaire est couverte.
+      // SB5 : code de partage OU paquet — au moins l'un des deux (comme les
+      // mods : code OU fichier). m15b : paquet ZIP OU PNG (export image de
+      // carte), extension + signature magique. Le refus est serveur, donc
+      // toute requête directe contournant le formulaire est couverte.
+      const packageKind = file instanceof File ? mapPackageKind(file.name) : "";
       const hasFile =
         file instanceof File &&
+        !!packageKind &&
         file.size >= 4 &&
-        file.name.toLowerCase().endsWith(".zip") &&
-        file.size <= 10 * 1024 * 1024;
+        file.size <= MAP_PACKAGE_MAX_BYTES;
       if (file instanceof File && file.size > 0 && !hasFile)
-        throw new HttpError(400, "地图包必须是 10 MB 以内的 ZIP 文件。");
+        throw new HttpError(400, "地图包必须是 10 MB 以内的 ZIP 或 PNG 文件。", "map_package_invalid");
       if (!hasFile && !input.map_code)
-        throw new HttpError(400, "请填写游戏内分享码，或上传地图 ZIP 包（至少一项）。");
+        throw new HttpError(400, "请填写游戏内分享码，或上传地图 ZIP / PNG 文件（至少一项）。", "map_code_or_package");
+      // m15b — couverture OBLIGATOIRE (au moins 1 image) pour toute nouvelle
+      // soumission de carte ; contrôlée avant tout put R2.
+      if (!(cover instanceof File) || cover.size === 0)
+        throw new HttpError(400, "请上传地图封面图片（PNG 或 JPEG，最大 2 MB）。", "cover_required");
       let fileBytes: Uint8Array<ArrayBuffer> | null = null;
       if (hasFile) {
         fileBytes = new Uint8Array(await (file as File).arrayBuffer());
-        if (
-          fileBytes[0] !== 80 ||
-          fileBytes[1] !== 75 ||
-          !((fileBytes[2] === 3 && fileBytes[3] === 4) || (fileBytes[2] === 5 && fileBytes[3] === 6))
-        )
-          throw new HttpError(400, "文件不是有效的 ZIP 格式。请重新打包。");
+        if (!mapPackageContentOk(packageKind as "zip" | "png", fileBytes))
+          throw new HttpError(
+            400,
+            packageKind === "png"
+              ? "文件不是有效的 PNG 图片。请重新导出地图。"
+              : "文件不是有效的 ZIP 格式。请重新打包。",
+            "map_package_signature",
+          );
       }
-      let coverBytes: Uint8Array | null = null;
-      let coverType: string | null = null;
-      if (cover instanceof File && cover.size) {
-        // MINEUR #3 (audit V2-P4) : même norme que les avatars — magic bytes,
-        // structure parcourable, et purge EXIF/métadonnées AVANT le put R2.
-        // La couverture publiée ne peut plus fuiter de métadonnées (GPS…).
-        const inspection = inspectCover(new Uint8Array(await cover.arrayBuffer()));
-        if ("error" in inspection) throw new HttpError(400, inspection.error);
-        coverBytes = inspection.bytes;
-        coverType = inspection.type;
-      }
+      // MINEUR #3 (audit V2-P4) : même norme que les avatars — magic bytes,
+      // structure parcourable, et purge EXIF/métadonnées AVANT le put R2.
+      // La couverture publiée ne peut plus fuiter de métadonnées (GPS…).
+      const inspection = inspectCover(new Uint8Array(await cover.arrayBuffer()));
+      if ("error" in inspection) throw new HttpError(400, inspection.error);
+      const coverBytes: Uint8Array | null = inspection.bytes;
+      const coverType: string | null = inspection.type;
       const sha = fileBytes
         ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", fileBytes)))
             .map((n) => n.toString(16).padStart(2, "0"))
             .join("")
         : "";
       const attempt = crypto.randomUUID();
-      const key = fileBytes ? `submissions/${id}/${attempt}/map.zip` : "";
+      const key = fileBytes
+        ? `submissions/${id}/${attempt}/${mapPackageFallbackName(packageKind as "zip" | "png")}`
+        : "";
       const coverKey = coverBytes ? `submissions/${id}/${attempt}/cover` : null;
       const now = new Date().toISOString();
       // Both objects are tracked so a failure between or after the puts can
       // never strand a half-uploaded pair in R2 (see finally below).
       if (fileBytes) {
-        await BUCKET.put(key, fileBytes, { httpMetadata: { contentType: "application/zip" } });
+        await BUCKET.put(key, fileBytes, {
+          httpMetadata: { contentType: mapPackageContentType(packageKind as "zip" | "png") },
+        });
         uploaded.push(key);
       }
       if (coverBytes && coverKey) {

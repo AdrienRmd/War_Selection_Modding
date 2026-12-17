@@ -727,6 +727,8 @@ export const fr: CatalogShape = {
       featuredCta: "Explorer Stalingrad",
       unavailable: "Les cartes sauvegardées sont momentanément indisponibles. Réessayez plus tard.",
       mapEyebrow: "{category} · Carte communautaire",
+      mapImageAlt: "Image de la carte {title}",
+      mapImageOpen: "Ouvrir l'image de la carte en taille réelle",
       editEyebrow: "Créateur · Éditeur de carte",
       editTitle: "Modifier la fiche de carte",
       editLead: "Tenez la fiche et les fichiers à jour pour que les joueurs voient la version actuelle.",

@@ -29,6 +29,7 @@ import { SubmissionForm } from "@/components/submission-form";
 import { TeamFormatBadge } from "@/components/team-format-badge";
 import { catalogs } from "@/lib/i18n/catalog";
 import type { Locale } from "@/lib/i18n";
+import { validCoverFile } from "./fixtures/map-cover";
 
 const ORIGIN = "http://localhost:8787";
 const AUTHOR_ID = "22222222-2222-4222-8222-222222222222";
@@ -191,6 +192,7 @@ const submit = (extra: Record<string, string>) => {
     ...extra,
   };
   for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  f.set("cover", validCoverFile()); // m15b : couverture obligatoire
   return atlasPost(
     new Request(`${ORIGIN}/api/atlas/submissions`, {
       method: "POST",

@@ -1,9 +1,16 @@
 "use client";
 import { T, useI18n } from "@/components/i18n";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "@/components/site-link";
-import { UploadCloud, CheckCircle2, ArrowUpRight, ShieldCheck, FileArchive } from "lucide-react";
+import {
+  UploadCloud,
+  CheckCircle2,
+  ArrowUpRight,
+  ShieldCheck,
+  FileArchive,
+  RotateCcw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,13 +34,32 @@ import {
 } from "@/components/team-format-field";
 import { TeamFormatBadge } from "@/components/team-format-badge";
 import { checkTeamFormat } from "@/lib/team-format";
+import {
+  MAP_COVER_ACCEPT,
+  MAP_PACKAGE_ACCEPT,
+  mapCoverProblem,
+  mapPackageProblem,
+} from "@/lib/map-files";
+import {
+  MAP_DRAFT_DEBOUNCE_MS,
+  browserMapDraftStorage,
+  clearMapDraft,
+  emptyMapDraft,
+  loadMapDraft,
+  saveMapDraft,
+  type MapDraft as SavedMapDraft,
+  type MapDraftFields,
+} from "@/lib/map-draft";
 
 /** Assistant multi-étapes (15/12/2026, demande joueur) : une question à la
  *  fois — 01 nom + auteur (prérempli SB7-a), 02 joueurs max + type, 03
  *  description + mods requis, 04 code de partage + fichiers, 05
  *  récapitulatif + autorisation + envoi. Aucun champ retiré ; un seul
  *  ajouté (17/12/2026, m14) : « Format des équipes » (team_format, étape 02,
- *  optionnel, validé client ET serveur — lib/team-format.ts) :
+ *  optionnel, validé client ET serveur — lib/team-format.ts).
+ *  m15b (17/12/2026) : paquet ZIP OU PNG (lib/map-files.ts), couverture
+ *  OBLIGATOIRE (client + serveur 400 cover_required), brouillon local
+ *  auto-sauvegardé (lib/map-draft.ts, même UX que le formulaire mod) :
  *  même <form>, mêmes noms de champs, mêmes garde-fous serveur (l'API
  *  /api/atlas/submissions est inchangée) — les panneaux restent montés
  *  (hidden), la saisie survit aux allers-retours. L'aperçu live (aside,
@@ -62,6 +88,98 @@ export function SubmissionForm({
     [coverUrl, setCoverUrl] = useState("");
   const formEl = useRef<HTMLFormElement>(null);
   const wizard = useRef<SubmitWizardHandle>(null);
+  /* m15b — brouillon auto-sauvegardé (localStorage de l'appareil, jamais le
+   * serveur ; lib/map-draft.ts). `draftOffer` = brouillon trouvé à
+   * l'ouverture, en attente du choix Reprendre / Recommencer ; tant que le
+   * choix n'est pas fait, aucune écriture (le brouillon reste intact).
+   * `seed` = valeurs initiales des champs non contrôlés ; une reprise
+   * remonte l'assistant (clé `formKey`) avec ces valeurs. */
+  const [seed, setSeed] = useState<MapDraftFields>({ ...emptyMapDraft, author: initialAuthor });
+  const [formKey, setFormKey] = useState(0);
+  const [draftOffer, setDraftOffer] = useState<SavedMapDraft | null>(null);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+  const draftReady = useRef(false);
+  const draftClosed = useRef(false);
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stepRef = useRef(0);
+  const categoryRef = useRef("历史战役");
+  useEffect(() => {
+    // Lecture différée en macrotâche (règle react-hooks/set-state-in-effect) :
+    // localStorage n'existe qu'au client, après hydratation.
+    const timer = setTimeout(() => {
+      const found = loadMapDraft(browserMapDraftStorage(), Date.now(), initialAuthor);
+      if (found) setDraftOffer(found);
+      else draftReady.current = true;
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+    };
+  }, [initialAuthor]);
+  const collectDraft = (form: HTMLFormElement): MapDraftFields => {
+    const data = new FormData(form);
+    const text = (key: string) => String(data.get(key) ?? "");
+    return {
+      title: text("title"),
+      author: text("author"),
+      players: text("players"),
+      team_format: text("team_format"),
+      category: categoryRef.current,
+      summary: text("summary"),
+      description: text("description"),
+      mods: text("mods"),
+      map_code: text("map_code"),
+    };
+  };
+  const writeDraft = () => {
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = null;
+    if (!draftReady.current || draftClosed.current || !formEl.current) return;
+    const now = Date.now();
+    if (
+      saveMapDraft(
+        browserMapDraftStorage(),
+        collectDraft(formEl.current),
+        stepRef.current,
+        now,
+        initialAuthor,
+      )
+    )
+      setDraftSavedAt(now);
+  };
+  // Débounce ~1 s pendant la saisie.
+  const scheduleDraft = () => {
+    if (!draftReady.current || draftClosed.current) return;
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = setTimeout(writeDraft, MAP_DRAFT_DEBOUNCE_MS);
+  };
+  const resumeDraft = () => {
+    if (!draftOffer) return;
+    const { data, step, savedAt } = draftOffer;
+    setSeed(data);
+    setPlayers(data.players);
+    setTeamFormat(data.team_format);
+    setMapCode(data.map_code);
+    setCategory(data.category);
+    categoryRef.current = data.category;
+    setFormKey((k) => k + 1);
+    stepRef.current = step;
+    draftReady.current = true;
+    setDraftSavedAt(savedAt);
+    setDraftOffer(null);
+    // Après le rendu des valeurs restaurées : aperçu à jour, puis retour à
+    // l'étape enregistrée.
+    setTimeout(() => {
+      readNow();
+      wizard.current?.goTo(step);
+    }, 0);
+  };
+  const discardDraft = () => {
+    clearMapDraft(browserMapDraftStorage());
+    setDraftOffer(null);
+    draftReady.current = true;
+    setDraftSavedAt(null);
+  };
   /* Chantier F — aperçu live : le formulaire est en champs natifs, on relit
    * les valeurs au fil de la frappe (délégation d'événement sur le <form>,
    * léger délai anti-rebond) ; catégorie/couverture suivent leurs états.
@@ -126,28 +244,31 @@ export function SubmissionForm({
     data.set("rights", String(rights));
     const file = data.get("file");
     const cover = data.get("cover");
-    // SB5 : code de partage OU ZIP — au moins l'un des deux. Le serveur
-    // revalide (le contournement par requête directe est couvert par les
-    // tests) ; ce contrôle ne sert qu'au message immédiat côté client.
+    // SB5 : code de partage OU paquet (ZIP / PNG, m15b) — au moins l'un des
+    // deux. Le serveur revalide (le contournement par requête directe est
+    // couvert par les tests) ; ce contrôle ne sert qu'au message immédiat.
     const hasCode = normalizeMapCode(String(data.get("map_code") || "")) !== "";
     const hasFile = file instanceof File && file.size > 0;
     if (!hasCode && !hasFile) {
-      setError("请填写游戏内分享码，或上传地图 ZIP 包（至少一项）。");
+      setError("请填写游戏内分享码，或上传地图 ZIP / PNG 文件（至少一项）。");
       wizard.current?.revealField("map_code");
       return;
     }
-    if (
-      hasFile &&
-      (!(file instanceof File) ||
-        !file.name.toLowerCase().endsWith(".zip") ||
-        file.size > 10 * 1024 * 1024)
-    ) {
-      setError("请选择 10 MB 以内的地图 ZIP 包。");
+    if (hasFile && mapPackageProblem(file as File)) {
+      setError("请选择 10 MB 以内的地图 ZIP 或 PNG 文件。");
       wizard.current?.revealField("file");
       return;
     }
-    if (cover instanceof File && cover.size > 2 * 1024 * 1024) {
-      setError("封面不能超过 2 MB。");
+    // m15b — couverture OBLIGATOIRE (même règle que le serveur).
+    const coverIssue = mapCoverProblem(cover instanceof File ? cover : null);
+    if (coverIssue) {
+      setError(
+        coverIssue === "missing"
+          ? "请上传地图封面图片（PNG 或 JPEG，最大 2 MB）。"
+          : coverIssue === "size"
+            ? "封面不能超过 2 MB。"
+            : "封面仅支持 PNG 或 JPEG 图片。",
+      );
       wizard.current?.revealField("cover");
       return;
     }
@@ -186,7 +307,14 @@ export function SubmissionForm({
         wizard.current?.revealField("team_format");
         return;
       }
-      if (!r.ok) throw new Error(d.error);
+      if (!r.ok) {
+        if (d.code === "cover_required") wizard.current?.revealField("cover");
+        throw new Error(d.error);
+      }
+      // m15b — envoi réussi : brouillon local purgé, plus aucune écriture.
+      draftClosed.current = true;
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+      clearMapDraft(browserMapDraftStorage());
       setDone(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "提交失败，内容仍保留，请重试。");
@@ -241,9 +369,31 @@ export function SubmissionForm({
           ref={formEl}
           noValidate
           onSubmit={submit}
-          onInput={(e) => scheduleRead(e.currentTarget)}
+          onInput={(e) => {
+            scheduleRead(e.currentTarget);
+            scheduleDraft();
+          }}
         >
+          {draftOffer && (
+            <div className="notice map-draft-offer" role="status">
+              <p>
+                {tk("submit.mapDraft.found", {
+                  date: new Date(draftOffer.savedAt).toLocaleString(),
+                })}
+              </p>
+              <div className="review-buttons">
+                <Button type="button" className="button primary" onClick={resumeDraft}>
+                  {tk("submit.mapDraft.resume")}
+                </Button>
+                <Button type="button" className="button" onClick={discardDraft}>
+                  <RotateCcw size={16} aria-hidden="true" />
+                  {tk("submit.mapDraft.restart")}
+                </Button>
+              </div>
+            </div>
+          )}
           <SubmitWizard
+            key={formKey}
             ref={wizard}
             banner={
               error ? (
@@ -267,6 +417,7 @@ export function SubmissionForm({
                         required
                         minLength={2}
                         maxLength={60}
+                        defaultValue={seed.title}
                         placeholder={t("例如：伏尔加河防线")}
                       />
                     </label>
@@ -277,7 +428,7 @@ export function SubmissionForm({
                         required
                         minLength={2}
                         maxLength={40}
-                        defaultValue={initialAuthor}
+                        defaultValue={seed.author}
                         placeholder={t("公开显示的创作者名称")}
                       />
                       {initialAuthor && (
@@ -319,7 +470,9 @@ export function SubmissionForm({
                         value={category}
                         onValueChange={(c) => {
                           setCategory(c);
+                          categoryRef.current = c;
                           setDraft((d) => ({ ...d, category: c }));
+                          scheduleDraft();
                         }}
                       >
                         <SelectTrigger aria-label={t("地图类型")}>
@@ -351,6 +504,7 @@ export function SubmissionForm({
                         required
                         minLength={10}
                         maxLength={180}
+                        defaultValue={seed.summary}
                         placeholder={t("10–180 字，介绍这张地图最值得玩的地方")}
                       />
                     </label>
@@ -362,6 +516,7 @@ export function SubmissionForm({
                         minLength={30}
                         maxLength={6000}
                         rows={7}
+                        defaultValue={seed.description}
                         placeholder={t(
                           "至少 30 字。说明胜利条件、阵营设置、安装/导入方法、已知问题及实际测试情况。",
                         )}
@@ -369,7 +524,8 @@ export function SubmissionForm({
                     </label>
                     <MapModsField
                       name="mods"
-                      defaultValue=""
+                      defaultValue={seed.mods}
+                      onChange={scheduleDraft}
                       suggestions={modSuggestions}
                       label="所需 Mod 与加载顺序（选填）"
                     />
@@ -380,7 +536,9 @@ export function SubmissionForm({
                 id: "share",
                 label: tk("submit.mapSteps.share"),
                 heading: t("上传地图包与封面"),
-                intro: t("没有 ZIP 包？只填分享码也可以投稿。文件在审核前保持私有。"),
+                intro: t(
+                  "没有 ZIP / PNG 文件？只填分享码也可以投稿；封面图片必填。文件在审核前保持私有。",
+                ),
                 content: (
                   <>
                     <label>
@@ -390,7 +548,7 @@ export function SubmissionForm({
                         maxLength={150}
                         value={mapCode}
                         onChange={(e) => setMapCode(e.target.value)}
-                        placeholder={t("例如：map-1c54042c，与 ZIP 包至少提供一项")}
+                        placeholder={t("例如：map-1c54042c，与 ZIP / PNG 文件至少提供一项")}
                       />
                       {mapCode.trim() && !mapCodeLooksPlausible(mapCode) && (
                         <small className="field-warning" role="status">
@@ -406,30 +564,31 @@ export function SubmissionForm({
                       <label className="upload-box">
                         <FileArchive size={30} />
                         <strong>
-                          <T text={fileName || "选择地图 ZIP 包"} />
+                          <T text={fileName || "选择地图 ZIP / PNG 文件"} />
                         </strong>
                         <span>
-                          <T text={"选填 · 最大 10 MB · 与分享码至少提供一项"} />
+                          <T text={"选填 · ZIP / PNG · 最大 10 MB · 与分享码至少提供一项"} />
                         </span>
                         <Input
                           type="file"
                           name="file"
-                          accept=".zip,application/zip"
+                          accept={MAP_PACKAGE_ACCEPT}
                           onChange={(e) => setFileName(e.target.files?.[0]?.name || "")}
                         />
                       </label>
                       <label className="upload-box">
                         <UploadCloud size={30} />
                         <strong>
-                          <T text={coverName || "添加地图封面"} />
+                          <T text={coverName || "添加地图封面（必填）"} />
                         </strong>
                         <span>
-                          <T text={"选填 · PNG / JPEG · 最大 2 MB"} />
+                          <T text={"必填 · PNG / JPEG · 最大 2 MB"} />
                         </span>
                         <Input
                           type="file"
                           name="cover"
-                          accept="image/png,image/jpeg"
+                          required
+                          accept={MAP_COVER_ACCEPT}
                           onChange={onCoverChange}
                         />
                       </label>
@@ -489,7 +648,7 @@ export function SubmissionForm({
                       <span>
                         <T
                           text={
-                            "我拥有或已获授权分享上述内容，同意审核通过后公开地图资料、作者名、封面及地图 ZIP 包。我已阅读"
+                            "我拥有或已获授权分享上述内容，同意审核通过后公开地图资料、作者名、封面及地图文件（ZIP / PNG）。我已阅读"
                           }
                         />
                         <Link className="text-link inline-link" href="/guidelines" target="_blank">
@@ -513,8 +672,16 @@ export function SubmissionForm({
             }
             onStep={(i) => {
               if (i === MAP_STEPS - 1) readNow();
+              // m15b — sauvegarde immédiate du brouillon à chaque étape.
+              stepRef.current = i;
+              writeDraft();
             }}
           />
+          <p className="meta muted map-draft-note">
+            {tk("submit.mapDraft.note")}
+            {draftSavedAt !== null &&
+              ` ${tk("submit.mapDraft.saved", { time: new Date(draftSavedAt).toLocaleTimeString() })}`}
+          </p>
         </form>
         {/* 16/12/2026 — équilibre de page : la curation (01/02/03) passe sous
           l'assistant, compacte, dans la colonne principale ; l'aperçu live

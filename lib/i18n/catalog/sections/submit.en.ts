@@ -30,6 +30,14 @@ export const submitEn = {
     confirm: "Review & confirmation",
     confirmIntro: "Check your answers, confirm the sharing terms, then submit for review.",
   },
+  /** m15b (17/12/2026) — brouillon local du formulaire carte (lib/map-draft.ts). */
+  mapDraft: {
+    found: "An unfinished map draft was found on this device (saved {date}). The map file and cover must be selected again.",
+    resume: "Resume draft",
+    restart: "Start over",
+    note: "Your draft is saved automatically on this device (files and images excluded), never on the server, and cleared after a successful submission.",
+    saved: "Last saved: {time}",
+  },
   modHeadings: {
     setup: "Mod type & usage",
     setupIntro: "How your mod is classified and how usable it currently is.",
@@ -72,7 +80,7 @@ export const submitEn = {
     mods: "Required mods",
     mapCode: "Share code",
     modCode: "Mod codes",
-    file: "Map ZIP",
+    file: "Map file (ZIP / PNG)",
     modFile: "Mod file",
     cover: "Cover image",
     source: "Source link",
