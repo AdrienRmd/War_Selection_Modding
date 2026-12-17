@@ -1,0 +1,10 @@
+[Unit]
+Description=WS ATLAS - purge a-purger chaque jour a 05:05 Europe/Paris (apres le nightly de 03:10)
+
+[Timer]
+OnCalendar=*-*-* 05:05:00 Europe/Paris
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

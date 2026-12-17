@@ -17,6 +17,25 @@
 # Usage : cd ~/war_selecion && flock -w 600 /run/user/1000/ws-d1-ecriture.lock bash deploy/vps/apply-0035.sh
 #         DRY_RUN=1 bash deploy/vps/apply-0035.sh   (backup + état seulement)
 #         STATE_DIR=/tmp/copie/.wrangler/state DRY_RUN=1 bash deploy/vps/apply-0035.sh
+#
+# PATRON DES FUTURS apply-NNNN.sh (depuis le 18/12/2026, mission retention-pre-backups) :
+# NE PLUS recopier le bloc « 1/4 backup frais » ci-dessous (tar avec la base
+# brute + copie .sqlite non compressée, sans rétention : disque à 99 % le
+# 17/12). Le remplacer par lib-backup-retention.sh (tar sans les bases + copie
+# cohérente COMPRESSÉE, garde disque 3 paliers, manifeste, rétention par
+# déplacement vers ~/backups/a-purger-<date>/) :
+#     . deploy/vps/lib-backup-retention.sh
+#     ret_init "NNNN" "$STATE_DIR" "$STAMP"   # trap EXIT : sortie sans succès → FAILED au manifeste
+#     ...préconditions...
+#     echo "[NNNN] 1/4 backup frais (lib-backup-retention)"
+#     ret_backup $TABLES || exit $?           # exporte BACKUP ; rc 3 = refus (place) ;
+#                                             # BACKUP_OVERRIDE="<motif>" → dumps de table calibrés
+#     ...
+#     if [ "$DRY_RUN" = "1" ]; then ...; ret_mark DRY_RUN; exit 0; fi
+#     ...application + vérifications...
+#     ret_mark APPLIED                        # dernière ligne : déclenche la rétention
+# Les apply 0009→0035 existants ne sont PAS réécrits (rejouables tels quels).
+# Retrouver un pre-* écarté : deploy/vps/lib-backup-retention.sh locate <fichier>.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

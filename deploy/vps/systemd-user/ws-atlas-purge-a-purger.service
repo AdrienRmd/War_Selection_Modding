@@ -1,0 +1,16 @@
+[Unit]
+Description=WS ATLAS - purge de ~/backups/a-purger-*/ (>48h ET nightly verifie)
+Documentation=file:///home/ubuntu/war_selecion/deploy/vps/purge-a-purger.sh
+# Supprime uniquement les elements de a-purger-*/ arrives depuis >48h ET
+# couverts par un nightly ws-atlas VERIFIE (sha256 + gzip -t + restauration
+# temporaire + integrity_check). Nightly non verifiable => rien supprime,
+# unite en echec. Journal : ~/ws-atlas-logs/purge-a-purger.log.
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ubuntu/war_selecion
+ExecStart=/home/ubuntu/war_selecion/deploy/vps/purge-a-purger.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=20min

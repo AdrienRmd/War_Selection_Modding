@@ -220,6 +220,34 @@ sudo chown -R wsatlas:wsatlas /opt/ws-atlas/.wrangler
 sudo systemctl start ws-atlas
 ```
 
+### Pre-backups des migrations (`apply-NNNN.sh`) — rétention (18/12/2026)
+
+Les futurs `apply-NNNN.sh` sourcent `deploy/vps/lib-backup-retention.sh`
+(patron : en-tête d'`apply-0035.sh`). Chaque apply écrit dans `~/backups` :
+`pre-<id>-<stamp>.tar.gz` (état **sans** les bases, quelques Mo) + une copie
+cohérente compressée par base (`…-<hash>.sqlite.gz`, ou `…-<hash>.sql.gz` si la
+place est juste), ou des dumps de table calibrés `…-<table>.restore.sql`
+(`BACKUP_OVERRIDE="<motif>"`, disque presque plein). Manifeste :
+`~/backups/.retention/applied.log` (JSONL). Après un apply réussi, les pre-*
+hors des 2 derniers ids réussis sont **déplacés** vers `~/backups/a-purger-<date>/` ;
+le timer user `ws-atlas-purge-a-purger` les supprime après 48 h si un nightly
+vérifié les couvre. Urgence disque > 92 % : `ws-backup-emergency-purge`.
+
+Retrouver un pre-backup (cherche `~/backups` puis `a-purger-*/`) :
+
+```sh
+deploy/vps/lib-backup-retention.sh locate pre-0036-20261220-101500-<hash>.sqlite.gz
+```
+
+Restaurer une copie cohérente (service arrêté, sous `ws-d1-ecriture.lock`) :
+
+```sh
+f=$(deploy/vps/lib-backup-retention.sh locate <fichier>.sqlite.gz)
+gzip -dc "$f" > /chemin/copie.sqlite && sqlite3 /chemin/copie.sqlite "PRAGMA integrity_check"
+# .sql.gz : gzip -dc "$f" | sqlite3 /chemin/copie.sqlite
+# .restore.sql : sqlite3 <base D1> < "$f"   (rejoue DELETE + INSERT de la table)
+```
+
 Automatisez avec un cron root, par exemple quotidien à 4 h :
 
 ```

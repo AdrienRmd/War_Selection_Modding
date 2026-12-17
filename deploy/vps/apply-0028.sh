@@ -16,6 +16,10 @@
 # Usage : cd ~/war_selecion && flock -w 600 /run/user/1000/ws-d1-ecriture.lock bash deploy/vps/apply-0028.sh
 #         DRY_RUN=1 bash deploy/vps/apply-0028.sh   (backup + état seulement)
 #         STATE_DIR=/tmp/copie/.wrangler/state DRY_RUN=1 bash deploy/vps/apply-0028.sh
+#
+# 18/12/2026 : le bloc « 1/4 backup frais » de ce patron est REMPLACÉ pour les
+# futurs apply par deploy/vps/lib-backup-retention.sh — voir l'en-tête
+# d'apply-0035.sh (patron à jour). Ce script reste rejouable tel quel.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
