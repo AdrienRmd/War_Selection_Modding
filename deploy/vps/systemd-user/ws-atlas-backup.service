@@ -1,0 +1,20 @@
+[Unit]
+Description=WS ATLAS - sauvegarde nocturne D1+R2 (tar STATE_DIR + copies SQLite coherentes)
+Documentation=file:///home/ubuntu/war_selecion/deploy/vps/backup-nightly.sh
+# Lecture seule sur le STATE_DIR (pas de ws-d1-ecriture.lock : le site ecrit
+# sans ce verrou ; la coherence vient de l'API backup SQLite + integrity_check).
+# Le script prend lui-meme son verrou anti-chevauchement (flock -n
+# ~/ws-atlas-logs/.ws-atlas-backup.lock). Journal JSONL dedie :
+# ~/ws-atlas-logs/backup-nightly.log ; archives : ~/backups/ws-atlas-nightly-*.
+# Fail-closed : echec = exit non nul, fichiers du run supprimes, retention
+# non appliquee.
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ubuntu/war_selecion
+ExecStart=/home/ubuntu/war_selecion/deploy/vps/backup-nightly.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+# tar + 2x (backup SQLite 947M + integrity_check + gzip) ~ 2 min ; marge large.
+TimeoutStartSec=20min

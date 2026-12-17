@@ -1,0 +1,11 @@
+[Unit]
+Description=WS ATLAS - sauvegarde nocturne D1+R2 chaque jour a 03:10 Europe/Paris
+
+[Timer]
+OnCalendar=*-*-* 03:10:00 Europe/Paris
+# Run manque (VPS arrete a 03:10) : rattrape au demarrage.
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
