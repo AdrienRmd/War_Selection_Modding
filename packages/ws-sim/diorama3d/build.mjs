@@ -135,6 +135,9 @@ const DIO_JS = DIO_FILES.map((f) => "/* ── " + f.slice(HERE.length + 1) + " 
     if (!f.melee) errs.push(t + " : melee absent");
     if (f.proj) { if (!D.SHAPES.includes(f.proj.shape)) errs.push(t + " : forme " + f.proj.shape); tok(f.proj.color, t + ".proj"); }
     for (const it of [...(f.impact || []), ...(f.melee || []), ...((f.muzzle && f.muzzle.prims) || [])]) { if (!PALL.has(it.p)) errs.push(t + " : primitive inconnue " + it.p); tok(it.color, t + "." + it.p); }
+    /* diorama-v4b : effets de marche (roll : dust | smoke) et projectile secondaire (proj.alt) */
+    for (const it of f.roll || []) { if (it.p !== "dust" && it.p !== "smoke") errs.push(t + " : roll.p ∉ {dust, smoke} : " + it.p); tok(it.color, t + ".roll"); }
+    if (f.proj && f.proj.alt) { if (!D.SHAPES.includes(f.proj.alt.shape)) errs.push(t + " : alt.forme " + f.proj.alt.shape); tok(f.proj.alt.color, t + ".proj.alt"); }
     (sigs[sigOf(f)] ||= []).push(t);
   }
   for (const [t, d] of Object.entries(D.TYPES)) if (!D.FX[t]) errs.push(t + " : aucun effet");
@@ -1090,11 +1093,12 @@ for (const side of ["A", "B"]) {
 const soldiers = {};
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _v = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
-const AX_Y = new THREE.Vector3(0, 1, 0), AX_X = new THREE.Vector3(1, 0, 0);
+const AX_Y = new THREE.Vector3(0, 1, 0), AX_X = new THREE.Vector3(1, 0, 0), AX_Z = new THREE.Vector3(0, 0, 1);
 /* Matrice d'un soldat : debout (e = 0) → couché (e = 1), balancement de marche. */
-function soldierMatrix(f, i, e, bob, out, dx = 0, dz = 0) {
+function soldierMatrix(f, i, e, bob, out, dx = 0, dz = 0, pitch = 0, yaw = 0) {
   const sp = f.spots[i], k = f.k;
-  _q.setFromAxisAngle(AX_Y, sp.ry);
+  _q.setFromAxisAngle(AX_Y, sp.ry + yaw);
+  if (pitch) _q.multiply(_q2.setFromAxisAngle(AX_Z, pitch)); // diorama-v4b : tangage (recul / bras d'engin)
   if (e > 0) {
     _q.multiply(_q2.setFromAxisAngle(AX_X, k.tilt * e * sp.fallSide));
     _q.multiply(_q2.setFromAxisAngle(AX_Y, sp.fallAngle * e * k.twist));
@@ -1115,7 +1119,7 @@ function buildFormation(f) {
     const [col, row] = f.slots[i];
     const x = -face * row * sx + (rng() - 0.5) * 0.2 * k.sx;
     const z = f.laneZ + (col - (f.front - 1) / 2) * sz + (rng() - 0.5) * 0.22 * k.sz;
-    spots.push({ x, z, ry: (rng() - 0.5) * 0.24 + (f.side === "A" ? 0 : Math.PI), fallAngle: (rng() - 0.5) * 0.9, fallSide: rng() < 0.5 ? 1 : -1, walk: rng() * Math.PI * 2 });
+    spots.push({ x, z, ry: (rng() - 0.5) * 0.24 + (f.side === "A" ? 0 : Math.PI), fallAngle: (rng() - 0.5) * 0.9, fallSide: rng() < 0.5 ? 1 : -1, walk: rng() * Math.PI * 2, row });
   }
   const api = { ...f, k, group, spots, face, total: f.count };
   const geos = f.type ? DIO.model(f.type, f.variant) : geoOf(f.kind);
@@ -1136,6 +1140,20 @@ function buildFormation(f) {
     shadows.setMatrixAt(i, _m.compose(_v.set(sp.x, 0.02, sp.z), _q, api.shadowScale));
   }
   group.add(shadows);
+  /* diorama-v4b : effets de MARCHE du type (fx.roll) — poussière de roulage,
+     fumée d'échappement ; émis seulement quand la formation marche. */
+  const dfx = f.type ? DIO.fxOf(f.type, f.variant) : null;
+  api.rear = !!(dfx && dfx.proj && dfx.proj.rear);
+  if (dfx && dfx.roll) FXCORE.roller(dfx.roll, {
+    n: f.count, face,
+    walking: () => !!api.walkNow,
+    pos: (i, t, out) => {
+      if (soldiers[api.key][i].fallT <= t) return false;
+      const sp = spots[i];
+      out.x = group.position.x + sp.x; out.z = group.position.z + sp.z;
+      return true;
+    },
+  });
 
   /* Billboard : hampe + fanion du camp + ÉCUSSON (pictogramme du type)
      + barre de vie (canvas régénérable). */
@@ -1453,6 +1471,12 @@ const iconOf = (f) => (f ? f.side + "-" + f.kind : null);
    planMiss ; aléa haché, le RNG seedé n'est pas consommé). */
 function dioShot(sf, F, pj, a, tf) {
   const T0 = sf.type;
+  if (sf.firstShotT == null || a.t0 < sf.firstShotT) sf.firstShotT = a.t0;
+  /* diorama-v4b : départs déplacés SANS tirage RNG (le log ne bouge pas).
+     launchSpread "front" : volée tirée du premier rang ; rear : MG à l'arrière
+     de l'engin retourné, donc côté ennemi. */
+  if (pj.launchSpread === "front") a.from.x += sf.face * (0.4 + 0.5 * (sf.depth || 2));
+  if (pj.rear) a.from.x += sf.face * 1.0;
   FXCORE.log(T0, "launch", a.t0);
   FXCORE.log(T0, "impact", a.t0 + a.dur);
   if (F.muzzle) {
@@ -1460,7 +1484,7 @@ function dioShot(sf, F, pj, a, tf) {
     const m = F.muzzle, at = a.from;
     if (m.flash) FXCORE.emit("flash", { scale: m.flash }, a.t0, at, at, T0);
     if (m.smoke) FXCORE.emit("smoke", { at: "from", n: m.smoke, size: m.size || 0.6, life: m.life || 1.5, drift: m.drift, line: m.line }, a.t0, a.to, at, T0);
-    FXCORE.play(m.prims, a.t0, a.to, a.from, T0); // at:"from" → bouche
+    FXCORE.play(m.prims, a.t0, a.to, a.from, T0, 1, sf); // at:"from" → bouche ; sf : recoil (P2)
   }
   FXCORE.play(F.impact, a.t0 + a.dur, a.to, a.from, T0);
   const n = (pj.perShot || 1) - 1, ai = arrowsPlan.length;
@@ -1472,6 +1496,20 @@ function dioShot(sf, F, pj, a, tf) {
     if (F.muzzle && F.muzzle.flash && F.muzzle.each) FXCORE.emit("flash", { scale: F.muzzle.flash }, t0, a.from, a.from, T0);
     FXCORE.play((F.impact || []).filter((x) => x.p !== "boom" || pj.boom), t0 + a.dur, to, a.from, T0, 0.5);
   }
+  /* diorama-v4b : arme secondaire (proj.alt, ex. MG de caisse du char
+     rhomboïdal) — rafale VISUELLE en plus du coup du log (extra). */
+  const alt = pj.alt;
+  if (alt) {
+    const apj = pj.altPj || (pj.altPj = { shape: "tracer", len: 0.4, thick: 0.014, arc: 0.2, slow: 0.4, y0: pj.y0, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 1, gap: 0, spread: 0, ...alt, impact: undefined, dioType: pj.dioType, dioVariant: pj.dioVariant, color: new THREE.Color(DIO.TOKENS[alt.color] || DIO.TOKENS.tracer).getHex() });
+    for (let k = 0; k < (alt.perShot || 1); k++) {
+      const t0 = a.t0 + (alt.delay || 0.15) + k * (alt.gap || 0.06), sp = alt.spread || 2;
+      const to = a.to.clone(); to.x += (hrand(ai + 50021, k * 3) - 0.5) * sp; to.z += (hrand(ai + 50021, k * 3 + 1) - 0.5) * sp * 2; to.y = 0.05;
+      const from = a.from.clone(); from.y = alt.y0 ?? from.y; from.z += (hrand(ai + 50021, k * 3 + 2) - 0.5) * 0.8;
+      arrowsPlan.push({ t0, dur: a.dur * (alt.slow || 0.4) / (pj.slow || 1), from, to, hit: null, miss: true, extra: true, repli: a.repli, arc: alt.arc ?? 0.2, rz: 0, pj: apj });
+      FXCORE.log(T0, "extra", t0);
+      if (alt.impact) FXCORE.play(alt.impact, t0 + a.dur * (alt.slow || 0.4) / (pj.slow || 1), to, from, T0, 1);
+    }
+  }
 }
 /* diorama-v4 : frappe propre au type source (×1,5 sous un choc) — effet
    seul, aucun tirage du RNG seedé. */
@@ -1481,7 +1519,7 @@ function dioMelee(t0, at, srcF, mul = 1) {
   if (!M) return;
   FXCORE.log(srcF.type, "melee", t0);
   const from = at.clone(); from.x -= (srcF.face || (srcF.side === "A" ? 1 : -1)) * 2.5;
-  FXCORE.play(M, t0, at, from, srcF.type, mul);
+  FXCORE.play(M, t0, at, from, srcF.type, mul, srcF); // srcF : recoil / lunge (P2)
 }
 function makeBurst(t0, at, kind, srcF) {
   dioMelee(t0, at, srcF, kind === "choc" ? 1.5 : 1);
@@ -1819,11 +1857,25 @@ function renderJournal(t) {
   }
 }
 
+/* diorama-v4b : proj.rear (tachanka, MG tournée vers l'arrière) — la
+   formation fait demi-tour (0,8 s) juste avant son PREMIER tir du plan et
+   reste en batterie ensuite : f(t) seulement (scrub exact). */
+const REAR_TURN = 0.8;
+function rearYaw(f, t) {
+  const t1 = f.firstShotT;
+  if (t1 == null || t <= t1 - REAR_TURN) return 0;
+  const u = Math.min(1, (t - (t1 - REAR_TURN)) / REAR_TURN);
+  return Math.PI * u * u * (3 - 2 * u);
+}
 /* ── Rendu des soldats à l'instant t ─────────────────────────────────── */
 function renderSoldiers(t, movers) {
   for (const f of built) {
     // seule une formation qui bouge marche (avance OU repli : même pas)
     const walking = !!movers && movers.has(keyOf(f));
+    f.walkNow = walking; // diorama-v4b : effets de marche (FXCORE.roller)
+    /* diorama-v4b : recul / balancier / bras (recoil) et pas en avant (lunge), f(t) */
+    const AN = FXCORE.hasAnim(f.key) ? FXCORE.anim(f.key, t) : null;
+    const yawNow = f.rear ? rearYaw(f, t) : 0;
     const amp = f.kind === "elephant" ? 0.18 : f.role === "shock" || f.kind === "horsearcher" ? 0.16 : f.role === "siege" ? 0.04 : 0.12;
     const freq = f.kind === "elephant" ? 3.2 : 6.4;
     const gx = f.group.position.x, gz = f.group.position.z;
@@ -1835,8 +1887,10 @@ function renderSoldiers(t, movers) {
       const e = 1 - Math.pow(1 - q, 3);
       const bob = walking && !down ? Math.abs(Math.sin(t * freq + f.spots[i].walk)) * amp : 0;
       // tombé : figé à sa position de mort (monde) → décalage local vs formation
-      const dx = down ? sd.dx - gx : 0, dz = down ? sd.dz - gz : 0;
-      soldierMatrix(f, i, e, bob, _m, dx, dz);
+      let dx = down ? sd.dx - gx : 0, pitch = 0;
+      const dz = down ? sd.dz - gz : 0;
+      if (AN && !down) { dx += f.face * (AN.dx + (AN.lunge && f.spots[i].row < AN.ranks ? AN.lunge : 0)); pitch = AN.pitch; }
+      soldierMatrix(f, i, e, bob, _m, dx, dz, pitch, f.rear ? (down ? rearYaw(f, sd.fallT) : yawNow) : 0);
       for (const s of f.slots) {
         // armes : lâchées à mi-chute
         if (s.weapon && e > 0.5) s.mesh.setMatrixAt(i, _m2.compose(ZERO, _q.identity(), ZERO));
@@ -1933,8 +1987,13 @@ FXCORE.flush(booms, quakes); // diorama-v4 : boom / cratère / tremblement des t
 booms.sort((x, y) => x.t - y.t);
 /* Position sur la trajectoire (q ∈ [0, 1]) : cloche (arc), roquette qui
    ondule légèrement ; et direction (orientation des traits et ogives). */
+const _dive = new THREE.Vector3();
 function trajAt(a, q, out) {
   out.copy(a.from).lerp(a.to, q);
+  /* diorama-v4b : proj.dive (mortier lourd) — l'avance horizontale ralentit en
+     fin de vol : l'obus arrive au-dessus de la cible puis PIQUE presque à la
+     verticale. Même départ, même arrivée, même durée (calendrier inchangé). */
+  if (a.pj.dive) { const h = 1 - Math.pow(1 - q, 1 + 4 * a.pj.dive); out.x = a.from.x + (a.to.x - a.from.x) * h; out.z = a.from.z + (a.to.z - a.from.z) * h; }
   out.y += Math.sin(Math.PI * q) * a.arc;
   if (a.pj.wobble) { const w = Math.sin(q * 11 + a.ai) * a.pj.wobble * 4 * q * (1 - q); out.x += -a.hdir.z * w; out.z += a.hdir.x * w; }
   return out;
@@ -1962,8 +2021,8 @@ function renderArrows(t) {
     else {
       trajAt(a, q, _p);
       if (pj.shape === "shaft" || pj.shape === "shell" || pj.shape === "tracer") {
-        _d.copy(a.to).sub(a.from);
-        _d.y += Math.cos(Math.PI * q) * a.arc * Math.PI;
+        if (pj.dive) { const q2 = Math.min(1, q + 0.01); trajAt(a, q2, _d).sub(trajAt(a, q2 - 0.01, _dive)); } // tangente réelle (piqué)
+        else { _d.copy(a.to).sub(a.from); _d.y += Math.cos(Math.PI * q) * a.arc * Math.PI; }
         _qb.setFromUnitVectors(Y_UP, _d.normalize());
         mesh.setMatrixAt(k, _m.compose(_p, _qb, _sc.set(pj.thick, pj.len, pj.thick)));
       } else if (pj.shape === "rock") {
@@ -3221,6 +3280,13 @@ Object.assign(window.__lab, {
   fxLog: (t = simT) => FXCORE.fxLog(t),
   fxPrims: () => FXCORE.count(),
   fxFirst: (type) => FXCORE.first(type),
+  /* diorama-v4b : animations P2 (recoil / lunge), effets de marche, demi-tour rear */
+  fxAnim: (key, t = simT) => ({ ...FXCORE.anim(key, t) }),
+  fxAnimTimes: (key) => FXCORE.animTimes(key),
+  fxRollPts: () => FXCORE.rollPts(),
+  fxRollers: () => FXCORE.rollers(),
+  soldierWorld: (key, i) => { const f = formOfKey(key); const s = f.slots.find((x) => !x.weapon); s.mesh.getMatrixAt(i, _m); const q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(); _m.decompose(p, q, sc); const e = new THREE.Euler().setFromQuaternion(q, "YZX"); return { x: p.x + f.group.position.x, y: p.y, z: p.z + f.group.position.z, yaw: e.y, pitch: e.z }; },
+  firstShotT: (key) => formOfKey(key).firstShotT ?? null,
   fxDef: (type, v = null) => DIO.fxOf(type, v),
   formTypes: () => built.map((f) => ({ key: f.key, kind: f.kind, type: f.type, variant: f.variant, laneZ: f.laneZ, total: f.total })),
   fxSig: () => Object.fromEntries(Object.keys(DIO.FX).map((t) => [t, DIO.FX[t].cls])),

@@ -39,7 +39,7 @@ DIO.fx({
       cls: "ram",
       muzzle: null,
       impact: [],
-      melee: [{ p: "recoil", d: 0.6, ms: 800, target: "barrel" }, { p: "splinters", n: 20, speed: 3.5 },
+      melee: [{ p: "recoil", d: 0.6, ms: 800, target: "barrel", mode: "swing" }, { p: "splinters", n: 20, speed: 3.5 },
         { p: "dust", n: 14, size: 0.6, rise: 0.9 }, { p: "shake", v: [2, 200] },
         { p: "splinters", n: 12, speed: 3, dt: 0.4 }, { p: "shake", v: [2, 200], dt: 0.4 }],
     },
@@ -116,6 +116,7 @@ DIO.fx({
     "art.katyusha": {
       cls: "rocket",
       proj: { shape: "shell", len: 1.1, thick: 0.1, color: "dark", arc: 9, slow: 1.1, y0: 2.3, trail: "fire", wobble: 0.6, boom: 1, crater: 1.2, perShot: 8, gap: 0.12, spread: 6 },
+      roll: [{ p: "dust", n: 3, size: 0.5, back: 2.6, len: 2.6, rate: 1.6 }, { p: "smoke", n: 1, size: 0.4, y: 1.0, back: 2.8, len: 1.2 }],
       muzzle: { flash: 0.7, smoke: 8, size: 1.4, life: 3, drift: [-0.6, 0.5, 0.3] },
       impact: [{ p: "fire", n: 5, size: 0.5, life: 1.4 }],
       melee: [{ p: "fire", n: 4 }, { p: "smoke", n: 3, size: 0.9 }],
@@ -123,20 +124,24 @@ DIO.fx({
     "art.spgun": {
       cls: "shell",
       proj: { shape: "shell", len: 0.42, thick: 0.1, color: "steel", arc: 2.6, slow: 0.8, y0: 2.0, trail: "smoke", boom: 0.8, crater: 1 },
+      roll: [{ p: "smoke", n: 2, size: 0.45, y: 1.4, back: 2.2, len: 1.4 }, { p: "dust", n: 3, size: 0.5, back: 2.3, len: 2.4 }],
       muzzle: { flash: 1.0, smoke: 2, size: 0.8, life: 1.4, drift: [0, 0.4, 0], prims: [{ p: "ring", r: 2.5, color: "stone", at: "from" }] },
       impact: [{ p: "sparks", n: 6, speed: 2.5 }],
       melee: [{ p: "sparks", n: 6, dir: "fwd" }, { p: "ring", r: 1.8, color: "stone" }],
     },
     "art.tank1": {
       cls: "flat",
-      proj: { shape: "shell", len: 0.42, thick: 0.1, color: "steel", arc: 1.6, slow: 0.9, y0: 1.1, trail: "smoke", boom: 0.5, crater: 0.8 },
+      proj: { shape: "shell", len: 0.42, thick: 0.1, color: "steel", arc: 1.6, slow: 0.9, y0: 1.1, trail: "smoke", boom: 0.5, crater: 0.8,
+        alt: { shape: "tracer", len: 0.4, thick: 0.014, color: "tracer", perShot: 4, gap: 0.07, delay: 0.25, spread: 2.5, y0: 0.9, slow: 0.4, arc: 0.2, impact: [{ p: "dust", n: 1, size: 0.2, rise: 0.3 }] } },
       muzzle: { flash: 0.6, smoke: 2, size: 0.7, life: 2.5, drift: [-0.8, 0.4, 0] },
+      roll: [{ p: "smoke", n: 2, size: 0.55, y: 1.7, back: 2.2, len: 1.6, rate: 0.9, color: "dark" }, { p: "dust", n: 3, size: 0.5, back: 2.4, len: 2.6 }],
       impact: [{ p: "sparks", n: 4, speed: 2, dt: 0.08 }, { p: "dust", n: 3, size: 0.3 }],
       melee: [{ p: "dust", n: 10, shape: "trail" }, { p: "smoke", n: 2, size: 0.6 }],
     },
     "art.tanklight": {
       cls: "flat",
       proj: { shape: "shell", len: 0.3, thick: 0.07, color: "steel", arc: 1.8, slow: 0.7, y0: 1.9, trail: "smoke", boom: 0.4, crater: 0.5 },
+      roll: [{ p: "smoke", n: 1, size: 0.35, y: 1.3, back: 1.4, len: 1.2 }, { p: "dust", n: 2, size: 0.4, back: 1.5, len: 2 }],
       muzzle: { flash: 0.5, smoke: 1, size: 0.5, life: 1.2, drift: [0, 0.3, 0] },
       impact: [{ p: "dust", n: 3, size: 0.35 }],
       melee: [{ p: "dust", n: 6, shape: "trail" }, { p: "smoke", n: 1, size: 0.5 }],
@@ -144,6 +149,7 @@ DIO.fx({
     "art.tankmed": {
       cls: "shell",
       proj: { shape: "shell", len: 0.45, thick: 0.1, color: "steel", arc: 1.0, slow: 0.55, y0: 1.66, trail: "smoke", boom: 0.85, crater: 1.1 },
+      roll: [{ p: "smoke", n: 2, size: 0.45, y: 1.5, back: 2.0, len: 1.4 }, { p: "dust", n: 3, size: 0.5, back: 2.1, len: 2.4 }],
       muzzle: { flash: 1.1, smoke: 2, size: 0.8, life: 1.5, drift: [0, 0.4, 0], prims: [{ p: "dust", n: 10, size: 0.5, rise: 0.3, shape: "ring", at: "from" }, { p: "recoil", d: -0.05, ms: 300, target: "body" }] },
       impact: [{ p: "sparks", n: 8, speed: 3 }],
       melee: [{ p: "dust", n: 8, shape: "trail" }, { p: "sparks", n: 6, dir: "fwd" }],
@@ -151,6 +157,7 @@ DIO.fx({
     "art.tankheavy": {
       cls: "shell",
       proj: { shape: "shell", len: 0.6, thick: 0.14, color: "steel", arc: 1.2, slow: 0.65, y0: 1.9, trail: "smoke", boom: 1.1, crater: 1.4 },
+      roll: [{ p: "smoke", n: 3, size: 0.65, y: 1.8, back: 2.6, len: 1.8, rate: 0.8, color: "dark" }, { p: "dust", n: 4, size: 0.6, back: 2.7, len: 3 }],
       muzzle: { flash: 1.4, smoke: 6, size: 1.3, life: 2.4, drift: [0, 1.0, 0], prims: [{ p: "shake", v: [2, 240] }] },
       impact: [{ p: "dust", n: 12, size: 0.9, rise: 1.6 }, { p: "splinters", n: 6, color: "stone" }],
       melee: [{ p: "dust", n: 12, shape: "trail" }, { p: "shake", v: [1.5, 180] }, { p: "splinters", n: 8 }],
@@ -158,6 +165,7 @@ DIO.fx({
     "art.wheeled": {
       cls: "burst",
       proj: { shape: "tracer", len: 0.4, thick: 0.014, color: "tracer", arc: 0.3, slow: 0.4, y0: 1.55, perShot: 4, gap: 0.06, spread: 2 },
+      roll: [{ p: "dust", n: 3, size: 0.4, back: 1.9, len: 2.6, rate: 1.8, color: "bone" }],
       muzzle: { flash: 0.3, smoke: 0, size: 0.3, life: 0.5 },
       impact: [{ p: "dust", n: 1, size: 0.25, rise: 0.6 }],
       melee: [{ p: "dust", n: 6, shape: "trail", color: "bone" }],
@@ -166,11 +174,12 @@ DIO.fx({
       cls: "blast",
       muzzle: null,
       impact: [],
+      roll: [{ p: "dust", n: 2, size: 0.22, back: 0.7, len: 1.0, rate: 2 }],
       melee: [{ p: "boom", scale: 1.4 }, { p: "crater", r: 1.8 }, { p: "dust", n: 40, size: 1.1, rise: 3.5, life: 2 }, { p: "shake", v: [6, 500] }, { p: "flash", scale: 1.6 }],
     },
   },
   variants: {
-    "art.ram:div": { melee: [{ p: "recoil", d: 0.6, ms: 800, target: "barrel" }, { p: "splinters", n: 20, speed: 3.5 }, { p: "sparks", n: 10 },
+    "art.ram:div": { melee: [{ p: "recoil", d: 0.6, ms: 800, target: "barrel", mode: "swing" }, { p: "splinters", n: 20, speed: 3.5 }, { p: "sparks", n: 10 },
       { p: "dust", n: 14, size: 0.6, rise: 0.9 }, { p: "shake", v: [2.4, 220] }, { p: "splinters", n: 12, speed: 3, dt: 0.4 }, { p: "shake", v: [2.4, 220], dt: 0.4 }] },
     "art.lightmortar:gaz": {
       proj: { boom: 0, crater: 0 },
