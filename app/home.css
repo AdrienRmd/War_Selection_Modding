@@ -736,90 +736,226 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-/* Corps : rythme vertical régulier, lecture confortable. */
+/* Corps (m23-annonce, 17/12/2026) : carte structurée et aérée, un style
+   par rôle (lib/announcement-layout). Jetons DS uniquement ; variations par
+   opacité (color-mix) des jetons existants. Entrées : .ds-reveal (Reveal),
+   décalées sur les tuiles ; coupées sous reduced-motion (ds.css) et
+   html[data-motion="off"] (ci-dessous). */
 .home-ann-body {
   display: grid;
   justify-items: center;
-  gap: var(--ds-space-4);
-  margin: var(--ds-space-5) auto 0;
-  max-width: 60ch;
+  gap: var(--ds-space-5);
+  width: 100%;
+  max-width: 760px;
+  margin: var(--ds-space-6) auto 0;
   color: var(--ds-ink);
-  font-size: var(--ds-text-lg);
-  line-height: 1.65;
+  font-size: var(--ds-text-md);
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.home-ann-body > p {
+.home-ann-p {
   margin: 0;
+  max-width: 62ch;
   white-space: pre-line;
   text-wrap: pretty;
 }
-/* Liste centrée en BLOC, items alignés à gauche : colonne équilibrée
-   lisible même pour des puces de longueurs inégales. */
-.home-ann-points {
-  display: grid;
-  gap: var(--ds-space-2);
-  width: fit-content;
-  max-width: 100%;
-  margin: var(--ds-space-1) auto;
-  padding: var(--ds-space-4) var(--ds-space-5);
-  border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-lg);
-  background: color-mix(in srgb, var(--ds-surface-2) 70%, transparent);
+/* Accroche : courte, centrée, encre forte. */
+.home-ann-lead {
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-lg);
+  font-weight: 500;
+}
+/* Fonctionnalités : tuiles fines numérotées, rangées centrées (la
+   dernière rangée incomplète reste centrée). */
+.home-ann-features {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ds-space-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
   list-style: none;
   text-align: left;
-  font-size: var(--ds-text-md);
-  line-height: 1.5;
 }
-.home-ann-points li {
+/* Sélecteurs à 2 classes : ds.css (.ds-reveal) est chargé APRÈS home.css. */
+.home-ann .home-ann-feature {
   position: relative;
-  padding-left: 22px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  align-content: center;
+  gap: var(--ds-space-3);
+  flex: 1 1 220px;
+  max-width: 244px;
+  min-width: 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: color-mix(in srgb, var(--ds-surface-2) 72%, transparent);
   color: var(--ds-ink-strong);
+  font-size: var(--ds-text-sm);
+  line-height: 1.45;
+  transition:
+    opacity var(--ds-dur-reveal) var(--ds-ease),
+    transform var(--ds-dur-reveal) var(--ds-ease),
+    border-color var(--ds-dur) var(--ds-ease),
+    background-color var(--ds-dur) var(--ds-ease);
+  /* Décalage (stagger) sur l'entrée seulement, survol immédiat. */
+  transition-delay:
+    calc(var(--ds-i, 0) * var(--ds-stagger)),
+    calc(var(--ds-i, 0) * var(--ds-stagger)),
+    0s,
+    0s;
 }
-.home-ann-points li::before {
+/* Liseré ambre en tête de tuile, discret, accentué au survol. */
+.home-ann-feature::before {
   content: "";
   position: absolute;
-  left: 4px;
-  top: 0.62em;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
+  top: -1px;
+  left: var(--ds-space-4);
+  width: 20px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
   background: var(--ds-amber-400);
-  transform: rotate(45deg);
+  opacity: 0.7;
+  transition: width var(--ds-dur) var(--ds-ease), opacity var(--ds-dur) var(--ds-ease);
 }
-/* Post-scriptum : filet court, encre secondaire, étiquette mono. */
-.home-ann-body > .home-ann-ps {
-  position: relative;
-  margin-top: var(--ds-space-3);
-  padding-top: var(--ds-space-5);
+.home-ann-feature:hover {
+  border-color: var(--ds-amber-line);
+  background-color: var(--ds-surface-3);
+}
+.home-ann-feature:hover::before {
+  width: 36px;
+  opacity: 1;
+}
+.home-ann-feature-mark {
+  padding-top: 1px;
+  color: var(--ds-amber-300);
+  font: 600 var(--ds-text-xs) / 1.6 var(--ds-font-mono);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.home-ann-feature-text {
+  min-width: 0;
+}
+/* Objectif : encadré à liseré ambre. */
+.home-ann-callout {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--ds-space-3) var(--ds-space-5);
+  border-left: 3px solid var(--ds-amber-400);
+  border-radius: 0 var(--ds-radius-md) var(--ds-radius-md) 0;
+  background: var(--ds-amber-soft);
+  color: var(--ds-ink-strong);
+  font-size: var(--ds-text-lg);
+  font-weight: 500;
+  text-align: left;
+}
+/* Note bêta + retours : discrète, filet pointillé, icône. */
+.home-ann-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ds-space-3);
+  align-items: start;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px dashed var(--ds-line-strong);
+  border-radius: var(--ds-radius-md);
   color: var(--ds-ink-muted);
-  font-size: var(--ds-text-md);
+  font-size: var(--ds-text-sm);
+  line-height: 1.55;
+  text-align: left;
 }
-.home-ann-ps::before {
+.home-ann-note-icon {
+  margin-top: 2px;
+  color: var(--ds-ink-faint);
+}
+/* Remerciements : ligne signature entre deux filets. */
+.home-ann-thanks {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  max-width: 100%;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.home-ann-thanks::before,
+.home-ann-thanks::after {
   content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 56px;
+  flex: 1 0 24px;
+  max-width: 56px;
   height: 1px;
   background: var(--ds-line-strong);
-  transform: translateX(-50%);
+}
+/* Clôture : mise en valeur, pastille ambre douce. */
+.home-ann-closer {
+  max-width: 100%;
+}
+.home-ann-closer-text {
+  display: inline-block;
+  padding: var(--ds-space-2) var(--ds-space-5);
+  border: 1px solid var(--ds-amber-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-amber-soft);
+  color: var(--ds-amber-300);
+  font-size: var(--ds-text-xl);
+  font-weight: 600;
+  letter-spacing: var(--ds-tracking-tight);
+}
+/* Post-scriptum : pied discret, filet pleine largeur. */
+.home-ann-body > .home-ann-ps {
+  width: 100%;
+  margin: var(--ds-space-2) 0 0;
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-line);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  white-space: pre-line;
 }
 .home-ann-ps-tag {
-  margin-right: 4px;
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 6px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-xs);
   color: var(--ds-amber-300);
-  font: 600 var(--ds-text-xs) / 1 var(--ds-font-mono);
+  font: 600 var(--ds-text-xs) / 1.2 var(--ds-font-mono);
   letter-spacing: 0.12em;
+}
+html[data-motion="off"] .home-ann .ds-reveal,
+html[data-motion="off"] .home-ann .home-ann-feature,
+html[data-motion="off"] .home-ann-feature::before {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-ann .home-ann-feature,
+  .home-ann-feature::before {
+    transition: none;
+  }
 }
 @media (max-width: 700px) {
   .home-ann-title {
     font-size: var(--ds-text-2xl);
   }
   .home-ann-body {
+    gap: var(--ds-space-4);
+  }
+  .home-ann .home-ann-feature {
+    flex-basis: 100%;
+    max-width: none;
+    padding: 10px var(--ds-space-4);
+  }
+  .home-ann-features {
+    gap: var(--ds-space-2);
+  }
+  .home-ann-lead,
+  .home-ann-callout {
     font-size: var(--ds-text-md);
   }
-  .home-ann-points {
-    width: 100%;
-    padding: var(--ds-space-3) var(--ds-space-4);
+  .home-ann-closer-text {
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border-radius: var(--ds-radius-lg);
+    font-size: var(--ds-text-lg);
   }
 }
 @media (max-width: 480px) {
@@ -834,6 +970,11 @@
   .home-ann-title {
     font-size: var(--ds-text-xl);
     line-height: 1.2;
+  }
+  /* Signature : filets retirés, ils comprimeraient le texte. */
+  .home-ann-thanks::before,
+  .home-ann-thanks::after {
+    content: none;
   }
 }
 
