@@ -6,6 +6,7 @@
 import { BarChart3, ChevronDown, DatabaseZap, History, Layers, Sigma } from "lucide-react";
 import Link from "@/components/site-link";
 import { PageHero } from "@/components/pages-ds/page-hero";
+import { HeroShimmerTk } from "@/components/pages-ds/hero-shimmer-t";
 import { useI18n } from "@/components/i18n";
 import { useT } from "@/components/i18n-catalog";
 import type { CatalogKey } from "@/lib/i18n/catalog";
@@ -369,7 +370,15 @@ export function StatsView({ seasons, season, category, averages, communities }: 
 
   return (
     <div className="st-stats">
-      <PageHero ambient eyebrow={t("stats.eyebrow")} title={t("stats.title")} lead={t("stats.lead")} />
+      {/* m16b-visuals (17/12/2026) : fond « ambient » (famille de l'ancien
+          hero /replay, retiré) → décor « relevé cartographique », famille
+          unique des grandes sections (référence /createurs). */}
+      <PageHero
+        animated
+        eyebrow={t("stats.eyebrow")}
+        title={<HeroShimmerTk k="stats.title" />}
+        lead={t("stats.lead")}
+      />
       {/* Audit pro 11/12 — lien croisé vers /season-statistics (modes,
           top unités) : les deux pages se répondent. */}
       <p className="st-related">

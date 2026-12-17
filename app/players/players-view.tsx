@@ -7,6 +7,8 @@
 import { Suspense } from "react";
 import { Search, X, Star } from "lucide-react";
 import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
+import { SurveyField } from "@/components/motion/survey-field";
+import { HeroShimmerTk } from "@/components/pages-ds/hero-shimmer-t";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
 import type { CatalogKey } from "@/lib/i18n/catalog";
@@ -68,9 +70,14 @@ export function PlayersView(props: Props) {
 
   return (
     <div className="pl-ladder">
-      <header className="pl-hero">
+      {/* m16b-visuals (17/12/2026) : même famille visuelle que /createurs —
+          décor « relevé cartographique » (SurveyField) + titre à balayage. */}
+      <header className="pl-hero pl-hero--survey">
+        <SurveyField className="pl-hero-survey" />
         <p className="ds-eyebrow">{t("players.eyebrow")}</p>
-        <h1 className="pl-title">{t("players.title")}</h1>
+        <h1 className="pl-title">
+          <HeroShimmerTk k="players.title" />
+        </h1>
         <p className="pl-lead">{t("players.lead")}</p>
         <MethodLink anchor="ladder" labelKey="methodology.link.ladder" className="pl-method" />
       </header>

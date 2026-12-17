@@ -13,9 +13,9 @@ export default function PlayersLoading() {
           <Tk k="common.loading" />
         </p>
         <div className="pl-ladder" aria-hidden="true">
-          <div className="pl-hero">
+          <div className="pl-hero pl-hero--survey">
             <span className="ds-skeleton" style={{ width: 140, height: 14 }} />
-            <span className="ds-skeleton" style={{ width: "min(420px, 80%)", height: 40 }} />
+            <span className="ds-skeleton" style={{ width: "min(420px, 80%)", height: 56 }} />
             <span className="ds-skeleton" style={{ width: "min(640px, 100%)", height: 44 }} />
           </div>
           <div className="pl-stats">

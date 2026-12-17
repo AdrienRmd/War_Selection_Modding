@@ -41,9 +41,16 @@ describe("hero animé /submit et /submit/mod", () => {
   });
   it("animations coupées sous prefers-reduced-motion (CSS partagée)", () => {
     const css = readFileSync("app/pages-ds.css", "utf8");
-    expect(css).toMatch(
+    // m16b (17/12/2026) : titre à balayage + décor promus en primitives DS
+    // globales (app/ds/ds.css), partagées hors pages-ds (/replay, /players).
+    const ds = readFileSync("app/ds/ds.css", "utf8");
+    expect(ds).toMatch(
       /@media \(prefers-reduced-motion: no-preference\)\s*\{[^}]*\.pg-shimmer-title-text/,
     );
+    expect(ds).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.ds-survey > span\s*\{\s*animation: none/,
+    );
+    expect(css).not.toContain(".pg-shimmer-title-text");
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.pg-hero-bg > span\s*\{\s*animation: none/,
     );

@@ -4,3 +4,4 @@ export { Reveal } from "./reveal";
 export { Tilt, Spotlight, usePointerVars } from "./tilt";
 export { Counter } from "./counter";
 export { AmbientField } from "./ambient-field";
+export { SurveyField } from "./survey-field";

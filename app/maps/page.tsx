@@ -4,6 +4,7 @@ import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Tk } from "@/components/i18n-catalog";
 import { Reveal } from "@/components/motion";
 import { PageHero } from "@/components/pages-ds/page-hero";
+import { HeroShimmerTk } from "@/components/pages-ds/hero-shimmer-t";
 import { BadgeCheck, Map as MapIcon, Puzzle } from "lucide-react";
 import { CollectedMaps } from "@/components/collected-maps";
 import { ShowcaseCard } from "@/components/showcase-card";
@@ -118,11 +119,13 @@ export default async function Maps({
     <>
       <AtlasHeader />
       <main className="shell pg-page pg-maps">
+        {/* m16b-visuals (17/12/2026) : titre à balayage ajouté — famille
+            complète (décor + titre), alignée sur /createurs. */}
         <PageHero
-          eyebrow={<Tk k="pages.archives.eyebrow" />}
-          title={<Tk k="pages.archives.title" />}
-          lead={<Tk k="pages.archives.lead" />}
           animated
+          eyebrow={<Tk k="pages.archives.eyebrow" />}
+          title={<HeroShimmerTk k="pages.archives.title" />}
+          lead={<Tk k="pages.archives.lead" />}
         />
         {/* Ordre (12/12/2026) : soumissions des joueurs d'abord, puis le
             guide d'installation, la sélection de l'équipe et l'archive. */}

@@ -78,10 +78,10 @@
 /* Variante /createurs (consult Claude) : même famille « relevé
    cartographique », halo remonté (le titre « reçoit » la lumière) et
    grille légèrement plus lente — différenciation sobre, pas un gadget. */
-.pg-hero--creators .pg-hero-bg-glow {
+.pg-hero--creators .ds-survey-glow {
   top: 28%;
 }
-.pg-hero--creators .pg-hero-bg-grid {
+.pg-hero--creators .ds-survey-grid {
   animation-duration: 44s;
 }
 /* Micro-texte d'angle (mono, tabulaire) — compteurs du hero. */
@@ -95,141 +95,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Mission E (11/12/2026, consult Claude) — titre « balayage de relevé »
-   (/createurs) : texte peint dès la première frame (LCP préservé), encre
-   secondaire → forte pendant qu'un filet ambre vertical le traverse (UNE
-   fois), soulignement ambre qui se dessine et reste. Coupé sous
-   prefers-reduced-motion (état final direct). */
-.pg-shimmer-title {
-  display: inline-block;
-  position: relative;
-  max-width: 100%;
-}
-.pg-shimmer-title-text {
-  display: inline;
-  color: var(--ds-ink);
-}
-.pg-shimmer-title-head {
-  color: var(--ds-ink-strong);
-}
-.pg-shimmer-title-underline {
-  display: block;
-  height: 2px;
-  margin-top: 12px;
-  border-radius: var(--ds-radius-pill);
-  background: linear-gradient(90deg, var(--ds-amber-400), transparent 72%);
-  opacity: 0.9;
-  transform-origin: left center;
-}
-.pg-shimmer-scan {
-  position: absolute;
-  top: -6%;
-  left: 0;
-  width: 3px;
-  height: 112%;
-  border-radius: 2px;
-  background: linear-gradient(180deg, transparent 4%, var(--ds-amber-300) 50%, transparent 96%);
-  box-shadow:
-    0 0 10px color-mix(in srgb, var(--ds-amber-400) 70%, transparent),
-    0 0 28px color-mix(in srgb, var(--ds-amber-500) 35%, transparent);
-  opacity: 0;
-  pointer-events: none;
-}
-/* 16/12/2026 — perception renforcée (demande /submit) : traînée ambre douce
-   derrière le filet (le texte « s'allume » à son passage), balayage plus
-   lent, départ en encre plus sombre ; second passage quand le titre revient
-   dans la vue (HeroShimmerT, classe pg-shimmer-replay). */
-.pg-shimmer-scan::before {
-  content: "";
-  position: absolute;
-  top: 12%;
-  bottom: 12%;
-  right: 3px;
-  width: 90px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ds-amber-400) 16%, transparent));
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* Deux valeurs d'encre (consult Claude) : la tête passe muted → strong,
-     la queue muted → courant — pendant le passage du filet. */
-  html.ds-js .pg-shimmer-title-text {
-    animation: pg-shimmer-ink 1.7s var(--ds-ease) 0.4s both;
-  }
-  html.ds-js .pg-shimmer-title-head {
-    animation: pg-shimmer-ink-strong 1.7s var(--ds-ease) 0.4s both;
-  }
-  html.ds-js .pg-shimmer-scan {
-    animation: pg-shimmer-scan 1.9s cubic-bezier(0.45, 0, 0.25, 1) 0.3s both;
-  }
-  html.ds-js .pg-shimmer-title-underline {
-    animation: pg-shimmer-underline 0.9s var(--ds-ease) 1.9s both;
-  }
-  /* second passage : filet seul (le texte reste à l'encre finale) */
-  html.ds-js .pg-shimmer-replay .pg-shimmer-title-text,
-  html.ds-js .pg-shimmer-replay .pg-shimmer-title-head,
-  html.ds-js .pg-shimmer-replay .pg-shimmer-title-underline {
-    animation: none;
-  }
-  html.ds-js .pg-shimmer-replay .pg-shimmer-scan {
-    animation: pg-shimmer-scan-again 1.5s cubic-bezier(0.45, 0, 0.25, 1) 0.15s both;
-  }
-}
-@keyframes pg-shimmer-ink {
-  from {
-    color: var(--ds-ink-faint);
-  }
-  to {
-    color: var(--ds-ink);
-  }
-}
-@keyframes pg-shimmer-ink-strong {
-  from {
-    color: var(--ds-ink-faint);
-  }
-  to {
-    color: var(--ds-ink-strong);
-  }
-}
-@keyframes pg-shimmer-scan {
-  from {
-    opacity: 0;
-    left: -4%;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  88% {
-    opacity: 0.9;
-  }
-  to {
-    opacity: 0;
-    left: var(--pg-scan-end, 104%);
-  }
-}
-/* même tracé sous un autre nom : changer de nom relance l'animation */
-@keyframes pg-shimmer-scan-again {
-  from {
-    opacity: 0;
-    left: -4%;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  88% {
-    opacity: 0.9;
-  }
-  to {
-    opacity: 0;
-    left: var(--pg-scan-end, 104%);
-  }
-}
-@keyframes pg-shimmer-underline {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
+/* Titre « balayage de relevé » (.pg-shimmer-*) : déplacé dans app/ds/ds.css
+   (m16b-visuals, 17/12/2026) — primitive DS globale, partagée hors pages-ds. */
 .pg-hero-lead {
   margin: var(--ds-space-3) 0 0;
   max-width: 64ch;
@@ -253,7 +120,8 @@
   }
 }
 
-/* Variante animée (opt-in, /maps) — décor « relevé cartographique » :
+/* Variante animée (opt-in, /maps, /createurs… — famille unique m16b) —
+   décor « relevé cartographique » (SurveyField) :
    quadrillage qui dérive, courbes de niveau qui tournent lentement, halo
    ambre qui respire. CSS pur, transform/opacity uniquement (compositeur),
    couches absolues derrière le contenu (zéro CLS), jetons DS seuls
@@ -283,74 +151,17 @@
   display: block;
   will-change: transform;
 }
-.pg-hero-bg-grid {
-  inset: -48px;
-  background-image:
-    linear-gradient(var(--ds-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--ds-line) 1px, transparent 1px);
-  background-size: 48px 48px;
-  opacity: 0.7;
-  animation: pg-hero-grid 36s linear infinite;
-}
-.pg-hero-bg-contours {
-  top: 50%;
-  right: 4%;
-  width: 640px;
-  height: 640px;
-  margin-top: -320px;
-  border-radius: 50%;
-  background: repeating-radial-gradient(
-    ellipse 62% 48% at 50% 50%,
-    transparent 0 26px,
-    var(--ds-amber-line) 26px 27px
-  );
-  opacity: 0.32;
-  animation: pg-hero-contours 90s linear infinite;
-}
-.pg-hero-bg-glow {
-  top: 50%;
-  right: 12%;
-  width: 420px;
-  height: 420px;
-  margin-top: -210px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--ds-amber-soft) 0%, transparent 65%);
-  opacity: 0.6;
-  animation: pg-hero-glow 14s var(--ds-ease) infinite alternate;
-}
+/* Couches du décor (.ds-survey-grid/-contours/-glow) : app/ds/ds.css
+   (SurveyField, m16b-visuals 17/12). Ici seulement le calque et son masque. */
 @keyframes pg-hero-grid {
   to {
     transform: translate3d(48px, 48px, 0);
-  }
-}
-@keyframes pg-hero-contours {
-  from {
-    transform: rotate(0deg) scale(1);
-  }
-  50% {
-    transform: rotate(180deg) scale(1.06);
-  }
-  to {
-    transform: rotate(360deg) scale(1);
-  }
-}
-@keyframes pg-hero-glow {
-  from {
-    opacity: 0.35;
-    transform: translate3d(0, 0, 0) scale(0.92);
-  }
-  to {
-    opacity: 0.7;
-    transform: translate3d(-60px, 18px, 0) scale(1.08);
   }
 }
 @media (max-width: 860px) {
   .pg-hero-bg {
     -webkit-mask-image: radial-gradient(110% 90% at 85% 30%, var(--ds-bg) 0%, transparent 70%);
     mask-image: radial-gradient(110% 90% at 85% 30%, var(--ds-bg) 0%, transparent 70%);
-  }
-  .pg-hero-bg-contours {
-    right: -30%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

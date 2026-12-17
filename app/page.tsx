@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AtlasFooter, AtlasHeader } from "@/components/atlas-shell";
 import { HomeHero } from "@/components/home/home-hero";
+import { SurveyField } from "@/components/motion/survey-field";
 import {
   HomeAnnouncements,
   HomeLeadersSection,
@@ -107,7 +108,12 @@ export default async function Home() {
           {/* Annonces publiées (0029) à la place du bloc REPLAY ; aucune
               annonce (ou table absente / D1 en panne) → repli exact. */}
           {announcements.length > 0 ? <HomeAnnouncements items={announcements} /> : <HomeReplayEntry />}
-          <div className="home-split">
+          {/* m16b-visuals (17/12/2026) : bande « Classement + Mods » sous le
+              décor « relevé cartographique » (famille unique des grandes
+              sections, réf. /createurs) — un seul calque pour les deux têtes
+              de section, à la place de l'ancien fond ambient des mods. */}
+          <div className="home-split home-split--survey">
+            <SurveyField className="home-split-survey" />
             <Suspense fallback={<HomeLeadersSkeleton />}>
               <LeadersBlock />
             </Suspense>

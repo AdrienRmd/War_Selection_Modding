@@ -1,8 +1,12 @@
-import { AtlasHeader, AtlasFooter, PageTitle } from "@/components/atlas-shell";
+import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
+import { T } from "@/components/i18n";
+import { PageHero } from "@/components/pages-ds/page-hero";
+import { HeroShimmerT } from "@/components/pages-ds/hero-shimmer-t";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import { UnitsBrowser } from "@/components/units-browser";
 import { normalizeUnitDeepLink, unitsIndex } from "@/lib/units";
+import "../pages-ds.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata("units");
@@ -23,10 +27,14 @@ export default async function Units({
     <>
       <AtlasHeader />
       <main className="shell">
-        <PageTitle
-          eyebrow="WAR SELECTION / UNIT ARCHIVE"
-          title="单位档案"
-          text="按时代浏览游戏单位，查看原始数值、武器与图片；数据来自公开导出。"
+        {/* m16b-visuals (17/12/2026) — famille visuelle unique des grandes
+            sections (référence /createurs) : PageHero animé (décor « relevé
+            cartographique ») + titre à balayage ; textes inchangés (<T>). */}
+        <PageHero
+          animated
+          eyebrow={<T text="WAR SELECTION / UNIT ARCHIVE" />}
+          title={<HeroShimmerT text="单位档案" />}
+          lead={<T text="按时代浏览游戏单位，查看原始数值、武器与图片；数据来自公开导出。" />}
         />
         <UnitsBrowser index={unitsIndex} initialUnitId={initialUnitId} />
       </main>

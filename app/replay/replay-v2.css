@@ -303,24 +303,20 @@
   color: var(--ds-ink);
   margin-bottom: var(--ds-space-6);
 }
-/* Emplacement M4 (three.js) : dimensions FIXES (pas de CLS au montage). */
-.rv-hero-slot {
+/* m16b-visuals (17/12/2026) : décor « relevé cartographique » (SurveyField,
+   .ds-survey dans app/ds/ds.css) derrière tout le hero, à la place de
+   l'ancienne carte radar de droite. Le contenu passe au-dessus ; la colonne
+   droite (vide) laisse voir le décor, le masque garde la copie lisible. */
+.rv-hero {
   position: relative;
-  aspect-ratio: 1 / 1;
-  width: 100%;
-  max-width: 520px;
-  justify-self: end;
-  border-radius: var(--ds-radius-xl);
-  overflow: hidden;
-  border: 1px solid var(--ds-line-strong);
-  background: var(--ds-surface-2);
+  isolation: isolate;
 }
-/* Fond animé (ui-v2 16/12) : composant AmbientField « radar » (.ds-ambient,
-   app/ds/ds.css) — halos d'origine en dérive lente, anneaux qui respirent,
-   balayage discret ; figé sous reduced-motion. Masque radial conservé. */
-.rv-hero-slot .rv-hero-fallback {
-  -webkit-mask-image: radial-gradient(circle at 55% 48%, var(--ds-bg) 34%, transparent 76%);
-  mask-image: radial-gradient(circle at 55% 48%, var(--ds-bg) 34%, transparent 76%);
+.rv-hero > :not(.ds-survey) {
+  position: relative;
+  z-index: 1;
+}
+.rv-hero-survey {
+  inset: calc(-1 * var(--ds-space-6)) 0;
 }
 .rv-section-head {
   display: flex;
@@ -1651,11 +1647,6 @@
   .rv-hero {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
-  }
-  .rv-hero-slot {
-    justify-self: stretch;
-    max-width: none;
-    aspect-ratio: 16 / 7;
   }
   .rv-how-grid,
   .rv-split {
