@@ -3123,4 +3123,18 @@ export const french: Record<string, string> = {
   "再显示 ${count} 个单位": "Afficher ${count} unités de plus",
   "再显示 ${count} 项研究": "Afficher ${count} recherches de plus",
   "已显示 ${shown} 项，共 ${total} 项": "${shown} sur ${total} affichées",
+  // m33-unitsstats (17/12/2026) — fiche /units : tableau des stats de combat.
+  "战斗数据": "Statistiques de combat",
+  "兵器": "Arme",
+  "炮塔武器": "Arme de tourelle",
+  "精度（散布）": "Précision (dispersion)",
+  "散布越低，射击越精准；“—”表示无散布。": "Plus la dispersion est faible, plus le tir est précis ; « — » signifie aucune dispersion.",
+  "额外伤害": "Dégâts bonus",
+  "溅射半径": "Rayon d'effet",
+  "正面范围": "Zone frontale",
+  "弹药次数": "Nombre de charges",
+  "已停用": "Désactivée",
+  "来源": "Provenance",
+  "游戏官方导出数据": "Export officiel du jeu",
+  "War Selection 维基（Fandom）": "Wiki War Selection (Fandom)",
 };

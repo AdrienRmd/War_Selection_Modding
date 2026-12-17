@@ -341,6 +341,8 @@ describe("formats localisés (nombres et durées)", () => {
     expect(formatDuration(90.1, "fr")).toBe("90,1 s");
     expect(formatDuration(90.1, "en")).toBe("90.1 sec");
     expect(formatDuration(60, "zh")).toBe("60 秒");
+    // m33 : le russe a son abréviation (секунда → « с »), séparateur décimal virgule.
+    expect(formatDuration(1.9, "ru")).toBe("1,9 с");
   });
 
   it("localise les séparateurs décimaux et des milliers", () => {
