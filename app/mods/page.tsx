@@ -1,7 +1,6 @@
 import { AtlasHeader, AtlasFooter } from "@/components/atlas-shell";
 import { Tk } from "@/components/i18n-catalog";
 import { PageHero } from "@/components/pages-ds/page-hero";
-import { HeroShimmerTk } from "@/components/pages-ds/hero-shimmer-t";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import { ModLibrary } from "@/components/mod-library";
@@ -22,12 +21,9 @@ export default async function Mods() {
     <>
       <AtlasHeader />
       <main className="shell pg-page">
-        {/* m16b-visuals (17/12/2026) : bibliothèque = grande section, même
-            famille que /createurs et /maps (décor + titre à balayage). */}
         <PageHero
-          animated
           eyebrow={<Tk k="pages.mods.eyebrow" />}
-          title={<HeroShimmerTk k="pages.mods.title" />}
+          title={<Tk k="pages.mods.title" />}
           lead={<Tk k="pages.mods.lead" />}
         />
         <InstallGuide page="mods" />

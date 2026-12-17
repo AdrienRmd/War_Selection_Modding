@@ -9,12 +9,13 @@ import { HeroShimmerT } from "@/components/pages-ds/hero-shimmer-t";
 
 const pages = ["app/submit/page.tsx", "app/submit/mod/page.tsx"];
 
-describe("hero animé /submit et /submit/mod", () => {
-  it("PageHero animé + titre à balayage, plus de PageTitle", () => {
+describe("hero /submit et /submit/mod", () => {
+  // m19-herorevert (17/12/2026) : titre simple <T>, sans décor ni balayage.
+  it("PageHero simple + titre <T>, ni animation ni PageTitle", () => {
     for (const p of pages) {
       const src = readFileSync(p, "utf8");
-      expect(src, p).toMatch(/<PageHero\s+animated/);
-      expect(src, p).toContain("<HeroShimmerT text=");
+      expect(src, p).not.toMatch(/<PageHero\s+animated|HeroShimmer/);
+      expect(src, p).toMatch(/title=\{<T text="/);
       expect(src, p).not.toContain("<PageTitle");
       expect(src, p).toMatch(/import "(\.\.\/)+pages-ds\.css";/);
       // Le formulaire garde ses styles historiques (pas de remap .pg-page).
