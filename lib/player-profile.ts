@@ -35,6 +35,8 @@ interface D1Like {
 }
 
 import { bindings } from "@/lib/atlas-server";
+import { runInBackground } from "@/lib/background";
+import { createSwrCache } from "@/lib/swr-cache";
 
 function db(): D1Like {
   // Binding injecté (même couture que lib/replay-stats.ts).
@@ -306,41 +308,81 @@ function buildView(key: string, rows: LedgerRow[], locale: Locale): PeriodView {
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/* Classement toutes périodes (mémoïsé 60 s)                            */
+/* Classement toutes périodes (SWR 5 min + singleflight — m35-latence)  */
 /* ------------------------------------------------------------------ */
 
-/** Le rang (#N) exige un GROUP BY sur TOUTE la table replay_player_games
- *  — coûteux en D1 et amplifiable par crawl (chaque vue de profil = un
- *  scan agrégé complet). Le classement n'évolue qu'à la publication ou au
- *  retrait d'un replay : 60 s de fraîcheur suffisent, et on borne ainsi le
- *  coût à un relevé par minute et par isolate (cache module-level à
- *  entrée unique, ≤ 2000 lignes nom/points). */
-const LEADERBOARD_TTL_MS = 60_000;
-let leaderboardCache: {
-  at: number;
-  rows: { player_name: string; total: number }[];
-} | null = null;
+/** Le rang (#N) exige un GROUP BY sur TOUTE la table replay_player_games.
+ *  Avant m35 : TTL simple de 60 s → le visiteur qui tombait sur
+ *  l'expiration payait un full-scan de ~4 s qui gelait l'isolate unique
+ *  (diagnostic 20261218-1103). Désormais :
+ *   - index couvrant (player_name, points) (migration 0037) : la requête
+ *     lit l'index seul (~0,1 s au lieu de ~1,8 s mesurés sur copie prod) ;
+ *   - stale-while-revalidate : au-delà de 5 min la valeur périmée est
+ *     servie immédiatement et UNE reconstruction part en tâche de fond ;
+ *     seul le tout premier appel de l'isolate attend (partagé, singleflight).
+ *  Le classement n'évolue qu'à la publication ou au retrait d'un replay :
+ *  5 min de retard maximal sur le rang affiché sont acceptables. */
+export const LEADERBOARD_TTL_MS = 5 * 60_000;
+export const LEADERBOARD_SQL =
+  "SELECT player_name, SUM(points) AS total FROM replay_player_games GROUP BY player_name ORDER BY total DESC LIMIT 2000";
+
+/** Rang 1-based par nom exact (≤ 2000 entrées). */
+type RankIndex = Map<string, number>;
+
+const leaderboard = createSwrCache<RankIndex>({
+  ttlMs: LEADERBOARD_TTL_MS,
+  schedule: runInBackground,
+  load: async () => {
+    const ranked = await db().prepare(LEADERBOARD_SQL).all<{ player_name: string; total: number }>();
+    const index: RankIndex = new Map();
+    (ranked.results ?? []).forEach((r, i) => {
+      if (!index.has(r.player_name)) index.set(r.player_name, i + 1);
+    });
+    return index;
+  },
+});
 
 /** Réinitialise le cache de classement — réservé aux tests. */
 export function resetLeaderboardCacheForTests(): void {
-  leaderboardCache = null;
+  leaderboard.reset();
+  profileMemo.clear();
 }
 
-async function rankedRows(): Promise<{ player_name: string; total: number }[]> {
-  if (leaderboardCache && Date.now() - leaderboardCache.at < LEADERBOARD_TTL_MS) {
-    return leaderboardCache.rows;
+/* ------------------------------------------------------------------ */
+/* Déduplication page + generateMetadata (m35-latence)                 */
+/* ------------------------------------------------------------------ */
+
+/** Une vue de /player/<nom> appelle playerProfile deux fois (metadata +
+ *  page) dans la même requête. On partage la promesse quelques secondes :
+ *  un seul calcul par vue (et par rafale de crawl sur le même profil).
+ *  Borné (LRU par ordre d'insertion), TTL court : aucune donnée périmée
+ *  au-delà de PROFILE_MEMO_TTL_MS. Les échecs ne sont pas mémorisés. */
+export const PROFILE_MEMO_TTL_MS = 10_000;
+const PROFILE_MEMO_MAX = 64;
+const profileMemo = new Map<string, { at: number; value: Promise<PlayerProfile> }>();
+
+export function playerProfile(name: string, locale: Locale): Promise<PlayerProfile> {
+  const key = `${name.trim().slice(0, 40)}\u0000${locale}`;
+  const now = Date.now();
+  const hit = profileMemo.get(key);
+  if (hit && now - hit.at < PROFILE_MEMO_TTL_MS) return hit.value;
+  if (hit) profileMemo.delete(key);
+  const value = computePlayerProfile(name, locale);
+  profileMemo.set(key, { at: now, value });
+  // Rattache le calcul à la requête courante (partage inter-requêtes sûr).
+  runInBackground(value.catch(() => undefined));
+  value.catch(() => {
+    if (profileMemo.get(key)?.value === value) profileMemo.delete(key);
+  });
+  while (profileMemo.size > PROFILE_MEMO_MAX) {
+    const oldest = profileMemo.keys().next().value;
+    if (oldest === undefined) break;
+    profileMemo.delete(oldest);
   }
-  const ranked = await db()
-    .prepare(
-      "SELECT player_name, SUM(points) AS total FROM replay_player_games GROUP BY player_name ORDER BY total DESC LIMIT 2000",
-    )
-    .all<{ player_name: string; total: number }>();
-  const rows = ranked.results ?? [];
-  leaderboardCache = { at: Date.now(), rows };
-  return rows;
+  return value;
 }
 
-export async function playerProfile(name: string, locale: Locale): Promise<PlayerProfile> {
+async function computePlayerProfile(name: string, locale: Locale): Promise<PlayerProfile> {
   const trimmed = name.trim().slice(0, 40);
   const rows = await db()
     .prepare(
@@ -367,9 +409,9 @@ export async function playerProfile(name: string, locale: Locale): Promise<Playe
   }
   let rankAllTime: number | null = null;
   if (games.length > 0) {
-    const rows = await rankedRows();
-    const idx = rows.findIndex((r) => r.player_name === trimmed);
-    rankAllTime = idx >= 0 ? idx + 1 : null;
+    // Panne D1 à froid : profil servi sans rang plutôt qu'en erreur.
+    const ranks = await leaderboard.get().catch(() => null);
+    rankAllTime = ranks?.get(trimmed) ?? null;
   }
   return {
     name: trimmed,

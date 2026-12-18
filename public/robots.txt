@@ -8,5 +8,11 @@ Disallow: /submit
 Disallow: /submissions
 Disallow: /signout
 Disallow: /maps/collection/manage
+# m35-latence (18/12/2026) : variantes à paramètres (fiche joueur d'un
+# replay, vue classique) — doublons des URLs propres listées dans les
+# sitemaps, crawlées en masse. Les URLs propres (/replay/<code>…) restent
+# autorisées.
+Disallow: /*?p=
+Disallow: /*?view=
 
 Sitemap: https://stats.warselection.fr/sitemap.xml

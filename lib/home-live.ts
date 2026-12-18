@@ -10,6 +10,8 @@
  *  « indisponible », jamais une page en erreur. Les fonctions pures
  *  (`summarizeMatch`, `modeOf`) sont testées (tests/home-live.test.ts). */
 import { bindings } from "./atlas-server";
+import { runInBackground } from "./background";
+import { createSwrCache } from "./swr-cache";
 
 export interface HomeStats {
   replays: number;
@@ -169,6 +171,39 @@ export async function homeStats(now = Date.now()): Promise<HomeStats | null> {
   } catch {
     return null;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Compteurs mémoïsés (SWR 45 s + singleflight — m35-latence)          */
+/* ------------------------------------------------------------------ */
+
+/** homeStats = 6 requêtes dont 4 scans d'index (~0,4 s mesurés sur copie
+ *  prod) : avant m35, payées à CHAQUE GET / (force-dynamic), sérialisées
+ *  sous rafale sur l'isolate unique. Les compteurs tolèrent 45 s de retard
+ *  (deltas 24 h, cumuls) : au-delà, valeur périmée servie et UNE
+ *  reconstruction de fond. Panne D1 : jamais mise en cache (null à froid →
+ *  section « indisponible » ; à chaud → dernière valeur connue). */
+export const HOME_STATS_TTL_MS = 45_000;
+
+const homeStatsCache = createSwrCache<HomeStats>({
+  ttlMs: HOME_STATS_TTL_MS,
+  retryMs: 10_000,
+  schedule: runInBackground,
+  load: async () => {
+    const stats = await homeStats();
+    if (!stats) throw new Error("homeStats indisponible");
+    return stats;
+  },
+});
+
+/** Compteurs de l'accueil, servis depuis le cache SWR (voir ci-dessus). */
+export async function cachedHomeStats(): Promise<HomeStats | null> {
+  return homeStatsCache.get().catch(() => null);
+}
+
+/** Réinitialise le cache des compteurs — réservé aux tests. */
+export function resetHomeStatsCacheForTests(): void {
+  homeStatsCache.reset();
 }
 
 export async function homeRecentMatches(limit = 12): Promise<HomeMatch[] | null> {

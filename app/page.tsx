@@ -24,7 +24,7 @@ import {
 } from "@/components/home/home-sections";
 import { HomeAbout } from "@/components/home/home-about";
 import { HomeLabEntry } from "@/components/home/home-lab";
-import { homeLeaders, homeRecentMatches, homeStats, requestNow } from "@/lib/home-live";
+import { cachedHomeStats, homeLeaders, homeRecentMatches, requestNow } from "@/lib/home-live";
 import { datasetJsonLd, faqJsonLd, homeFaqEntries, jsonLdScript } from "@/lib/home-seo";
 import { homeSeoFacts } from "@/lib/home-seo-server";
 import { homeAnnouncements } from "@/lib/announcements-server";
@@ -51,7 +51,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function StatsBlock() {
-  return <HomeStatsSection stats={await homeStats()} />;
+  return <HomeStatsSection stats={await cachedHomeStats()} />;
 }
 
 async function LeadersBlock() {

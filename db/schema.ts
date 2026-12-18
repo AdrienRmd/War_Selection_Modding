@@ -526,6 +526,8 @@ export const replayPlayerGames = sqliteTable(
     uniqueIndex("pk_replay_player_games").on(t.code, t.playerName),
     index("idx_replay_player_games_name").on(t.playerName, t.startedAt),
     index("idx_replay_player_games_season").on(t.playerName, t.season),
+    // 0037 (m35-latence) : couvrant pour le classement toutes périodes.
+    index("idx_replay_player_games_name_points").on(t.playerName, t.points),
   ],
 );
 

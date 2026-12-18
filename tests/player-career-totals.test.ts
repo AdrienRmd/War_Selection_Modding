@@ -555,6 +555,6 @@ describe("registre + agrégat (D1 réel)", () => {
     const plan = sqlite
       .prepare(`EXPLAIN QUERY PLAN ${CAREER_TOTALS_SQL}`)
       .all("Alice") as Array<{ detail: string }>;
-    expect(plan.map((p) => p.detail).join(" ")).toMatch(/USING INDEX idx_replay_player_games_(name|season) \(player_name=\?\)/);
+    expect(plan.map((p) => p.detail).join(" ")).toMatch(/USING INDEX idx_replay_player_games_(name|season|name_points) \(player_name=\?\)/);
   });
 });
