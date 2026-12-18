@@ -251,6 +251,15 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
                   )}
                 </dd>
               </div>
+              {/* 0036 (m25) — population libre (« 185% »), assainie par publicMap. */}
+              {m.population && (
+                <div data-map-population="">
+                  <dt>
+                    <Tk k="submit.population.detail" />
+                  </dt>
+                  <dd>{m.population}</dd>
+                </div>
+              )}
               {m.has_file && (
                 <div>
                   <dt>

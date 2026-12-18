@@ -63,6 +63,16 @@ export const submitEn = {
       playersNone: "{n} players cannot be split into 2 to 8 equal teams: leave the format empty.",
     },
   },
+  population: {
+    label: "Population (optional)",
+    placeholder: "e.g. 185%",
+    hint: "The map's in-game population setting, as you write it (\"185%\", \"200 %\", \"default\"…). {max} characters max.",
+    detail: "Population",
+    errors: {
+      length: "Population is {max} characters max (e.g. 185%).",
+      chars: "Population must fit on a single line (e.g. 185%).",
+    },
+  },
   recap: {
     title: "Final recap",
     intro: "Everything below will be sent to the moderators.",
@@ -79,6 +89,7 @@ export const submitEn = {
     description: "Description",
     mods: "Required mods",
     mapCode: "Share code",
+    population: "Population",
     modCode: "Mod codes",
     file: "Map file (ZIP / PNG)",
     modFile: "Mod file",

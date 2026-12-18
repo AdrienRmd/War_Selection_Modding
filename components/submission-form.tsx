@@ -36,6 +36,8 @@ import {
 } from "@/components/team-format-field";
 import { TeamFormatBadge } from "@/components/team-format-badge";
 import { checkTeamFormat } from "@/lib/team-format";
+import { PopulationField, populationErrorText } from "@/components/population-field";
+import { checkPopulation, populationProblemFromCode } from "@/lib/map-population";
 import {
   MAP_COVER_ACCEPT,
   MAP_PACKAGE_ACCEPT,
@@ -59,6 +61,9 @@ import {
  *  récapitulatif + autorisation + envoi. Aucun champ retiré ; un seul
  *  ajouté (17/12/2026, m14) : « Format des équipes » (team_format, étape 02,
  *  optionnel, validé client ET serveur — lib/team-format.ts).
+ *  m25 (17/12/2026) : « Population » (population, étape 04 juste après le
+ *  code de partage ; texte libre court « 185% », optionnel, validé client ET
+ *  serveur — lib/map-population.ts).
  *  m15b (17/12/2026) : paquet ZIP OU PNG (lib/map-files.ts), couverture
  *  OBLIGATOIRE (client + serveur 400 cover_required), brouillon local
  *  auto-sauvegardé (lib/map-draft.ts, même UX que le formulaire mod) :
@@ -93,6 +98,7 @@ export function SubmissionForm({
     [mapCode, setMapCode] = useState(""),
     [players, setPlayers] = useState("30"),
     [teamFormat, setTeamFormat] = useState(""),
+    [population, setPopulation] = useState(""),
     [coverUrl, setCoverUrl] = useState("");
   const formEl = useRef<HTMLFormElement>(null);
   const wizard = useRef<SubmitWizardHandle>(null);
@@ -137,6 +143,7 @@ export function SubmissionForm({
       description: text("description"),
       mods: text("mods"),
       map_code: text("map_code"),
+      population: text("population"),
     };
   };
   const writeDraft = () => {
@@ -168,6 +175,7 @@ export function SubmissionForm({
     setPlayers(data.players);
     setTeamFormat(data.team_format);
     setMapCode(data.map_code);
+    setPopulation(data.population);
     setCategory(data.category);
     categoryRef.current = data.category;
     setFormKey((k) => k + 1);
@@ -295,6 +303,13 @@ export function SubmissionForm({
       wizard.current?.revealField("team_format");
       return;
     }
+    // 0036 — population : texte libre court (même règle que le serveur).
+    const populationCheck = checkPopulation(String(data.get("population") || ""));
+    if (!populationCheck.ok) {
+      setError(populationErrorText(tk, populationCheck.problem));
+      wizard.current?.revealField("population");
+      return;
+    }
     if (!rights) {
       setError("请确认投稿授权与公开范围。");
       return;
@@ -313,6 +328,12 @@ export function SubmissionForm({
       if (!r.ok && teamProblem) {
         setError(teamFormatErrorText(tk, teamProblem, playersNow));
         wizard.current?.revealField("team_format");
+        return;
+      }
+      const populationProblem = populationProblemFromCode(d.code);
+      if (!r.ok && populationProblem) {
+        setError(populationErrorText(tk, populationProblem));
+        wizard.current?.revealField("population");
         return;
       }
       if (!r.ok) {
@@ -360,6 +381,8 @@ export function SubmissionForm({
     .filter(Boolean);
   const teamCheckNow = checkTeamFormat(teamFormat, Number(players));
   const teamFormatShown = teamCheckNow.ok ? teamCheckNow.value : null;
+  const populationCheckNow = checkPopulation(population);
+  const populationShown = populationCheckNow.ok ? populationCheckNow.value : null;
   const recapRow = (label: string, dd: React.ReactNode) => (
     <div>
       <dt>{label}</dt>
@@ -569,6 +592,7 @@ export function SubmissionForm({
                         </small>
                       )}
                     </label>
+                    <PopulationField value={population} onChange={setPopulation} />
                     <div className="upload-grid">
                       <label className="upload-box" data-filled={fileName ? "" : undefined}>
                         <FileArchive size={30} />
@@ -644,6 +668,10 @@ export function SubmissionForm({
                             : tk("submit.recap.empty"),
                         )}
                         {recapRow(tk("submit.recap.mapCode"), value(draft.mapCode))}
+                        {recapRow(
+                          tk("submit.recap.population"),
+                          populationShown ?? tk("submit.recap.empty"),
+                        )}
                         {recapRow(tk("submit.recap.file"), value(fileName))}
                         {recapRow(tk("submit.recap.cover"), value(coverName))}
                       </dl>

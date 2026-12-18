@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { getChatGPTUser, type ChatGPTUser } from "@/app/chatgpt-auth";
 import { PUBLIC_SQL, visibilityOf } from "@/lib/visibility";
 import { displayTeamFormat } from "@/lib/team-format";
+import { displayPopulation } from "@/lib/map-population";
 import {
   effectiveRole,
   isAdminRole,
@@ -48,6 +49,9 @@ export type MapRecord = {
   // 0034 — format des équipes canonique « XvsX » / « XvsXvsX… » ou NULL (lib/team-format.ts).
   // Optionnel côté type : absent avant apply-0034 et dans les fixtures.
   team_format?: string | null;
+  // 0036 — population libre courte (« 185% ») ou NULL (lib/map-population.ts).
+  // Optionnel côté type : absent avant apply-0036 et dans les fixtures.
+  population?: string | null;
 };
 type Bindings = {
   DB: D1Database;
@@ -158,6 +162,8 @@ export function publicMap(m: MapRecord) {
     visibility: visibilityOf(m),
     // 0034 — null si absent, vide ou incohérent avec players (assaini).
     team_format: displayTeamFormat(m.team_format, m.players),
+    // 0036 — null si absent (avant apply-0036), vide ou invalide (assaini).
+    population: displayPopulation(m.population),
   };
 }
 export async function approvedMaps(offset = 0, viewerId: string | null = null) {

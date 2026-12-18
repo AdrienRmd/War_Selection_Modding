@@ -14,6 +14,7 @@ import {
 import { featuredRow, getFeaturedMap } from "@/lib/featured-server";
 import { inspectCover } from "@/lib/profile";
 import { TEAM_FORMAT_MAX_LENGTH, checkTeamFormat, teamFormatServerMessages } from "@/lib/team-format";
+import { POPULATION_MAX_LENGTH, checkPopulation, populationServerMessages } from "@/lib/map-population";
 export const dynamic = "force-dynamic";
 const metadata = z.object({
   title: z.string().trim().min(2).max(60),
@@ -30,6 +31,9 @@ const metadata = z.object({
   // 0034 — format des équipes (optionnel, cartes D1 uniquement) ; mêmes règles
   // que la soumission (lib/team-format.ts), validé après parse contre players.
   team_format: z.string().max(TEAM_FORMAT_MAX_LENGTH).optional(),
+  // 0036 — population (optionnelle, texte libre court) ; mêmes règles que la
+  // soumission (lib/map-population.ts), appliquées après parse.
+  population: z.string().max(POPULATION_MAX_LENGTH * 5).optional(),
   revision: z.coerce.number().int().min(0),
   rules: z
     .array(
@@ -115,6 +119,20 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
         teamFormat = checked.value;
       }
     }
+    // 0036 — population : champ absent (client antérieur) ⇒ valeur existante
+    // conservée (assainie) ; présent ⇒ validée (vide ⇒ NULL).
+    let population: string | null = null;
+    if (!featured) {
+      if (input.population === undefined) {
+        const kept = checkPopulation(row?.population ?? "");
+        population = kept.ok ? kept.value : null;
+      } else {
+        const checked = checkPopulation(input.population);
+        if (!checked.ok)
+          throw new HttpError(400, populationServerMessages[checked.problem], `population_${checked.problem}`);
+        population = checked.value;
+      }
+    }
     if ((old?.revision || 0) !== input.revision)
       throw new HttpError(409, "这份档案已被更新，请另存当前文字后重新加载。");
     // Carte « code seul » (SB5) : file_key = "" (colonne NOT NULL) — le
@@ -197,7 +215,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
           )
           .run()
       : await DB.prepare(
-          "UPDATE maps SET title=?,author=?,summary=?,description=?,game_version=?,players=?,category=?,mods=?,map_code=?,file_key=?,file_name=?,file_size=?,sha256=?,cover_key=?,cover_type=?,status='pending',feedback='',reviewed_at=NULL,review_token=NULL,author_verified=?,team_format=?,revision=revision+1 WHERE id=? AND revision=? AND (status=\'pending\' OR (SELECT COUNT(*) FROM maps AS queue WHERE queue.owner_id=maps.owner_id AND queue.status=\'pending\')<3)",
+          "UPDATE maps SET title=?,author=?,summary=?,description=?,game_version=?,players=?,category=?,mods=?,map_code=?,file_key=?,file_name=?,file_size=?,sha256=?,cover_key=?,cover_type=?,status='pending',feedback='',reviewed_at=NULL,review_token=NULL,author_verified=?,team_format=?,population=?,revision=revision+1 WHERE id=? AND revision=? AND (status=\'pending\' OR (SELECT COUNT(*) FROM maps AS queue WHERE queue.owner_id=maps.owner_id AND queue.status=\'pending\')<3)",
         )
           .bind(
             input.title,
@@ -217,6 +235,7 @@ async function handle(req: Request, { params }: { params: Promise<{ id: string }
             coverType,
             authorVerified,
             teamFormat,
+            population,
             id,
             revision,
           )
