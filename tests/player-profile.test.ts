@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Mémoïsation du classement toutes périodes (fix post-revue 01/11) : le rang
-// (#N) exige un GROUP BY complet de replay_player_games — coûteux en D1 et
-// amplifiable par crawl (une vue de profil = un scan agrégé de toute la
-// table). Le cache 60 s doit garantir UN relevé par fenêtre, quel que soit
-// le nombre de vues, et recalculer après expiration.
+// Mémoïsation du classement toutes périodes : le rang (#N) exige un
+// GROUP BY complet de replay_player_games. Depuis m35-latence (18/12) :
+// stale-while-revalidate 5 min + singleflight — UN relevé par fenêtre,
+// jamais attendu par un visiteur une fois la valeur connue (la valeur
+// périmée est servie, la reconstruction part en fond) ; et playerProfile
+// est dédupliqué (page + generateMetadata = un seul calcul par vue).
 
 const { envStub } = vi.hoisted(() => ({ envStub: {} as Record<string, unknown> }));
 
@@ -15,14 +16,21 @@ import {
   playerProfile,
   yearStartMs,
   resetLeaderboardCacheForTests,
+  LEADERBOARD_SQL,
+  LEADERBOARD_TTL_MS,
+  PROFILE_MEMO_TTL_MS,
   type LedgerRow,
 } from "@/lib/player-profile";
+import { readFileSync } from "node:fs";
 
 /* ---- Stub D1 : registre + classement en mémoire ---------------------- */
 
 let ledger: LedgerRow[] = [];
 let leaderboard: { player_name: string; total: number }[] = [];
 let leaderboardCalls = 0;
+let ledgerCalls = 0;
+/** Remplace la réponse du GROUP BY (promesse pendante, panne…). */
+let leaderboardImpl: (() => Promise<unknown>) | null = null;
 
 function installDb() {
   envStub.DB = {
@@ -36,8 +44,10 @@ function installDb() {
         async all<T>() {
           if (sql.includes("GROUP BY player_name")) {
             leaderboardCalls += 1;
-            return { results: leaderboard as unknown as T[] };
+            if (leaderboardImpl) return (await leaderboardImpl()) as { results: T[] };
+            return { results: leaderboard.map((r) => ({ ...r })) as unknown as T[] };
           }
+          ledgerCalls += 1;
           const name = String(stmt.bound[0] ?? "");
           return { results: ledger.filter((r) => r.player_name === name) as unknown as T[] };
         },
@@ -78,6 +88,8 @@ beforeEach(() => {
   vi.useRealTimers();
   resetLeaderboardCacheForTests();
   leaderboardCalls = 0;
+  ledgerCalls = 0;
+  leaderboardImpl = null;
   ledger = [row({ player_name: "dbat", points: 300 }), row({ player_name: "rival", points: 100 })];
   leaderboard = [
     { player_name: "dbat", total: 300 },
@@ -90,45 +102,102 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("classement toutes périodes : mémoïsation 60 s", () => {
-  it("un seul GROUP BY par fenêtre de 60 s, quel que soit le nombre de vues", async () => {
+/** Laisse s'exécuter les reconstructions de fond (promesses natives). */
+async function flush() {
+  for (let i = 0; i < 20; i += 1) await Promise.resolve();
+}
+
+describe("classement toutes périodes : SWR 5 min + singleflight (m35)", () => {
+  it("TTL ≥ 5 min et requête du classement inchangée (index couvrant 0037)", () => {
+    expect(LEADERBOARD_TTL_MS).toBeGreaterThanOrEqual(5 * 60_000);
+    expect(LEADERBOARD_SQL).toBe(
+      "SELECT player_name, SUM(points) AS total FROM replay_player_games GROUP BY player_name ORDER BY total DESC LIMIT 2000",
+    );
+  });
+
+  it("un seul GROUP BY par fenêtre, quel que soit le nombre de vues", async () => {
     const first = await playerProfile("dbat", "fr");
     expect(leaderboardCalls).toBe(1);
     expect(first.rankAllTime).toBe(1);
 
-    // Crawl simulé : 5 vues de profils différents dans la même fenêtre.
-    await playerProfile("dbat", "fr");
+    // Crawl simulé : vues de profils différents dans la même fenêtre.
     await playerProfile("rival", "en");
     await playerProfile("dbat", "zh");
     await playerProfile("rival", "fr");
-    await playerProfile("dbat", "fr");
     expect(leaderboardCalls).toBe(1);
-
-    // Le rang reste exact pendant toute la fenêtre (lecture du cache).
-    const rival = await playerProfile("rival", "fr");
-    expect(rival.rankAllTime).toBe(2);
+    expect((await playerProfile("rival", "fr")).rankAllTime).toBe(2);
   });
 
-  it("recalcule le classement après expiration du TTL (60 s)", async () => {
-    vi.useFakeTimers();
+  it("démarrage à froid : N vues simultanées = UN seul GROUP BY (singleflight)", async () => {
+    const views = await Promise.all([
+      playerProfile("dbat", "fr"),
+      playerProfile("rival", "fr"),
+      playerProfile("dbat", "en"),
+      playerProfile("rival", "zh"),
+      playerProfile("dbat", "zh"),
+    ]);
+    expect(leaderboardCalls).toBe(1);
+    expect(views.map((v) => v.rankAllTime)).toEqual([1, 2, 1, 2, 1]);
+  });
+
+  it("au-delà du TTL : valeur périmée servie immédiatement, reconstruction en fond", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
     await playerProfile("dbat", "fr");
     expect(leaderboardCalls).toBe(1);
 
-    // À 59 s : cache encore valide.
-    vi.setSystemTime(new Date("2026-11-01T12:00:59Z"));
-    await playerProfile("dbat", "fr");
+    // À 4 min 59 : frais, aucun relevé.
+    vi.setSystemTime(new Date("2026-11-01T12:04:59Z"));
+    await playerProfile("dbat", "en");
     expect(leaderboardCalls).toBe(1);
 
-    // À 61 s : nouveau relevé (le classement peut avoir changé entre-temps).
+    // À 5 min 01 : le classement a changé. La reconstruction NE répond
+    // jamais : la vue doit quand même aboutir, avec le rang périmé.
     leaderboard = [
       { player_name: "rival", total: 500 },
       { player_name: "dbat", total: 300 },
     ];
-    vi.setSystemTime(new Date("2026-11-01T12:01:01Z"));
-    const refreshed = await playerProfile("dbat", "fr");
+    let release: (() => void) | null = null;
+    leaderboardImpl = () =>
+      new Promise((resolve) => {
+        release = () => resolve({ results: leaderboard.map((r) => ({ ...r })) });
+      });
+    vi.setSystemTime(new Date("2026-11-01T12:05:01Z"));
+    const stale = await playerProfile("dbat", "fr");
+    expect(stale.rankAllTime).toBe(1); // valeur périmée, servie sans attendre
+    await flush();
     expect(leaderboardCalls).toBe(2);
-    expect(refreshed.rankAllTime).toBe(2);
+
+    // Pendant la reconstruction : aucune seconde requête (singleflight).
+    vi.setSystemTime(new Date("2026-11-01T12:05:30Z"));
+    expect((await playerProfile("dbat", "zh")).rankAllTime).toBe(1);
+    expect(leaderboardCalls).toBe(2);
+
+    // Reconstruction terminée : nouvelle valeur servie, fraîche.
+    release!();
+    await flush();
+    vi.setSystemTime(new Date("2026-11-01T12:05:45Z"));
+    expect((await playerProfile("dbat", "fr")).rankAllTime).toBe(2);
+    expect(leaderboardCalls).toBe(2);
+  });
+
+  it("panne D1 du classement à froid : profil servi sans rang, jamais d'erreur", async () => {
+    leaderboardImpl = () => Promise.reject(new Error("D1 indisponible"));
+    const profile = await playerProfile("dbat", "fr");
+    expect(profile.found).toBe(true);
+    expect(profile.rankAllTime).toBeNull();
+  });
+
+  it("panne pendant la reconstruction : dernière valeur conservée", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
+    expect((await playerProfile("rival", "fr")).rankAllTime).toBe(2);
+    leaderboardImpl = () => Promise.reject(new Error("D1 indisponible"));
+    vi.setSystemTime(new Date("2026-11-01T12:06:00Z"));
+    expect((await playerProfile("rival", "fr")).rankAllTime).toBe(2);
+    await flush();
+    vi.setSystemTime(new Date("2026-11-01T12:06:15Z"));
+    expect((await playerProfile("rival", "en")).rankAllTime).toBe(2);
   });
 
   it("joueur sans parties : aucune requête de classement", async () => {
@@ -136,6 +205,42 @@ describe("classement toutes périodes : mémoïsation 60 s", () => {
     expect(profile.found).toBe(false);
     expect(profile.rankAllTime).toBeNull();
     expect(leaderboardCalls).toBe(0);
+  });
+});
+
+describe("playerProfile dédupliqué (page + generateMetadata, m35)", () => {
+  it("deux appels de la même vue (metadata puis page) = UN calcul", async () => {
+    const [meta, page] = await Promise.all([playerProfile("dbat", "fr"), playerProfile("dbat", "fr")]);
+    expect(meta).toBe(page);
+    expect(ledgerCalls).toBe(1);
+    await playerProfile("  dbat ", "fr"); // même nom normalisé
+    expect(ledgerCalls).toBe(1);
+  });
+
+  it("autre locale ou autre joueur : calcul distinct", async () => {
+    await playerProfile("dbat", "fr");
+    await playerProfile("dbat", "en");
+    await playerProfile("rival", "fr");
+    expect(ledgerCalls).toBe(3);
+  });
+
+  it("mémo court : recalcul après PROFILE_MEMO_TTL_MS", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
+    await playerProfile("dbat", "fr");
+    vi.setSystemTime(new Date(Date.parse("2026-11-01T12:00:00Z") + PROFILE_MEMO_TTL_MS - 1));
+    await playerProfile("dbat", "fr");
+    expect(ledgerCalls).toBe(1);
+    vi.setSystemTime(new Date(Date.parse("2026-11-01T12:00:00Z") + PROFILE_MEMO_TTL_MS));
+    await playerProfile("dbat", "fr");
+    expect(ledgerCalls).toBe(2);
+    expect(PROFILE_MEMO_TTL_MS).toBeLessThanOrEqual(15_000);
+  });
+
+  it("la page /player/[name] et sa generateMetadata passent par le même playerProfile", () => {
+    const src = readFileSync(new URL("../app/player/[name]/page.tsx", import.meta.url), "utf8");
+    expect(src.match(/playerProfile\(/g)?.length).toBe(2);
+    expect(src).not.toMatch(/computePlayerProfile/);
   });
 });
 
