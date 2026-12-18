@@ -331,13 +331,14 @@ export function formatStatNumber(value: number, locale: Locale): string {
   return new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 3 }).format(value);
 }
 
-/** Durée localisée : fr « 90 s », en « 90 sec », zh « 90 秒 » (décimales selon la langue). */
+/** Durée localisée : fr « 90 s », en « 90 sec », zh « 90 秒 », ru « 90 с » (décimales selon la langue). */
 export function formatDuration(seconds: number, locale: Locale): string {
   const number = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 2 }).format(
     seconds,
   );
   if (locale === "zh") return `${number} 秒`;
   if (locale === "en") return `${number} sec`;
+  if (locale === "ru") return `${number} с`;
   return `${number} s`;
 }
 
@@ -366,6 +367,7 @@ export const weaponTypeLabels: ReadonlyArray<{ id: string; zh: string; en: strin
   { id: "weaponTypeMelee", zh: "近战武器", en: "Melee weapon" },
   { id: "weaponTypeRange", zh: "远程武器", en: "Ranged weapon" },
   { id: "weaponTypeAerialBomb", zh: "航空炸弹", en: "Aerial bomb" },
+  { id: "weaponTypeTurret", zh: "炮塔武器", en: "Turret weapon" },
 ];
 
 export const weaponTypeLabel = (id: string): { zh: string; en: string } | undefined =>

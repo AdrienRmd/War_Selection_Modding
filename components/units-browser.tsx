@@ -35,6 +35,7 @@ import {
   type WorkEntity,
 } from "@/lib/units";
 import { localizedResearchName, researchesIndex } from "@/lib/researches";
+import { combatSourceLink, unitCombat, unitCombatStats } from "@/lib/unit-combat";
 import { useProgressiveLimit } from "@/lib/progressive-limit";
 import { ProgressiveMore } from "@/components/progressive-more";
 
@@ -318,6 +319,7 @@ function UnitFicheBody({
   };
 
   const description = localizedUnitDescription(unit, locale);
+  const combat = unitCombat(unit.id);
 
   // Caractéristiques : chaque ligne n'apparaît que si la donnée existe.
   const stats: [string, string][] = [];
@@ -327,6 +329,7 @@ function UnitFicheBody({
   };
   pushNumber(l("血量", "Health"), s?.health);
   pushNumber(l("视野", "View range"), s?.viewRange);
+  pushNumber(l("移动速度", "Movement speed"), combat?.speed);
   pushNumber(l("体型", "Size"), s?.size);
   pushNumber(l("威胁", "Threat"), s?.threat);
   pushNumber(l("储存加成", "Storage bonus"), s?.storageMultiplier, "%");
@@ -340,7 +343,6 @@ function UnitFicheBody({
   const sources = s?.sources ?? [];
   const build = s?.build;
   const works = s?.works ?? [];
-  const weapons = s?.weapons ?? [];
   const tags = (s?.tags ?? []).filter((tag) => tag !== "genericUnitTag");
 
   return (
@@ -482,49 +484,8 @@ function UnitFicheBody({
         </div>
       ) : null}
 
-      {weapons.length > 0 ? (
-        <div className="units-block">
-          <h4>{l("武器", "Weapons")}</h4>
-          <ul>
-            {weapons.map((weapon, i) => {
-              const typeLabel = weapon.type ? weaponTypeLabel(weapon.type) : undefined;
-              const damages = weapon.damage ?? [];
-              const rangeParts =
-                weapon.min !== undefined || weapon.max !== undefined
-                  ? `${weapon.min !== undefined ? formatStatNumber(weapon.min, locale) : "?"}–${weapon.max !== undefined ? formatStatNumber(weapon.max, locale) : "?"}`
-                  : "";
-              return (
-                <li key={i}>
-                  <code>
-                    {typeLabel ? l(typeLabel.zh, typeLabel.en) : shortTag(weapon.type ?? "")}
-                  </code>
-                  {damages.length > 0 ? (
-                    <span>
-                      {damages.map(([type, value], j) => {
-                        const label = damageTypeLabel(type);
-                        return (
-                          <span key={j} className="units-damage">
-                            {label ? l(label.zh, label.en) : localizedTagLabel(index, type, locale)}{" "}
-                            <b>{formatStatNumber(value, locale)}</b>
-                          </span>
-                        );
-                      })}
-                    </span>
-                  ) : null}
-                  <span className="units-weapon-meta">
-                    {weapon.recharge !== undefined
-                      ? `${l("装填", "Reload")} ${formatDuration(weapon.recharge, locale)} · `
-                      : ""}
-                    {rangeParts ? `${l("射程", "Range")} ${rangeParts}` : ""}
-                    {weapon.attacks && weapon.attacks > 1
-                      ? ` · ${l("每次攻击发射", "Shots per attack")} ${weapon.attacks}`
-                      : ""}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+      {combat?.weapons && combat.weapons.length > 0 ? (
+        <UnitCombatTable unitId={unit.id} index={index} />
       ) : null}
 
       {tags.length > 0 ? (
@@ -711,5 +672,116 @@ function WorkEntityChip({
       ) : null}
       {unit ? localizedUnitName(unit, locale) : entity.id}
     </a>
+  );
+}
+
+/**
+ * m33-unitsstats — tableau des stats de combat (une ligne par arme, corps puis
+ * tourelles) : dégâts, rechargement, précision (dispersion %), portée. Détails
+ * secondaires (bonus par tag, zone, tirs, charges) en ligne discrète sous le
+ * nom de l'arme. Provenance en pied : export officiel du jeu, ou page du wiki
+ * Fandom (attribution CC BY-SA) quand la donnée en provient.
+ */
+export function UnitCombatTable({ unitId, index }: { unitId: string; index: UnitsIndex }) {
+  const { locale } = useI18n();
+  const l = useBilingual();
+  const combat = unitCombat(unitId);
+  const weapons = combat?.weapons ?? [];
+  if (!combat || weapons.length === 0) return null;
+  const n = (value: number) => formatStatNumber(value, locale);
+  const source = combatSourceLink(unitId, combat.src);
+  return (
+    <div className="units-block" data-combat-stats>
+      <h4>{l("战斗数据", "Combat stats")}</h4>
+      <div className="units-combat-scroll">
+        <table className="units-combat">
+          <thead>
+            <tr>
+              <th scope="col">{l("兵器", "Weapon")}</th>
+              <th scope="col">{l("伤害", "Damage")}</th>
+              <th scope="col">{l("装填", "Reload")}</th>
+              <th scope="col" title={l("散布越低，射击越精准；“—”表示无散布。", "Lower spread means more accurate fire; “—” means no spread.")}>
+                {l("精度（散布）", "Accuracy (spread)")}
+              </th>
+              <th scope="col">{l("射程", "Range")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {weapons.map((weapon, i) => {
+              const typeLabel = weapon.type ? weaponTypeLabel(weapon.type) : undefined;
+              const name = typeLabel ? l(typeLabel.zh, typeLabel.en) : shortTag(weapon.type ?? "");
+              const details: string[] = [];
+              if (weapon.turret !== undefined && weapon.type !== "weaponTypeTurret") {
+                details.push(`${l("炮塔武器", "Turret weapon")} #${weapon.turret + 1}`);
+              }
+              if (weapon.area === "area" && weapon.radius !== undefined) {
+                details.push(`${l("溅射半径", "Splash radius")} ${n(weapon.radius)}`);
+              } else if (weapon.area === "frontal") {
+                details.push(
+                  `${l("正面范围", "Frontal arc")}${weapon.radius !== undefined ? ` ${n(weapon.radius)}` : ""}`,
+                );
+              }
+              if (weapon.shots) details.push(`${l("每次攻击发射", "Shots per attack")} ${weapon.shots}`);
+              if (weapon.charges !== undefined) {
+                details.push(`${l("弹药次数", "Charges")} ${n(weapon.charges)}`);
+              }
+              if (weapon.disabled) details.push(l("已停用", "Disabled"));
+              const range =
+                weapon.max !== undefined
+                  ? weapon.min !== undefined
+                    ? `${n(weapon.min)}–${n(weapon.max)}`
+                    : n(weapon.max)
+                  : "—";
+              return (
+                <tr key={i}>
+                  <th scope="row">
+                    <span className="units-combat-weapon">
+                      {name}
+                      {weapon.turret !== undefined && weapon.type === "weaponTypeTurret"
+                        ? ` #${weapon.turret + 1}`
+                        : ""}
+                    </span>
+                    {details.length > 0 ? (
+                      <span className="units-weapon-meta">{details.join(" · ")}</span>
+                    ) : null}
+                    {weapon.bonus && weapon.bonus.length > 0 ? (
+                      <span className="units-weapon-meta">
+                        {l("额外伤害", "Bonus damage")}{" "}
+                        {weapon.bonus.map(([tag, value], j) => (
+                          <span key={j} className="units-damage">
+                            {localizedTagLabel(index, tag, locale)} +{n(value)}
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                  </th>
+                  <td>{n(weapon.damage)}</td>
+                  <td>{weapon.reload !== undefined ? formatDuration(weapon.reload, locale) : "—"}</td>
+                  <td>{weapon.spread !== undefined ? `${n(weapon.spread)} %` : "—"}</td>
+                  <td>{range}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="units-combat-source">
+        {l("来源", "Source")}
+        {locale === "zh" ? "：" : locale === "fr" ? " : " : ": "}
+        {source.kind === "fandom" ? (
+          <>
+            <a href={source.href} target="_blank" rel="noopener noreferrer">
+              {l("War Selection 维基（Fandom）", "War Selection Wiki (Fandom)")}
+            </a>{" "}
+            · {source.license}
+          </>
+        ) : (
+          <>
+            <a href={source.href}>{l("游戏官方导出数据", "Official game export")}</a>
+            {` · ${unitCombatStats.gameVersion}`}
+          </>
+        )}
+      </p>
+    </div>
   );
 }

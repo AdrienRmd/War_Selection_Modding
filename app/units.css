@@ -591,3 +591,71 @@
     padding: 7px 13px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   m33-unitsstats (17/12/2026) — tableau des stats de combat de la fiche :
+   une ligne par arme (dégâts, rechargement, précision, portée), détails en
+   gris dessous, pied « Source » discret. Sélecteurs à 2 classes (ordre CSS
+   vinext : feuille de page chargée avant pages-ds). Défile en largeur sur
+   mobile plutôt que de casser les colonnes. */
+.units-block .units-combat-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.units-block .units-combat {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.units-block .units-combat th,
+.units-block .units-combat td {
+  padding: 7px 10px;
+  text-align: right;
+  vertical-align: top;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+}
+.units-block .units-combat thead th {
+  border-top: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.units-block .units-combat th:first-child {
+  text-align: left;
+  white-space: normal;
+  min-width: 150px;
+}
+.units-block .units-combat tbody th {
+  font-weight: 400;
+}
+.units-block .units-combat tbody th > span {
+  display: block;
+}
+.units-block .units-combat td {
+  font-weight: 600;
+}
+.units-block .units-combat-weapon {
+  font-weight: 600;
+}
+.units-block .units-combat-source {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.units-block .units-combat-source a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .units-block .units-combat th,
+  .units-block .units-combat td {
+    padding: 6px 8px;
+  }
+  .units-block .units-combat th:first-child {
+    min-width: 112px;
+  }
+}

@@ -3074,4 +3074,18 @@ export const english: Record<string, string> = {
   "再显示 ${count} 个单位": "Show ${count} more units",
   "再显示 ${count} 项研究": "Show ${count} more researches",
   "已显示 ${shown} 项，共 ${total} 项": "Showing ${shown} of ${total}",
+  // m33-unitsstats (17/12/2026) — fiche /units : tableau des stats de combat.
+  "战斗数据": "Combat stats",
+  "兵器": "Weapon",
+  "炮塔武器": "Turret weapon",
+  "精度（散布）": "Accuracy (spread)",
+  "散布越低，射击越精准；“—”表示无散布。": "Lower spread means more accurate fire; “—” means no spread.",
+  "额外伤害": "Bonus damage",
+  "溅射半径": "Splash radius",
+  "正面范围": "Frontal arc",
+  "弹药次数": "Charges",
+  "已停用": "Disabled",
+  "来源": "Source",
+  "游戏官方导出数据": "Official game export",
+  "War Selection 维基（Fandom）": "War Selection Wiki (Fandom)",
 };
