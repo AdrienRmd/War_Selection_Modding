@@ -99,7 +99,7 @@ const COUNT_B = DUEL.armyB.reduce((s, u) => s + u.count, 0);
    dans SCENE avant MODELS (__DIO_JS__). ═══ */
 const DIO_DIR = join(HERE, "compose");
 const dioList = (sub) => { if (process.env.DIO_OFF === "1") return []; /* banc : repli v3 intégral */ try { return readdirSync(join(DIO_DIR, sub)).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort().map((f) => join(DIO_DIR, sub, f)); } catch { return []; } };
-const DIO_FILES = [join(DIO_DIR, "registry.js"), join(DIO_DIR, "fx", "_core.js"), ...dioList("units"), ...dioList("fx")].filter((f) => existsSync(f));
+const DIO_FILES = [join(DIO_DIR, "registry.js"), join(DIO_DIR, "fx", "_core.js"), ...dioList("units"), ...(process.env.DIO_DETAILS_OFF === "1" ? [] : dioList("details")), ...dioList("fx")].filter((f) => existsSync(f));
 const DIO_JS = DIO_FILES.map((f) => "/* ── " + f.slice(HERE.length + 1) + " ── */\n" + readFileSync(f, "utf8")).join("\n");
 {
   const ctx = { console };
@@ -141,9 +141,11 @@ const DIO_JS = DIO_FILES.map((f) => "/* ── " + f.slice(HERE.length + 1) + " 
     (sigs[sigOf(f)] ||= []).push(t);
   }
   for (const [t, d] of Object.entries(D.TYPES)) if (!D.FX[t]) errs.push(t + " : aucun effet");
+  /* m31 : couche de détails — uniquement sur des types déclarés */
+  for (const t of Object.keys(D.DETAILS)) if (!D.TYPES[t]) errs.push("détails sans type : " + t);
   const dupSig = Object.values(sigs).filter((l) => l.length > 1);
   for (const l of dupSig) errs.push("signature d'effet partagée : " + l.join(", "));
-  const report = { files: DIO_FILES.map((f) => f.slice(HERE.length + 1)), types: Object.keys(D.TYPES).length, covered: ids.filter((id) => roster.has(id)).length, roster: roster.size, orphans: orphans.length, fx: Object.keys(D.FX).length, signatures: Object.keys(sigs).length, errors: errs };
+  const report = { files: DIO_FILES.map((f) => f.slice(HERE.length + 1)), types: Object.keys(D.TYPES).length, covered: ids.filter((id) => roster.has(id)).length, roster: roster.size, orphans: orphans.length, fx: Object.keys(D.FX).length, details: Object.keys(D.DETAILS).length, signatures: Object.keys(sigs).length, errors: errs };
   if (process.env.DIO_REPORT === "1") process.stderr.write(JSON.stringify({ ...report, orphanIds: orphans }, null, 1) + "\n");
   if (errs.length) process.stderr.write("[DIO] " + errs.length + " erreur(s) :\n  " + errs.join("\n  ") + "\n");
   if (process.env.DIO_STRICT === "1" && (errs.length || orphans.length)) { process.stderr.write("[DIO] STRICT : échec (" + orphans.length + " orphelin(s))\n"); process.exit(1); }
@@ -270,9 +272,11 @@ function terrainTexture() {
       const distCenter = Math.hypot((px / w - 0.5) * 2.4, (py / h - 0.5) * 1.7);
       const battle = Math.max(0, 1 - distCenter * 1.1); // zone piétinée : plus brune
       // Albédo relevé au réveil 8 (même teinte brun-vert, ~×2 plus clair).
-      const r = 104 + n * 52 + battle * 30;
-      const gg = 112 + n * 58 - battle * 22;
-      const b = 70 + n * 30 - battle * 12;
+      // m31 : prairies plus vertes / zones sèches hors du centre (bruit pur, sans rng())
+      const out = 1 - battle, mead = vnoise(wx * 0.55 + 5, wy * 0.55, 13), dry = Math.max(0, 0.36 - mead) * 2.6 * out, lush = Math.max(0, mead - 0.58) * 2.8 * out;
+      const r = 104 + n * 52 + battle * 30 - lush * 26 + dry * 18;
+      const gg = 112 + n * 58 - battle * 22 + lush * 6 + dry * 8;
+      const b = 70 + n * 30 - battle * 12 - lush * 8 - dry * 6;
       g.fillStyle = "rgb(" + (r | 0) + "," + (gg | 0) + "," + (b | 0) + ")";
       g.fillRect(px, py, 4, 4);
     }
@@ -289,6 +293,16 @@ function terrainTexture() {
     g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     g.fill();
     g.restore();
+  }
+  /* m31 : chemin de terre sinueux au fond du champ (ornières), sans rng(). */
+  const zOf = (wxm) => -64 + 7 * Math.sin(wxm * 0.025 + 0.7) + 3 * Math.sin(wxm * 0.061);
+  const toPx = (wxm, wzm) => [(wxm / TERRAIN_W + 0.5) * w, (wzm / TERRAIN_D + 0.5) * h];
+  /* fondu aux deux bouts : le chemin naît et meurt dans l'herbe, pas au bord du champ */
+  const fade = (rgb, a) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "rgba(" + rgb + ",0)"); gr.addColorStop(0.14, "rgba(" + rgb + "," + a + ")"); gr.addColorStop(0.86, "rgba(" + rgb + "," + a + ")"); gr.addColorStop(1, "rgba(" + rgb + ",0)"); return gr; };
+  for (const [width, color, off] of [[15, fade("96,78,52", 0.36), 0], [9, fade("112,92,62", 0.32), 0], [1.6, fade("60,46,30", 0.4), -2.6], [1.6, fade("60,46,30", 0.4), 2.6]]) {
+    g.beginPath();
+    for (let wxm = -TERRAIN_W / 2; wxm <= TERRAIN_W / 2; wxm += 4) { const [px, py] = toPx(wxm, zOf(wxm)); if (wxm === -TERRAIN_W / 2) g.moveTo(px, py + off); else g.lineTo(px, py + off); }
+    g.strokeStyle = color; g.lineWidth = width; g.lineCap = "round"; g.stroke();
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1109,6 +1123,8 @@ const shadowGeo = new THREE.CircleGeometry(1, 16);
 shadowGeo.rotateX(-Math.PI / 2);
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false });
 
+const EMPTY_GEO = new THREE.BufferGeometry();
+EMPTY_GEO.setAttribute("position", new THREE.BufferAttribute(new Float32Array(0), 3));
 function buildFormation(f) {
   const k = KIND[f.kind];
   const face = f.side === "A" ? 1 : -1; // regarde l'ennemi
@@ -1123,8 +1139,16 @@ function buildFormation(f) {
   }
   const api = { ...f, k, group, spots, face, total: f.count };
   const geos = f.type ? DIO.model(f.type, f.variant) : geoOf(f.kind);
+  /* m31 — LOD des petits détails : niveau bas = modèle v4 seul (mêmes
+     slots ; un slot absent du bas = géométrie vide, 0 triangle). La bascule
+     (updateDetailLod) ne fait que changer mesh.geometry. Au loin : coût
+     identique à v4 (slots propres aux détails masqués) ; de près : + les
+     slots que les détails ajoutent (0 à 3 par formation proche). */
+  const low = f.type && DIO.DETAILS[f.type] ? DIO.model(f.type, f.variant, 0) : null;
+  api.lodHi = true;
   api.slots = Object.entries(geos).map(([slot, geo]) => {
     const mesh = new THREE.InstancedMesh(geo, matOf(slot, f.side), f.count);
+    if (low) { mesh.userData.geoHi = geo; mesh.userData.geoLo = low[slot] || EMPTY_GEO; }
     mesh.castShadow = false;
     for (let i = 0; i < f.count; i++) mesh.setMatrixAt(i, soldierMatrix(api, i, 0, 0, _m));
     if (slot === "camp") for (let i = 0; i < f.count; i++) mesh.setColorAt(i, CAMP_COL[f.side]);
@@ -2674,6 +2698,297 @@ btnHelp.addEventListener("click", () => {
 syncFollowBtn();
 syncPauseBtn();
 
+/* ═══ m31 — TERRAIN VIVANT : bosquets, forêts et montagnes d'horizon,
+   rochers, touffes, fleurs, petits camps à l'arrière des armées.
+   - Placement HORS de l'emprise réelle de la bataille (positions du log ×
+     couloirs, + marge ; marge élargie côté caméra d'accueil, +x et +z) :
+     rien sur les lignes de tir, aucune troupe masquée en vue d'accueil.
+   - RNG PROPRE au décor (drng) : le rng() seedé de la scène n'est pas
+     consommé → soldats, flèches, effets identiques au tirage près.
+   - Sélection / glisser inchangés : le pick passe par un plan au sol, le
+     décor n'est jamais testé.
+   - Perf : TOUT est instancié — 5 essences + rochers + touffes + fleurs +
+     tentes + fanions = 10 draw calls (+ 3 d'ombre, arbres proches) ; un
+     seul maillage d'horizon (≈ 24 k triangles, sans ombre). Les arbres
+     lointains sont dans le même InstancedMesh (géométrie déjà basse).
+   - Animation : léger balancement des feuillages (vertex shader) ; figé
+     sous prefers-reduced-motion. ═══ */
+const DECOR = (() => {
+  let ds = 0x2f6b1d3 ^ 0x9e3779b9;
+  const drng = () => { ds = (ds + 0x6d2b79f5) | 0; let t = Math.imul(ds ^ (ds >>> 15), 1 | ds); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  /* Emprise de la bataille (même calcul que le cadrage d'accueil). */
+  let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
+  for (const f of built) {
+    const k = keyOf(f);
+    const xs = [START[k] ?? 0, ...ROUNDS.map((R) => R.pos[k]).filter((v) => v !== undefined)].map(worldX);
+    const depth = Math.max(...f.spots.map((sp) => Math.abs(sp.x - f.frontLocal))) + 1;
+    for (const x of [Math.min(...xs) - f.face * depth, Math.max(...xs) - f.face * depth, Math.min(...xs), Math.max(...xs)]) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); }
+    for (const sp of f.spots) { bz0 = Math.min(bz0, sp.z - 1); bz1 = Math.max(bz1, sp.z + 1); }
+  }
+  if (!isFinite(bx0)) { bx0 = -40; bx1 = 40; bz0 = -20; bz1 = 20; }
+  /* distance (m) au rectangle de bataille, marge élargie côté caméra (+x, +z) */
+  const gap = (x, z) => {
+    const dx = x < bx0 ? bx0 - x : x > bx1 ? (x - bx1) * 0.6 : 0;
+    const dz = z < bz0 ? bz0 - z : z > bz1 ? (z - bz1) * 0.6 : 0;
+    return Math.hypot(dx, dz);
+  };
+  const HX = TERRAIN_W / 2, HZ = TERRAIN_D / 2;
+  /* Sol du champ (même relief que groundGeo, repère monde). */
+  const fieldY = (x, z) => {
+    const d = Math.hypot(x, z), rim = Math.min(1, Math.max(0, (d - 55) / 60));
+    return Math.sin(x * 0.05 + 1.2) * 1.4 * rim + vnoise(x * 0.08 + 9, -z * 0.08, 21) * 2.2 * rim;
+  };
+  const sstep = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  /* Collines hors du champ (talus de bord + collines boisées), r ≤ ~300. */
+  const farH = (x, z) => {
+    const dx = Math.max(0, Math.abs(x) - HX + 2), dz = Math.max(0, Math.abs(z) - HZ + 2), d = Math.hypot(dx, dz);
+    if (d <= 0) return -3;
+    const hills = sstep(0, 16, d) * (2.5 + vnoise(x * 0.03, z * 0.03, 5) * 4) + sstep(25, 140, d) * (4 + vnoise(x * 0.011 + 3, z * 0.011, 8) * 22);
+    return -3 * (1 - sstep(0, 4, d)) + hills;
+  };
+  /* Fusion avec couleurs de sommet (copie de merge + attribut color). */
+  const paint = (geo, hex) => {
+    const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+    geo.setAttribute("color", new THREE.BufferAttribute(a, 3));
+    return geo;
+  };
+  const mergeC = (list) => {
+    const parts = list.map((g) => (g.index ? g.toNonIndexed() : g));
+    let n = 0; for (const g of parts) n += g.attributes.position.count;
+    const out = new THREE.BufferGeometry();
+    for (const name of ["position", "normal", "color"]) {
+      const arr = new Float32Array(n * 3); let o = 0;
+      for (const g of parts) { arr.set(g.attributes[name].array, o); o += g.attributes[name].array.length; }
+      out.setAttribute(name, new THREE.BufferAttribute(arr, 3));
+    }
+    out.computeBoundingSphere();
+    return out;
+  };
+  const at = (g, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), new THREE.Vector3(sx, sy, sz)));
+  const TRUNK = "#4e3d2a", TRUNK2 = "#5d5248";
+  /* 5 essences low-poly (hauteur de base ≈ 4-7 m ; soldat = 2 m). */
+  const SPECIES = {
+    pin: mergeC([
+      paint(at(new THREE.CylinderGeometry(0.13, 0.2, 1.6, 5), 0, 0.8, 0), TRUNK),
+      paint(at(new THREE.ConeGeometry(1.35, 2.4, 7), 0, 2.3, 0), "#2c4a30"),
+      paint(at(new THREE.ConeGeometry(1.0, 2.0, 7), 0, 3.4, 0), "#31523a"),
+      paint(at(new THREE.ConeGeometry(0.62, 1.6, 6), 0, 4.4, 0), "#365a3b"),
+    ]),
+    chene: mergeC([
+      paint(at(new THREE.CylinderGeometry(0.16, 0.26, 2.2, 6), 0, 1.1, 0), TRUNK),
+      paint(at(new THREE.IcosahedronGeometry(1.5, 0), 0, 3.2, 0, 1, 0.85, 1), "#4c6a33"),
+      paint(at(new THREE.IcosahedronGeometry(1.1, 0), 0.85, 2.75, 0.45), "#557638"),
+      paint(at(new THREE.IcosahedronGeometry(1.0, 0), -0.75, 2.85, -0.35), "#46632f"),
+    ]),
+    peuplier: mergeC([
+      paint(at(new THREE.CylinderGeometry(0.1, 0.15, 1.2, 5), 0, 0.6, 0), TRUNK),
+      paint(at(new THREE.IcosahedronGeometry(0.85, 0), 0, 3.2, 0, 1, 2.9, 1), "#5a7a3a"),
+    ]),
+    buisson: mergeC([
+      paint(at(new THREE.IcosahedronGeometry(0.75, 0), 0, 0.42, 0, 1.2, 0.7, 1), "#4f6534"),
+      paint(at(new THREE.IcosahedronGeometry(0.55, 0), 0.6, 0.32, 0.3, 1, 0.75, 1), "#5b7039"),
+    ]),
+    mort: mergeC([ // arbre calciné de champ de bataille
+      paint(at(new THREE.CylinderGeometry(0.1, 0.22, 3.6, 5), 0, 1.8, 0), TRUNK2),
+      paint(at(new THREE.CylinderGeometry(0.04, 0.08, 1.5, 4), 0.45, 2.7, 0, 1, 1, 1, -0.8), TRUNK2),
+      paint(at(new THREE.CylinderGeometry(0.03, 0.07, 1.2, 4), -0.35, 3.1, 0.1, 1, 1, 1, 0.7), TRUNK2),
+    ]),
+  };
+  const uTime = { value: 0 };
+  const swayMat = (amp) => {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+    if (amp > 0) m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = uTime;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uTime;").replace("#include <begin_vertex>",
+        "#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec3 ip = instanceMatrix[3].xyz;\nfloat sw = max(0.0, position.y - 1.4) * " + amp.toFixed(3) + ";\ntransformed.x += sw * sin(uTime * 1.25 + ip.x * 0.31 + ip.z * 0.17);\ntransformed.z += sw * 0.6 * sin(uTime * 0.9 + ip.z * 0.27 + ip.x * 0.11);\n#endif");
+    };
+    return m;
+  };
+  const plan = { pin: [], chene: [], peuplier: [], buisson: [], mort: [] };
+  const put = (sp, x, z, y, s) => plan[sp].push([x, y, z, s, drng() * Math.PI * 2, 0.82 + drng() * 0.3]);
+  const onField = (x, z) => Math.abs(x) < HX - 3 && Math.abs(z) < HZ - 3;
+  /* 1. Bosquets sur le champ, hors bataille (marge ≥ 9 m, ≥ 15 m côté caméra) */
+  let clusters = 0;
+  for (let tries = 0; tries < 400 && clusters < 18; tries++) {
+    const cx = (drng() - 0.5) * (TERRAIN_W - 14), cz = (drng() - 0.5) * (TERRAIN_D - 12);
+    if (gap(cx, cz) < 18) continue;
+    clusters++;
+    const dom = ["pin", "chene", "chene", "peuplier", "pin"][(drng() * 5) | 0], n = 3 + ((drng() * 7) | 0), R = 3 + drng() * 6;
+    for (let i = 0; i < n; i++) {
+      const a = drng() * Math.PI * 2, r = Math.sqrt(drng()) * R, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (!onField(x, z) || gap(x, z) < 9) continue;
+      const sp = drng() < 0.72 ? dom : drng() < 0.5 ? "buisson" : drng() < 0.5 ? "mort" : "chene";
+      put(sp, x, z, fieldY(x, z) - 0.1, 0.8 + drng() * 0.55);
+    }
+    for (let i = 0; i < 3; i++) { const x = cx + (drng() - 0.5) * R * 2.6, z = cz + (drng() - 0.5) * R * 2.6; if (onField(x, z) && gap(x, z) > 6) put("buisson", x, z, fieldY(x, z) - 0.05, 0.7 + drng() * 0.6); }
+  }
+  /* arbres isolés (dont calcinés) */
+  for (let i = 0; i < 26; i++) {
+    const x = (drng() - 0.5) * (TERRAIN_W - 8), z = (drng() - 0.5) * (TERRAIN_D - 8);
+    if (gap(x, z) < 10) continue;
+    put(drng() < 0.3 ? "mort" : drng() < 0.5 ? "buisson" : "chene", x, z, fieldY(x, z) - 0.1, 0.7 + drng() * 0.5);
+  }
+  /* 2. Forêts au-delà du champ : îlots denses (bruit à 2 octaves), en
+     géométrie BASSE (cône / octaèdre, sans tronc, sans ombre) : ce sont
+     des silhouettes à 80-300 m, le détail n'y serait pas visible. */
+  const forest = { pinL: [], feuL: [] };
+  for (let i = 0; i < 2600; i++) {
+    const x = (drng() - 0.5) * 600, z = (drng() - 0.5) * 500;
+    const dx = Math.abs(x) - HX, dz = Math.abs(z) - HZ;
+    if (dx < 3 && dz < 3) continue;
+    if (Math.hypot(x, z * 1.15) > 285) continue;
+    const dens = vnoise(x * 0.02 + 11, z * 0.02, 17) * 0.7 + vnoise(x * 0.07, z * 0.07, 23) * 0.3;
+    if (dens < 0.6) continue;
+    const s = 0.9 + drng() * 0.7;
+    forest[dens > 0.7 ? "pinL" : drng() < 0.6 ? "feuL" : "pinL"].push([x, farH(x, z) - 0.3, z, s, drng() * Math.PI * 2, 0.8 + drng() * 0.3]);
+  }
+  for (let i = 0; i < 260; i++) { // lisières : rangées d'arbres le long du bord du champ
+    const side = (drng() * 4) | 0, t = drng() - 0.5;
+    const x = side < 2 ? (side ? 1 : -1) * (HX + 4 + drng() * 10) : t * (TERRAIN_W + 20);
+    const z = side < 2 ? t * (TERRAIN_D + 20) : (side === 2 ? 1 : -1) * (HZ + 4 + drng() * 10);
+    if (vnoise(x * 0.04 + 2, z * 0.04, 29) < 0.45) continue;
+    forest[drng() < 0.5 ? "feuL" : "pinL"].push([x, farH(x, z) - 0.3, z, 0.9 + drng() * 0.5, drng() * Math.PI * 2, 0.8 + drng() * 0.3]);
+  }
+  SPECIES.pinL = paint(at(new THREE.ConeGeometry(1.4, 4.8, 6, 1, true), 0, 2.8, 0), "#36573b").toNonIndexed();
+  SPECIES.feuL = paint(at(new THREE.OctahedronGeometry(1.6, 0), 0, 2.8, 0, 1, 1.15, 1), "#4a6632");
+  Object.assign(plan, forest);
+  const trees = [];
+  for (const [sp, list] of Object.entries(plan)) {
+    if (!list.length) continue;
+    const low = sp === "pinL" || sp === "feuL";
+    const mesh = new THREE.InstancedMesh(SPECIES[sp], swayMat(low || sp === "mort" ? 0 : sp === "buisson" ? 0.02 : sp === "peuplier" ? 0.05 : 0.035), list.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+    list.forEach(([x, y, z, s, ry, tint], i) => {
+      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(AX_Y, ry), new THREE.Vector3(s, s * (0.9 + 0.2 * ((i * 0.618) % 1)), s)));
+      mesh.setColorAt(i, c.setRGB(tint, tint * (0.96 + 0.08 * ((i * 0.37) % 1)), tint * 0.95));
+    });
+    mesh.castShadow = !low && sp !== "buisson";
+    mesh.receiveShadow = false;
+    mesh.computeBoundingSphere();
+    mesh.userData.decor = true;
+    scene.add(mesh);
+    trees.push(mesh);
+  }
+  /* 3a. Collines proches : un maillage éclairé, couleurs de sommet (pré →
+     collines boisées), brume de la scène (fondu naturel au loin). */
+  {
+    const g = new THREE.PlaneGeometry(640, 540, 72, 60);
+    g.rotateX(-Math.PI / 2);
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+    const cField = new THREE.Color("#7f8452"), cWood = new THREE.Color("#3f5232"), cDry = new THREE.Color("#8a7f55");
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i), h = farH(x, z);
+      pos.setY(i, h);
+      const n = vnoise(x * 0.02 + 3, z * 0.02, 51);
+      c.copy(cField).lerp(cDry, sstep(0.55, 0.8, vnoise(x * 0.01, z * 0.01, 61)) * 0.6).lerp(cWood, sstep(4, 18, h) * (0.35 + 0.65 * n));
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const hills = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }));
+    hills.userData.decor = true;
+    scene.add(hills);
+  }
+  /* 3b. Chaîne de montagnes lointaine (r 330-640) : anneau polaire NON
+     éclairé, ombrage au soleil et perspective aérienne CUITS dans les
+     couleurs (fondu vers la brume MIST, sans tone mapping → raccord exact
+     avec le fond). Silhouettes calmes, jamais devant la bataille. */
+  {
+    const NA = 128, NR = 9, R0 = 330, R1 = 640, pos = [], col = [], idx = [];
+    const sunDir = sun.position.clone().normalize(), c = new THREE.Color(), nrm = new THREE.Vector3();
+    const hAt = (a, r) => {
+      const u = Math.cos(a) * 3 + 10, v = Math.sin(a) * 3 + 10; // bruit sur le cercle (continu en a)
+      const ridge = 1 - Math.abs(2 * vnoise(u * 1.6, v * 1.6, 71) - 1), t = (r - R0) / (R1 - R0);
+      const prof = Math.sin(Math.min(1, t * 1.25) * Math.PI) * (t < 0.8 ? 1 : 1 - (t - 0.8) * 2);
+      return Math.max(0, prof) * (35 + 95 * ridge * ridge + 25 * vnoise(u * 4, v * 4 + r * 0.01, 73)) * (1 + 0.3 * Math.max(0, -Math.cos(a - 0.3)));
+    };
+    const P = (i, j) => { const a = (i / NA) * Math.PI * 2, r = R0 + ((R1 - R0) * j) / NR; return [Math.cos(a) * r, hAt(a, r), Math.sin(a) * r * 0.85]; };
+    for (let i = 0; i <= NA; i++) for (let j = 0; j <= NR; j++) pos.push(...P(i, j));
+    for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) { const a = i * (NR + 1) + j, b = a + NR + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const nA = g.attributes.normal, cRock = new THREE.Color("#5d6470"), cForest = new THREE.Color("#3c4a40"), cCap = new THREE.Color("#c9c6bd");
+    for (let k = 0; k < pos.length / 3; k++) {
+      const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2], r = Math.hypot(x, z / 0.85);
+      nrm.fromBufferAttribute(nA, k);
+      const lit = 0.55 + 0.55 * Math.max(0, nrm.dot(sunDir));
+      c.copy(cForest).lerp(cRock, sstep(25, 70, y)).lerp(cCap, sstep(100, 135, y) * 0.85).multiplyScalar(lit);
+      c.lerp(MIST, Math.min(0.88, 0.42 + 0.5 * sstep(R0, R1, r) + 0.1 * sstep(60, 140, y)));
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    const mnt = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false }));
+    mnt.renderOrder = -1;
+    mnt.userData.decor = true;
+    scene.add(mnt);
+  }
+  /* 4. Rochers (groupes de 2-4), touffes d'herbe, fleurs — hors bataille */
+  const scatter = (count, geo, mat, place) => {
+    const mesh = new THREE.InstancedMesh(geo, mat, count), m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+    let n = 0;
+    for (let t = 0; t < count * 6 && n < count; t++) { const r = place(); if (!r) continue; const [x, y, z, sx, sy, sz, ry, hex, l] = r; mesh.setMatrixAt(n, m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(new THREE.Euler(drng() * 0.3, ry, drng() * 0.3)), new THREE.Vector3(sx, sy, sz))); mesh.setColorAt(n, c.set(hex).multiplyScalar(l)); n++; }
+    mesh.count = n;
+    mesh.computeBoundingSphere();
+    mesh.userData.decor = true;
+    scene.add(mesh);
+    return mesh;
+  };
+  const rockGeoD = new THREE.DodecahedronGeometry(1, 0);
+  { const p = rockGeoD.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.85 + 0.3 * noise2(i, 1, 3)), p.getY(i) * (0.85 + 0.3 * noise2(i, 2, 3)), p.getZ(i)); rockGeoD.computeVertexNormals(); }
+  let rc = null;
+  const rocks = scatter(70, rockGeoD, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true }), () => {
+    if (!rc || drng() < 0.35) rc = [(drng() - 0.5) * 560, (drng() - 0.5) * 420];
+    const x = rc[0] + (drng() - 0.5) * 8, z = rc[1] + (drng() - 0.5) * 8;
+    if (Math.hypot(x, z * 1.2) > 220 || gap(x, z) < 6) return null;
+    const on = Math.abs(x) < HX - 2 && Math.abs(z) < HZ - 2, s = (on ? 0.35 : 0.8) + drng() * (on ? 0.9 : 2.4);
+    return [x, (on ? fieldY(x, z) : farH(x, z)) + s * 0.2, z, s * 1.2, s * 0.75, s, drng() * 6.3, "#77736a", 0.8 + drng() * 0.35];
+  });
+  const tuftGeo = (() => { const l = []; for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.4; const b = new THREE.ConeGeometry(0.05, 0.5 + 0.15 * (i % 2), 3, 1, true); b.translate(0, 0.25, 0); b.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.sin(a) * 0.35, 0, Math.cos(a) * 0.35))); b.translate(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1); l.push(b); } return merge(l); })();
+  scatter(1000, tuftGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), () => {
+    const x = (drng() - 0.5) * (TERRAIN_W - 6), z = (drng() - 0.5) * (TERRAIN_D - 6);
+    if (gap(x, z) < 2.5) return null;
+    const s = 0.7 + drng() * 0.9;
+    return [x, fieldY(x, z) - 0.05, z, s, s * (0.8 + drng() * 0.6), s, drng() * 6.3, drng() < 0.6 ? "#6f7d3e" : drng() < 0.5 ? "#8a8a4a" : "#56683a", 0.75 + drng() * 0.4];
+  });
+  let fc = null;
+  scatter(380, new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), () => {
+    if (!fc || drng() < 0.08) fc = [(drng() - 0.5) * (TERRAIN_W - 20), (drng() - 0.5) * (TERRAIN_D - 20), ["#d6cfbf", "#d9b84a", "#b9a3c4"][(drng() * 3) | 0]];
+    const x = fc[0] + (drng() - 0.5) * 7, z = fc[1] + (drng() - 0.5) * 7;
+    if (gap(x, z) < 4) return null;
+    return [x, fieldY(x, z) + 0.22, z, 1, 1, 1, 0, fc[2], 0.85 + drng() * 0.25];
+  });
+  /* 5. Petits camps à l'arrière de chaque armée (tentes + fanion de camp) */
+  {
+    const spots = [];
+    for (const [side, x] of [["A", bx0 - 16], ["B", bx1 + 16]]) {
+      if (Math.abs(x) > HX - 6) continue;
+      const zc = Math.max(-HZ + 12, Math.min(HZ - 12, (bz0 + bz1) / 2 - (bz1 - bz0) * 0.25));
+      for (let i = 0; i < 4; i++) { const tx = x + (side === "A" ? -1 : 1) * (drng() * 6), tz = zc - 9 + i * 6 + (drng() - 0.5) * 2; if (gap(tx, tz) > 8) spots.push([side, tx, tz]); }
+    }
+    if (spots.length) {
+      const tent = new THREE.InstancedMesh(paint(new THREE.ConeGeometry(1.7, 2.3, 4).translate(0, 1.15, 0), "#cfc6b0").toNonIndexed(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), spots.length);
+      const flag = new THREE.InstancedMesh(mergeC([paint(at(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 4), 0, 3.0, 0), "#4e3d2a"), paint(at(new THREE.BoxGeometry(0.8, 0.45, 0.03), 0.42, 3.55, 0), "#ffffff")]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), spots.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), w = new THREE.Color(1, 1, 1);
+      spots.forEach(([side, x, z], i) => {
+        const y = fieldY(x, z), ry = Math.PI / 4 + (drng() - 0.5) * 0.3;
+        tent.setMatrixAt(i, m.compose(new THREE.Vector3(x, y - 0.05, z), q.setFromAxisAngle(AX_Y, ry), ONE));
+        tent.setColorAt(i, w);
+        flag.setMatrixAt(i, m.compose(new THREE.Vector3(x, y - 0.05, z), q.setFromAxisAngle(AX_Y, ry), ONE));
+        flag.setColorAt(i, CAMP_COL[side]);
+      });
+      tent.castShadow = flag.castShadow = true;
+      tent.computeBoundingSphere(); flag.computeBoundingSphere();
+      tent.userData.decor = flag.userData.decor = true;
+      scene.add(tent, flag);
+    }
+  }
+  return { uTime, bounds: [bx0, bx1, bz0, bz1], counts: Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.length])) };
+})();
+function updateDecor(now) { if (!REDUCED) DECOR.uTime.value = now / 1000; }
+
 /* ── Boucle : rendu + fps ────────────────────────────────────────────── */
 /* v5 : CADRAGE AUTO de la vue d'accueil (« Recentrer ») — l'emprise de
    toute la bataille (étendue des positions du log × couloirs) tient dans
@@ -2732,9 +3047,29 @@ function fitHome() {
   // la brume lointaine recule avec la vue (n'atteint jamais les armées)
   scene.fog.near = Math.max(200, home.radius + 70);
   scene.fog.far = scene.fog.near + 220;
-  camera.far = Math.max(400, scene.fog.far);
+  camera.far = Math.max(1100, scene.fog.far); // m31 : chaîne de montagnes (r ≤ 640) dans le frustum
   camera.updateProjectionMatrix();
   if (!camTouched) { Object.assign(orb, cloneView(home)); Object.assign(goal, cloneView(home)); }
+}
+/* m31 — LOD des PETITS DÉTAILS par formation : détails affichés si un
+   soldat (≈ 2 m) fait au moins ~18 px CSS à l'écran (hystérésis 15 px),
+   distance mesurée de la caméra au bord de la formation. Au-delà, le
+   modèle v4 seul (les détails y feraient < 2 px). Coût : 1 distance par
+   formation et par frame ; la bascule ne change que mesh.geometry/visible. */
+const _lodC = new THREE.Vector3();
+function updateDetailLod() {
+  const sh = stage.clientHeight || innerHeight;
+  const k = sh / (2 * Math.tan((camera.fov * Math.PI) / 360)); // px par mètre à 1 m
+  for (const f of built) {
+    if (!f.slots.length || !f.slots[0].mesh.userData.geoLo) continue;
+    _lodC.set(f.group.position.x - f.face * f.depth * 0.5, 1, f.group.position.z + f.laneZ);
+    const d = Math.max(1, camera.position.distanceTo(_lodC) - 0.5 * Math.hypot(f.width, f.depth));
+    const px = (2 * k) / d;
+    const hi = f.lodHi ? px >= 15 : px >= 18;
+    if (hi === f.lodHi) continue;
+    f.lodHi = hi;
+    for (const s of f.slots) { s.mesh.geometry = hi ? s.mesh.userData.geoHi : s.mesh.userData.geoLo; s.mesh.visible = s.mesh.geometry !== EMPTY_GEO; } // slot vide : masqué (sinon draw call à 0 triangle)
+  }
 }
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -2770,6 +3105,8 @@ function loop(now) {
     syncScrubUI();
   }
   applyCamera(dt, simT); // caméra TOUJOURS libre (pause/fin incluses)
+  updateDetailLod();
+  updateDecor(now);
   renderer.render(scene, camera);
   frames++;
   if (now - fpsT0 >= 1000) {
@@ -3289,6 +3626,10 @@ Object.assign(window.__lab, {
   firstShotT: (key) => formOfKey(key).firstShotT ?? null,
   fxDef: (type, v = null) => DIO.fxOf(type, v),
   formTypes: () => built.map((f) => ({ key: f.key, kind: f.kind, type: f.type, variant: f.variant, laneZ: f.laneZ, total: f.total })),
+  /* m31 : décor (effectifs par essence, emprise évitée) + formations en LOD détaillé */
+  decor: () => ({ ...DECOR.counts, bounds: DECOR.bounds.map((v) => Math.round(v)), lodHi: built.filter((f) => f.lodHi && f.slots[0] && f.slots[0].mesh.userData.geoLo).length, lodTotal: built.filter((f) => f.slots[0] && f.slots[0].mesh.userData.geoLo).length }),
+  decorShow: (on) => { scene.traverse((o) => { if (o.userData.decor) o.visible = !!on; }); },
+  lodForce: (hi) => { for (const f of built) for (const s of f.slots) if (s.mesh.userData.geoLo) { s.mesh.geometry = hi ? s.mesh.userData.geoHi : s.mesh.userData.geoLo; s.mesh.visible = s.mesh.geometry !== EMPTY_GEO; } },
   fxSig: () => Object.fromEntries(Object.keys(DIO.FX).map((t) => [t, DIO.FX[t].cls])),
   /* Un soldat seul (camp A, fond uni, sans brouillard) → RGBA base64. */
   vitrine: (type, variant = null, view = "profil") => {
