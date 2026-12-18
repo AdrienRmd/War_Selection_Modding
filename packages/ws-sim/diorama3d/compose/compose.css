@@ -320,6 +320,98 @@
 .w-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .w-cta .w-btn.primary{min-height:48px;padding:10px 26px;font-size:15px}
 
+/* ═══ m30-labui (17/12/2026) ═══════════════════════════════════════════
+   1. Icônes officielles du jeu (portraits du dataset, repli glyphe SVG).
+   2. Étape 3 « Votre terrain » en plein écran + panneau droit glissant.
+   3. Étape 4 « Prêt ? » : terrain plein écran, tables en bandeau bas.
+   Plein écran = fenêtres ≥ 721 px ; en dessous, mise en page d'avant. */
+.w-uimg{display:inline-block;position:relative;overflow:hidden;border-radius:5px;background:var(--s1);box-shadow:0 0 0 1.5px var(--l2);vertical-align:middle}
+.w-uimg.A{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blueL) 75%,transparent)}
+.w-uimg.B{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--redL) 75%,transparent)}
+.w-uimg img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+span.w-ui>svg{display:block;width:100%;height:100%}
+.w-chip .w-uimg{border-radius:4px}
+.w-tl .w-uimg,.w-u .w-uimg{border-radius:4px}
+.w-u>.w-ui{width:30px;height:30px}
+.w-tr>.w-ui{width:28px;height:28px}
+.w-chip{padding:2px 7px 2px 3px;gap:5px}
+.w-chip .w-ui{width:24px;height:24px}
+/* aide repliable de l'étape 3 */
+.w-helpbtn[aria-expanded=true]{border-color:color-mix(in srgb,var(--amber) 55%,transparent);color:var(--ink)}
+.w-hud .hint{margin:8px 0 0;font-size:11px;color:var(--ink3);line-height:1.9}
+.w-hud .hint[hidden]{display:none}
+.w-sclose{display:none}
+/* Étape 4 : tables plus grandes, lignes aérées (toutes largeurs) */
+.w-rtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.w-rtop .w-checks{flex:1 1 420px;display:flex;flex-wrap:wrap;gap:2px 18px;padding:6px 12px;font-size:12px}
+.w-rtop .w-cta{margin:0;margin-left:auto}
+.w-rband{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.w-rband:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:8px}
+.w-rarmy{gap:10px;padding:12px 14px 6px 14px;border-radius:10px;background:var(--s1);border:1px solid var(--l1)}
+.w-rarmy.A,.w-rarmy.B{padding-left:14px}
+.w-rarmy h3{font-size:16px}
+.w-rarmy table{font-size:14px}
+.w-rarmy th{font-size:11px;padding:8px 12px;position:sticky;top:0;background:var(--s1);z-index:1}
+.w-rarmy td{padding:7px 12px;white-space:nowrap}
+.w-rarmy td .w-ui{width:34px;height:34px;vertical-align:middle;margin-right:0}
+.w-rname{display:inline-flex;align-items:center;gap:12px}
+.w-rname .nm{display:block;color:var(--ink);font-weight:600}
+.w-rname .nat{display:block;font-size:11px;line-height:1.3;color:var(--ink3)}
+.w-rname .nm{line-height:1.35}
+.w-rarmy tbody tr:hover td{background:color-mix(in srgb,var(--s3) 60%,transparent)}
+.w-mini text{paint-order:stroke;stroke:color-mix(in srgb,var(--bg) 70%,transparent);stroke-width:.6px}
+
+@media (min-width:721px){
+  /* ── chrome flottant commun (étapes 3 et 4) ── */
+  .lab-compose.w-fs3,.lab-compose.w-fs4{overflow:hidden}
+  .w-fs3 .w-top,.w-fs4 .w-top{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);padding:6px 8px 6px 14px;border:1px solid var(--l2);border-radius:14px;background:color-mix(in srgb,var(--bg) 72%,transparent);box-shadow:0 8px 30px color-mix(in srgb,var(--bg) 35%,transparent);z-index:40}
+  .w-fs3 .w-brand,.w-fs4 .w-brand{display:none}
+  .w-fs3 .w-steps li>button,.w-fs3 .w-steps li>span,.w-fs4 .w-steps li>button,.w-fs4 .w-steps li>span{padding:5px 10px}
+  .w-fs3 .w-main,.w-fs4 .w-main{max-width:none;padding:0;margin:0;min-height:0}
+  .w-fs3 .w-nav{position:fixed;left:12px;bottom:12px;width:max-content;max-width:min(760px,calc(100vw - 24px));padding:8px 10px;border:1px solid var(--l2);border-radius:14px;background:color-mix(in srgb,var(--bg) 74%,transparent);box-shadow:0 8px 30px color-mix(in srgb,var(--bg) 35%,transparent);z-index:40}
+  .w-fs3.w-side-open .w-nav{max-width:min(760px,calc(100vw - 420px))}
+  .w-fs3 .w-nav .msg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .w-hud{position:fixed;top:64px;left:12px;z-index:35;max-width:min(680px,calc(100vw - 24px));padding:12px 14px;border:1px solid var(--l2);border-radius:12px;background:color-mix(in srgb,var(--s2) 80%,transparent);backdrop-filter:blur(10px);box-shadow:0 8px 30px color-mix(in srgb,var(--bg) 30%,transparent)}
+  .w-hud .w-q{margin:0 0 10px}
+  .w-hud .w-q h1{font-size:16px}
+  .w-hud .w-q p{font-size:12px;margin-top:2px}
+  .w-hud .w-alert{margin:0 0 10px}
+
+  /* ── Étape 3 : terrain plein écran ── */
+  .w-fs3 .w-lay{display:block}
+  .w-fs3 .w-hud .w-q p{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .w-fs3 .w-tools{margin:0;flex-wrap:nowrap}
+  .w-fs3 .w-live{margin:8px 0 0;min-height:1.5em;max-width:640px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .w-fs3 .w-vp{position:fixed;inset:0;z-index:31;max-height:none;border:0;border-radius:0;display:flex;background:var(--bg);scrollbar-width:none;overscroll-behavior:contain}
+  .w-fs3 .w-vp::-webkit-scrollbar{display:none}
+  .w-fs3 .w-field{flex:none;margin:auto;box-shadow:0 0 0 1px var(--l1),0 20px 60px color-mix(in srgb,var(--bg) 45%,transparent)}
+  .w-fs3 .w-side{position:fixed;top:64px;right:12px;bottom:12px;width:360px;max-height:none;z-index:38;box-shadow:-12px 0 40px color-mix(in srgb,var(--bg) 40%,transparent);background:color-mix(in srgb,var(--s2) 92%,transparent);backdrop-filter:blur(10px);
+    transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+  .w-fs3.w-side-open .w-side{transform:none;visibility:visible;transition:transform .22s ease,visibility 0s}
+  .w-fs3 .w-sclose{display:grid;position:absolute;top:8px;right:8px;z-index:2}
+  .w-fs3 .w-side [data-w-selbox] h2{padding-right:40px}
+
+  /* ── Étape 4 : terrain plein écran, tables en bandeau bas ── */
+  .w-fs4 .w-nav{position:fixed;left:0;right:0;bottom:0;z-index:40}
+  .w-fs4 .w-hud4{max-width:min(420px,calc(100vw - 24px))}
+  .w-fs4 .w-hud4 .w-adv{margin:0}
+  .w-fs4 .w-hud4 .w-adv .in{grid-template-columns:1fr}
+  .w-fs4 .w-fs4in{position:fixed;top:0;left:0;right:0;bottom:var(--w-navh,65px);z-index:31;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0;align-items:stretch}
+  .w-fs4 .w-lay4>.w-recap,.w-fs4 .w-lay4>.w-mapbox{grid-column:1;grid-row:auto}
+  .w-fs4 .w-mapbox{position:relative;min-height:0;overflow:hidden;padding:56px 12px 30px min(448px,36vw);border:0;border-radius:0;background:transparent}
+  .w-fs4 .w-mapbox h2{position:absolute;left:auto;right:16px;top:64px}
+  .w-fs4 .w-mini{width:100%;height:100%;margin:0;border:0;filter:drop-shadow(0 20px 50px color-mix(in srgb,var(--bg) 45%,transparent))}
+  .w-fs4 .w-mapbox .edit{position:absolute;left:min(448px,36vw);right:16px;bottom:6px;margin:0;justify-content:center;gap:18px}
+  .w-fs4 .w-recap{border-radius:16px 16px 0 0;border-bottom:0;padding:12px 18px 10px;gap:10px;background:color-mix(in srgb,var(--s2) 94%,transparent);box-shadow:0 -12px 40px color-mix(in srgb,var(--bg) 40%,transparent)}
+  .w-fs4 .w-rband{display:flex;gap:16px;overflow-x:auto;padding-bottom:4px}
+  .w-fs4 .w-rarmy{flex:1 0 600px;min-width:600px}
+  .w-fs4 .w-rscroll{max-height:max(150px,calc(44vh - 110px));overflow-y:auto}
+  .w-fs4 .w-cta .w-btn.primary{min-height:44px}
+}
+@media (min-width:721px) and (max-height:700px){
+  .w-fs4 .w-rscroll{max-height:150px}
+}
+
 @media (max-width:1000px){
   .w-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .w-lay{grid-template-columns:minmax(0,1fr)}.w-side{position:static;max-height:none}
@@ -362,5 +454,12 @@
   .w-cta .w-btn{flex:1}
   .w-rarmy .co{display:none}
   .w-rarmy td,.w-rarmy th{padding:6px 4px}
+  .w-rband{grid-template-columns:minmax(0,1fr)}
+  .w-rscroll{overflow-x:auto}
+  .w-rarmy{padding:10px 10px 4px}
+  .w-rarmy td .w-ui{width:26px;height:26px}
+  .w-rname{gap:8px}
+  .w-rtop .w-cta{margin-left:0;width:100%}
+  .w-hud .w-tools{margin-bottom:6px}
 }
 @media (prefers-reduced-motion:reduce){.lab-compose *,.lab-compose *::before,.lab-compose *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

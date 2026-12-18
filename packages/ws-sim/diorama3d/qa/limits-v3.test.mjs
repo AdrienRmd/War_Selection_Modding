@@ -188,10 +188,12 @@ await t("11 étape 3, 150 archers en ligne dispersée : message de rectification
   await p.locator('input[name=w-form][value="loose_line"]').evaluate((e) => { e.checked = true; e.dispatchEvent(new Event("change", { bubbles: true })); });
   const vis = () => C(p, () => {
     const l = document.querySelector("[data-w-live]").getBoundingClientRect(), n = document.querySelector(".w-nav").getBoundingClientRect(), v = document.querySelector("[data-w-vp]").getBoundingClientRect();
-    return { txt: document.querySelector("[data-w-live]").textContent, top: l.top, bot: l.bottom, nav: n.top, vpH: v.height, vpMax: parseFloat(getComputedStyle(document.querySelector("[data-w-vp]")).maxHeight) };
+    return { txt: document.querySelector("[data-w-live]").textContent, top: l.top, bot: l.bottom, nav: n.top, vpH: v.height, vpMax: parseFloat(getComputedStyle(document.querySelector("[data-w-vp]")).maxHeight), ih: innerHeight };
   });
   let v = await vis();
-  ok(v.vpH >= v.vpMax - 1, `terrain pas à sa hauteur max (${v.vpH} / ${v.vpMax}) : cas non reproduit`);
+  /* m30 : étape 3 en plein écran (≥ 721 px) — la vue n'a plus de max-height,
+     elle couvre toute la fenêtre : c'est le pire cas pour la barre du bas. */
+  ok(Number.isNaN(v.vpMax) ? v.vpH >= v.ih - 1 : v.vpH >= v.vpMax - 1, `terrain pas à sa hauteur max (${v.vpH} / ${v.vpMax} / ${v.ih}) : cas non reproduit`);
   ok(/Ligne dispersée/.test(v.txt), "message : " + v.txt);
   ok(v.top >= 0 && v.bot <= v.nav, `message hors écran (${Math.round(v.top)}–${Math.round(v.bot)}, barre à ${Math.round(v.nav)})`);
   // refus : décaler vers le bas jusqu'au bord du terrain

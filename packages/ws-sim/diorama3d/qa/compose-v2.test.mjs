@@ -66,7 +66,7 @@ await t("01 sans lien : l'assistant s'ouvre à l'étape 1, carte « Grande batai
   ok((await step(page)) === 1, "pas à l'étape 1");
   ok(await page.locator('input[name=w-sc][value="grande-bataille"]').isChecked(), "carte non cochée");
   ok((await page.locator(".w-steps [aria-current=step]").innerText()).includes("Bataille"), "aria-current");
-  ok((await page.locator(".w-card").count()) === 6, "5 scénarios + Créer la mienne");
+  ok((await page.locator(".w-card").count()) === 12, "11 scénarios (m30 : + 6 duels âges 1 à 5) + Créer la mienne");
 });
 await t("02 l'ancien monobloc a disparu (aucun +A/+B, aucun catalogue à plat)", async () => {
   ok((await page.locator(".lab-add,.lab-c-grid,.lab-cat-list,[data-cat-list]").count()) === 0, "restes de l'ancien composeur");
@@ -307,7 +307,7 @@ await t("36 M1 tiroir : « Éléphants-archers » sous Éléphants (icône élé
   await C(p1, () => window.__compose.goTo(2));
   await p1.locator('[data-add="A"]').click();
   await p1.locator("#w-t3").click();
-  const famOfBtn = (id) => C(p1, (i) => { const b = document.querySelector(`[data-u="${CSS.escape(i)}"]`); return b ? { fam: b.closest(".w-fam").getAttribute("aria-label"), icon: b.querySelector("use").getAttribute("href") } : null; }, id);
+  const famOfBtn = (id) => C(p1, (i) => { const b = document.querySelector(`[data-u="${CSS.escape(i)}"]`); return b ? { fam: b.closest(".w-fam").getAttribute("aria-label"), icon: b.querySelector("use") ? b.querySelector("use").getAttribute("href") : "#" + b.querySelector(".w-ui[data-fb]").dataset.fb /* m30 : portrait officiel, glyphe de repli en data-fb */ } : null; }, id);
   for (const k of ["elephant", "elephant_archer", "elephant_armored", "elephant_basibozuk", "elephant_taran"]) {
     const r = await famOfBtn("WarSelection/3/aw/" + k);
     ok(r && r.fam === "Éléphants" && r.icon === "#wi-elephant", k + " " + JSON.stringify(r));
