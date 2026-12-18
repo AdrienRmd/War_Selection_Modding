@@ -139,6 +139,22 @@ describe("presets", () => {
     }
   });
 
+  it("m30 : 11 presets, clés uniques, duels répartis sur les âges 1 à 5", () => {
+    expect(LAB_PRESETS.length).toBe(11);
+    expect(new Set(LAB_PRESETS.map((p) => p.key)).size).toBe(LAB_PRESETS.length);
+    const ageOf = (p: (typeof LAB_PRESETS)[number]) =>
+      Math.max(...[...p.lab.A, ...p.lab.B].map((u) => getUnit(u.id)!.age));
+    expect([...new Set(LAB_PRESETS.map(ageOf))].sort()).toEqual([1, 2, 3, 4, 5]);
+    // les 5 historiques restent en tête, dans l'ordre
+    expect(LAB_PRESETS.slice(0, 5).map((p) => p.key)).toEqual([
+      "grande-bataille",
+      "duel-42",
+      "charge-piques",
+      "canons-samourais",
+      "pluie-de-fleches",
+    ]);
+  });
+
   it("le placement ne change pas l'issue (moteur 1D, stacks triées par id)", () => {
     const p = LAB_PRESETS[0].lab;
     const shuffled = { ...p, A: [...p.A].reverse(), B: [...p.B].reverse() };

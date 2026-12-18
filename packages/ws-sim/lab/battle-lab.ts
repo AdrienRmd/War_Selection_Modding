@@ -786,6 +786,9 @@ export interface LabPreset {
 }
 const P3 = PREFIX + "3/";
 const P2 = PREFIX + "2/";
+const P1 = PREFIX + "1/";
+const P4 = PREFIX + "4/";
+const P5 = PREFIX + "5/";
 export const LAB_PRESETS: readonly LabPreset[] = [
   {
     key: "grande-bataille",
@@ -882,6 +885,118 @@ export const LAB_PRESETS: readonly LabPreset[] = [
         { id: P2 + "a/horseman", count: 10 },
         { id: P2 + "a/lance_knight_heavy", count: 10 },
         { id: P2 + "a/mounted_archer", count: 4 },
+      ],
+    },
+  },
+  /* m30 (17/12/2026) : duels des âges 1 à 5 (le roster de simulation
+     s'arrête à l'âge 5). Validés par checkLab + simulateV4 (tests presets). */
+  {
+    key: "loi-massue",
+    name: "La loi de la massue",
+    blurb: "Âge 1 · 22 porteurs de massue et frondeurs contre 32 guerriers · seed 7",
+    lab: {
+      seed: 7,
+      budget: null,
+      A: [
+        { id: P1 + "maceman", count: 14 },
+        { id: P1 + "slinger", count: 8 },
+      ],
+      B: [
+        { id: P1 + "warrior", count: 20 },
+        { id: P1 + "slinger", count: 12 },
+      ],
+    },
+  },
+  {
+    key: "mur-legion",
+    name: "Le mur de la légion",
+    blurb: "Âge 2 · légionnaires et archers contre haches, cavaliers et archers d'Asie · seed 5",
+    lab: {
+      seed: 5,
+      budget: null,
+      A: [
+        { id: P2 + "e/legioneer", count: 18 },
+        { id: P2 + "e/archer", count: 10 },
+      ],
+      B: [
+        { id: P2 + "e/axeman", count: 14 },
+        { id: P2 + "e/horseman", count: 6 },
+        { id: P2 + "a/archer_light", count: 6 },
+      ],
+    },
+  },
+  {
+    key: "elephants-canons",
+    name: "Éléphants contre canons",
+    blurb: "Âge 3 · éléphants en armure et sipakhs contre strelets, hallebardes et canons · seed 3",
+    lab: {
+      seed: 3,
+      budget: null,
+      A: [
+        { id: P3 + "aw/elephant_armored", count: 3 },
+        { id: P3 + "aw/elephant_archer", count: 2 },
+        { id: P3 + "aw/sipah", count: 6 },
+      ],
+      B: [
+        { id: P3 + "ee/strelets", count: 14 },
+        { id: P3 + "ee/halberdier", count: 12 },
+        { id: P3 + "ee/cannon/elevation", count: 2 },
+      ],
+    },
+  },
+  {
+    key: "premiers-chars",
+    name: "Les premiers chars",
+    blurb:
+      "Âge 4 · chars Rhombus et Arditi contre lance-flammes, mortiers et lance-grenades · seed 14",
+    lab: {
+      seed: 14,
+      budget: null,
+      A: [
+        { id: P4 + "gb/tank_mark", count: 2 },
+        { id: P4 + "it/stormtrooper", count: 12 },
+      ],
+      B: [
+        { id: P4 + "de/firewatch_heavy", count: 14 },
+        { id: P4 + "hu/mortar", count: 6 },
+        { id: P4 + "it/grenadetrower", count: 4 },
+      ],
+    },
+  },
+  {
+    key: "sables-tachankas",
+    name: "Sables et tachankas",
+    blurb: "Âge 4 · Gardiens des Sables et uhlans contre tachankas et gardes montés · seed 21",
+    lab: {
+      seed: 21,
+      budget: null,
+      A: [
+        { id: P4 + "ps/camel_machinegun", count: 4 },
+        { id: P4 + "pl/horseman", count: 8 },
+      ],
+      B: [
+        { id: P4 + "plu/tachanka", count: 4 },
+        { id: P4 + "chn/guard_mounted", count: 8 },
+      ],
+    },
+  },
+  {
+    key: "chasseurs-de-chars",
+    name: "Chasseurs de chars",
+    blurb:
+      "Âge 5 · deux chars lourds et leur infanterie contre fusils antichars et lance-grenades · seed 31",
+    lab: {
+      seed: 31,
+      budget: null,
+      A: [
+        { id: P5 + "tank_heavy/elevation", count: 2 },
+        { id: P5 + "soldier", count: 16 },
+      ],
+      B: [
+        { id: P5 + "atr", count: 6 },
+        { id: P5 + "faustpatrone", count: 4 },
+        { id: P5 + "submachine", count: 10 },
+        { id: P5 + "machinegunner", count: 2 },
       ],
     },
   },

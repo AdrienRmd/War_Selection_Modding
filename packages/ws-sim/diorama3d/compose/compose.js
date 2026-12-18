@@ -44,9 +44,32 @@ const ENGINE_PLACES = (() => {
      l'âge 4, bélier — sorte lue au MOTEUR (atypicalKindOf). */
   const kindOfId = (id) => (UNIT[id] ? ENGINE.atypicalKindOf(UNIT[id]) : null);
   const FAM_ICON = { pike: "wi-piques", archer: "wi-arc", gunpowder: "wi-mousquet", melee: "wi-melee", cavalry: "wi-cav", light_cav: "wi-cav", siege: "wi-machines" };
-  const KIND_ICON = { elephant: "wi-elephant", tank: "wi-machines", ram: "wi-machines" };
+  const KIND_ICON = { elephant: "wi-elephant", tank: "wi-char", ram: "wi-machines" };
   const iconOf = (id) => KIND_ICON[kindOfId(id)] || FAM_ICON[familyOfId(id)] || "wi-melee";
-  const ico = (id, side, label) => `<svg class="w-ui ${side || ""}" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><use href="#${iconOf(id)}"/></svg>`;
+  /* m30 : icônes OFFICIELLES du jeu (portraits 100 × 100 du dataset
+     wsunitstats, servis en même origine par Apache sous /wus-data — même
+     source que la page /units, lib/units.ts unitImageUrl). Chemin
+     déterministe : unit/<id complet>.png (159/159 unités du roster couvertes
+     au 17/12). Repli : glyphe SVG de la famille (symboles wi-*) si l'image
+     ne charge pas (page ouverte hors du site, dataset absent) — le premier
+     échec bascule tout le composeur sur les glyphes. */
+  const ICON_BASE = "/wus-data/content/images/unit/";
+  let iconsOff = location.protocol === "file:";
+  const imgOf = (id) => ICON_BASE + String(id).replace(/#\d+$/, "").split("/").map(encodeURIComponent).join("/") + ".png";
+  const glyph = (id, side, a11y) => `<svg class="w-ui ${side || ""}" ${a11y}><use href="#${iconOf(id)}"/></svg>`;
+  const ico = (id, side, label) => {
+    const a11y = label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
+    if (iconsOff) return glyph(id, side, a11y);
+    return `<span class="w-ui w-uimg ${side || ""}" data-fb="${iconOf(id)}" ${a11y}><img src="${imgOf(id)}" alt="" decoding="async" draggable="false"></span>`;
+  };
+  compose.addEventListener("error", (e) => {
+    const im = e.target;
+    if (!im || im.tagName !== "IMG" || !im.parentElement || !im.parentElement.classList.contains("w-uimg")) return;
+    iconsOff = true;
+    const w = im.parentElement;
+    w.classList.remove("w-uimg");
+    w.innerHTML = `<svg aria-hidden="true"><use href="#${w.dataset.fb}"/></svg>`;
+  }, true);
   const ROSTER = ENGINE.roster.slice().sort((a, b) => a.age - b.age || unitName(a.id, 1).localeCompare(unitName(b.id, 1), "fr"));
   const plural = (id) => unitName(id, 2);
   const single = (id) => unitName(id, 1);
@@ -282,6 +305,10 @@ const ENGINE_PLACES = (() => {
   function render() {
     const main = $c("[data-w-main]");
     main.classList.toggle("w-wide", step === 3);
+    /* m30 : plein écran des étapes 3 (terrain) et 4 (prêt ?) — CSS ≥ 721 px. */
+    compose.classList.toggle("w-fs3", step === 3 && !checkArmies(draft));
+    compose.classList.toggle("w-fs4", step === 4);
+    compose.classList.remove("w-side-open"); sideWasOpen = null;
     main.innerHTML = step === 1 ? view1() : step === 2 ? view2() : step === 3 ? view3() : view4();
     if (step === 3) mount3();
     if (step === 4) mount4();
@@ -342,6 +369,12 @@ const ENGINE_PLACES = (() => {
     "charge-piques": "La cavalerie la plus redoutée de l'âge 3 charge un mur de piques : qui cède en premier ?",
     "canons-samourais": "Canons et mousquets, protégés par des hallebardes, face à l'assaut des samouraïs.",
     "pluie-de-fleches": "Peu d'archers reculent en tirant devant une cavalerie qui coûte presque deux fois plus.",
+    "loi-massue": "À l'aube des armes, 22 porteurs de massue et frondeurs affrontent 32 guerriers. Le nombre suffit-il face au poids de la massue ?",
+    "mur-legion": "Des légionnaires au bouclier, couverts par leurs archers, attendent la ruée des haches et des cavaliers. Le mur tiendra-t-il ?",
+    "elephants-canons": "Éléphants en armure et sipakhs chargent une ligne de strelets. Deux canons et des hallebardes suffiront-ils à les arrêter ?",
+    "premiers-chars": "Deux chars Rhombus ouvrent la voie aux Arditi, face aux lance-flammes, aux mortiers à gaz et aux lance-grenades.",
+    "sables-tachankas": "À coût égal, les Gardiens des Sables et les uhlans chargent des tachankas. La mitrailleuse attelée a-t-elle déjà gagné ?",
+    "chasseurs-de-chars": "Deux chars lourds et leur infanterie avancent ; en face, fusils antichars et lance-grenades attendent. Qui chasse qui ?",
   };
   const chips = (l, s) => l.map((u) => `<span class="w-chip" title="${esc(plural(u.id))} ×${u.count}">${ico(u.id, s)}${u.count}</span>`).join("");
   const said = (l) => l.map((u) => u.count + " " + unitName(u.id, u.count)).join(", ");
@@ -634,24 +667,37 @@ const ENGINE_PLACES = (() => {
     return best;
   }
   const rangeM = (id) => { const b = ENGINE.rangeBandV4(UNIT[id]); return { max: b.max / 1000, role: b.role }; };
+  /* m30 : étape 3 EN PLEIN ÉCRAN (desktop) — le terrain occupe toute la
+     fenêtre (plus de défilement de page ni de cadre), titre + outils en
+     surimpression flottante en haut à gauche, fil d'étapes et barre de
+     navigation en pastilles flottantes. Le panneau « Troupe sélectionnée »
+     glisse depuis la droite dès qu'une troupe est choisie (fermable) ; la
+     vue se recadre alors à sa gauche : il ne masque jamais le terrain au
+     zoom ×1. En étroit (≤ 720 px) : mise en page d'avant (une colonne). */
+  let hintOpen = false;
   function view3() {
     const e2 = checkArmies(draft);
     if (e2) return q("Votre terrain", "Placez chaque troupe dans sa zone et choisissez sa formation.") + alertHtml(`L'étape 2 est à corriger : ${e2.msg}`, 2);
     const e3 = checkTerrain(draft);
-    return q("Votre terrain", "Placez chaque troupe dans sa zone et choisissez sa formation. Deux troupes ne peuvent pas se chevaucher.") +
-      (e3 ? alertHtml(e3.msg) : "") +
-      `<div class="w-lay"><div>
-        <div class="w-tools">
-          <button type="button" class="w-btn sm" data-w-auto>Placement auto</button>
-          <label class="w-switch snap"><input type="checkbox" data-w-snap> Aimanter tous les 5 m</label>
-          <span class="w-zoom" role="group" aria-label="Zoom du terrain"><button type="button" data-w-zm aria-label="Dézoomer">−</button><span data-w-zv aria-live="polite">×1</span><button type="button" data-w-zp aria-label="Zoomer">+</button></span>
-          <span class="hint">Glisser une troupe : déplacer · glisser le terrain ou molette : se déplacer, zoomer · <kbd>←</kbd><kbd>→</kbd> avancer / reculer · <kbd>↑</kbd><kbd>↓</kbd> décaler · <kbd>Maj</kbd> : ×5</span>
+    return `<div class="w-lay w-fs3in">
+      <div class="w-stage">
+        <div class="w-hud" data-w-hud>
+          ${q("Votre terrain", "Placez chaque troupe dans sa zone et choisissez sa formation. Deux troupes ne peuvent pas se chevaucher.")}
+          ${e3 ? alertHtml(e3.msg) : ""}
+          <div class="w-tools">
+            <button type="button" class="w-btn sm" data-w-auto>Placement auto</button>
+            <label class="w-switch snap"><input type="checkbox" data-w-snap> Aimanter tous les 5 m</label>
+            <span class="w-zoom" role="group" aria-label="Zoom du terrain"><button type="button" data-w-zm aria-label="Dézoomer">−</button><span data-w-zv aria-live="polite">×1</span><button type="button" data-w-zp aria-label="Zoomer">+</button></span>
+            <button type="button" class="w-btn sm w-helpbtn" data-w-help aria-expanded="${hintOpen}" aria-controls="w-hint">? Aide</button>
+          </div>
+          <p class="w-live w-muted" data-w-live aria-live="polite"></p>
+          <p class="hint" id="w-hint" data-w-hint${hintOpen ? "" : " hidden"}>Glisser une troupe : déplacer · glisser le terrain ou molette : se déplacer, zoomer · <kbd>←</kbd><kbd>→</kbd> avancer / reculer · <kbd>↑</kbd><kbd>↓</kbd> décaler · <kbd>Maj</kbd> : ×5 · clic sur une troupe : sa fiche à droite</p>
         </div>
-        <p class="w-live w-muted" data-w-live aria-live="polite"></p>
         <div class="w-vp" data-w-vp><div class="w-field" data-w-field role="application" aria-roledescription="terrain" aria-label="Terrain vu de dessus, ${fmtN(G)} mètres entre les deux lignes de départ. Zone bleue à gauche, zone rouge à droite." aria-describedby="w-kbdhelp"></div></div>
         <p class="w-sr" id="w-kbdhelp">Tabulation pour choisir une troupe. Flèches gauche et droite : avancer ou reculer d'un mètre, avec Maj : de cinq. Flèches haut et bas : décaler sur le côté.</p>
       </div>
-      <aside class="w-side w-panel" aria-label="Troupe sélectionnée">
+      <aside class="w-side w-panel" data-w-side aria-label="Troupe sélectionnée">
+        <button type="button" class="w-ico-btn w-sclose" data-w-sclose aria-label="Fermer le panneau de la troupe">✕</button>
         <div data-w-selbox></div>
         <div class="w-pad" role="group" aria-label="Déplacer la troupe">
           <button type="button" class="up" data-mv="0,-2" aria-label="Décaler vers le haut">↑</button><button type="button" class="lf" data-mv="-2,0" aria-label="Vers la gauche">←</button>
@@ -661,6 +707,31 @@ const ENGINE_PLACES = (() => {
         <div><h2 style="margin-bottom:6px">Toutes les troupes</h2><ul class="w-tl" data-w-tl></ul></div>
         <p class="w-note">${ENGINE_PLACES ? "Le moteur part de ces positions et applique ces formations." : "Aperçu : le moteur de cette page ne lit pas encore positions ni formations. Ils sont gardés dans le lien ; la bataille partira du placement auto tant que le nouveau moteur n'est pas intégré."}</p>
       </aside></div>`;
+  }
+  /* Plein écran actif (étape 3 valide, fenêtre large) ? */
+  const fs3 = () => step === 3 && compose.classList.contains("w-fs3") && !isNarrow();
+  /* Panneau droit : ouvert ⇔ une troupe est sélectionnée. Changer d'état
+     recadre la vue (layout) ; jamais pendant un glisser (la troupe sautait
+     sous le curseur) : la synchro reprend au lâcher. */
+  let sideWasOpen = null;
+  function syncSide() {
+    const open = !!(sel && troopOf(sel));
+    compose.classList.toggle("w-side-open", open);
+    const side = $c("[data-w-side]"); if (side) side.setAttribute("aria-hidden", String(!open && fs3()));
+    if (sideWasOpen === open) return false;
+    sideWasOpen = open;
+    return true;
+  }
+  /* Marges internes de la vue plein écran : sous la surimpression du haut,
+     au-dessus de la barre du bas, à gauche du panneau ouvert. */
+  function fsPads() {
+    const hud = $c("[data-w-hud]"), nav = $c(".w-nav"), side = $c("[data-w-side]");
+    const top = hud ? Math.ceil(hud.getBoundingClientRect().bottom) + 12 : 80;
+    const navTop = nav ? nav.getBoundingClientRect().top : innerHeight - 70;
+    const bottom = Math.max(12, Math.ceil(innerHeight - navTop) + 12);
+    /* largeur fixe + marge (le panneau peut être en pleine glissade) */
+    const right = compose.classList.contains("w-side-open") && side ? side.offsetWidth + 24 : 12;
+    return { top, bottom, right, left: 12 };
   }
   const px = (x) => (x + PAD) * kpx, pz = (z) => z * kpx;
   function mount3() {
@@ -689,6 +760,7 @@ const ENGINE_PLACES = (() => {
     vpEl.addEventListener("scroll", () => { if (!drag) ruler(); }, { passive: true }); // l'étiquette de distance suit la vue
     wireField(field);
     layout(); center();
+    say(isNarrow() ? "Touchez une troupe pour voir sa fiche ; glissez-la pour la déplacer." : "Cliquez une troupe pour ouvrir sa fiche à droite ; glissez-la pour la déplacer.");
   }
   /* Zoom ancré : le mètre (x, z) sous (cx, cy) écran reste sous (cx, cy). */
   function zoomAt(z, cx, cy) {
@@ -702,9 +774,21 @@ const ENGINE_PLACES = (() => {
     vp.scrollTop += mz * kpx - (cy - r2.top);
   }
   function layout() {
-    const field = $c("[data-w-field]"); if (!field) return;
-    field.style.width = zoom * 100 + "%";
-    kpx = field.clientWidth / (G + 2 * PAD);
+    const field = $c("[data-w-field]"), vp = $c("[data-w-vp]"); if (!field) return;
+    syncSide();
+    if (fs3() && vp) {
+      /* Plein écran : à ×1 le terrain ENTIER tient dans la zone libre (entre
+         la surimpression du haut, la barre du bas et le panneau), centré. */
+      const m = fsPads();
+      vp.style.padding = `${m.top}px ${m.right}px ${m.bottom}px ${m.left}px`;
+      const aw = Math.max(120, innerWidth - m.left - m.right), ah = Math.max(80, innerHeight - m.top - m.bottom);
+      kpx = Math.max(0.5, Math.min(aw / (G + 2 * PAD), ah / LAT)) * zoom;
+      field.style.width = (G + 2 * PAD) * kpx + "px";
+    } else {
+      if (vp) vp.style.padding = "";
+      field.style.width = zoom * 100 + "%";
+      kpx = field.clientWidth / (G + 2 * PAD);
+    }
     field.style.height = pz(LAT) + "px";
     field.style.setProperty("--g10", 10 * kpx + "px");
     field.style.setProperty("--gx", (PAD * kpx) % (10 * kpx) + "px");
@@ -737,6 +821,9 @@ const ENGINE_PLACES = (() => {
     field.innerHTML = h;
     ruler();
     side3();
+    /* Ouverture / fermeture du panneau → recadrage (hors glisser). */
+    if (!drag && fs3() && syncSide()) layout();
+    else if (!fs3()) syncSide();
   }
   /* Règle de distance (ambre = curseur de distance, jamais un camp) :
      troupe glissée, survolée, sinon sélectionnée → ennemi le plus proche. */
@@ -922,6 +1009,20 @@ const ENGINE_PLACES = (() => {
   }
   compose.addEventListener("click", (e) => {
     if (step !== 3) return;
+    if (e.target.closest("[data-w-sclose]")) {
+      /* focus sur le titre (pas sur la troupe : son focusin la resélectionnerait) */
+      sel = null; hover = null; draw();
+      const h = $c(".w-q h1"); if (h) h.focus({ preventScroll: true });
+      say("Panneau fermé. Cliquez une troupe pour rouvrir sa fiche.");
+      return;
+    }
+    const hb = e.target.closest("[data-w-help]");
+    if (hb) {
+      hintOpen = !hintOpen; hb.setAttribute("aria-expanded", String(hintOpen));
+      const h = $c("[data-w-hint]"); if (h) h.hidden = !hintOpen;
+      if (fs3()) layout();
+      return;
+    }
     const pick = e.target.closest("[data-pick]");
     if (pick) {
       sel = pick.dataset.pick; draw();
@@ -946,15 +1047,20 @@ const ENGINE_PLACES = (() => {
     if (!ok) { side3(); say(`Refusé : en ${F.nom}, les ${tName(x.side, x.t)} n'ont pas la place ici. Déplacez-les d'abord.`); }
     const r = $c(`input[name=w-form][value="${ok ? k : formKeyOf(x.t)}"]`); if (r) r.focus({ preventScroll: true });
   });
-  window.addEventListener("resize", () => { if (!compose.hidden && step === 3) layout(); });
+  window.addEventListener("resize", () => { if (!compose.hidden && step === 3) layout(); else if (!compose.hidden && step === 4) mount4(); });
 
   /* ═══ Étape 4 : Prêt ? ═══ */
+  /* m30 : relooké — le terrain (mini-carte) en PLEIN ÉCRAN au-dessus d'un
+     bandeau bas qui porte les deux tables d'armées, plus grandes et aérées
+     (côte à côte, défilement horizontal si la fenêtre est étroite, vertical
+     dans chaque table au-delà de sa hauteur). Le bouton Lancer reste en tête
+     du bandeau, toujours visible. En étroit (≤ 720 px) : une colonne. */
   function view4() {
     const e = firstErr();
     const err = e ? alertHtml(e.msg, e.step) : "";
-    const army = (s) => `<div class="w-rarmy ${s}"><div class="hd"><h3><span class="w-dot ${s}"></span>${SIDE[s].nom} <span class="w-ab">${s}</span></h3><span class="w-muted">${men(draft[s])} soldats · coût <b style="color:var(--ink)">${cost(draft[s])}</b> / ${draft.budget ?? "∞"}</span></div>
-      <table><thead><tr><th scope="col">Troupe</th><th scope="col" class="n">Soldats</th><th scope="col" class="n co">Coût</th><th scope="col">Formation</th><th scope="col" class="n">Départ</th></tr></thead><tbody>
-      ${draft[s].map((t) => `<tr><td>${ico(t.id, s)}<span style="color:var(--ink)">${esc(tName(s, t))}</span></td><td class="n">${t.count}</td><td class="n co">${cost1(t.id) * t.count}</td><td>${esc(formOf(t).nom)}</td><td class="n">${t.x == null ? "auto" : (s === "A" ? t.x : Math.round((G - t.x) * 10) / 10) + " m"}</td></tr>`).join("")}</tbody></table></div>`;
+    const army = (s) => `<div class="w-rarmy ${s}"><div class="hd"><h3><span class="w-dot ${s}"></span>${SIDE[s].nom} <span class="w-ab">${s}</span></h3><span class="w-muted">${draft[s].length} troupe${draft[s].length > 1 ? "s" : ""} · ${men(draft[s])} soldats · coût <b style="color:var(--ink)">${cost(draft[s])}</b> / ${draft.budget ?? "∞"}</span></div>
+      <div class="w-rscroll"><table><thead><tr><th scope="col">Troupe</th><th scope="col" class="n">Soldats</th><th scope="col" class="n co">Coût</th><th scope="col">Formation</th><th scope="col" class="n">Départ</th></tr></thead><tbody>
+      ${draft[s].map((t) => `<tr><td><span class="w-rname">${ico(t.id, s)}<span><span class="nm">${esc(tName(s, t))}</span><span class="nat">${esc(nationOf(t.id) || "")}</span></span></span></td><td class="n">${t.count}</td><td class="n co">${cost1(t.id) * t.count}</td><td>${esc(formOf(t).nom)}</td><td class="n">${t.x == null ? "auto" : (s === "A" ? t.x : Math.round((G - t.x) * 10) / 10) + " m"}</td></tr>`).join("")}</tbody></table></div></div>`;
     const checks = e ? [] : [
       `Les deux armées respectent le budget${draft.budget ? ` (${draft.budget} points)` : " (budget libre)"}.`,
       ecart(draft),
@@ -962,16 +1068,14 @@ const ENGINE_PLACES = (() => {
     ].filter(Boolean);
     /* Rappel des avertissements de taille de l'étape 2 (non bloquants). */
     const warns = SIDES.flatMap((s) => sizeWarns(s).map((w) => `<div class="w-alert w-soft" data-w-warn4="${s}"><span aria-hidden="true">⚠</span><span><b>${SIDE[s].nom}</b> : ${w.charAt(0).toLowerCase() + w.slice(1)}</span></div>`)).join("");
-    /* Le bouton Lancer vit DANS la grille .w-lay4 : en desktop il se place
-       sous la mini-carte (colonne gauche, sinon vide), donc au-dessus de la
-       barre collante .w-nav dès l'arrivée à l'étape ; en une colonne il
-       reste après le récapitulatif (ordre du DOM = ordre de lecture). */
-    return q("Prêt ?", "Un dernier coup d'œil avant de lancer la bataille. Vous pouvez revenir sur n'importe quelle étape.") + err +
-      `<div class="w-lay4"><section class="w-panel w-mapbox" aria-labelledby="w-hm"><h2 id="w-hm">Le terrain</h2><svg class="w-mini" data-w-mini role="img"></svg>
+    return `<div class="w-hud w-hud4">${q("Prêt ?", "Un dernier coup d'œil avant de lancer la bataille. Vous pouvez revenir sur n'importe quelle étape.") + err + advHtml(false)}</div>
+      <div class="w-lay4 w-fs4in"><section class="w-panel w-mapbox" aria-labelledby="w-hm"><h2 id="w-hm">Le terrain</h2><svg class="w-mini" data-w-mini role="img" preserveAspectRatio="xMidYMid meet"></svg>
         <div class="edit"><span class="w-muted" data-w-msum></span><button type="button" data-fix="3">Modifier le terrain</button></div></section>
-      <section class="w-panel w-recap" aria-label="Récapitulatif des armées">${army("A")}${army("B")}<ul class="w-checks" aria-label="Vérifications">${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>${warns}
-      ${ENGINE_PLACES ? "" : `<p class="w-note">Le moteur de cette page ne lit pas encore positions ni formations : elles partent dans le lien, la bataille utilisera le placement auto.</p>`}</section>
-      <div class="w-cta"><button type="button" class="w-btn primary" data-c-launch${e ? ' aria-disabled="true"' : ""}>Lancer la bataille</button><button type="button" class="w-btn" data-c-copy>Copier le lien</button></div></div>` + advHtml(false);
+      <section class="w-panel w-recap" aria-label="Récapitulatif des armées">
+        <div class="w-rtop"><ul class="w-checks" aria-label="Vérifications">${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
+          <div class="w-cta"><button type="button" class="w-btn" data-c-copy>Copier le lien</button><button type="button" class="w-btn primary" data-c-launch${e ? ' aria-disabled="true"' : ""}>Lancer la bataille</button></div></div>
+        ${warns}${ENGINE_PLACES ? "" : `<p class="w-note">Le moteur de cette page ne lit pas encore positions ni formations : elles partent dans le lien, la bataille utilisera le placement auto.</p>`}
+        <div class="w-rband" tabindex="0" aria-label="Tables des deux armées (défilement horizontal)">${army("A")}${army("B")}</div></section></div>`;
   }
   function mount4() {
     const g = gapOf(draft);
@@ -980,16 +1084,28 @@ const ENGINE_PLACES = (() => {
     const mini = $c("[data-w-mini]"); if (!mini) return;
     const W = G + 2 * PAD, sx = (x) => x + PAD;
     const [, aHi] = zoneOf("A", G), [bLo] = zoneOf("B", G);
-    let s = `<rect width="${W}" height="${LAT}" fill="var(--s0b)"/><rect x="${sx(0)}" width="${aHi}" height="${LAT}" fill="var(--blue)" fill-opacity=".14"/><rect x="${sx(bLo)}" width="${G - bLo}" height="${LAT}" fill="var(--red)" fill-opacity=".13"/>
+    /* quadrillage 10 m (comme le terrain de l'étape 3) */
+    let grid = "";
+    for (let x = 0; x <= G; x += 10) grid += `<line x1="${sx(x)}" y1="0" x2="${sx(x)}" y2="${LAT}"/>`;
+    for (let z = 10; z < LAT; z += 10) grid += `<line x1="0" y1="${z}" x2="${W}" y2="${z}"/>`;
+    let s = `<rect width="${W}" height="${LAT}" fill="var(--s0b)"/><g stroke="var(--l1)" stroke-width=".25">${grid}</g><rect x="${sx(0)}" width="${aHi}" height="${LAT}" fill="var(--blue)" fill-opacity=".14"/><rect x="${sx(bLo)}" width="${G - bLo}" height="${LAT}" fill="var(--red)" fill-opacity=".13"/>
       <line x1="${sx(aHi)}" y1="0" x2="${sx(aHi)}" y2="${LAT}" stroke="var(--blue)" stroke-opacity=".6" stroke-dasharray="2 2" stroke-width=".5"/><line x1="${sx(bLo)}" y1="0" x2="${sx(bLo)}" y2="${LAT}" stroke="var(--red)" stroke-opacity=".6" stroke-dasharray="2 2" stroke-width=".5"/>`;
-    const fs = Math.max(3.5, W / 70);
     for (const x of troops()) {
       const b = boxOf(x.side, x.t), c = x.side === "A" ? "blue" : "red";
       s += `<rect x="${sx(b.x0)}" y="${b.z0}" width="${b.d.D}" height="${b.d.W}" fill="var(--${c})" fill-opacity=".7" stroke="var(--${c}L)" stroke-width=".5"/>`;
-      s += `<text x="${x.side === "A" ? sx(b.x1) + 2 : sx(b.x0) - 2}" y="${b.z + fs / 3}" font-size="${fs}" text-anchor="${x.side === "A" ? "start" : "end"}" fill="var(--ink2)" font-family="var(--mono)">${esc(tName(x.side, x.t))}</text>`;
     }
     mini.setAttribute("viewBox", `0 0 ${W} ${LAT}`);
     mini.innerHTML = s;
+    /* Étiquettes à ~12 px À L'ÉCRAN quelle que soit l'échelle de la carte
+       (plein écran : la carte s'adapte à la place libre). */
+    const mr = mini.getBoundingClientRect(), sc = Math.min(mr.width / W, mr.height / LAT) || 4;
+    const fs = isNarrow() ? Math.max(3.5, W / 70) : Math.max(2.5, Math.min(14, 12 / sc)); // étroit : taille d'avant (pas de chevauchement)
+    s = "";
+    for (const x of troops()) {
+      const b = boxOf(x.side, x.t);
+      s += `<text x="${x.side === "A" ? sx(b.x1) + 2 : sx(b.x0) - 2}" y="${b.z + fs / 3}" font-size="${fs}" text-anchor="${x.side === "A" ? "start" : "end"}" fill="var(--ink2)" font-family="var(--mono)">${esc(tName(x.side, x.t))} <tspan fill="var(--ink3)">${x.t.count}</tspan></text>`;
+    }
+    mini.insertAdjacentHTML("beforeend", s);
     mini.setAttribute("aria-label", "Mini-carte du déploiement : " + SIDES.map((sd) => SIDE[sd].nom + " : " + draft[sd].map((t) => tName(sd, t)).join(", ")).join(" ; "));
     $c("[data-w-msum]").textContent = `${fmtN(G)} m entre les lignes de départ · ${draft.A.length + draft.B.length} troupes`;
   }
@@ -1057,6 +1173,7 @@ const ENGINE_PLACES = (() => {
   $c("[data-c-close]").addEventListener("click", () => closeCompose(true));
   compose.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && closeTips()) { e.stopPropagation(); return; }
+    if (e.key === "Escape" && fs3() && sel && drawer.hidden) { e.stopPropagation(); const b = $c("[data-w-sclose]"); if (b) b.click(); return; }
     if (e.key !== "Tab" || !drawer.hidden) return;
     const f = $$c("button:not([disabled]),input:not([disabled]),summary,[tabindex='0'],a[href]").filter((x) => x.offsetParent && !drawer.contains(x));
     if (!f.length) return;
