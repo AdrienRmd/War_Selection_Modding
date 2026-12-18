@@ -123,7 +123,9 @@ describe.skipIf(!hasFixtures)("replay-nightly : file pending", () => {
         "--no-indexnow",
         ...extra.filter((a) => a !== "--index-502"),
       ],
-      { env: { ...process.env, INGEST_SECRET: "test-secret", REPLAY_MIN_DELAY_MS: "0" } },
+      // REPLAY_DISK_MAX_PCT=100 : la garde disque (> 90 % → backfill sauté) ne doit pas
+      // dépendre du remplissage réel de la machine (faux échecs 17/12, disque 88-99 %).
+      { env: { ...process.env, INGEST_SECRET: "test-secret", REPLAY_MIN_DELAY_MS: "0", REPLAY_DISK_MAX_PCT: "100" } },
     );
     let stdout = "";
     child.stdout.setEncoding("utf8").on("data", (d: string) => (stdout += d));

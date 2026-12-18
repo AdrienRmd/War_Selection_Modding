@@ -96,6 +96,10 @@ const MAX_PAUSES = PAUSES_MS.length;
 const THRESHOLD_CONSEC = Number(process.env.REPLAY_429_CONSEC || "15") || 15;
 const THRESHOLD_CUMUL = Number(process.env.REPLAY_429_CUMUL || "50") || 50;
 const MIN_DELAY_MS = Number(process.env.REPLAY_MIN_DELAY_MS || "1000");
+// Garde disque : backfill sauté au-delà de ce % (défaut 90). Surcharge de
+// TEST UNIQUEMENT (jamais en cron) : REPLAY_DISK_MAX_PCT — sans elle, la suite
+// vitest échoue dès que la racine dépasse 90 % (état dans tmpdir()).
+const DISK_MAX_PCT = Number(process.env.REPLAY_DISK_MAX_PCT || "90") || 90;
 // IndexNow (02/12) : ping best-effort des profils joueurs NOUVEAUX du run.
 // Clé = celle déjà servie par le site (public/<clé>.txt, commit a3a4041 —
 // keyLocation https://stats.warselection.fr/<clé>.txt). --no-indexnow coupe.
@@ -489,9 +493,9 @@ try {
 
   const usedPct = diskUsedPct();
   report.disk.usedPct = usedPct;
-  if (usedPct !== null && usedPct > 90) {
+  if (usedPct !== null && usedPct > DISK_MAX_PCT) {
     report.disk.backfillSkipped = true;
-    log(`AVERTISSEMENT disque ${usedPct}% > 90% sur ${path.dirname(STATE_PATH)} — backfill SAUTÉ`);
+    log(`AVERTISSEMENT disque ${usedPct}% > ${DISK_MAX_PCT}% sur ${path.dirname(STATE_PATH)} — backfill SAUTÉ`);
   }
 
   const state = loadState();
