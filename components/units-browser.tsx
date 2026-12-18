@@ -38,6 +38,13 @@ import { localizedResearchName, researchesIndex } from "@/lib/researches";
 import { combatSourceLink, unitCombat, unitCombatStats } from "@/lib/unit-combat";
 import { useProgressiveLimit } from "@/lib/progressive-limit";
 import { ProgressiveMore } from "@/components/progressive-more";
+import {
+  UnitCompareBar,
+  UnitComparePanel,
+  UnitCompareToggle,
+  useCompareSelection,
+} from "@/components/unit-compare";
+import { COMPARE_MAX } from "@/lib/unit-compare";
 
 export function UnitsBrowser({
   index,
@@ -68,6 +75,13 @@ export function UnitsBrowser({
   const groups = useMemo(() => unitGroups(index), [index]);
   const perGroup = useMemo(() => countByGroup(index.units), [index]);
   const selected = selectedId ? (unitsById.get(selectedId) ?? null) : null;
+  // m34-compare : sélection 2-3 unités (toutes ères), persistée par appareil.
+  const compare = useCompareSelection((id) => unitsById.has(id));
+  const compared = compare.ids.flatMap((id) => {
+    const unit = unitsById.get(id);
+    return unit ? [unit] : [];
+  });
+  const compareFull = compare.ids.length >= COMPARE_MAX;
 
   const filtered = useMemo(() => {
     const scoped =
@@ -175,7 +189,10 @@ export function UnitsBrowser({
         <>
           <ul className="units-grid">
             {visible.map((unit) => (
-              <li key={unit.id} className="units-card">
+              <li
+                key={unit.id}
+                className={`units-card${compare.ids.includes(unit.id) ? " is-compared" : ""}`}
+              >
                 <button
                   type="button"
                   onClick={() => setSelectedId(unit.id)}
@@ -195,6 +212,14 @@ export function UnitsBrowser({
                   <span className="units-card-name">{unitName(unit)}</span>
                   <code className="units-card-id">{unit.id}</code>
                 </button>
+                <span className="units-compare-slot">
+                  <UnitCompareToggle
+                    name={unitName(unit)}
+                    selected={compare.ids.includes(unit.id)}
+                    full={compareFull}
+                    onToggle={() => compare.toggle(unit.id)}
+                  />
+                </span>
               </li>
             ))}
           </ul>
@@ -207,6 +232,9 @@ export function UnitsBrowser({
           />
         </>
       )}
+
+      <UnitComparePanel units={compared} index={index} onRemove={compare.remove} />
+      <UnitCompareBar units={compared} onRemove={compare.remove} onClear={compare.clear} />
 
       {selected ? (
         <div
