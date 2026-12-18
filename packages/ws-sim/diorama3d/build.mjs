@@ -55,6 +55,43 @@ const THREE_SRC = esbuild(join(HERE, "..", "..", "..", "node_modules/three/build
 const CAMP_A = "#3b6fd4";
 const CAMP_B = "#c8374a";
 
+/* m31 — palette de scène du DÉCOR (terrain vivant + chemin du sol) : source
+   UNIQUE, hex → rôle ; injectée telle quelle dans la scène (__SCENE_PAL__).
+   Aucune de ces teintes ne doit réapparaître en dur dans SCENE. */
+const SCENE_PAL = {
+  tronc: "#4e3d2a", //          troncs (pin, chêne, peuplier) + hampe du fanion de camp
+  troncMort: "#5d5248", //      arbre calciné
+  pinBas: "#2c4a30", //         pin, étage bas
+  pinMilieu: "#31523a", //      pin, étage médian
+  pinHaut: "#365a3b", //        pin, cime
+  pinLoin: "#36573b", //        pin de forêt lointaine
+  cheneCoeur: "#4c6a33", //     chêne, houppier central
+  cheneClair: "#557638", //     chêne, lobe éclairé
+  cheneOmbre: "#46632f", //     chêne, lobe ombré
+  feuLoin: "#4a6632", //        feuillu de forêt lointaine
+  peuplier: "#5a7a3a", //       peuplier
+  buisson: "#4f6534", //        buisson, masse
+  buissonClair: "#5b7039", //   buisson, lobe éclairé
+  colline: "#7f8452", //        collines, prairie
+  collineBois: "#3f5232", //    collines, zones boisées
+  collineSec: "#8a7f55", //     collines, zones sèches
+  montRoche: "#5d6470", //      montagnes, roche
+  montForet: "#3c4a40", //      montagnes, forêt basse
+  montNeige: "#c9c6bd", //      montagnes, sommets
+  rocher: "#77736a", //         rochers épars
+  touffe: "#6f7d3e", //         touffes d'herbe
+  touffeSeche: "#8a8a4a", //    touffes sèches
+  touffeSombre: "#56683a", //   touffes sombres
+  fleurClaire: "#d6cfbf", //    fleurs claires (= MAT bone)
+  fleurJaune: "#d9b84a", //     fleurs jaunes
+  fleurMauve: "#b9a3c4", //     fleurs mauves
+  tente: "#cfc6b0", //          tentes de camp
+  fanion: "#ffffff", //         fanion de camp (blanc, teinté par le camp)
+  chemin: "#604e34", //         chemin de terre, bande large (= rgb 96,78,52)
+  cheminClair: "#705c3e", //    chemin, bande centrale (= rgb 112,92,62)
+  orniere: "#3c2e1e", //        ornières (= rgb 60,46,30)
+};
+
 /* Laboratoire de bataille (BÊTA) : moteur v4 TEL QUEL + roster + briques
    page (lab/battle-lab.ts : lien de partage, bilan, état vivant, presets),
    bundlés par esbuild et inlinés comme Three — la page re-simule dans le
@@ -208,7 +245,11 @@ for (const [army, side] of [[DUEL.armyA, "A"], [DUEL.armyB, "B"]]) {
 }
 const dupTag = (id, side) => DUP_TAG[side + ":" + id] || "";
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* garde-fou maison (components/motion/use-motion-ok.ts) : coupé sous
+   reduced-motion OU html[data-motion="off"] — lu à chaque appel. */
+const motionOff = () => REDUCED || document.documentElement.dataset.motion === "off";
 const CAMP = { A: __CA__, B: __CB__ };
+const SCENE_PAL = __SCENE_PAL__; // palette du décor (m31), définie en tête de build.mjs
 const GAP0 = 120, GAP = 14;
 const rng = (seed => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(DUEL.seed);
 
@@ -298,8 +339,8 @@ function terrainTexture() {
   const zOf = (wxm) => -64 + 7 * Math.sin(wxm * 0.025 + 0.7) + 3 * Math.sin(wxm * 0.061);
   const toPx = (wxm, wzm) => [(wxm / TERRAIN_W + 0.5) * w, (wzm / TERRAIN_D + 0.5) * h];
   /* fondu aux deux bouts : le chemin naît et meurt dans l'herbe, pas au bord du champ */
-  const fade = (rgb, a) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "rgba(" + rgb + ",0)"); gr.addColorStop(0.14, "rgba(" + rgb + "," + a + ")"); gr.addColorStop(0.86, "rgba(" + rgb + "," + a + ")"); gr.addColorStop(1, "rgba(" + rgb + ",0)"); return gr; };
-  for (const [width, color, off] of [[15, fade("96,78,52", 0.36), 0], [9, fade("112,92,62", 0.32), 0], [1.6, fade("60,46,30", 0.4), -2.6], [1.6, fade("60,46,30", 0.4), 2.6]]) {
+  const fade = (hex, a) => { const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(","); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "rgba(" + rgb + ",0)"); gr.addColorStop(0.14, "rgba(" + rgb + "," + a + ")"); gr.addColorStop(0.86, "rgba(" + rgb + "," + a + ")"); gr.addColorStop(1, "rgba(" + rgb + ",0)"); return gr; };
+  for (const [width, color, off] of [[15, fade(SCENE_PAL.chemin, 0.36), 0], [9, fade(SCENE_PAL.cheminClair, 0.32), 0], [1.6, fade(SCENE_PAL.orniere, 0.4), -2.6], [1.6, fade(SCENE_PAL.orniere, 0.4), 2.6]]) {
     g.beginPath();
     for (let wxm = -TERRAIN_W / 2; wxm <= TERRAIN_W / 2; wxm += 4) { const [px, py] = toPx(wxm, zOf(wxm)); if (wxm === -TERRAIN_W / 2) g.moveTo(px, py + off); else g.lineTo(px, py + off); }
     g.strokeStyle = color; g.lineWidth = width; g.lineCap = "round"; g.stroke();
@@ -2410,7 +2451,7 @@ function applyCamera(dt, t) {
     }
   }
 }
-window.camShake = (amp, dur) => { shake = { t0: performance.now(), amp: amp || 3.4, dur: dur || 200 }; };
+window.camShake = (amp, dur) => { if (motionOff()) return; shake = { t0: performance.now(), amp: amp || 3.4, dur: dur || 200 }; };
 
 const dom = renderer.domElement;
 let btnFollow = null;
@@ -2558,7 +2599,7 @@ function arcLine(radius, dashed, color, opacity, dash = [1.2, 0.9]) {
   if (dashed) line.computeLineDistances();
   return line;
 }
-if (!REDUCED && DUEL.bands) {
+if (!motionOff() && DUEL.bands) {
   for (const f of built) {
     const band = DUEL.bands[f.id];
     if (!band) continue;
@@ -2766,28 +2807,28 @@ const DECOR = (() => {
     return out;
   };
   const at = (g, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), new THREE.Vector3(sx, sy, sz)));
-  const TRUNK = "#4e3d2a", TRUNK2 = "#5d5248";
+  const TRUNK = SCENE_PAL.tronc, TRUNK2 = SCENE_PAL.troncMort;
   /* 5 essences low-poly (hauteur de base ≈ 4-7 m ; soldat = 2 m). */
   const SPECIES = {
     pin: mergeC([
       paint(at(new THREE.CylinderGeometry(0.13, 0.2, 1.6, 5), 0, 0.8, 0), TRUNK),
-      paint(at(new THREE.ConeGeometry(1.35, 2.4, 7), 0, 2.3, 0), "#2c4a30"),
-      paint(at(new THREE.ConeGeometry(1.0, 2.0, 7), 0, 3.4, 0), "#31523a"),
-      paint(at(new THREE.ConeGeometry(0.62, 1.6, 6), 0, 4.4, 0), "#365a3b"),
+      paint(at(new THREE.ConeGeometry(1.35, 2.4, 7), 0, 2.3, 0), SCENE_PAL.pinBas),
+      paint(at(new THREE.ConeGeometry(1.0, 2.0, 7), 0, 3.4, 0), SCENE_PAL.pinMilieu),
+      paint(at(new THREE.ConeGeometry(0.62, 1.6, 6), 0, 4.4, 0), SCENE_PAL.pinHaut),
     ]),
     chene: mergeC([
       paint(at(new THREE.CylinderGeometry(0.16, 0.26, 2.2, 6), 0, 1.1, 0), TRUNK),
-      paint(at(new THREE.IcosahedronGeometry(1.5, 0), 0, 3.2, 0, 1, 0.85, 1), "#4c6a33"),
-      paint(at(new THREE.IcosahedronGeometry(1.1, 0), 0.85, 2.75, 0.45), "#557638"),
-      paint(at(new THREE.IcosahedronGeometry(1.0, 0), -0.75, 2.85, -0.35), "#46632f"),
+      paint(at(new THREE.IcosahedronGeometry(1.5, 0), 0, 3.2, 0, 1, 0.85, 1), SCENE_PAL.cheneCoeur),
+      paint(at(new THREE.IcosahedronGeometry(1.1, 0), 0.85, 2.75, 0.45), SCENE_PAL.cheneClair),
+      paint(at(new THREE.IcosahedronGeometry(1.0, 0), -0.75, 2.85, -0.35), SCENE_PAL.cheneOmbre),
     ]),
     peuplier: mergeC([
       paint(at(new THREE.CylinderGeometry(0.1, 0.15, 1.2, 5), 0, 0.6, 0), TRUNK),
-      paint(at(new THREE.IcosahedronGeometry(0.85, 0), 0, 3.2, 0, 1, 2.9, 1), "#5a7a3a"),
+      paint(at(new THREE.IcosahedronGeometry(0.85, 0), 0, 3.2, 0, 1, 2.9, 1), SCENE_PAL.peuplier),
     ]),
     buisson: mergeC([
-      paint(at(new THREE.IcosahedronGeometry(0.75, 0), 0, 0.42, 0, 1.2, 0.7, 1), "#4f6534"),
-      paint(at(new THREE.IcosahedronGeometry(0.55, 0), 0.6, 0.32, 0.3, 1, 0.75, 1), "#5b7039"),
+      paint(at(new THREE.IcosahedronGeometry(0.75, 0), 0, 0.42, 0, 1.2, 0.7, 1), SCENE_PAL.buisson),
+      paint(at(new THREE.IcosahedronGeometry(0.55, 0), 0.6, 0.32, 0.3, 1, 0.75, 1), SCENE_PAL.buissonClair),
     ]),
     mort: mergeC([ // arbre calciné de champ de bataille
       paint(at(new THREE.CylinderGeometry(0.1, 0.22, 3.6, 5), 0, 1.8, 0), TRUNK2),
@@ -2850,8 +2891,8 @@ const DECOR = (() => {
     if (vnoise(x * 0.04 + 2, z * 0.04, 29) < 0.45) continue;
     forest[drng() < 0.5 ? "feuL" : "pinL"].push([x, farH(x, z) - 0.3, z, 0.9 + drng() * 0.5, drng() * Math.PI * 2, 0.8 + drng() * 0.3]);
   }
-  SPECIES.pinL = paint(at(new THREE.ConeGeometry(1.4, 4.8, 6, 1, true), 0, 2.8, 0), "#36573b").toNonIndexed();
-  SPECIES.feuL = paint(at(new THREE.OctahedronGeometry(1.6, 0), 0, 2.8, 0, 1, 1.15, 1), "#4a6632");
+  SPECIES.pinL = paint(at(new THREE.ConeGeometry(1.4, 4.8, 6, 1, true), 0, 2.8, 0), SCENE_PAL.pinLoin).toNonIndexed();
+  SPECIES.feuL = paint(at(new THREE.OctahedronGeometry(1.6, 0), 0, 2.8, 0, 1, 1.15, 1), SCENE_PAL.feuLoin);
   Object.assign(plan, forest);
   const trees = [];
   for (const [sp, list] of Object.entries(plan)) {
@@ -2876,7 +2917,7 @@ const DECOR = (() => {
     const g = new THREE.PlaneGeometry(640, 540, 72, 60);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
-    const cField = new THREE.Color("#7f8452"), cWood = new THREE.Color("#3f5232"), cDry = new THREE.Color("#8a7f55");
+    const cField = new THREE.Color(SCENE_PAL.colline), cWood = new THREE.Color(SCENE_PAL.collineBois), cDry = new THREE.Color(SCENE_PAL.collineSec);
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), h = farH(x, z);
       pos.setY(i, h);
@@ -2910,7 +2951,7 @@ const DECOR = (() => {
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const nA = g.attributes.normal, cRock = new THREE.Color("#5d6470"), cForest = new THREE.Color("#3c4a40"), cCap = new THREE.Color("#c9c6bd");
+    const nA = g.attributes.normal, cRock = new THREE.Color(SCENE_PAL.montRoche), cForest = new THREE.Color(SCENE_PAL.montForet), cCap = new THREE.Color(SCENE_PAL.montNeige);
     for (let k = 0; k < pos.length / 3; k++) {
       const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2], r = Math.hypot(x, z / 0.85);
       nrm.fromBufferAttribute(nA, k);
@@ -2944,18 +2985,18 @@ const DECOR = (() => {
     const x = rc[0] + (drng() - 0.5) * 8, z = rc[1] + (drng() - 0.5) * 8;
     if (Math.hypot(x, z * 1.2) > 220 || gap(x, z) < 6) return null;
     const on = Math.abs(x) < HX - 2 && Math.abs(z) < HZ - 2, s = (on ? 0.35 : 0.8) + drng() * (on ? 0.9 : 2.4);
-    return [x, (on ? fieldY(x, z) : farH(x, z)) + s * 0.2, z, s * 1.2, s * 0.75, s, drng() * 6.3, "#77736a", 0.8 + drng() * 0.35];
+    return [x, (on ? fieldY(x, z) : farH(x, z)) + s * 0.2, z, s * 1.2, s * 0.75, s, drng() * 6.3, SCENE_PAL.rocher, 0.8 + drng() * 0.35];
   });
   const tuftGeo = (() => { const l = []; for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.4; const b = new THREE.ConeGeometry(0.05, 0.5 + 0.15 * (i % 2), 3, 1, true); b.translate(0, 0.25, 0); b.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.sin(a) * 0.35, 0, Math.cos(a) * 0.35))); b.translate(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1); l.push(b); } return merge(l); })();
   scatter(1000, tuftGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), () => {
     const x = (drng() - 0.5) * (TERRAIN_W - 6), z = (drng() - 0.5) * (TERRAIN_D - 6);
     if (gap(x, z) < 2.5) return null;
     const s = 0.7 + drng() * 0.9;
-    return [x, fieldY(x, z) - 0.05, z, s, s * (0.8 + drng() * 0.6), s, drng() * 6.3, drng() < 0.6 ? "#6f7d3e" : drng() < 0.5 ? "#8a8a4a" : "#56683a", 0.75 + drng() * 0.4];
+    return [x, fieldY(x, z) - 0.05, z, s, s * (0.8 + drng() * 0.6), s, drng() * 6.3, drng() < 0.6 ? SCENE_PAL.touffe : drng() < 0.5 ? SCENE_PAL.touffeSeche : SCENE_PAL.touffeSombre, 0.75 + drng() * 0.4];
   });
   let fc = null;
   scatter(380, new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), () => {
-    if (!fc || drng() < 0.08) fc = [(drng() - 0.5) * (TERRAIN_W - 20), (drng() - 0.5) * (TERRAIN_D - 20), ["#d6cfbf", "#d9b84a", "#b9a3c4"][(drng() * 3) | 0]];
+    if (!fc || drng() < 0.08) fc = [(drng() - 0.5) * (TERRAIN_W - 20), (drng() - 0.5) * (TERRAIN_D - 20), [SCENE_PAL.fleurClaire, SCENE_PAL.fleurJaune, SCENE_PAL.fleurMauve][(drng() * 3) | 0]];
     const x = fc[0] + (drng() - 0.5) * 7, z = fc[1] + (drng() - 0.5) * 7;
     if (gap(x, z) < 4) return null;
     return [x, fieldY(x, z) + 0.22, z, 1, 1, 1, 0, fc[2], 0.85 + drng() * 0.25];
@@ -2969,8 +3010,8 @@ const DECOR = (() => {
       for (let i = 0; i < 4; i++) { const tx = x + (side === "A" ? -1 : 1) * (drng() * 6), tz = zc - 9 + i * 6 + (drng() - 0.5) * 2; if (gap(tx, tz) > 8) spots.push([side, tx, tz]); }
     }
     if (spots.length) {
-      const tent = new THREE.InstancedMesh(paint(new THREE.ConeGeometry(1.7, 2.3, 4).translate(0, 1.15, 0), "#cfc6b0").toNonIndexed(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), spots.length);
-      const flag = new THREE.InstancedMesh(mergeC([paint(at(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 4), 0, 3.0, 0), "#4e3d2a"), paint(at(new THREE.BoxGeometry(0.8, 0.45, 0.03), 0.42, 3.55, 0), "#ffffff")]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), spots.length);
+      const tent = new THREE.InstancedMesh(paint(new THREE.ConeGeometry(1.7, 2.3, 4).translate(0, 1.15, 0), SCENE_PAL.tente).toNonIndexed(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), spots.length);
+      const flag = new THREE.InstancedMesh(mergeC([paint(at(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 4), 0, 3.0, 0), SCENE_PAL.tronc), paint(at(new THREE.BoxGeometry(0.8, 0.45, 0.03), 0.42, 3.55, 0), SCENE_PAL.fanion)]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), spots.length);
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), w = new THREE.Color(1, 1, 1);
       spots.forEach(([side, x, z], i) => {
         const y = fieldY(x, z), ry = Math.PI / 4 + (drng() - 0.5) * 0.3;
@@ -2987,7 +3028,7 @@ const DECOR = (() => {
   }
   return { uTime, bounds: [bx0, bx1, bz0, bz1], counts: Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.length])) };
 })();
-function updateDecor(now) { if (!REDUCED) DECOR.uTime.value = now / 1000; }
+function updateDecor(now) { if (!motionOff()) DECOR.uTime.value = now / 1000; }
 
 /* ── Boucle : rendu + fps ────────────────────────────────────────────── */
 /* v5 : CADRAGE AUTO de la vue d'accueil (« Recentrer ») — l'emprise de
@@ -3099,8 +3140,8 @@ function loop(now) {
     simT = Math.min(TOTAL, simT + Math.min(0.25, real) * speedFactor); // PAS de boucle : figé à la fin
     // Tremblement par événement : CHOC nettement plus marqué que la mêlée
     // (aucun tremblement en reduced-motion).
-    if (!REDUCED) for (const b of bursts) if (prev < b.t0 && simT >= b.t0) window.camShake(b.shake[0], b.shake[1]);
-    if (!REDUCED) for (const q of quakes) if (prev < q.t && simT >= q.t) window.camShake(q.amp, q.ms); // diorama-v3 : obus lourd
+    if (!motionOff()) for (const b of bursts) if (prev < b.t0 && simT >= b.t0) window.camShake(b.shake[0], b.shake[1]);
+    if (!motionOff()) for (const q of quakes) if (prev < q.t && simT >= q.t) window.camShake(q.amp, q.ms); // diorama-v3 : obus lourd
     renderAt(simT);
     syncScrubUI();
   }
@@ -3947,7 +3988,7 @@ ${COMPOSE_HTML}
 <script id="three-src" type="text/plain">${THREE_SRC}</script>
 <script id="engine-src" type="text/plain">${ENGINE_SRC}</script>
 <script type="module">
-${SCENE.replace("__DIO_JS__", () => DIO_JS).replace("__COMPOSE_JS__", () => COMPOSE_JS).replace("__CATALOG__", () => JSON.stringify(CATALOG)).replace("__TAGS__", () => JSON.stringify(TAGS_FR)).replace("__DUEL__", () => JSON.stringify(DUEL)).replace("__CA__", () => JSON.stringify(CAMP_A)).replace("__CB__", () => JSON.stringify(CAMP_B))}
+${SCENE.replace("__SCENE_PAL__", () => JSON.stringify(SCENE_PAL)).replace("__DIO_JS__", () => DIO_JS).replace("__COMPOSE_JS__", () => COMPOSE_JS).replace("__CATALOG__", () => JSON.stringify(CATALOG)).replace("__TAGS__", () => JSON.stringify(TAGS_FR)).replace("__DUEL__", () => JSON.stringify(DUEL)).replace("__CA__", () => JSON.stringify(CAMP_A)).replace("__CB__", () => JSON.stringify(CAMP_B))}
 </script>
 </body>
 </html>

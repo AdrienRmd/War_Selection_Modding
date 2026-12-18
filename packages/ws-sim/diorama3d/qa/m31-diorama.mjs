@@ -29,7 +29,6 @@ const GAL = {
   melee: "#s=5&b=0&A=3/ee/pikeman*16,3/ew/longbow*12,3/ew/musketeer*12,3/ew/halberdier*10,2/e/archer*10,3/aw/janissary*10&B=3/ew/knight*8,3/ee/cuirassier*8,2/a/mounted_archer*8,3/ee/husaria*6,3/aw/sipah*6,3/ee/crossbow*10",
   lourds: "#s=6&b=0&A=3/aw/elephant*3,3/aw/elephant_archer*2,3/ew/cannon/elevation*3,3/ee/catapult*2,3/ew/bombard/elevation*2&B=3/ew/onager*2,3/aw/ballista*2,4/it/howitzer*2,5/squadron_cannon*2,3/ee/dragoon*8,3/ee/cossack*8",
 };
-const shots = [];
 if (want("ref")) {
   const p = await open("");
   const REF = await p.evaluate(() => window.__lab.hash);
