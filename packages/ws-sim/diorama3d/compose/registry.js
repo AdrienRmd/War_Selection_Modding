@@ -18,11 +18,11 @@ const DIO = (() => {
   /* Défauts d'un projectile (mêmes champs que PROJ v3). */
   const PROJ_DEF = { shape: "shaft", len: 0.9, thick: 0.022, color: "arrow", arc: 6, slow: 1, y0: 1.6, stay: false, spin: 0, wobble: 0, bounce: 0, trail: null, perShot: 1, gap: 0, spread: 0, launchWindow: 0.22 };
 
-  const TYPES = {}, BYID = {}, FX = {}, FXVAR = {}, errors = [], modules = [];
+  const TYPES = {}, BYID = {}, FX = {}, FXVAR = {}, DETAILS = {}, errors = [], modules = [];
   const strip = (id) => String(id).replace(/#\d+$/, "").replace(/^WarSelection\//, "");
 
   const DIO = {
-    TOKENS, CLASSES, PRIMS_P1, PRIMS_P2, SHAPES, PREFIX, TYPES, BYID, FX, FXVAR, errors, modules,
+    TOKENS, CLASSES, PRIMS_P1, PRIMS_P2, SHAPES, PREFIX, TYPES, BYID, FX, FXVAR, DETAILS, errors, modules,
     /* Enregistrement d'une famille de modèles. `exemple: true` = module de
        démonstration (priorité basse : remplacé sans erreur par le module
        propriétaire de la famille dès qu'il déclare le même type). */
@@ -57,6 +57,19 @@ const DIO = (() => {
       }
       for (const [k, d] of Object.entries((mod && mod.variants) || {})) if (!FXVAR[k] || !low) FXVAR[k] = d;
     },
+    /* m31 — PETITS DÉTAILS par type (compose/details/*.js) : fonction
+       (o, K, v) qui AJOUTE des pièces dans les slots existants après le
+       modèle (aucun nouveau matériau ; un slot absent du modèle v4 coûte
+       1 draw call, seulement quand la formation est proche). Couche
+       séparée : le modèle v4 reste intact (niveau « bas » du LOD). */
+    details(mod) {
+      modules.push({ kind: "details", family: mod && mod.family, n: Object.keys((mod && mod.details) || {}).length });
+      for (const [t, fn] of Object.entries((mod && mod.details) || {})) {
+        if (DETAILS[t]) { errors.push("détails déclarés 2 fois : " + t); continue; }
+        if (typeof fn !== "function") { errors.push(t + " : détails non fonction"); continue; }
+        DETAILS[t] = fn;
+      }
+    },
     /* id du roster (avec ou sans « WarSelection/ », « #n ») → {type, variant} | null */
     typeOf(id) { return BYID[strip(id)] || null; },
     /* Effet résolu (type + surcharge partielle de variante). */
@@ -83,17 +96,35 @@ if (typeof THREE !== "undefined") {
   };
   DIO.K = K;
   const GEO_CACHE = {};
-  /* Géométrie d'un type (clé type|variante), fusionnée par SLOT. */
-  DIO.model = (type, v) => {
-    const key = type + "|" + (v || "");
+  /* m31 — kit de PETITS DÉTAILS (géométrie simple, fusionnée par slot). */
+  const _ry = new THREE.Vector3(0, 1, 0), _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rd = new THREE.Vector3();
+  /* Tige à section carrée (t × t) entre deux points (rênes, sangles, hampes). */
+  K.rod = (arr, x1, y1, z1, x2, y2, z2, t = 0.04, tz = t) => {
+    _rd.set(x2 - x1, y2 - y1, z2 - z1);
+    const L = _rd.length();
+    _re.setFromQuaternion(_rq.setFromUnitVectors(_ry, _rd.normalize()));
+    arr.push(K.part(new THREE.BoxGeometry(t, L, tz), (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, _re.x, _re.y, _re.z));
+  };
+  /* Rayons sur les DEUX faces d'une roue pleine (axe z) : n barres en étoile. */
+  K.spokes = (arr, r, x, z, w, n = 6, y = r, t = 0.05) => {
+    for (const side of [1, -1]) for (let i = 0; i < n / 2; i++) arr.push(K.box(t, r * 1.86, 0.02, x, y, z + side * (w / 2 + 0.008), 0, 0, (i * 2 * Math.PI) / n));
+  };
+  /* Pile de projectiles (boulets / pierres) : 3 au sol + 1 dessus. */
+  K.pile = (arr, r, x, z) => { for (const [dx, dz] of [[-r, -r * 0.6], [r, -r * 0.6], [0, r * 1.1]]) arr.push(K.ball(r, x + dx, r, z + dz)); arr.push(K.ball(r, x, r * 2.55, z)); };
+  /* Géométrie d'un type (clé type|variante|lod), fusionnée par SLOT.
+     lod = 1 (défaut) : modèle + petits détails ; lod = 0 : modèle v4 seul. */
+  DIO.model = (type, v, lod = 1) => {
+    const det = lod && DIO.DETAILS[type] ? 1 : 0;
+    const key = type + "|" + (v || "") + "|" + det;
     if (!GEO_CACHE[key]) {
       const o = newParts();
       DIO.TYPES[type].model(o, K, v || null);
+      if (det) DIO.DETAILS[type](o, K, v || null);
       GEO_CACHE[key] = Object.fromEntries(SLOTS.filter((s) => o[s].length).map((s) => [s, merge(o[s])]));
     }
     return GEO_CACHE[key];
   };
-  DIO.tris = (type, v) => Object.values(DIO.model(type, v)).reduce((s, g) => s + g.index.count / 3, 0);
+  DIO.tris = (type, v, lod = 1) => Object.values(DIO.model(type, v, lod)).reduce((s, g) => s + g.index.count / 3, 0);
   const PJ_CACHE = {};
   /* Projectile d'un type au format PROJ v3 (couleur → entier). */
   DIO.proj = (type, v) => {
