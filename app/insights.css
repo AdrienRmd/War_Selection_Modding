@@ -109,6 +109,13 @@
   margin: 0;
   padding: var(--ds-space-3);
 }
+/* D1 mobile : la table sr-only (display:table) ne rétrécit pas sous son
+   min-content (≈ 380 px) et élargissait le viewport à 409/417 px (en/ru),
+   poussant le FAB hors écran. Le clip la contient (figure = conteneur). */
+.pl-section .ins-curve {
+  position: relative;
+  overflow: clip;
+}
 .ins-curve .ins-curve-stage {
   position: relative;
 }
