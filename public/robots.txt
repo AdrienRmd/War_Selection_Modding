@@ -1,3 +1,24 @@
+# meta-externalagent (19/12/2026) : crawler Facebook/Meta qui énumère
+# /replay/<id>?p=… à ~24 req/min (il respecte les préfixes robots — aucun
+# hit /admin ni /api — mais IGNORE les wildcards /*?p= du groupe *, extension
+# hors RFC 9309) : seul un préfixe littéral l'arrête. Groupe dédié posé AVANT
+# le groupe * (RFC 9309 §2.2.1 : un crawler qui trouve un groupe à son nom
+# IGNORE le groupe *) : on y reprend TOUS les Disallow du groupe *, sinon
+# Meta pourrait crawler /admin, /api… /replay/ bloque les pages de détail
+# en gardant la liste /replay indexable.
+User-agent: meta-externalagent
+Disallow: /replay/
+Disallow: /admin
+Disallow: /replay?
+Disallow: /api
+Disallow: /account
+Disallow: /submit
+Disallow: /submissions
+Disallow: /signout
+Disallow: /maps/collection/manage
+Disallow: /*?p=
+Disallow: /*?view=
+
 User-agent: *
 Allow: /
 Disallow: /admin
