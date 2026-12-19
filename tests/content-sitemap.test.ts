@@ -323,13 +323,39 @@ describe("câblage : rewrites et robots.txt", () => {
     expect(rw(`/replay/${A}/extra`)).toBeNull();
   });
 
-  it("robots.txt : forme query bloquée, forme chemin autorisée", () => {
+  it("robots.txt : forme query bloquée, forme chemin autorisée (groupes RFC 9309)", () => {
     const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
-    const disallowed = [...robots.matchAll(/^Disallow: (\S+)/gm)].map((m) => m[1]!);
-    expect(disallowed).toContain("/replay?");
-    const blocked = (url: string) => disallowed.some((rule) => url.startsWith(rule));
+    // RFC 9309 §2.2.1 : un crawler n'évalue QUE le groupe à son nom (s'il
+    // existe), sinon le groupe « * » — jamais un mélange des deux. On
+    // regroupe donc les Disallow par User-agent au lieu de collecter toutes
+    // les lignes du fichier (sinon le Disallow /replay/ du groupe dédié
+    // meta-externalagent fausserait le verdict pour un crawler générique).
+    const groups = new Map<string, string[]>();
+    let current: string[] | null = null;
+    for (const line of robots.split(/\r?\n/)) {
+      const ua = /^User-agent:\s*(\S+)\s*$/.exec(line);
+      const rule = /^Disallow:\s*(\S+)/.exec(line);
+      if (ua) {
+        current = groups.get(ua[1]!) ?? [];
+        groups.set(ua[1]!, current);
+      } else if (rule && current) {
+        current.push(rule[1]!);
+      }
+    }
+    // Crawleur générique (Google/Bing) : règles du groupe « * » seules.
+    const generic = groups.get("*") ?? [];
+    expect(generic).toContain("/replay?");
+    const blocked = (url: string) => generic.some((r) => url.startsWith(r));
     expect(blocked(`/replay?code=${A}`)).toBe(true);
     expect(blocked(`/replay/${A}`)).toBe(false);
+    // Groupe dédié meta-externalagent (anti-OOM, commit 45902c8) : pages de
+    // détail bloquées ET reprise intégrale des Disallow du groupe « * »
+    // (sinon Meta pourrait crawler /admin, /api…).
+    const meta = groups.get("meta-externalagent") ?? [];
+    expect(meta).toContain("/replay/");
+    for (const r of generic) {
+      expect(meta).toContain(r);
+    }
   });
 });
 
