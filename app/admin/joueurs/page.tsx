@@ -12,6 +12,7 @@ import { Tk } from "@/components/i18n-catalog";
 import Link from "@/components/site-link";
 import { roleOf } from "@/lib/atlas-server";
 import { makeT } from "@/lib/i18n/catalog";
+import { initialsOf } from "@/lib/profile";
 import { requestLocale } from "@/lib/page-metadata";
 import {
   isAdminRole,
@@ -163,6 +164,21 @@ export default async function AdminPlayersPage({
                   {data.items.map((p) => (
                     <tr key={p.id} data-role={p.role} data-player-id={p.id}>
                       <td className="adm-players-name">
+                        {p.hasAvatar ? (
+                          <img
+                            className="adm-players-avatar"
+                            src={`/api/admin/users/${encodeURIComponent(p.id)}/avatar`}
+                            alt=""
+                            width={28}
+                            height={28}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <span className="adm-players-avatar" aria-hidden="true">
+                            {initialsOf(p.displayName)}
+                          </span>
+                        )}
                         <span>{p.displayName}</span>
                         {p.id === user.userId && (
                           <span className="adm-players-you">

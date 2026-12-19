@@ -25,6 +25,9 @@ export type PlayerRow = {
    *  lastConnectionAt() de lib/roles.ts. */
   lastLoginAt: number | null;
   lastSeenAt: number | null;
+  /** pp (users.avatar_key, 0006) présente ⇒ servie par
+   *  GET /api/admin/users/<id>/avatar ; sinon initiales. */
+  hasAvatar: boolean;
   /** Rôle effectif (ADMIN_EMAILS ⇒ founder). */
   role: Role;
   envFounder: boolean;
@@ -51,6 +54,7 @@ type UserRoleRow = {
 type PlayerListRow = UserRoleRow & {
   last_login_at?: number | null;
   last_seen_at?: number | null;
+  avatar_key?: string | null;
 };
 
 /** Colonnes 0038 absentes (migration non appliquée) : repli sur la liste
@@ -94,7 +98,7 @@ export async function listPlayers(
   const where = q ? "WHERE display_name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\'" : "";
   const pattern = `%${escapeLike(q)}%`;
   const select = (withLast: boolean) =>
-    `SELECT id, display_name, email, created_at, role${
+    `SELECT id, display_name, email, created_at, role, avatar_key${
       withLast ? ", last_login_at, last_seen_at" : ""
     } FROM users ${where} ORDER BY ${playersOrderBy(sort, withLast)} LIMIT ?`;
   const run = async (withLast: boolean) => {
@@ -127,6 +131,7 @@ export async function listPlayers(
         createdAt: Number(row.created_at),
         lastLoginAt: row.last_login_at == null ? null : Number(row.last_login_at),
         lastSeenAt: row.last_seen_at == null ? null : Number(row.last_seen_at),
+        hasAvatar: row.avatar_key != null,
         role: target.role,
         envFounder: target.envFounder,
         assignable: assignableRoles(actor, target),

@@ -1521,6 +1521,27 @@ a.adm-thumb:focus-visible {
 .adm-players-name > span + span {
   margin-left: var(--ds-space-2);
 }
+/* pp Discord (ou initiales) avant le pseudo — tokens DS existants seulement. */
+.adm-players-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: var(--ds-space-2);
+  vertical-align: middle;
+  border: 1px solid var(--ds-line);
+  border-radius: 50%;
+  background: var(--ds-surface-3);
+  color: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  object-fit: cover;
+  overflow: hidden;
+}
+.adm-players-name > .adm-players-avatar + span {
+  margin-left: 0;
+}
 .adm-players-you {
   padding: 1px var(--ds-space-2);
   border: 1px solid var(--ds-amber-line);
