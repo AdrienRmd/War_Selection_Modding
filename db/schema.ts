@@ -184,6 +184,14 @@ export const users = sqliteTable(
     // (lib/roles.ts). ADMIN_EMAILS prime toujours (rang fondateur non
     // retirable) ; valeur inconnue ⇒ member.
     role: text("role").notNull().default("member"),
+    // 0038 (additif) : « Dernière connexion » de /admin/joueurs, epoch ms
+    // comme created_at. last_login_at = posé à chaque création de session ;
+    // last_seen_at = validation de session, au plus toutes les 10 min
+    // (LAST_SEEN_THROTTLE_MS). NULL = inconnu. Backfill : MAX(sessions.
+    // created_at). Rollback : revert code (nullable, requêtes à colonnes
+    // explicites ; lectures/écritures tolèrent l'absence des colonnes).
+    lastLoginAt: integer("last_login_at"),
+    lastSeenAt: integer("last_seen_at"),
   },
   (t) => [
     uniqueIndex("idx_users_email_nocase").on(sql`${t.email} COLLATE NOCASE`),

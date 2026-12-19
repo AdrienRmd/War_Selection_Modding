@@ -105,9 +105,22 @@ export function decideRoleChange(actor: RoleActor, target: RoleTarget, next: Rol
   return { ok: true, changed: target.role !== next };
 }
 
-export type PlayerSort = "name_asc" | "name_desc";
+/** Tri de /admin/joueurs : pseudo (défaut) ou dernière connexion (0038). */
+export const PLAYER_SORTS = ["name_asc", "name_desc", "seen_desc", "seen_asc"] as const;
+export type PlayerSort = (typeof PLAYER_SORTS)[number];
 export function parsePlayerSort(value: unknown): PlayerSort {
-  return value === "name_desc" ? "name_desc" : "name_asc";
+  return (PLAYER_SORTS as readonly unknown[]).includes(value) ? (value as PlayerSort) : "name_asc";
+}
+
+/** Dernière connexion affichée (0038) : dernière activité vue (last_seen_at,
+ *  écrite au plus toutes les 10 min) sinon dernier login (last_login_at),
+ *  sinon rien (compte jamais connecté depuis 0038 et sans session au
+ *  backfill). Horodatages epoch ms, comme users.created_at. */
+export function lastConnectionAt(p: {
+  lastSeenAt: number | null;
+  lastLoginAt: number | null;
+}): number | null {
+  return p.lastSeenAt ?? p.lastLoginAt ?? null;
 }
 
 /** Recherche : chaîne bornée, espaces normalisés. */

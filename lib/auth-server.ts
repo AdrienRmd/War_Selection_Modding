@@ -79,7 +79,48 @@ export async function createSession(userId: string): Promise<string> {
       "INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
     ).bind(tokenHash, userId, expiresAt, now),
   ]);
+  // 0038 : chaque création de session = un login (Discord est le seul
+  // chemin depuis 09/12/2026, email+mot de passe retiré). last_seen_at est
+  // posé en même temps pour que « dernière connexion » (last_seen ?? login)
+  // ne montre jamais une activité antérieure au login le plus récent.
+  await touchUserTimestamps(
+    DB,
+    "UPDATE users SET last_login_at = ?, last_seen_at = ? WHERE id = ?",
+    [now, now, userId],
+  );
   return token;
+}
+
+/** 0038 : intervalle minimal entre deux écritures de users.last_seen_at pour
+ *  un même compte (jamais une écriture par requête). */
+export const LAST_SEEN_THROTTLE_MS = 10 * 60 * 1000;
+
+/** last_seen_at à rafraîchir ? `undefined` = colonne non lue (base antérieure
+ *  à 0038) ⇒ jamais ; NULL ⇒ oui ; sinon seulement après le throttle. Une
+ *  valeur dans le futur (horloge) n'est pas réécrite avant son échéance. */
+export function shouldTouchLastSeen(lastSeenAt: number | null | undefined, now: number): boolean {
+  if (lastSeenAt === undefined) return false;
+  if (lastSeenAt === null) return true;
+  return now - Number(lastSeenAt) >= LAST_SEEN_THROTTLE_MS;
+}
+
+/** Écriture best-effort des horodatages de connexion : n'échoue JAMAIS la
+ *  connexion ni la requête (base antérieure à 0038 ⇒ « no such column »
+ *  silencieux ; SQLITE_BUSY ou autre ⇒ simple avertissement). */
+async function touchUserTimestamps(
+  DB: Awaited<ReturnType<typeof db>>,
+  sql: string,
+  args: unknown[],
+): Promise<void> {
+  try {
+    await DB.prepare(sql)
+      .bind(...args)
+      .run();
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/no such column/i.test(msg) && /last_(login|seen)_at/i.test(msg)) return;
+    console.warn("[auth] horodatage de connexion non écrit :", msg);
+  }
 }
 
 type SessionRow = {
@@ -90,32 +131,58 @@ type SessionRow = {
   avatar_type: string | null;
   locale: string | null;
   role?: string | null;
+  last_seen_at?: number | null;
 };
-const SESSION_SQL = (withRole: boolean) =>
+const SESSION_SQL = (withRole: boolean, withSeen: boolean) =>
   `SELECT u.id AS user_id, u.display_name, u.email, u.avatar_key, u.avatar_type, u.locale${
     withRole ? ", u.role" : ""
+  }${
+    withSeen ? ", u.last_seen_at" : ""
   } FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`;
 
-/** Colonne users.role absente (base antérieure à 0031) : l'erreur SQLite
- *  « no such column » déclenche le repli sans rôle (⇒ member, ADMIN_EMAILS
- *  prime) au lieu de casser toutes les sessions. Toute autre erreur remonte. */
-function missingRoleColumn(e: unknown): boolean {
-  return e instanceof Error && /no such column/i.test(e.message) && /role/i.test(e.message);
+/** Colonne optionnelle absente (users.role avant 0031, users.last_seen_at
+ *  avant 0038) : l'erreur SQLite « no such column » déclenche le repli sans
+ *  elle (rôle ⇒ member, ADMIN_EMAILS prime ; last_seen ⇒ pas d'écriture)
+ *  au lieu de casser toutes les sessions. Toute autre erreur remonte. */
+function missingColumn(e: unknown, column: RegExp): boolean {
+  return e instanceof Error && /no such column/i.test(e.message) && column.test(e.message);
 }
+const SESSION_VARIANTS: ReadonlyArray<[withRole: boolean, withSeen: boolean]> = [
+  [true, true],
+  [true, false],
+  [false, false],
+];
 
 export async function sessionUserByToken(token: string | null): Promise<ChatGPTUser | null> {
   if (!token || token.length > 128) return null;
   const tokenHash = await sha256Hex(token);
   const DB = await db();
   const now = Date.now();
-  let row: SessionRow | null;
-  try {
-    row = await DB.prepare(SESSION_SQL(true)).bind(tokenHash, now).first<SessionRow>();
-  } catch (e) {
-    if (!missingRoleColumn(e)) throw e;
-    row = await DB.prepare(SESSION_SQL(false)).bind(tokenHash, now).first<SessionRow>();
+  let row: SessionRow | null = null;
+  for (let i = 0; ; i += 1) {
+    const [withRole, withSeen] = SESSION_VARIANTS[i];
+    try {
+      row = await DB.prepare(SESSION_SQL(withRole, withSeen))
+        .bind(tokenHash, now)
+        .first<SessionRow>();
+      break;
+    } catch (e) {
+      const next = SESSION_VARIANTS[i + 1];
+      if (!next) throw e;
+      // Ne retente que si la colonne manquante est l'une de celles qu'on retire.
+      if (!missingColumn(e, withSeen ? /last_seen_at|role/i : /role/i)) throw e;
+    }
   }
   if (!row) return null;
+  // 0038 : dernière activité, au plus une écriture par compte et par
+  // LAST_SEEN_THROTTLE_MS ; la condition SQL garde le throttle même si
+  // plusieurs requêtes simultanées ont lu la même valeur périmée.
+  if (shouldTouchLastSeen(row.last_seen_at, now))
+    await touchUserTimestamps(
+      DB,
+      "UPDATE users SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at <= ?)",
+      [now, row.user_id, now - LAST_SEEN_THROTTLE_MS],
+    );
   return {
     userId: row.user_id,
     displayName: row.display_name,

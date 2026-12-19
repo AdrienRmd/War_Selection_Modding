@@ -40,6 +40,8 @@ export function PlayersSearch({ q, sort }: { q: string; sort: PlayerSort }) {
         <select name="sort" defaultValue={sort}>
           <option value="name_asc">{t("admin.desk.players.sortAsc")}</option>
           <option value="name_desc">{t("admin.desk.players.sortDesc")}</option>
+          <option value="seen_desc">{t("admin.desk.players.sortSeenDesc")}</option>
+          <option value="seen_asc">{t("admin.desk.players.sortSeenAsc")}</option>
         </select>
       </label>
       <div className="adm-players-actions">
@@ -49,7 +51,7 @@ export function PlayersSearch({ q, sort }: { q: string; sort: PlayerSort }) {
         {q && (
           <a
             className="button"
-            href={sort === "name_desc" ? "/admin/joueurs?sort=name_desc" : "/admin/joueurs"}
+            href={sort === "name_asc" ? "/admin/joueurs" : `/admin/joueurs?sort=${sort}`}
           >
             {t("admin.desk.players.clear")}
           </a>

@@ -13,7 +13,13 @@ import Link from "@/components/site-link";
 import { roleOf } from "@/lib/atlas-server";
 import { makeT } from "@/lib/i18n/catalog";
 import { requestLocale } from "@/lib/page-metadata";
-import { isAdminRole, normalizePlayerQuery, parsePlayerSort } from "@/lib/roles";
+import {
+  isAdminRole,
+  lastConnectionAt,
+  normalizePlayerQuery,
+  parsePlayerSort,
+  type PlayerSort,
+} from "@/lib/roles";
 import { listPlayers, RolesUnavailableError, type PlayerRow } from "@/lib/roles-server";
 import { PlayersSearch, RoleControl } from "./players-client";
 import "../admin.css";
@@ -31,12 +37,20 @@ export async function generateMetadata(): Promise<Metadata> {
 type Search = { q?: string | string[]; sort?: string | string[] };
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-function sortHref(q: string, sort: "name_asc" | "name_desc") {
+function sortHref(q: string, sort: PlayerSort) {
   const p = new URLSearchParams();
   if (q) p.set("q", q);
   if (sort !== "name_asc") p.set("sort", sort);
   const s = p.toString();
   return "/admin/joueurs" + (s ? "?" + s : "");
+}
+
+/** Date affichée (AAAA-MM-JJ UTC, <time> ISO complet) : même rendu pour
+ *  « Inscription » et « Dernière connexion » ; null ⇒ cellule vide. */
+function IsoDate({ ms }: { ms: number | null }) {
+  if (ms == null || !Number.isFinite(ms)) return null;
+  const iso = new Date(ms).toISOString();
+  return <time dateTime={iso}>{iso.slice(0, 10)}</time>;
 }
 
 export default async function AdminPlayersPage({
@@ -64,7 +78,9 @@ export default async function AdminPlayersPage({
         );
     }
   }
-  const nextSort = sort === "name_asc" ? "name_desc" : "name_asc";
+  const byName = sort === "name_asc" || sort === "name_desc";
+  const nextNameSort: PlayerSort = sort === "name_asc" ? "name_desc" : "name_asc";
+  const nextSeenSort: PlayerSort = sort === "seen_desc" ? "seen_asc" : "seen_desc";
   return (
     <>
       <AtlasHeader />
@@ -98,14 +114,21 @@ export default async function AdminPlayersPage({
               <table className="adm-players-table">
                 <thead>
                   <tr>
-                    <th scope="col" aria-sort={sort === "name_asc" ? "ascending" : "descending"}>
+                    <th
+                      scope="col"
+                      aria-sort={
+                        byName ? (sort === "name_asc" ? "ascending" : "descending") : undefined
+                      }
+                    >
                       <Link
-                        href={sortHref(q, nextSort)}
+                        href={sortHref(q, nextNameSort)}
                         className="adm-players-sort"
                         data-sort={sort}
                       >
                         <Tk k="admin.desk.players.colName" />
-                        <span aria-hidden="true">{sort === "name_asc" ? " ↑" : " ↓"}</span>
+                        {byName && (
+                          <span aria-hidden="true">{sort === "name_asc" ? " ↑" : " ↓"}</span>
+                        )}
                       </Link>
                     </th>
                     <th scope="col">
@@ -113,6 +136,23 @@ export default async function AdminPlayersPage({
                     </th>
                     <th scope="col">
                       <Tk k="admin.desk.players.colJoined" />
+                    </th>
+                    <th
+                      scope="col"
+                      aria-sort={
+                        byName ? undefined : sort === "seen_asc" ? "ascending" : "descending"
+                      }
+                    >
+                      <Link
+                        href={sortHref(q, nextSeenSort)}
+                        className="adm-players-sort"
+                        data-sort={sort}
+                      >
+                        <Tk k="admin.desk.players.colLastSeen" />
+                        {!byName && (
+                          <span aria-hidden="true">{sort === "seen_asc" ? " ↑" : " ↓"}</span>
+                        )}
+                      </Link>
                     </th>
                     <th scope="col">
                       <Tk k="admin.desk.players.colRole" />
@@ -132,9 +172,15 @@ export default async function AdminPlayersPage({
                       </td>
                       <td className="adm-players-email">{p.email}</td>
                       <td className="adm-players-date">
-                        <time dateTime={new Date(p.createdAt).toISOString()}>
-                          {new Date(p.createdAt).toISOString().slice(0, 10)}
-                        </time>
+                        <IsoDate ms={p.createdAt} />
+                      </td>
+                      <td className="adm-players-date adm-players-seen">
+                        {lastConnectionAt(p) != null && (
+                          <span className="adm-players-seen-label" aria-hidden="true">
+                            <Tk k="admin.desk.players.colLastSeen" />
+                          </span>
+                        )}
+                        <IsoDate ms={lastConnectionAt(p)} />
                       </td>
                       <td className="adm-players-role">
                         <RoleControl

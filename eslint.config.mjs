@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Local agent-session worktrees: separate working copies, linted in
     // their own session, never part of this tree's validation.
     ".kilo/**",
+    // Immutable deploy releases (~1.8 GB of built copies): never lint them.
+    ".releases/**",
   ]),
   {
     files: ["components/ui/**/*.{ts,tsx}", "hooks/use-mobile.ts"],

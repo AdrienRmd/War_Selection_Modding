@@ -20,6 +20,11 @@ export type PlayerRow = {
   displayName: string;
   email: string;
   createdAt: number;
+  /** 0038 : dernier login / dernière activité (epoch ms, NULL = inconnu ;
+   *  toujours NULL tant que la migration n'est pas appliquée). Affichage :
+   *  lastConnectionAt() de lib/roles.ts. */
+  lastLoginAt: number | null;
+  lastSeenAt: number | null;
   /** Rôle effectif (ADMIN_EMAILS ⇒ founder). */
   role: Role;
   envFounder: boolean;
@@ -43,6 +48,29 @@ type UserRoleRow = {
   created_at: number;
   role: string | null;
 };
+type PlayerListRow = UserRoleRow & {
+  last_login_at?: number | null;
+  last_seen_at?: number | null;
+};
+
+/** Colonnes 0038 absentes (migration non appliquée) : repli sur la liste
+ *  sans dernière connexion plutôt qu'une page en erreur. */
+function missingLastConnection(e: unknown): boolean {
+  return e instanceof Error && /no such column/i.test(e.message) && /last_(login|seen)_at/i.test(e.message);
+}
+
+/** ORDER BY de la liste. Tri « dernière connexion » : COALESCE(last_seen,
+ *  last_login) — même règle que l'affichage —, comptes sans date toujours en
+ *  fin de liste, pseudo puis id en départage déterministe. */
+export function playersOrderBy(sort: PlayerSort, withLastConnection: boolean): string {
+  if (withLastConnection && (sort === "seen_desc" || sort === "seen_asc")) {
+    const seen = "COALESCE(last_seen_at, last_login_at)";
+    const dir = sort === "seen_desc" ? "DESC" : "ASC";
+    return `${seen} IS NULL ASC, ${seen} ${dir}, display_name COLLATE NOCASE ASC, id ASC`;
+  }
+  const dir = sort === "name_desc" ? "DESC" : "ASC";
+  return `display_name COLLATE NOCASE ${dir}, id ${dir}`;
+}
 
 /** `raw` = valeur exacte en base : sert de condition d'écriture (une valeur
  *  hors des 4 rôles, normalisée en member, reste remplaçable). */
@@ -55,22 +83,33 @@ function toTarget(row: UserRoleRow, emails: readonly string[]): StoredTarget {
 }
 
 /** Liste des comptes (LIMIT 200) : recherche LIKE échappée sur pseudo/email,
- *  tri par pseudo (insensible à la casse), id en départage déterministe. */
+ *  tri par pseudo (insensible à la casse) ou par dernière connexion (0038),
+ *  id en départage déterministe. */
 export async function listPlayers(
   actor: RoleActor,
   { q, sort }: { q: string; sort: PlayerSort },
 ): Promise<{ items: PlayerRow[]; limit: number; truncated: boolean }> {
   const DB = bindings().DB;
   const emails = adminEmails();
-  const dir = sort === "name_desc" ? "DESC" : "ASC";
   const where = q ? "WHERE display_name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\'" : "";
   const pattern = `%${escapeLike(q)}%`;
-  const sql = `SELECT id, display_name, email, created_at, role FROM users ${where} ORDER BY display_name COLLATE NOCASE ${dir}, id ${dir} LIMIT ?`;
-  let rows: UserRoleRow[];
-  try {
-    const stmt = DB.prepare(sql);
+  const select = (withLast: boolean) =>
+    `SELECT id, display_name, email, created_at, role${
+      withLast ? ", last_login_at, last_seen_at" : ""
+    } FROM users ${where} ORDER BY ${playersOrderBy(sort, withLast)} LIMIT ?`;
+  const run = async (withLast: boolean) => {
+    const stmt = DB.prepare(select(withLast));
     const bound = q ? stmt.bind(pattern, pattern, PLAYERS_LIMIT + 1) : stmt.bind(PLAYERS_LIMIT + 1);
-    rows = (await bound.all<UserRoleRow>()).results;
+    return (await bound.all<PlayerListRow>()).results;
+  };
+  let rows: PlayerListRow[];
+  try {
+    try {
+      rows = await run(true);
+    } catch (e) {
+      if (!missingLastConnection(e)) throw e;
+      rows = await run(false);
+    }
   } catch (e) {
     if (missingRoleSchema(e)) throw new RolesUnavailableError("role column missing");
     throw e;
@@ -86,6 +125,8 @@ export async function listPlayers(
         displayName: row.display_name,
         email: row.email,
         createdAt: Number(row.created_at),
+        lastLoginAt: row.last_login_at == null ? null : Number(row.last_login_at),
+        lastSeenAt: row.last_seen_at == null ? null : Number(row.last_seen_at),
         role: target.role,
         envFounder: target.envFounder,
         assignable: assignableRoles(actor, target),

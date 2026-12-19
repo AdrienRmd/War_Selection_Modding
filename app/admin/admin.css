@@ -1539,6 +1539,10 @@ a.adm-thumb:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 0038 : libellé visible seulement en vue mobile (thead masqué). */
+.adm-players-seen-label {
+  display: none;
+}
 .adm-role-control {
   display: flex;
   flex-wrap: wrap;
@@ -1636,6 +1640,15 @@ a.adm-thumb:focus-visible {
   .adm-players-date {
     grid-row: 1;
     grid-column: 2;
+  }
+  .adm-players-table .adm-players-seen {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+  .adm-players-seen-label {
+    display: inline;
+    margin-right: var(--ds-space-1);
+    font-family: var(--ds-font-sans);
   }
   .adm-players-name {
     grid-column: 1;

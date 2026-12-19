@@ -4,7 +4,7 @@ import { normalizePlayerQuery, parsePlayerSort } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
-/** GET /api/admin/users?q=&sort=name_asc|name_desc — liste des comptes
+/** GET /api/admin/users?q=&sort=name_asc|name_desc|seen_desc|seen_asc — comptes
  *  (0031). ADMINISTRATION UNIQUEMENT (admin/founder ; modérateur ⇒ 403).
  *  La page /admin/joueurs lit la même fonction côté serveur (sans JS). */
 export async function GET(req: Request) {
