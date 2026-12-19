@@ -4,6 +4,14 @@
  * à ≥ 2 classes (ordre CSS vinext : feuille de page chargée avant
  * pages-ds). Aucun JS : bascule saison/carrière par :has(). */
 
+/* --- Section en grille : pistes rétrécissables (B1, 19/12) --------
+ * Sans min-width:0, la piste prend la largeur min-content du tableau
+ * (≈ 608 px à 390 px d'écran) et l'overflow-x:auto de .ins-table-wrap
+ * ne joue jamais (html overflow-x:hidden ⇒ colonnes invisibles). */
+.pl-section.ins-scoped > * {
+  min-width: 0;
+}
+
 /* --- Bascule saison / carrière ----------------------------------- */
 .ins-scoped .ins-toggle {
   display: inline-flex;

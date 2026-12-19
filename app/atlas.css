@@ -2276,6 +2276,12 @@ code {
   gap: 26px;
   align-items: start;
 }
+/* B2 (19/12) : pistes rétrécissables — sinon la rangée de saisons mobile
+   (flex nowrap, 24 puces) impose sa largeur et élargit la page (1 785 px à
+   390 px) au lieu de défiler dans son propre overflow-x:auto. */
+.ladder-layout > * {
+  min-width: 0;
+}
 .ladder-side {
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
