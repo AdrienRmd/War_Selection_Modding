@@ -66,11 +66,22 @@ if grep -v '^[[:space:]]*--' "$SQL_FILE" | grep -qiE '\b(DROP|DELETE|INSERT|REPL
 fi
 
 ret_init "0038" "$STATE_DIR" "$STAMP"
+# DRY_RUN : la sauvegarde ne sert qu'à prouver qu'elle se fait (tar + copies
+# lisibles) ; ce n'est pas un point de retour. Archive et copies .sqlite(.gz)
+# vont dans un répertoire jetable supprimé en sortie, sinon chaque essai laisse
+# ≈180 Mo (+ copies compressées) dans ~/backups (patron 0031, RECETTES §37).
+# KEEP_DRY_BACKUP=1 pour la garder. Le journal apply-0038-*.log et le manifeste
+# .retention restent dans ~/backups.
+if [ "$DRY_RUN" = "1" ] && [ "${KEEP_DRY_BACKUP:-0}" != "1" ]; then
+  RET_DRY_DIR="$(mktemp -d "$RET_BACKUP_DIR/.dry-0038-XXXXXX")"
+  RET_PREFIX="$RET_DRY_DIR/pre-$RET_ID-$RET_STAMP"
+  trap 'rc=$?; rm -rf -- "$RET_DRY_DIR"; ret__on_exit $rc' EXIT
+fi
 LOG="$RET_BACKUP_DIR/apply-0038-$STAMP.log"
 
 echo "[0038] 1/4 backup frais (lib-backup-retention)"
 ret_backup users || exit $?
-{ echo "apply-0038 $STAMP — users.last_login_at/last_seen_at + backfill (additif)"; echo "backup: $BACKUP"; } > "$LOG"
+{ echo "apply-0038 $STAMP — users.last_login_at/last_seen_at + backfill (additif)"; echo "backup: $BACKUP$([ "$DRY_RUN" = 1 ] && [ "${KEEP_DRY_BACKUP:-0}" != 1 ] && echo " (dry-run, supprimé en sortie)")"; } > "$LOG"
 
 echo "[0038] 2/4 détection d'état"
 BEFORE=$(scalar "SELECT COUNT(*) AS n FROM users")

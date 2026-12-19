@@ -33,6 +33,15 @@ SQL_FILE="drizzle/0031_user_roles.sql"
 W=(d1_retry node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to "$STATE_DIR")
 
 mkdir -p "$BACKUP_DIR"
+# DRY_RUN : la sauvegarde ne sert qu'à prouver qu'elle se fait (tar lisible) ; ce n'est pas un point
+# de retour. Elle va dans un répertoire jetable supprimé en sortie, sinon chaque essai laisse
+# ≈ 146 Mo (+ 700 Mo de .sqlite si tar rc=1) dans ~/backups (12/12 : pre-0031 ×3). RECETTES §37.
+# KEEP_DRY_BACKUP=1 pour la garder. Le journal apply-0031-<stamp>.log reste dans ~/backups.
+if [ "$DRY_RUN" = "1" ] && [ "${KEEP_DRY_BACKUP:-0}" != "1" ]; then
+  BACKUP_DIR="$(mktemp -d "$BACKUP_DIR/.dry-0031-XXXXXX")"
+  trap 'rm -rf -- "$BACKUP_DIR"' EXIT
+  BACKUP="$BACKUP_DIR/pre-0031-$STAMP.tar.gz"
+fi
 
 query() {
   "${W[@]}" --command "$1" --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log(JSON.stringify(j[0].results));})'
@@ -64,7 +73,7 @@ elif [ "$TAR_RC" -ne 0 ]; then
   echo "[0031] ERREUR : backup impossible (tar rc=$TAR_RC) — arrêt avant toute écriture" >&2; exit 1
 fi
 echo "[0031]    $(du -h "$BACKUP" | cut -f1) — base sauvegardée AVANT toute écriture"
-{ echo "apply-0031 $STAMP — rôles des comptes (additif)"; echo "backup: $BACKUP"; } > "$LOG"
+{ echo "apply-0031 $STAMP — rôles des comptes (additif)"; echo "backup: $BACKUP$([ "$DRY_RUN" = 1 ] && [ "${KEEP_DRY_BACKUP:-0}" != 1 ] && echo " (dry-run, supprimé en sortie)")"; } > "$LOG"
 
 echo "[0031] 2/4 détection d'état"
 STATE="users.role=$(col_ok users role) user_role_events=$(table_ok user_role_events) idx_user_role_events_user=$(index_ok idx_user_role_events_user)"

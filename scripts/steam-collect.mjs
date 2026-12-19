@@ -82,15 +82,30 @@ export async function collect(args) {
   const at = new Date(ts * 1000).toISOString();
   if (dryRun) return `dry-run ${players} joueurs @ ${at} (rien écrit)`;
 
-  const post = await fetch(ingestUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Ingest-Secret": secret() },
-    body: JSON.stringify({ samples: [{ ts, players, source: "api" }] }),
-    signal: AbortSignal.timeout(20_000),
-  });
-  const text = await post.text();
-  if (post.status !== 201) throw new Error(`ingest HTTP ${post.status} : ${text.slice(0, 200)}`);
-  return `${players} joueurs @ ${at} (ts ${ts}) → ingest ${text}`;
+  // Upsert idempotent par ts : un 2e POST est sans risque. Une seule reprise,
+  // après 10 s, sur 503 (« worker restarted mid-request ») ou erreur réseau.
+  // Budget : 20 + 20 + 10 + 20 = 70 s < TimeoutStartSec=90.
+  const body = JSON.stringify({ samples: [{ ts, players, source: "api" }] });
+  let post, text, note = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      post = await fetch(ingestUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Ingest-Secret": secret() },
+        body,
+        signal: AbortSignal.timeout(20_000),
+      });
+      text = await post.text();
+      if (post.status !== 503 || attempt === 2) break;
+      note = ` (reprise après HTTP 503)`;
+    } catch (e) {
+      if (attempt === 2 || e?.name === "TimeoutError") throw e;
+      note = ` (reprise après ${e?.cause?.code ?? e?.message ?? "erreur réseau"})`;
+    }
+    await new Promise((r) => setTimeout(r, Number(process.env.STEAM_RETRY_MS ?? 10_000)));
+  }
+  if (post.status !== 201) throw new Error(`ingest HTTP ${post.status} : ${text.slice(0, 200)}${note}`);
+  return `${players} joueurs @ ${at} (ts ${ts}) → ingest ${text}${note}`;
 }
 
 async function main() {
