@@ -24,6 +24,7 @@ import {
 import type { RatingForm } from "./_ranking/ratings";
 import { RankInsignia, RankProgress, useCareerLines } from "./_ranking/insignia";
 import type { CareerStanding } from "./_ranking/tiers";
+import type { LadderMetric } from "@/lib/insights";
 import { FormSkeleton, StreamedFormCell, useFormatters } from "./_ranking/form";
 
 interface Props {
@@ -38,6 +39,8 @@ interface Props {
   podium: LadderRow[];
   /** Grades de carrière (XP) des joueurs affichés, par pseudo. */
   careers: Record<string, CareerStanding>;
+  /** Impact moyen + dernier MMR de la saison (P0-1), par pseudo affiché. */
+  metrics: Record<string, LadderMetric>;
   forms: Promise<Record<string, RatingForm>>;
   formWindow: number;
 }
@@ -302,6 +305,9 @@ export function PlayersView(props: Props) {
                   >
                     {t("players.col.points")}
                   </th>
+                  <th scope="col" className="pl-c-num pl-c-impact">
+                    <abbr title={t("insights.ladder.impactHint")}>{t("insights.ladder.impact")}</abbr>
+                  </th>
                   <th scope="col" className="pl-c-form">
                     {t("players.col.rating")}{" "}
                     <a
@@ -326,6 +332,9 @@ export function PlayersView(props: Props) {
                     aria-sort={sort === "winrate" ? "descending" : undefined}
                   >
                     {t("players.col.winrate")}
+                  </th>
+                  <th scope="col" className="pl-c-num pl-c-mmr">
+                    <abbr title={t("insights.ladder.mmrHint")}>{t("insights.ladder.mmr")}</abbr>
                   </th>
                   <th
                     scope="col"
@@ -362,21 +371,27 @@ export function PlayersView(props: Props) {
                     <td className="pl-c-num pl-points" data-label={t("players.col.points")}>
                       <span className="ds-num">{f.int(row.points)}</span>
                     </td>
+                    <td className="pl-c-num pl-c-impact" data-label={t("insights.ladder.impact")}>
+                      <MetricValue value={props.metrics[row.name]?.impactAvg ?? null} format={(v) => `${f.one(v)} %`} />
+                    </td>
                     <td className="pl-c-form" data-label={t("players.col.rating")}>
                       <Suspense fallback={<FormSkeleton />}>
                         <StreamedFormCell forms={props.forms} name={row.name} />
                       </Suspense>
                     </td>
-                    <td className="pl-c-num" data-label={t("players.col.games")}>
+                    <td className="pl-c-num pl-c-games" data-label={t("players.col.games")}>
                       <span className="ds-num">{f.int(row.games)}</span>
                     </td>
-                    <td className="pl-c-num" data-label={t("players.col.winrate")}>
+                    <td className="pl-c-num pl-c-win" data-label={t("players.col.winrate")}>
                       <span className="pl-winrate">
                         <span className="ds-num">{f.pct(row.winRate)}</span>
                         <span className="pl-winbar" aria-hidden="true">
                           <span style={{ width: `${Math.round(row.winRate * 100)}%` }} />
                         </span>
                       </span>
+                    </td>
+                    <td className="pl-c-num pl-c-mmr" data-label={t("insights.ladder.mmr")}>
+                      <MetricValue value={props.metrics[row.name]?.mmr ?? null} format={(v) => f.int(v)} />
                     </td>
                     <td className="pl-c-last" data-label={t("players.col.last")}>
                       <time dateTime={row.lastPlayed} className="ds-num">
@@ -417,6 +432,19 @@ export function PlayersView(props: Props) {
       </details>
     </div>
   );
+}
+
+/** Valeur mesurée, ou « — » + libellé « non mesuré » (jamais de 0 inventé). */
+function MetricValue({ value, format }: { value: number | null; format: (v: number) => string }) {
+  const t = useT();
+  if (value === null)
+    return (
+      <span className="pl-metric-none" title={t("insights.ladder.notMeasured")}>
+        <span aria-hidden="true">—</span>
+        <span className="ds-sr-only">{t("insights.ladder.notMeasured")}</span>
+      </span>
+    );
+  return <span className="ds-num">{format(value)}</span>;
 }
 
 /** Nom du grade de carrière (ou « pas encore de grade »). */

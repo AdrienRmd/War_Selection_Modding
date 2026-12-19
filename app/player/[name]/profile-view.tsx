@@ -2,6 +2,7 @@
 /** Vue du profil joueur (refonte M5a). Données sérialisées par la page
  *  serveur ; libellés via le catalogue typé (suivent le changement de
  *  langue sans rechargement). */
+import type { ReactNode } from "react";
 import { Counter, Reveal, Spotlight, Tilt } from "@/components/motion";
 import { useT } from "@/components/i18n-catalog";
 import { MethodLink } from "@/components/method-link";
@@ -78,7 +79,23 @@ export type ProfileData =
       }>;
     };
 
-export function ProfileView({ data, signedIn = false }: { data: ProfileData; signedIn?: boolean }) {
+/** Sections rendues côté SERVEUR (P0, 19/12/2026) insérées dans la vue :
+ *  courbe de la saison, coéquipiers, meilleurs temps. */
+export interface ProfileInsightSlots {
+  curve: ReactNode;
+  teammates: ReactNode;
+  fastest: ReactNode;
+}
+
+export function ProfileView({
+  data,
+  signedIn = false,
+  insights,
+}: {
+  data: ProfileData;
+  signedIn?: boolean;
+  insights?: ProfileInsightSlots;
+}) {
   const t = useT();
   if (!data.found) {
     return (
@@ -98,15 +115,17 @@ export function ProfileView({ data, signedIn = false }: { data: ProfileData; sig
       </div>
     );
   }
-  return <FoundProfile data={data} signedIn={signedIn} />;
+  return <FoundProfile data={data} signedIn={signedIn} insights={insights} />;
 }
 
 function FoundProfile({
   data,
   signedIn,
+  insights,
 }: {
   data: Extract<ProfileData, { found: true }>;
   signedIn: boolean;
+  insights?: ProfileInsightSlots;
 }) {
   const t = useT();
   const f = useFormatters();
@@ -206,6 +225,8 @@ function FoundProfile({
           </Tile>
         </dl>
       </section>
+
+      {insights?.curve}
 
       <CareerTotalsSection totals={data.totals} />
 
@@ -341,6 +362,9 @@ function FoundProfile({
           )}
         </section>
       </div>
+
+      {insights?.teammates}
+      {insights?.fastest}
 
       {data.history.length > 0 ? (
         <section className="pl-section" aria-labelledby="pl-history-title">

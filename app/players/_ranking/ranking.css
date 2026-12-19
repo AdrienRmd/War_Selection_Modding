@@ -500,6 +500,14 @@
   white-space: nowrap;
   color: var(--ds-ink-muted);
 }
+/* P0-1 : valeur non mesurée (digests anciens) — tiret discret, jamais 0. */
+.pl-table .pl-metric-none {
+  color: var(--ds-ink-faint);
+}
+.pl-table th abbr[title] {
+  text-decoration: none;
+  cursor: help;
+}
 .pl-rank {
   display: inline-grid;
   place-items: center;
@@ -1360,7 +1368,8 @@ a.pl-pager-step:hover {
     grid-template-areas:
       "rank player player points"
       ". form form form"
-      ". games win last";
+      ". games win last"
+      ". impact mmr .";
     gap: var(--ds-space-2) var(--ds-space-2);
     padding: var(--ds-space-3);
     border-bottom: 1px solid var(--ds-line);
@@ -1388,11 +1397,20 @@ a.pl-pager-step:hover {
   .pl-table .pl-c-form {
     grid-area: form;
   }
-  .pl-table tbody .pl-c-num:nth-of-type(4) {
+  .pl-table tbody .pl-c-games {
     grid-area: games;
   }
-  .pl-table tbody td:nth-of-type(5) {
+  .pl-table tbody .pl-c-win {
     grid-area: win;
+  }
+  /* P0-1 (19/12/2026) : impact moyen + MMR sur une 4ᵉ ligne. */
+  .pl-table tbody .pl-c-impact {
+    grid-area: impact;
+    text-align: left;
+  }
+  .pl-table tbody .pl-c-mmr {
+    grid-area: mmr;
+    text-align: left;
   }
   .pl-table tbody .pl-c-last {
     grid-area: last;
@@ -1407,13 +1425,13 @@ a.pl-pager-step:hover {
     text-transform: uppercase;
     color: var(--ds-ink-muted);
   }
-  .pl-table tbody td:nth-of-type(4) {
+  .pl-table tbody .pl-c-games {
     text-align: left;
   }
-  .pl-table tbody td:nth-of-type(5) {
+  .pl-table tbody .pl-c-win {
     text-align: left;
   }
-  .pl-table tbody td:nth-of-type(5) .pl-winrate {
+  .pl-table tbody .pl-c-win .pl-winrate {
     justify-items: start;
   }
   .pl-table tbody .pl-c-last {

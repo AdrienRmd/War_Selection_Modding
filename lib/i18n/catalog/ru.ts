@@ -7,6 +7,7 @@ import { announcementsRu } from "./sections/announcements.ru";
 import { playerFavRu } from "./sections/player-fav.ru";
 import { methodologyRu } from "./sections/methodology.ru";
 import { statsRu } from "./sections/stats.ru";
+import { insightsRu } from "./sections/insights.ru";
 import { submitRu } from "./sections/submit.ru";
 
 /** Catalogue russe (m20, 17/12/2026) — mêmes clés que en.ts ; généré depuis fr.ts
@@ -979,6 +980,7 @@ export const ru: CatalogShape = {
   playerFav: playerFavRu,
   methodology: methodologyRu,
   stats: statsRu,
+  insights: insightsRu,
   submit: submitRu,
   /** 0031 — garde R1 : auto-validation interdite au modérateur. */
   moderation: {

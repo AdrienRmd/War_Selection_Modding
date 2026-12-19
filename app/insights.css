@@ -1,0 +1,204 @@
+/* P0 « référence » (19/12/2026) — courbe « Points cette saison », tables
+ * coéquipiers / meilleurs temps (profil) et repères de saison
+ * (/season-statistics). Jetons --ds-* UNIQUEMENT (aucun hex) ; sélecteurs
+ * à ≥ 2 classes (ordre CSS vinext : feuille de page chargée avant
+ * pages-ds). Aucun JS : bascule saison/carrière par :has(). */
+
+/* --- Bascule saison / carrière ----------------------------------- */
+.ins-scoped .ins-toggle {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 0 var(--ds-space-3);
+  padding: 2px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-1);
+}
+.ins-scoped .ins-toggle-item {
+  position: relative;
+  display: inline-flex;
+}
+.ins-scoped .ins-toggle-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ins-scoped .ins-toggle-item label {
+  padding: var(--ds-space-1) var(--ds-space-3);
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-ink-muted);
+  cursor: pointer;
+  transition: background var(--ds-dur-fast) var(--ds-ease), color var(--ds-dur-fast) var(--ds-ease);
+}
+.ins-scoped .ins-toggle-input:checked + label {
+  background: var(--ds-surface-3);
+  color: var(--ds-ink-strong);
+}
+.ins-scoped .ins-toggle-input:focus-visible + label {
+  outline: 2px solid var(--ds-amber-400);
+  outline-offset: 2px;
+}
+.ins-scoped:has(.ins-in-season:checked) .ins-panel--career,
+.ins-scoped:has(.ins-in-career:checked) .ins-panel--season {
+  display: none;
+}
+
+/* --- Tables ------------------------------------------------------- */
+.pl-profile .ins-table-wrap,
+.ins-season .ins-table-wrap {
+  overflow-x: auto;
+  padding: 0;
+}
+.ins-table-wrap .ins-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ds-text-sm);
+}
+.ins-table-wrap .ins-table th,
+.ins-table-wrap .ins-table td {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-line);
+  text-align: left;
+  color: var(--ds-ink);
+  font-weight: 400;
+}
+.ins-table-wrap .ins-table thead th {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-xs);
+  letter-spacing: var(--ds-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+}
+.ins-table-wrap .ins-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.ins-table-wrap .ins-table .ins-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.ins-table-wrap .ins-table .ins-time {
+  color: var(--ds-ink-strong);
+  font-weight: 600;
+}
+.ins-table-wrap .ins-player,
+.ins-table-wrap .ins-replay {
+  color: var(--ds-amber-300);
+  text-decoration: none;
+}
+.ins-table-wrap .ins-player:hover,
+.ins-table-wrap .ins-replay:hover {
+  text-decoration: underline;
+}
+.ins-table-wrap .ins-muted {
+  color: var(--ds-ink-faint);
+}
+
+/* --- Courbe cumulative -------------------------------------------- */
+.ins-curve-section .ins-curve {
+  margin: 0;
+  padding: var(--ds-space-3);
+}
+.ins-curve .ins-curve-stage {
+  position: relative;
+}
+.ins-curve .ins-curve-svg,
+.ins-curve .ins-curve-links {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ins-curve .ins-curve-links {
+  position: absolute;
+  inset: 0;
+}
+.ins-curve .ins-grid {
+  stroke: var(--ds-chart-grid);
+  stroke-width: 1;
+}
+.ins-curve .ins-axis {
+  stroke: var(--ds-chart-axis);
+  stroke-width: 1;
+}
+.ins-curve .ins-label {
+  fill: var(--ds-ink-muted);
+  font-family: var(--ds-font-mono);
+  font-size: 12px;
+}
+.ins-curve .ins-area {
+  fill: color-mix(in srgb, var(--ds-viz-1) 16%, transparent);
+  stroke: none;
+}
+.ins-curve .ins-line {
+  fill: none;
+  stroke: var(--ds-viz-1);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ins-curve .ins-dot {
+  fill: var(--ds-bg);
+  stroke: var(--ds-viz-1);
+  stroke-width: 2;
+  transition: r var(--ds-dur-fast) var(--ds-ease);
+}
+.ins-curve .ins-dot-hit {
+  fill: transparent;
+}
+.ins-curve .ins-dot-link:hover .ins-dot,
+.ins-curve .ins-dot-link:focus-visible .ins-dot {
+  fill: var(--ds-viz-1);
+  r: 6px;
+}
+.ins-curve .ins-dot-link:focus-visible {
+  outline: none;
+}
+.ins-curve .ins-dot-link:focus-visible .ins-dot-hit {
+  stroke: var(--ds-amber-400);
+  stroke-width: 2;
+}
+
+/* --- /season-statistics ------------------------------------------- */
+.ins-season .ins-season-head {
+  margin: var(--ds-space-6) 0 var(--ds-space-3);
+}
+.ins-season .ins-season-head h2 {
+  margin: 0 0 var(--ds-space-1);
+}
+.ins-season .ins-season-head p {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.ins-season .ins-season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: var(--ds-space-4);
+}
+.ins-season .ins-block {
+  margin: 0;
+}
+.ins-season .ins-block h3 {
+  margin: 0 0 var(--ds-space-1);
+  font-size: var(--ds-text-md);
+}
+.ins-season .ins-block-lead {
+  margin: 0 0 var(--ds-space-3);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.ins-season .ins-notice {
+  margin: 0;
+  padding: var(--ds-space-3);
+  border: 1px dashed var(--ds-line-strong);
+  border-radius: var(--ds-radius-lg);
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+}
+.ins-season .ins-sample {
+  display: block;
+  color: var(--ds-ink-faint);
+  font-size: var(--ds-text-xs);
+}

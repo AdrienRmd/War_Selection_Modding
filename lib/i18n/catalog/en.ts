@@ -11,6 +11,7 @@ import { announcementsEn } from "./sections/announcements.en";
 import { playerFavEn } from "./sections/player-fav.en";
 import { methodologyEn } from "./sections/methodology.en";
 import { statsEn } from "./sections/stats.en";
+import { insightsEn } from "./sections/insights.en";
 import { submitEn } from "./sections/submit.en";
 
 export const en = {
@@ -981,6 +982,7 @@ export const en = {
   playerFav: playerFavEn,
   methodology: methodologyEn,
   stats: statsEn,
+  insights: insightsEn,
   submit: submitEn,
   /** 0031 — garde R1 : auto-validation interdite au modérateur. */
   moderation: {

@@ -7,6 +7,7 @@ import { announcementsZh } from "./sections/announcements.zh";
 import { playerFavZh } from "./sections/player-fav.zh";
 import { methodologyZh } from "./sections/methodology.zh";
 import { statsZh } from "./sections/stats.zh";
+import { insightsZh } from "./sections/insights.zh";
 import { submitZh } from "./sections/submit.zh";
 
 /** Catalogue chinois simplifié (refonte M0) — mêmes clés que en.ts. */
@@ -971,6 +972,7 @@ export const zh: CatalogShape = {
   playerFav: playerFavZh,
   methodology: methodologyZh,
   stats: statsZh,
+  insights: insightsZh,
   submit: submitZh,
   /** 0031 — garde R1 : auto-validation interdite au modérateur. */
   moderation: {

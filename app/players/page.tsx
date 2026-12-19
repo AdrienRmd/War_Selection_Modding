@@ -8,6 +8,7 @@ import {
   categoryCounts,
   formsFor,
   isLadderMode,
+  ladderMetrics,
   modeLadder,
   type LadderMode,
 } from "./_ranking/data";
@@ -62,7 +63,13 @@ export default async function Players({
   const podium = showPodium ? rows.slice(0, 3) : [];
   const lastGame = rows.reduce((max, r) => (r.lastPlayed > max ? r.lastPlayed : max), "");
   // Grades de carrière (XP) des seuls joueurs affichés (≤ 28 lectures PK).
-  const careers = await careerStandings([...podium, ...page.rows].map((r) => r.name));
+  // Grades + impact moyen / MMR (P0-1) des seuls joueurs affichés : deux
+  // lots bornés en parallèle (≤ 28 pseudos, aucun N+1).
+  const shown = [...podium, ...page.rows].map((r) => r.name);
+  const [careers, metrics] = await Promise.all([
+    careerStandings(shown),
+    ladderMetrics(season, mode, page.rows.map((r) => r.name)),
+  ]);
   // Promesse NON attendue : diffusée vers le client (Suspense par cellule).
   const forms = formsFor(
     season,
@@ -85,6 +92,7 @@ export default async function Players({
           page={page}
           podium={podium}
           careers={careers}
+          metrics={metrics}
           forms={forms}
           formWindow={FORM_WINDOW}
         />

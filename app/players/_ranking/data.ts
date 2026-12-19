@@ -10,6 +10,9 @@
  *  page × 8 parties) : jamais de parse d'une saison entière (25 Mo en 10/26). */
 import { bindings } from "@/lib/atlas-server";
 import type { ReplayCategory } from "@/lib/replay-stats";
+import { ladderMetricsFromRows, ladderMetricsSql, type LadderMetric } from "@/lib/insights";
+
+export { ladderMetricsSql };
 import { rankRows, type LadderRow } from "./ladder";
 import { LADDER_MODES, TEAM_SIZE_OF_MODE, isLadderMode, type LadderMode } from "./modes";
 import {
@@ -249,6 +252,38 @@ export async function formsFor(
     );
   }
   return result;
+}
+
+/* ------------------------------------------------------------------ */
+/* Impact moyen + MMR des joueurs affichés (P0-1, 19/12/2026)          */
+/* ------------------------------------------------------------------ */
+
+/** Lot UNIQUE par page (pas de N+1) : AVG(impact_pct) et dernier MMR non
+ *  nul de la saison et du mode, pour les seuls pseudos affichés (index
+ *  (player_name, season)). Affichage seulement : l'ordre du classement
+ *  (player_stats / rankRows) n'est pas touché. */
+export async function ladderMetrics(
+  season: string,
+  mode: LadderMode,
+  names: ReadonlyArray<string>,
+): Promise<Record<string, LadderMetric>> {
+  const unique = [...new Set(names)].slice(0, 60);
+  const out: Record<string, LadderMetric> = {};
+  if (unique.length === 0) return out;
+  const filterValue = mode === "big" ? "big" : TEAM_SIZE_OF_MODE[mode];
+  try {
+    for (let i = 0; i < unique.length; i += BIND_CHUNK - 4) {
+      const chunk = unique.slice(i, i + BIND_CHUNK - 4);
+      const res = await db()
+        .prepare(ladderMetricsSql(mode === "big" ? "category" : "team_size", chunk.length))
+        .bind(season, filterValue, ...chunk, season, filterValue)
+        .all<{ player_name: string; impact_avg: number | null; impact_max: number | null; mmr: number | null }>();
+      Object.assign(out, ladderMetricsFromRows(res.results ?? []));
+    }
+  } catch {
+    // Panne D1 : colonnes affichées « — », classement intact.
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ */

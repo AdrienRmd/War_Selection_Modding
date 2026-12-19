@@ -15,6 +15,9 @@ import {
 import { careerAverages, personalRecords, ratingForm } from "../../players/_ranking/ratings";
 import { ProfileView, type ProfileData } from "./profile-view";
 import { identity } from "@/lib/atlas-server";
+import { playerInsights } from "@/lib/insights-server";
+import { FastestSection, PointsCurveSection, TeammatesSection } from "./insights-sections";
+import "../../insights.css";
 import "../../players/_ranking/ranking.css";
 import "./preferences.css";
 import "./totals.css";
@@ -86,13 +89,30 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
   const playerName = playerNameFromSegment(name);
   const [profile, { user }] = await Promise.all([playerProfile(playerName, locale), identity()]);
   let data: ProfileData = { name: profile.name, found: false };
+  let insightSlots: Parameters<typeof ProfileView>[0]["insights"];
   if (profile.found) {
-    const [standings, games, totals, career] = await Promise.all([
+    const [standings, games, totals, career, ins] = await Promise.all([
       playerStandings(profile.name),
       profileGames(profile.name),
       playerCareerTotals(profile.name),
       careerStanding(profile.name),
+      playerInsights(profile.name, profile.currentSeason),
     ]);
+    // P0-2/3/4 (19/12/2026) : sections rendues SERVEUR, passées en slots.
+    // Courbe = pointsCurve de la vue « current » (mois ATLAS courant).
+    const seasonView = profile.views.find((v) => v.key === "current");
+    insightSlots = {
+      curve: (
+        <PointsCurveSection
+          name={profile.name}
+          season={profile.currentSeason}
+          steps={seasonView?.pointsCurve ?? []}
+          locale={locale}
+        />
+      ),
+      teammates: <TeammatesSection data={ins.teammates} locale={locale} />,
+      fastest: <FastestSection name={profile.name} data={ins.fastest} locale={locale} />,
+    };
     const current = await currentStanding(profile.name, standings);
     const all = profile.views.find((v) => v.key === "all") ?? profile.views[0];
     const nations = new Map(all.recentGames.map((g) => [g.code, g.nationLabel]));
@@ -145,7 +165,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ name: s
     <>
       <AtlasHeader />
       <main className="shell pl-page pl-page--profile">
-        <ProfileView data={data} signedIn={!!user} />
+        <ProfileView data={data} signedIn={!!user} insights={insightSlots} />
       </main>
       <AtlasFooter />
     </>

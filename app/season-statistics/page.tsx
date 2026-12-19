@@ -10,6 +10,9 @@ import {
   replayResultsForSeason,
 } from "@/lib/replay-stats";
 import { unitsIndex, type UnitLocalizedNames } from "@/lib/units";
+import { seasonInsights } from "@/lib/insights-server";
+import { SeasonInsightsBlocks } from "./insights-blocks";
+import "../insights.css";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +76,11 @@ export default async function SeasonStatistics({
   const locale = await requestLocale();
   const seasons = await listSeasons();
   const validSeason = seasons.includes(params.season ?? "") ? params.season! : seasons[0];
+  // P0-5 : agrégats pré-calculés (SWR 15 min) lancés en parallèle ; panne
+  // D1 → blocs omis, page servie.
+  const insightsPromise = seasonInsights(validSeason).catch(() => null);
   const rows = await replayResultsForSeason(validSeason);
+  const insights = await insightsPromise;
   const stats = aggregateSeasonStats(validSeason, rows);
   const maxMode = Math.max(1, ...stats.modes.map((m) => m.count));
   const fmt = numberFmt(locale);
@@ -251,6 +258,10 @@ export default async function SeasonStatistics({
                     ))}
                   </ol>
                 </div>
+
+                {insights && insights.playerGames > 0 ? (
+                  <SeasonInsightsBlocks data={insights} locale={locale} />
+                ) : null}
 
                 <p className="caption ladder-updated">
                   {stats.lastStarted

@@ -7,6 +7,7 @@ import { announcementsFr } from "./sections/announcements.fr";
 import { playerFavFr } from "./sections/player-fav.fr";
 import { methodologyFr } from "./sections/methodology.fr";
 import { statsFr } from "./sections/stats.fr";
+import { insightsFr } from "./sections/insights.fr";
 import { submitFr } from "./sections/submit.fr";
 
 /** Catalogue français (refonte M0) — mêmes clés que en.ts. */
@@ -978,6 +979,7 @@ export const fr: CatalogShape = {
   playerFav: playerFavFr,
   methodology: methodologyFr,
   stats: statsFr,
+  insights: insightsFr,
   submit: submitFr,
   /** 0031 — garde R1 : auto-validation interdite au modérateur. */
   moderation: {
