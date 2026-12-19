@@ -378,7 +378,10 @@ describe("page /replay — canonical toujours en forme chemin", () => {
     return mod.generateMetadata({ searchParams: Promise.resolve(params) });
   };
 
-  it("vue match : canonical /replay/<code>, indexable", async () => {
+  // Premier import (à froid) de app/replay/page.tsx : ~5 s de transformation
+  // sur le VPS → délai par défaut (5 s) dépassé, échec préexistant constaté
+  // sur afbb297 (19/12/2026). Délai explicite, assertions inchangées.
+  it("vue match : canonical /replay/<code>, indexable", { timeout: 30_000 }, async () => {
     const m = await meta({ code: A });
     expect(m.alternates?.canonical).toBe(`${ORIGIN}/replay/${A}`);
     expect(m.robots).toBeUndefined();
